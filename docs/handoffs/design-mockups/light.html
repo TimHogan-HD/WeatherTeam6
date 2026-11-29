@@ -62,6 +62,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .rule{margin-top:14px;touch-action:none;cursor:ew-resize;position:relative}
 .rule svg{display:block;width:100%;overflow:visible}
 .words{font-size:29px;line-height:1.12;font-weight:300;letter-spacing:-.028em;color:var(--i2);margin:16px 0 0;min-height:66px;transition:opacity .25s ease}
+.words .rk{font-size:13px;font-weight:400;letter-spacing:.01em;color:var(--i3);vertical-align:.45em}
+.words .rs{color:var(--i3)}
 .hours{display:flex;overflow-x:auto;scrollbar-width:none;margin:18px -26px 0;padding:0 18px 4px;scroll-snap-type:x proximity}
 .hours::-webkit-scrollbar{display:none}
 .hr{flex:0 0 50px;border:0;background:none;padding:6px 0 8px;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--i3);scroll-snap-align:center;min-height:44px}
@@ -234,7 +236,8 @@ svg text{font-family:"Inter Tight",sans-serif;font-size:10.5px;fill:var(--i3);fo
     <ul>
       <li>One score per hour, named with its hour.</li>
       <li>A span's score is its worst hour.</li>
-      <li>Words come from readings, never from the number.</li>
+      <li>Words come from readings, never from the number, and a reading is a label and a value, never a sentence ("Dryness: Dry · Air 55° · Wind 7 mph").</li>
+      <li>Sun on the wall shows only where it is confirmed from lidar (Red Wing here), never on the other crags.</li>
       <li>A day with no good hours says "None" and the readings say why.</li>
       <li>Drying is display only.</li>
     </ul>
@@ -266,7 +269,7 @@ const DATE=['29 Nov','30 Nov','1 Dec','2 Dec','3 Dec','4 Dec','5 Dec'];
 const WX=[{lo:31,hi:43,cloud:.2,wind:8},{lo:33,hi:41,cloud:.8,wind:12},{lo:36,hi:44,cloud:.95,wind:15},{lo:38,hi:45,cloud:.9,wind:10},{lo:34,hi:46,cloud:.5,wind:9},{lo:33,hi:50,cloud:.15,wind:5},{lo:37,hi:55,cloud:.1,wind:6}];
 const RAIN=[[-30,-6],[2*24+13,3*24+11]];
 const CR=[
- {n:'Red Wing',st:'Minnesota',rock:'Limestone',face:'SE',dT:1,dryH:20,sun:[8,13],wf:.8,split:{4:[8,9,10,11]}},
+ {n:'Red Wing',st:'Minnesota',rock:'Limestone',face:'SE',dT:1,dryH:20,sun:[8,13],sunOk:true,wf:.8,split:{4:[8,9,10,11]}},
  {n:"Devil's Lake",st:'Wisconsin',rock:'Quartzite',face:'SW',dT:0,dryH:14,sun:[11,16],wf:1,split:{}},
  {n:'Taylors Falls',st:'Minnesota',rock:'Basalt',face:'E',dT:-1,dryH:10,sun:[8,12],wf:1.25,split:{5:[7,8]}},
  {n:'Sandstone',st:'Minnesota',rock:'Sandstone',face:'S',dT:-2,dryH:60,sun:[10,16],wf:.9,split:{}}];
@@ -291,9 +294,11 @@ function goodRun(c,d){let best=null,cur=null;
   for(let h=H0;h<=DAYEND;h++){if(score(c,d,h).s>=64){if(!cur)cur={a:h,b:h};cur.b=h}else{if(cur&&(!best||cur.b-cur.a>best.b-best.a))best=cur;cur=null}}
   if(cur&&(!best||cur.b-cur.a>best.b-best.a))best=cur;return best}
 function worstDay(c,d){let m=101;for(let h=H0;h<=DAYEND;h++)m=Math.min(m,score(c,d,h).s);return m}
-function words(c,d,h){const t=d*24+h;if(raining(t))return `Rain, ${Math.round(temp(c,d,h))}°, rock wet.`;
-  const dw=dryWord(c,d,h),W=wind(c,d,h);
-  return `${dw} rock, ${Math.round(temp(c,d,h))}°, ${W<8?'light wind':W<15?'a breeze':'windy'}.`}
+// Readings are a label and a value, never a sentence (readings.md, owner 2026-09-21)
+function readings(c,d,h){const t=d*24+h;
+  return [['Dryness',raining(t)?'Wet':dryWord(c,d,h)],['Air',Math.round(temp(c,d,h))+'°'],['Wind',wind(c,d,h)+' mph']].concat(raining(t)?[['Rain','Now']]:[])}
+const words=(c,d,h)=>readings(c,d,h).map(([k,v])=>`${k}: ${v}`).join(' · ');
+const wordsHtml=(c,d,h)=>readings(c,d,h).map(([k,v])=>`<span class="rk">${k}</span> ${v}`).join('<span class="rs"> · </span>');
 function skyKind(c,d,h){if(raining(d*24+h))return 'rain';return WX[d].cloud>.6?'grey':'clear'}
 // Ensemble runs, made up, to show the shape the API would need to return
 const Z10=[-1.6,-1.1,-.75,-.45,-.15,.15,.45,.75,1.1,1.6];
@@ -351,7 +356,8 @@ function hero(){
   const c=CR[ci],run=goodRun(c,day);
   $('when').textContent=`${DAYN[day]} ${DATE[day]} · ${hl(hr)}`;
   $('pname').textContent=`${c.n}, ${c.st}`;
-  $('facing').innerHTML=`${c.rock} · faces ${c.face}<br>Sun on the wall ${hl(c.sun[0])} – ${hl(c.sun[1])}`;
+  // Sun on the wall only where it is confirmed from lidar (sun_confirmed: Red Wing here)
+  $('facing').innerHTML=`${c.rock} · faces ${c.face}`+(c.sunOk?`<br>Sun on the wall ${hl(c.sun[0])} – ${hl(c.sun[1])}`:'');
   const fig=$('fig'),side=$('figside');
   if(run){const txt=`${h12(run.a)}–${run.b>=DAYEND?SUNSET:h12(run.b+1)}`;fig.textContent=txt;fig.style.fontSize=(txt.length<=4?118:txt.length===5?100:86)+'px';
     side.innerHTML=`<span class="lab">Good hours</span>${hl(run.a)} to ${run.b>=DAYEND?'sunset':hl(run.b+1)}`}
@@ -376,7 +382,7 @@ function hero(){
   el('rect',{x:lx-tw/2,y:0,width:tw,height:17,rx:8.5,fill:'var(--i)'},tg);
   const tt=el('text',{x:lx,y:12,'text-anchor':'middle',style:'fill:var(--paper);font-weight:600;font-size:11px'},tg);tt.textContent=lab;
   $('ruleSvg').setAttribute('aria-label',`${c.n}, ${DAYN[day]}. ${run?'Good hours '+hl(run.a)+' to '+(run.b>=DAYEND?'sunset':hl(run.b+1)):'No good hours'}. Score at ${hl(hr)}: ${night(hr)?'after dark':r.s}.`);
-  $('words').textContent=words(c,day,hr);
+  $('words').innerHTML=wordsHtml(c,day,hr);
   // hours row
   const hb=$('hours');hb.innerHTML='';
   HRS.forEach(h=>{const b=document.createElement('button');b.type='button';b.className='hr'+(night(h)?' night':'');b.setAttribute('aria-pressed',String(h===hr));
@@ -461,7 +467,7 @@ function sheet(open){const ph=$('ph');
   $('crags').innerHTML='';
   rows.forEach(({c,i,run,w})=>{const b=document.createElement('button');b.type='button';b.className='cr';if(i===ci)b.setAttribute('aria-current','true');
     const g=run?`${h12(run.a)}–${run.b>=DAYEND?SUNSET:h12(run.b+1)}`:'—';
-    b.innerHTML=`<span class="n">${c.n}</span><span class="g">${g}<small>${run?'good hours':'none good'}</small></span><span class="r">${c.rock} · ${words(c,day,13).replace(/\.$/,'')} at 1 PM</span>`;
+    b.innerHTML=`<span class="n">${c.n}</span><span class="g">${g}<small>${run?'good hours':'none good'}</small></span><span class="r">1 PM · ${words(c,day,13)}</span>`;
     const sv=el('svg',{viewBox:'0 0 346 12',height:12,'aria-hidden':'true'});const cw=346/HRS.length;
     HRS.forEach((h,k)=>{const r=score(c,day,h);el('rect',{x:k*cw+.6,y:1,width:cw-1.2,height:10,rx:2.5,fill:raining(day*24+h)?'var(--water)':col(r.s),opacity:night(h)?.28:1},sv)});
     b.appendChild(sv);b.onclick=()=>{ci=i;sheet(false);render()};$('crags').appendChild(b)});
