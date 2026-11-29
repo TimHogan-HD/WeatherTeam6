@@ -72,26 +72,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .goodl b{font-size:19px;font-weight:600;letter-spacing:-.02em}
 .goodl span{font-size:13.5px;color:var(--i3)}
 /* The score scale: 0-100 in its three bands, a marker that slides to the hour's score */
-.sc{position:relative}
-.sc .sl{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--i3)}
-.sc .st{position:relative;display:flex;gap:2px;height:6px}
-.sc .st i{display:block;height:100%;border-radius:3px;opacity:.28;transition:opacity .3s ease}
-.sc .st i.on{opacity:1}
-.sc .sm{position:absolute;bottom:-5px;width:0;transition:left .45s cubic-bezier(.3,1.15,.4,1)}
-.sc .sm::after{content:"";position:absolute;left:-2.5px;bottom:0;width:5px;height:16px;border-radius:3px;background:var(--i);box-shadow:0 0 0 2px var(--paper)}
-.sc .sm b{position:absolute;bottom:20px;left:0;transform:translateX(-50%);font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:-.04em;line-height:1;white-space:nowrap}
-.sc .tk{position:relative;height:14px;margin-top:4px;font-size:10.5px;color:var(--i3);font-variant-numeric:tabular-nums}
-.sc .tk span{position:absolute;transform:translateX(-50%)}
-.sc.big{margin-top:16px;padding-top:44px}
-.sc.big .sl{margin-top:2px;font-size:13px}
-.sc.big .sm b{font-size:34px}
-.sc.off .sm{opacity:0}
-.sc.mini{width:76px;padding-top:24px}
-.sc.mini .st{height:4px;gap:1.5px}
-.sc.mini .sm{bottom:-4px}
-.sc.mini .sm::after{width:3px;left:-1.5px;height:12px;box-shadow:0 0 0 1.5px var(--paper)}
-.sc.mini .sm b{font-size:19px;font-weight:600;bottom:15px}
-.sc.mini .tk,.sc.mini .sl{display:none}
+.cnum{display:flex;align-items:flex-end;gap:12px;margin-top:10px}
+.cnum b{font-size:52px;font-weight:500;letter-spacing:-.045em;line-height:.9;font-variant-numeric:tabular-nums;min-width:62px}
+.cnum span{font-size:13px;line-height:1.35;color:var(--i3);padding-bottom:3px}
+.rule .cl{transition:opacity .25s ease}
 .warn{display:flex;gap:7px;align-items:center;font-size:13px;font-weight:500;color:var(--i);margin-top:8px}
 .warn svg{flex:none;display:block}
 .rule{margin-top:14px;touch-action:none;cursor:ew-resize;position:relative}
@@ -293,8 +277,8 @@ svg text{font-family:"Inter Tight",sans-serif;font-size:10.5px;fill:var(--i3);fo
       <div class="hero">
         <div class="goodl" id="goodl"></div>
         <div id="cWarn"></div>
-        <div class="sc big" id="cScale"></div>
-        <div class="rule" id="rule"><svg id="ruleSvg" viewBox="0 0 338 34" height="34" role="img" aria-label="Score for each hour of the day"></svg></div>
+        <div class="rule" id="rule"><svg id="ruleSvg" viewBox="0 0 338 118" height="118" role="img" aria-label="Score for each hour of the day"></svg></div>
+        <div class="cnum" id="cNum"></div>
         <p class="words" id="words"></p>
         <div class="facing" id="facing"></div>
         <div class="hours" id="hours" role="group" aria-label="Hour"></div>
@@ -439,10 +423,10 @@ svg text{font-family:"Inter Tight",sans-serif;font-size:10.5px;fill:var(--i3);fo
       <li><b>Finding:</b> a giant score beside stat tiles is the "dark fintech" face (Construct; avoid-ai-design L11).</li>
       <li><b>Here:</b> on a crag, the hero is the sky: the sun travels its real path from sunrise to sunset, painted in the colour of the forecast for that hour. Under it, one line gives the good hours, and the rule below is the day itself: thick where the hours are good, thin where they aren't, dotted after sunset.</li>
     </ul>
-    <h3>The number sits on its band</h3>
+    <h3>One chart: the day as hour columns</h3>
     <ul>
       <li><b>Finding:</b> Kay et al., CHI 2016: a too-prominent point estimate makes people ignore the uncertainty, so the two should sit together.</li>
-      <li><b>Here:</b> the score sits on its own scale: 0 to 100 in its three bands, with a marker and the number that slide to the chosen hour as you scrub. It is sized to read at a glance (34 px), not to be the screen. Where to climb carries a small version of the same scale on every crag row.</li>
+      <li><b>Here:</b> the scale and the hour strip are now one chart. Each hour is a column whose height is its score (dashed lines at the band edges, 40 and 64) and whose colour is its band; the chosen hour is lit and the rest fade, so scrubbing slides the light along the day. A faint span behind the lit column shows where the separate forecast runs put that hour's score (p10–p90), and the number under the chart says the same in words. After sunset a column is a stub with no height, and the number is withheld. Where to climb shows the same columns, smaller, with the number at the right of each row.</li>
       <li><b>Interaction:</b> drag the sun across the sky, or the rule, the air chart or the hours row. They all move together (Apple's linked-chart guidance), and so does the sky.</li>
     </ul>
     <h3>The other screens</h3>
@@ -529,7 +513,7 @@ const spread=d=>1.6+d*.9;
 const wetFrac=(c,d,h)=>{const t=d*24+h;if(raining(t))return 1;const s=since(t);return s<c.dryH?1-s/c.dryH:0};
 const dryWord=(c,d,h)=>{if(raining(d*24+h))return 'Wet';const w=wetFrac(c,d,h);return w>.5?'Wet':w>0?'Drying':'Dry'};
 const night=h=>h>DAYEND;
-function score(c,d,h){const t=d*24+h,T=temp(c,d,h),W=wind(c,d,h),w=wetFrac(c,d,h);
+function score(c,d,h,Tx){const t=d*24+h,T=Tx===undefined?temp(c,d,h):Tx,W=wind(c,d,h),w=wetFrac(c,d,h);
   if(raining(t))return {s:0,lim:'rain'};
   const f=[['cold',clamp(100-Math.max(0,52-T)*4.5,0,100)],['wind',clamp(100-Math.max(0,W-10)*4,0,100)],['wet',w>0?(c.rock==='Sandstone'?0:15+45*(1-w)):100]];
   f.sort((a,b)=>a[1]-b[1]);return {s:Math.round(f[0][1]),lim:f[0][1]>=95?null:f[0][0]}}
@@ -626,8 +610,8 @@ function home(){
   byRun(day).forEach(({c,i,run})=>{const b=document.createElement('button');b.type='button';b.className='row';
     b.setAttribute('aria-label',`${c.n}: good hours ${runText(run)}. ${hl(hr)}: score ${night(hr)?'none after dark':score(c,day,hr).s}, ${words(c,day,hr)}${WARN[i+'-'+day]?'. '+WARN[i+'-'+day]:''}`);
     b.innerHTML=`<span class="n">${c.n}<small>${run?'Good hours '+runText(run):'Good hours: none'}</small></span>`;
-    b.appendChild(miniScale(night(hr)?null:score(c,day,hr).s,`${c.n} score at ${hl(hr)}`));
-    b.appendChild(strip(c,day,338,14,true));
+    b.insertAdjacentHTML('beforeend',`<span class="g">${night(hr)?'–':score(c,day,hr).s}<small>${hl(hr)}</small></span>`);
+    b.appendChild(cols(c,day,338,30,false));
     b.insertAdjacentHTML('beforeend',`<span class="r">${hl(hr)} · ${words(c,day,hr)}</span>${warnHtml(i,day)}`);
     b.onclick=()=>{ci=i;show('crag')};L.appendChild(b)});
   // every crag by every day
@@ -641,17 +625,21 @@ function home(){
       if(wn)b.insertAdjacentHTML('beforeend',WICON.replace('<svg ','<svg class="mw" ').replace('width="15" height="14"','width="11" height="10"'));
       b.onclick=()=>{ci=i;day=d;show('crag')};M.appendChild(b)}})}
 
-/* ---------- The score scale ---------- */
-// One score per hour, named with its hour; after dark it is withheld, never drawn as a number
-function setScale(node,s,label){
-  if(!node.firstChild)node.innerHTML='<div class="st"><i style="flex:40;background:var(--poor)"></i><i style="flex:24;background:var(--fair)"></i><i style="flex:36;background:var(--good)"></i><div class="sm"><b></b></div></div><div class="tk"><span style="left:40%">40</span><span style="left:64%">64</span><span style="left:100%;transform:translateX(-100%)">100</span></div><div class="sl"><span class="lab"></span></div>';
-  const off=s===null;node.classList.toggle('off',off);
-  node.setAttribute('role','img');node.setAttribute('aria-label',`${label}: ${off?'after dark, no score':s+' of 100'}`);
-  node.querySelector('.lab').textContent=off?`${label}: after dark`:label;
-  const zi=off?-1:s>=64?2:s>=40?1:0;node.querySelectorAll('.st i').forEach((z,k)=>z.classList.toggle('on',k===zi));
-  if(off)return;
-  const m=node.querySelector('.sm');m.style.left=s+'%';const b=m.querySelector('b');b.textContent=s;b.style.transform=`translateX(-${s}%)`}
-function miniScale(s,label){const d=document.createElement('span');d.className='sc mini';setScale(d,s,label);return d}
+/* ---------- Hour columns: the score as one bar per hour ---------- */
+// Height is the score (0-100); the chosen hour is lit, the rest faded; after dark a stub, never a height
+function cols(c,d,W,H,lab){const sv=el('svg',{viewBox:`0 0 ${W} ${H+(lab?16:0)}`,height:H+(lab?16:0),'aria-hidden':'true'});
+  const n=HRS.length,cw=W/n,gap=Math.max(1.5,cw*.22),bw=cw-gap;
+  if(lab)[40,64].forEach(v=>{const y=H-v/100*H;el('line',{x1:0,x2:W,y1:y,y2:y,stroke:'var(--hair)','stroke-width':1,'stroke-dasharray':'2 3'},sv);
+    const tx=el('text',{x:W,y:y-3,'text-anchor':'end'},sv);tx.textContent=v});
+  HRS.forEach((h,k)=>{const x=k*cw+gap/2,on=h===hr;
+    if(night(h)){el('rect',{class:'cl',x,y:H-3,width:bw,height:3,rx:1.5,fill:'var(--i3)',opacity:on?.9:.3},sv);return}
+    const r=score(c,d,h),ht=Math.max(3,r.s/100*H),rn=raining(d*24+h);
+    if(on&&lab){const rg=scoreRange(c,d,h);if(rg&&rg[1]-rg[0]>=2)el('rect',{x:x-3,y:H-rg[1]/100*H,width:bw+6,height:(rg[1]-rg[0])/100*H,rx:4,fill:'var(--i)',opacity:.13},sv)}
+    el('rect',{class:'cl',x,y:H-ht,width:bw,height:ht,rx:Math.min(bw/2,4),fill:rn?'var(--water)':col(r.s),opacity:on?1:.42},sv)});
+  if(lab)[7,10,13,16,19].forEach(h=>{const tx=el('text',{x:(h-H0+.5)*cw,y:H+14,'text-anchor':'middle'},sv);tx.textContent=hs(h)});
+  return sv}
+// Where the separate forecast runs put the score at this hour (p10-p90 of the runs scored one by one)
+function scoreRange(c,d,h){if(night(h))return null;const i=h-H0,S=runs(c,d).map(r=>score(c,d,h,r[i]).s);return [Math.round(q(S,.1)),Math.round(q(S,.9))]}
 
 /* ---------- Crag: hero ---------- */
 const RX=i=>6+i*(326/(HRS.length-1));
@@ -665,23 +653,12 @@ function hero(){
   else{let bh=H0,bs=-1;for(let h=H0;h<=DAYEND;h++){const s=score(c,day,h).s;if(s>bs){bs=s;bh=h}}const lim=score(c,day,bh).lim;
     $('goodl').innerHTML=`<b>Good hours: none</b><span>Best ${hl(bh)}${lim?', held back by '+(lim==='wet'?'wet rock':lim):''}</span>`}
   $('cWarn').innerHTML=warnHtml(ci,day);
-  // the rule: the day itself
-  const g=$('ruleSvg');g.innerHTML='';
-  const base=16;
-  el('line',{x1:0,x2:338,y1:base,y2:base,stroke:'var(--i)','stroke-width':2},g);
-  const step=326/(HRS.length-1);
-  HRS.forEach((h,i)=>{const r=score(c,day,h),x=RX(i),wdt=step-2;
-    if(night(h)){el('line',{x1:x-wdt/2,x2:x+wdt/2,y1:base,y2:base,stroke:'var(--paper)','stroke-width':2.4,'stroke-dasharray':'2 3'},g);return}
-    const th=r.s>=64?10:r.s>=40?6:0;
-    if(th)el('rect',{x:x-wdt/2,y:base-th/2,width:wdt,height:th,rx:2,fill:col(r.s)},g);
-    if(raining(day*24+h))el('rect',{x:x-wdt/2,y:base-3,width:wdt,height:6,rx:2,fill:'var(--water)',opacity:.85},g)});
-  [7,10,13,16,19].forEach(h=>{const t=el('text',{x:RX(h-H0),y:base+16,'text-anchor':'middle'},g);t.textContent=hs(h)});
-  const i=hr-H0,x=RX(i),r=score(c,day,hr);
-  el('line',{x1:x,x2:x,y1:base-11,y2:base+6,stroke:'var(--i)','stroke-width':1.6},g);
-  el('circle',{cx:x,cy:base-11,r:3,fill:'var(--i)'},g);
-  // the score at this hour, on its scale
-  setScale($('cScale'),night(hr)?null:r.s,`Score at ${hl(hr)}`);
-  $('ruleSvg').setAttribute('aria-label',`${c.n}, ${DAYN[day]}. ${run?'Good hours '+runText(run):'No good hours'}. Score at ${hl(hr)}: ${night(hr)?'after dark':r.s}.`);
+  // the day as hour columns: one chart, scrubbed to choose the hour
+  const g=$('ruleSvg');g.innerHTML='';g.appendChild(cols(c,day,338,96,true)).removeAttribute('height');
+  const r=score(c,day,hr),rg=scoreRange(c,day,hr);
+  $('cNum').innerHTML=night(hr)?`<b>–</b><span>Score at ${hl(hr)}<br>after dark, none</span>`
+    :`<b>${r.s}</b><span>Score at ${hl(hr)}${rg&&rg[1]-rg[0]>=2?`<br>runs put it ${rg[0]}–${rg[1]}`:''}</span>`;
+  $('ruleSvg').setAttribute('aria-label',`${c.n}, ${DAYN[day]}. ${run?'Good hours '+runText(run):'No good hours'}. Score at ${hl(hr)}: ${night(hr)?'after dark, none':r.s+(rg?', forecast runs put it '+rg[0]+' to '+rg[1]:'')}.`);
   $('words').innerHTML=wordsHtml(c,day,hr);
   // hours row
   const hb=$('hours');hb.innerHTML='';
