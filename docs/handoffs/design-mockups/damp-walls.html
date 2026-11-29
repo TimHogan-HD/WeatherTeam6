@@ -169,9 +169,9 @@ h4{margin:0;font-family:var(--display);font-weight:600;font-size:20px}
     <aside class="notes">
       <h3>How it decides</h3>
       <ul>
-        <li><b>A shaded wall's rock temperature is the last two days of air, averaged.</b> That's the app's existing rock-mass figure with no sun added, because you marked the wall as shaded.</li>
-        <li><b>Likely damp:</b> rock under the dew point. <b>Could be damp:</b> within 2°C (about 4°F) over it, the same margin the old score penalty used. <b>No condensation:</b> further over than that.</li>
-        <li><b>No reading</b> when the forecast doesn't have two days of air temperatures or a dew point. It leaves a gap rather than guess.</li>
+        <li><b>A shaded wall's rock temperature is the recent air, averaged with the last two days weighted most.</b> That's the app's existing rock-mass figure with no sun added, because you marked the wall as shaded.</li>
+        <li><b>Likely damp:</b> rock at or under the dew point. <b>Could be damp:</b> within 2°C (about 4°F) over it, the same margin the old score penalty used. <b>No condensation:</b> further over than that.</li>
+        <li><b>No reading</b> when the forecast doesn't have about four days of air temperatures behind the hour, or a dew point. It leaves a gap rather than guess.</li>
         <li>The day word is the worst hour inside your climbing hours. The line under it names the hours.</li>
         <li>The five-day row is illustrative in every view; only Saturday's hours are a real forecast.</li>
       </ul>
@@ -205,7 +205,7 @@ const DAYS = {
 };
 const HOURS = ['8 am','9 am','10 am','11 am','noon','1 pm','2 pm','3 pm','4 pm','5 pm'];
 const WORDS = { damp: 'Likely damp', near: 'Could be damp', clear: 'No condensation', none: 'No reading' };
-const cls = (m) => m === null ? 'none' : m < 0 ? 'damp' : m < 2 ? 'near' : 'clear';
+const cls = (m) => m === null ? 'none' : m <= 0 ? 'damp' : m < 2 ? 'near' : 'clear';
 const rank = { none: 3, damp: 2, near: 1, clear: 0 };
 
 function span(classes, want) {
