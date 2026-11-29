@@ -273,20 +273,29 @@ the rain gauges; the next 48 hours; each day's wettest hour.
     2026-11-12).
 
 **Crag** (`CragTab.tsx`; crags only; #713, mockups `design-mockups/crag-tab.html` v2 and
-`damp-walls.html`): the rock header, then the crag's live readings — the drying clock and the
-Condensation card (`RockReadings.tsx`: air minus dew point only, #436; the model's rock
-words and shaded hours in mockup `design-mockups/condensation-436.html` were removed
-2026-11-28) — then **Walls** (`WallsCard.tsx`), then a field guide to the **rock type, not
-this crag**, which its last line says (`rockGuide` in `packages/types`), and the crag's
-facts. The drying gauge is a band of `MAX_HOURS`, held to it by `dryingModel.test.ts`;
-`unknown` has no guide. **No modelled rock temperature prints** (`readings.md`). Care advice
-is general rock knowledge the owner asked for, not a go/no-go.
+`damp-walls.html`; laid out by `crag-tab-focus.html` variant B, owner 2026-11-29: what changes
+day to day first). In a fixed order, with no Rearrange cards:
 
-- **Walls** took the place of *Sun on the wall* and keeps its day picker, sun bars and lidar
-  footnote. It lists every wall (`lib/cragWalls.ts`, order in `locations.md`): a lidar face
-  draws its sun bar; an OpenBeta wall with no face says "No face measured here"; a wall the
-  reader adds ("+ Add a wall": a name and a facing) is marked Yours and has no sun hours. A
-  watched wall's row ends in the day's damp word. Every row opens the wall's page.
+- **Rock now**: the rock's name and its drying window ("dries in 6–24 h"), then Dryness,
+  Since real rain and Window starts in one row (`DryingFigures`, `RockReadings.tsx`; no
+  ring), and one line on wet rock: the guide's wet-strength word and its Rain sentence.
+- **Walls** (`WallsCard.tsx`), headed "Sun from terrain only" at a crag with measured faces.
+  Six day buttons from Today, drawn as Hourly's day strip (a day linked from elsewhere
+  outside them is added, picked). Every wall (`lib/cragWalls.ts`, order in `locations.md`),
+  grouped by that day's sun: **In sun** (a lidar face with a bar and its hours), **In shade
+  all day** (a face the sun misses, a plain row), **No face measured** (OpenBeta walls), and
+  **Your walls** ("+ Add a wall": a name and a facing; marked Yours, no sun hours). A watched
+  wall's row ends in the day's damp word. Every row opens the wall's page. What the skyline
+  leaves out (trees, overhangs, names, 5-minute rounding) is in the Sun line under Sources.
+- **Condensation** (`RockReadings.tsx`: air minus dew point only, #436; the model's rock
+  words and shaded hours in mockup `design-mockups/condensation-436.html` were removed
+  2026-11-28), with its note and the friction note folded under "About this chart".
+- **About this rock**, closed: the full rock name, tagline, the two gauges, how it formed,
+  where the holds come from, rain, sun and rock care: a field guide to the **rock type, not
+  this crag**, which its last line says (`rockGuide` in `packages/types`). The drying gauge
+  is a band of `MAX_HOURS`, held to it by `dryingModel.test.ts`; `unknown` has no guide.
+  Care advice is general rock knowledge the owner asked for, not a go/no-go.
+- The crag's facts. **No modelled rock temperature prints** (`readings.md`).
 - **A wall's page** (`WallPage.tsx`, `/location/:id/wall/:wallKey?day=`), inside the Crag tab
   under the dock, with a "‹ Walls" crumb: which way it faces (from lidar, as entered, or "No
   face measured"), its sun on the picked day, **Damp** (the word, a sentence, an hour strip

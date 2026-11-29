@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Crag Tab Focus</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout: two phone screens side by side (A trims the cards in today's order, B puts the rock's state and the walls first), notes column after them. The app's single dark look. */
+:root{
+  color-scheme:dark;
+  --ground:#05070a; --bg:#07090c; --surface:#10161d; --raised:#1f2833; --track:#2a313a; --line:#2a3644;
+  --txt1:#f4f7fa; --txt2:#d3e1e4; --muted:#bccad0;
+  --brand:#1DC5D2; --brandInk:#6fe3ec; --brandWash:rgba(29,197,210,.16);
+  --good:#b8f542; --rain:#bcc7fd; --sun:#f3dd8e; --bad:#f08a8a;
+  --display:'Barlow Condensed','Arial Narrow',sans-serif; --body:'Barlow','Segoe UI',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--txt1);font-family:var(--body);font-variant-numeric:tabular-nums;padding-block:24px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--brandInk);outline-offset:2px}
+.wrap{max-width:1300px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
+.intro{max-width:720px;display:flex;flex-direction:column;gap:8px}
+.intro h1{margin:0;font-family:var(--display);font-weight:700;font-size:36px;line-height:1.05;text-wrap:balance}
+.intro p{margin:0;color:var(--muted);font-size:15px;line-height:1.55}
+.stage{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;justify-content:center}
+.cap{font-family:var(--display);font-weight:600;font-size:17px;color:var(--txt2);text-align:center;margin-bottom:12px}
+.cap small{display:block;font-family:var(--body);font-weight:400;font-size:13px;color:var(--muted)}
+.phone{width:390px;max-width:100%;border-radius:40px;overflow:hidden;box-shadow:0 0 0 8px #020304,0 30px 80px #000c;background:var(--bg);padding:18px 16px 28px}
+.notes{flex:1 1 320px;min-width:0;max-width:520px;display:flex;flex-direction:column;gap:12px}
+.notes h3{margin:8px 0 0;font-family:var(--display);font-weight:700;font-size:24px;line-height:1.1}
+.notes p,.notes li{margin:0;color:var(--muted);line-height:1.55;font-size:15px}
+.notes ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.notes b{color:var(--txt1);font-weight:600}
+
+/* phone chrome: the slim header the Crag tab already has */
+.top{display:flex;align-items:center;gap:8px;padding:4px 2px}
+.back{min-width:36px;min-height:44px;border:0;background:none;color:var(--brandInk);font-size:22px;padding:0;text-align:left}
+.crag{flex:1;min-width:0;font-family:var(--display);font-weight:600;font-size:17px}
+.fb{border:0;background:none;color:var(--muted);min-height:44px;padding:0 4px;font-size:15px}
+.slim{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;padding:2px 2px 12px;border-bottom:1px solid var(--line)}
+.slim b{font-family:var(--display);font-weight:600;font-size:17px;display:block}
+.slim span{font-size:13px;color:var(--muted)}
+.slim .big{text-align:right}
+.slim .big b{font-size:34px;line-height:1}
+section{padding:18px 2px;border-bottom:1px solid var(--line)}
+section:last-child{border-bottom:0}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+h4{margin:0;font-family:var(--display);font-weight:600;font-size:22px}
+.sh span{font-size:13px;color:var(--muted);text-align:right}
+.rockname{font-family:var(--display);font-weight:700;font-size:26px;line-height:1.05;margin:0;text-wrap:balance}
+.lede{font-size:15px;color:var(--txt2);line-height:1.45;margin:4px 0 12px}
+.meters{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.meters span{display:block;font-size:13px;color:var(--muted)}
+.meters b{display:block;font-family:var(--display);font-weight:600;font-size:19px;margin:2px 0 6px}
+.bars{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.bars i{height:5px;border-radius:3px;background:var(--track)}
+.bars i.on{background:var(--txt2)}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.figs span{display:block;font-size:13px;color:var(--muted)}
+.figs b{display:block;font-family:var(--display);font-weight:700;font-size:22px;line-height:1.1;margin-top:2px}
+.figs b.ok{color:var(--txt1)}
+/* condensation chart */
+.chart{display:block;width:100%;height:auto}
+.chart text{fill:var(--muted);font-size:12px;font-family:var(--body)}
+.chip{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--txt2);background:var(--surface);border-radius:999px;padding:3px 10px;margin-bottom:6px}
+.chip b{color:var(--txt1)}
+details{margin-top:8px}
+summary{list-style:none;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--brandInk);font-size:15px;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"›";font-size:20px;transition:transform .2s}
+details[open] summary::after{transform:rotate(90deg)}
+.small{font-size:13px;color:var(--muted);line-height:1.45;margin:0 0 8px}
+/* walls */
+.days{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin-bottom:6px;scrollbar-width:none}
+.days button{flex:none;min-height:40px;min-width:52px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-family:var(--display);font-weight:600;font-size:15px;color:var(--txt2);line-height:1.05}
+.days button small{display:block;font-family:var(--body);font-weight:400;font-size:12px;color:var(--muted)}
+.days button[aria-pressed="true"]{border-color:var(--brand);background:var(--brandWash);color:var(--brandInk)}
+.wrow{display:block;width:100%;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left}
+.wrow:first-child{border-top:0}
+.wl{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.wl b{font-weight:500;font-size:16px}
+.wl span{font-size:13px;color:var(--muted);white-space:nowrap}
+.wl .chev{font-size:18px;margin-left:4px}
+.track{display:block;position:relative;height:10px;border-radius:5px;background:var(--surface);margin:6px 0 4px;overflow:hidden}
+.track .dl{position:absolute;top:0;bottom:0;left:19.4%;width:50.5%;background:var(--track)}
+.track .lit{position:absolute;top:0;bottom:0;background:var(--sun)}
+.track .noon{position:absolute;top:0;bottom:0;left:44.4%;width:1px;background:#0008}
+.wsub{display:block;font-size:13px;color:var(--txt2)}
+.wsub .damp{color:var(--rain);font-weight:600}
+.wsub.quiet{color:var(--muted)}
+.grp{font-size:13px;color:var(--muted);margin:14px 0 2px}
+.plain{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;border:0;border-top:1px solid var(--line);background:none;text-align:left;font-size:16px;padding:0}
+.plain:first-of-type{border-top:0}
+.plain span{color:var(--muted);font-size:14px}
+.axis{position:relative;height:16px;font-size:12px;color:var(--muted);margin-top:4px}
+.axis span{position:absolute;transform:translateX(-50%)}
+.add{min-height:44px;border:0;background:none;color:var(--brandInk);font-size:15px;padding:0;margin-top:4px}
+.k{font-size:13px;color:var(--muted);margin:10px 0 2px}
+.v{font-size:15px;color:var(--txt1);line-height:1.45;margin:0}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.tags span{border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:14px;font-weight:600}
+.care{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.4}
+.care li{display:grid;grid-template-columns:20px 1fr;gap:8px}
+.care .y{color:var(--good)} .care .n{color:var(--bad)}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:13px;color:var(--muted)}
+.facts b{display:block;color:var(--txt1);font-weight:600;font-size:14px}
+.foot{display:flex;justify-content:space-around;gap:8px;font-size:15px;margin-top:14px}
+.foot .r{color:var(--bad)}
+.state{border-radius:16px;background:var(--surface);border:1px solid var(--line);padding:14px}
+.state .line{font-size:14px;color:var(--txt2);margin:10px 0 0;line-height:1.4}
+.mark{outline:2px dashed var(--line);outline-offset:4px;border-radius:6px}
+@media (prefers-reduced-motion:reduce){summary::after{transition:none}}
+</style>
+</head><body>
+<div class="wrap">
+  <div class="intro">
+    <h1>Crag tab, focused</h1>
+    <p>Today's Crag tab runs about six phone screens. The parts you use (is the rock dry, which wall gets sun, is a watched wall damp) are spread among a decorative texture, a ring that repeats the figures beside it, two paragraphs about the chart, a date picker, a repeated "No face measured here" on every row and three cards of field-guide text. Both variants keep every reading and change no number; they differ on order. Red Wing, Sunday Nov 29, with its real walls and sun hours from the app. The chart line and the coordinates are examples. A dashed outline marks the part each variant changes most.</p>
+  </div>
+
+  <div class="stage">
+    <!-- ───────────── Variant A ───────────── -->
+    <div>
+      <div class="cap">A · Same order, trimmed<small>Each card keeps its place and loses what repeats</small></div>
+      <div class="phone" role="region" aria-label="Variant A mockup">
+        <div class="top"><button type="button" class="back" aria-label="Back">‹</button><span class="crag">Red Wing (Barn Bluff)</span><button type="button" class="fb">Feedback</button></div>
+        <div class="slim"><div><b>Red Wing (Barn Bluff)</b><span>Dryness: Dry</span></div><div class="big"><b>11°</b><span>air above dew</span></div></div>
+
+        <section aria-labelledby="a-rock">
+          <h2 class="rockname" id="a-rock">Dolomite or limestone (with chert)</h2>
+          <p class="lede">Limestone or dolomite with hard chert bands.</p>
+          <div class="meters">
+            <div><span>Drying after rain</span><b>A day or two</b><div class="bars"><i class="on"></i><i class="on"></i><i></i></div></div>
+            <div><span>Strength when wet</span><b>Softens</b><div class="bars"><i class="on"></i><i class="on"></i><i></i></div></div>
+          </div>
+        </section>
+
+        <section aria-labelledby="a-dry">
+          <div class="sh"><h4 id="a-dry">Drying</h4><span>dries in 6–24 h</span></div>
+          <div class="figs">
+            <div><span>Dryness</span><b class="ok">Dry</b></div>
+            <div><span>Since real rain</span><b>None in 7 days</b></div>
+            <div><span>Window starts</span><b>6 h</b></div>
+          </div>
+        </section>
+
+        <section aria-labelledby="a-cond">
+          <div class="sh"><h4 id="a-cond">Condensation</h4><span>°F air above dew point · next 42 h</span></div>
+          <div class="chip">1 PM · air above dew <b>11°F</b></div>
+          <svg class="chart" viewBox="0 0 358 120" role="img" aria-label="Air above dew point over the next 42 hours, 6 to 18 degrees">
+            <g stroke="#2a3644" stroke-width="1"><line x1="28" y1="10" x2="356" y2="10"/><line x1="28" y1="50" x2="356" y2="50"/><line x1="28" y1="90" x2="356" y2="90"/></g>
+            <text x="0" y="14">20°</text><text x="0" y="54">10°</text><text x="6" y="94">0°</text>
+            <polyline fill="none" stroke="#6fe3ec" stroke-width="2.5" stroke-linejoin="round" points="30,46 50,36 70,28 90,40 110,56 130,64 150,52 170,40 190,46 210,58 230,66 250,60 270,48 290,38 310,44 330,54 354,50"/>
+            <circle cx="30" cy="46" r="4" fill="#6fe3ec"/>
+            <text x="30" y="114">1p</text><text x="112" y="114">6a</text><text x="200" y="114">6p</text><text x="290" y="114">6a</text>
+          </svg>
+          <details>
+            <summary>About this chart</summary>
+            <p class="small">Air temperature minus dew point, from the GFS forecast. Rock colder than the dew point gets wet with no rain, and rock lags the air, so after a cold night it can be wet while the air reads a few degrees clear.</p>
+            <p class="small">Friction is an estimate based on air temperature and dew point.</p>
+          </details>
+        </section>
+
+        <section aria-labelledby="a-walls" class="mark">
+          <div class="sh"><h4 id="a-walls">Walls</h4><span>Sun from terrain only</span></div>
+          <div class="days" role="group" aria-label="Day">
+            <button type="button" aria-pressed="true">Today<small>Sun 29</small></button>
+            <button type="button" aria-pressed="false">Mon<small>30</small></button>
+            <button type="button" aria-pressed="false">Tue<small>1</small></button>
+            <button type="button" aria-pressed="false">Wed<small>2</small></button>
+            <button type="button" aria-pressed="false">Thu<small>3</small></button>
+            <button type="button" aria-pressed="false">Fri<small>4</small></button>
+          </div>
+          <div>
+            <button type="button" class="wrow"><span class="wl"><b>Cyclops Area</b><span>faces S<span class="chev">›</span></span></span><span class="track"><span class="dl"></span><span class="lit" style="left:19.9%;width:48.6%"></span><span class="noon"></span></span><span class="wsub">Sun 7:35 AM – 4:20 PM · <span class="damp">Could be damp</span></span></button>
+            <button type="button" class="wrow"><span class="wl"><b>Winter Wall</b><span>faces SSE<span class="chev">›</span></span></span><span class="track"><span class="dl"></span><span class="lit" style="left:19.9%;width:49.5%"></span><span class="noon"></span></span><span class="wsub">Sun 7:35 AM – 4:30 PM</span></button>
+            <button type="button" class="wrow"><span class="wl"><b>Annadonia Area</b><span>faces NNE<span class="chev">›</span></span></span><span class="track"><span class="dl"></span><span class="noon"></span></span><span class="wsub quiet">No sun</span></button>
+            <button type="button" class="wrow"><span class="wl"><b>Large Roof Area</b><span>faces NE<span class="chev">›</span></span></span><span class="track"><span class="dl"></span><span class="noon"></span></span><span class="wsub quiet">No sun</span></button>
+            <button type="button" class="wrow"><span class="wl"><b>New Vice Area</b><span>faces NE<span class="chev">›</span></span></span><span class="track"><span class="dl"></span><span class="noon"></span></span><span class="wsub quiet">No sun</span></button>
+            <button type="button" class="wrow"><span class="wl"><b>Perfect Crimb Area</b><span>faces N<span class="chev">›</span></span></span><span class="track"><span class="dl"></span><span class="noon"></span></span><span class="wsub quiet">No sun</span></button>
+          </div>
+          <div class="axis"><span style="left:11.1%">6 AM</span><span style="left:44.4%">Noon</span><span style="left:77.8%">6 PM</span></div>
+          <p class="grp">No face measured</p>
+          <button type="button" class="plain">East End, The<span>›</span></button>
+          <button type="button" class="plain">Memorial Park (Red Wing)<span>›</span></button>
+          <button type="button" class="add">+ Add a wall</button>
+        </section>
+
+        <section aria-labelledby="a-about">
+          <details>
+            <summary><h4 id="a-about" style="color:var(--txt1)">About this rock</h4></summary>
+            <p class="k">How it formed</p><p class="v">This is limestone or dolomite with lumps and bands of chert, a hard silica that replaced some of the carbonate.</p>
+            <p class="k">Where the holds come from</p><p class="v">Expect pockets that water has dissolved into the rock, and hard lumps of chert. Holds loosen where the chert meets the softer rock.</p>
+            <div class="tags"><span>Edges</span><span>Crimps</span><span>Pockets</span></div>
+            <p class="k">Rain</p><p class="v">Holds loosen where the chert meets the softer rock, most of all when wet.</p>
+            <p class="k">Sun</p><p class="v">Pale rock reflects sunlight and stays cooler than dark rock.</p>
+            <p class="k">Rock care</p>
+            <ul class="care"><li><span class="y">✓</span>Test chert edges before weighting them</li><li><span class="n">✕</span>Pulling on chert lumps while the rock is wet</li></ul>
+          </details>
+          <p class="small" style="margin-top:2px">How it formed, holds, rain and sun, rock care</p>
+        </section>
+
+        <section>
+          <div class="facts"><div>Rock<b>Dolomite (cherty) · locked</b></div><div>Coordinates<b>44.5694, -92.5260</b></div></div>
+          <div class="foot"><span>Check this forecast</span><span class="r">Remove location</span></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ───────────── Variant B ───────────── -->
+    <div>
+      <div class="cap">B · Rock now, then walls<small>What changes day to day comes first; the field guide folds away</small></div>
+      <div class="phone" role="region" aria-label="Variant B mockup">
+        <div class="top"><button type="button" class="back" aria-label="Back">‹</button><span class="crag">Red Wing (Barn Bluff)</span><button type="button" class="fb">Feedback</button></div>
+        <div class="slim"><div><b>Red Wing (Barn Bluff)</b><span>Dryness: Dry</span></div><div class="big"><b>11°</b><span>air above dew</span></div></div>
+
+        <section aria-labelledby="b-now" class="mark">
+          <div class="state">
+            <div class="sh" style="margin-bottom:8px"><h4 id="b-now">Dolomite (cherty)</h4><span>dries in 6–24 h</span></div>
+            <div class="figs">
+              <div><span>Dryness</span><b class="ok">Dry</b></div>
+              <div><span>Since real rain</span><b>None in 7 days</b></div>
+              <div><span>Window starts</span><b>6 h</b></div>
+            </div>
+            <p class="line">Softens when wet: holds loosen where the chert meets the softer rock.</p>
+          </div>
+        </section>
+
+        <section aria-labelledby="b-walls">
+          <div class="sh"><h4 id="b-walls">Walls</h4><span>Sun from terrain only</span></div>
+          <div class="days" role="group" aria-label="Day">
+            <button type="button" aria-pressed="true">Today<small>Sun 29</small></button>
+            <button type="button" aria-pressed="false">Mon<small>30</small></button>
+            <button type="button" aria-pressed="false">Tue<small>1</small></button>
+            <button type="button" aria-pressed="false">Wed<small>2</small></button>
+            <button type="button" aria-pressed="false">Thu<small>3</small></button>
+            <button type="button" aria-pressed="false">Fri<small>4</small></button>
+          </div>
+          <p class="grp" style="margin-top:8px">In sun</p>
+          <div>
+            <button type="button" class="wrow"><span class="wl"><b>Cyclops Area</b><span>faces S<span class="chev">›</span></span></span><span class="track"><span class="dl"></span><span class="lit" style="left:19.9%;width:48.6%"></span><span class="noon"></span></span><span class="wsub">Sun 7:35 AM – 4:20 PM · <span class="damp">Could be damp</span></span></button>
+            <button type="button" class="wrow"><span class="wl"><b>Winter Wall</b><span>faces SSE<span class="chev">›</span></span></span><span class="track"><span class="dl"></span><span class="lit" style="left:19.9%;width:49.5%"></span><span class="noon"></span></span><span class="wsub">Sun 7:35 AM – 4:30 PM</span></button>
+          </div>
+          <div class="axis"><span style="left:11.1%">6 AM</span><span style="left:44.4%">Noon</span><span style="left:77.8%">6 PM</span></div>
+          <p class="grp">In shade all day</p>
+          <button type="button" class="plain">Annadonia Area<span>faces NNE ›</span></button>
+          <button type="button" class="plain">Large Roof Area<span>faces NE ›</span></button>
+          <button type="button" class="plain">New Vice Area<span>faces NE ›</span></button>
+          <button type="button" class="plain">Perfect Crimb Area<span>faces N ›</span></button>
+          <p class="grp">No face measured</p>
+          <button type="button" class="plain">East End, The<span>›</span></button>
+          <button type="button" class="plain">Memorial Park (Red Wing)<span>›</span></button>
+          <button type="button" class="add">+ Add a wall</button>
+        </section>
+
+        <section aria-labelledby="b-cond">
+          <div class="sh"><h4 id="b-cond">Condensation</h4><span>°F air above dew point · next 42 h</span></div>
+          <div class="chip">1 PM · air above dew <b>11°F</b></div>
+          <svg class="chart" viewBox="0 0 358 120" role="img" aria-label="Air above dew point over the next 42 hours, 6 to 18 degrees">
+            <g stroke="#2a3644" stroke-width="1"><line x1="28" y1="10" x2="356" y2="10"/><line x1="28" y1="50" x2="356" y2="50"/><line x1="28" y1="90" x2="356" y2="90"/></g>
+            <text x="0" y="14">20°</text><text x="0" y="54">10°</text><text x="6" y="94">0°</text>
+            <polyline fill="none" stroke="#6fe3ec" stroke-width="2.5" stroke-linejoin="round" points="30,46 50,36 70,28 90,40 110,56 130,64 150,52 170,40 190,46 210,58 230,66 250,60 270,48 290,38 310,44 330,54 354,50"/>
+            <circle cx="30" cy="46" r="4" fill="#6fe3ec"/>
+            <text x="30" y="114">1p</text><text x="112" y="114">6a</text><text x="200" y="114">6p</text><text x="290" y="114">6a</text>
+          </svg>
+          <details>
+            <summary>About this chart</summary>
+            <p class="small">Air temperature minus dew point, from the GFS forecast. Rock colder than the dew point gets wet with no rain, and rock lags the air, so after a cold night it can be wet while the air reads a few degrees clear.</p>
+            <p class="small">Friction is an estimate based on air temperature and dew point.</p>
+          </details>
+        </section>
+
+        <section aria-labelledby="b-about">
+          <details>
+            <summary><h4 id="b-about" style="color:var(--txt1)">About this rock</h4></summary>
+            <h2 class="rockname" style="margin-top:4px">Dolomite or limestone (with chert)</h2>
+            <p class="lede">Limestone or dolomite with hard chert bands.</p>
+            <div class="meters">
+              <div><span>Drying after rain</span><b>A day or two</b><div class="bars"><i class="on"></i><i class="on"></i><i></i></div></div>
+              <div><span>Strength when wet</span><b>Softens</b><div class="bars"><i class="on"></i><i class="on"></i><i></i></div></div>
+            </div>
+            <p class="k">How it formed</p><p class="v">This is limestone or dolomite with lumps and bands of chert, a hard silica that replaced some of the carbonate.</p>
+            <p class="k">Where the holds come from</p><p class="v">Expect pockets that water has dissolved into the rock, and hard lumps of chert. Holds loosen where the chert meets the softer rock.</p>
+            <div class="tags"><span>Edges</span><span>Crimps</span><span>Pockets</span></div>
+            <p class="k">Rain</p><p class="v">Holds loosen where the chert meets the softer rock, most of all when wet.</p>
+            <p class="k">Sun</p><p class="v">Pale rock reflects sunlight and stays cooler than dark rock.</p>
+            <p class="k">Rock care</p>
+            <ul class="care"><li><span class="y">✓</span>Test chert edges before weighting them</li><li><span class="n">✕</span>Pulling on chert lumps while the rock is wet</li></ul>
+          </details>
+          <p class="small" style="margin-top:2px">Rock type, how it formed, holds, rain and sun, rock care</p>
+        </section>
+
+        <section>
+          <div class="facts"><div>Rock<b>Dolomite (cherty) · locked</b></div><div>Coordinates<b>44.5694, -92.5260</b></div></div>
+          <div class="foot"><span>Check this forecast</span><span class="r">Remove location</span></div>
+        </section>
+      </div>
+    </div>
+
+    <div class="notes">
+      <h3>What goes in both</h3>
+      <ul>
+        <li><b>The rock texture image.</b> Decoration, about a fifth of the first screen.</li>
+        <li><b>"Most similar to: Limestone"</b> and its second description line, which repeats the first.</li>
+        <li><b>The drying ring.</b> It drew "—" in the middle and the same figures sat beside it. The three figures stay, in one row.</li>
+        <li><b>The chart's two paragraphs</b> fold under "About this chart". The friction note goes with them, still on the Condensation card.</li>
+        <li><b>The date field becomes six day buttons</b>, Today first: one tap instead of a calendar.</li>
+        <li><b>"No face measured here" on every row</b> becomes one group heading over plain rows. At Taylors Falls that is 12 rows saying it 12 times today.</li>
+        <li><b>"Sun: none" becomes "No sun"</b>, and the lidar footnote moves to Sources, leaving "Sun from terrain only" in the card's heading.</li>
+        <li><b>How it formed, Rain and sun, Rock care</b> merge into one closed "About this rock". Nothing in them changes day to day.</li>
+        <li><b>"Rearrange cards"</b> goes: with four cards, the order is the design.</li>
+      </ul>
+      <h3>How they differ</h3>
+      <ul>
+        <li><b>A</b> keeps the rock header on top and the cards in #713's order. About two and a half screens.</li>
+        <li><b>B</b> opens on one "Rock now" box (type, drying figures, the one wet-rock warning), then walls grouped by sun today, then the chart, with the rock's identity folded into "About this rock". About two screens. The walls you pick by are higher, and walls in shade all day drop their empty bars.</li>
+      </ul>
+      <h3>Rules this touches</h3>
+      <ul>
+        <li>B moves the rock header off the top. <b>readings.md says it stays put</b>, so B needs your word.</li>
+        <li>Both drop the card-order mode on this tab. readings.md lets you reorder Crag's cards (your decision of 2026-11-03), so this needs your word too.</li>
+        <li>The friction note stays once on the Condensation card, inside the fold. The damp word is unchanged: watched walls and wall pages only.</li>
+        <li>No reading or number changes; the slim header still carries Dryness and air above dew.</li>
+      </ul>
+      <h3>For you to decide</h3>
+      <ul>
+        <li>A or B, or parts of each.</li>
+        <li>Keep "Rearrange cards", or drop it.</li>
+        <li>Should "About this rock" start open the first time you visit a crag?</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</body></html>

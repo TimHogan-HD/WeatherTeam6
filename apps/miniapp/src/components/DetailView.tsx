@@ -306,7 +306,15 @@ export function DetailView({
     // The Crag tab's Walls card: committed skylines, so named
     // whenever the card can show, with the date the lidar was read.
     { label: 'Sunshine', value: sunshineModel === null ? null : `${modelName(sunshineModel)} via Open-Meteo` },
-    { label: 'Sun', value: sunWalls === null ? null : `${SUN_WALLS_SOURCE_LABEL}, ${formatTickDate(sunWalls.computed)}` },
+    // What the skyline leaves out, moved here from under the Walls card (variant B, owner 2026-11-29).
+    {
+      label: 'Sun',
+      value:
+        sunWalls === null
+          ? null
+          : `${SUN_WALLS_SOURCE_LABEL}, read ${formatTickDate(sunWalls.computed)}. Hills and ridges only: trees and overhangs are not modelled. ` +
+            'Each face carries the nearest OpenBeta wall’s name, which can be off. Times to the nearest 5 minutes.',
+    },
     // Named only once a gauge answered with a reading: an empty answer showed nothing of USGS's.
     // Named only once the station answered with soil: a failed read showed nothing of its network's.
     {

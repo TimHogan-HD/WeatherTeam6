@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 import { colorsV2, radius, spacing } from '@weatherteam6/design/tokens'
 import {
   DAMP_WORD,
@@ -10,28 +10,29 @@ import {
 } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton, fieldV2, row, stack } from '../theme/styles.js'
-import { formatTickDate } from '../lib/logbook.js'
 import { formatSunMinutes, type DayBand, type SunWallRow } from '../lib/sunOnWall.js'
 import { sunOnDay, type CragWall } from '../lib/cragWalls.js'
 import { useAddWall } from '../hooks/useWallWatches.js'
 import { sectCard } from './charts/DayCharts.js'
-
-const NO_DAMP_READING: DampDay = { level: 'none', hours: [] }
 import { Sect } from './charts/liquid.js'
 import { ChevronRightIcon } from './Icons.js'
 import { InlineError } from './States.js'
 import { PrimaryButton, pillButton } from './guidebook/PositionCard.js'
+import { SelectionIndicator, useSelectedRect } from './SelectionIndicator.js'
+
+const NO_DAMP_READING: DampDay = { level: 'none', hours: [] }
 
 /**
- * The Crag tab's Walls card (#713, owner 2026-11-29; mockup
- * `docs/handoffs/design-mockups/crag-tab.html`): every wall at the crag, each
- * row opening its page. It took the place of "Sun on the wall" (#415) and
- * keeps its day picker, its bars and its footnote.
+ * The Crag tab's Walls card (#713, owner 2026-11-29; laid out by
+ * `docs/handoffs/design-mockups/crag-tab-focus.html` variant B): every wall at
+ * the crag, each row opening its page, grouped by the picked day's sun: In sun
+ * (a bar each), In shade all day, No face measured, then the reader's own.
  *
  * Only a measured face (lidar, at a crag the owner confirmed sun and shade at)
- * draws a bar: a wall with no measured face says so, and a wall the reader
- * added shows the facing they typed and no hours (owner, 2026-11-29). **Damp is
- * printed only on a wall the reader watches**, and never changes the score.
+ * draws a bar; a wall the reader added shows the facing they typed and no
+ * hours (owner, 2026-11-29). What the skyline leaves out is said under Sources
+ * (`DetailView.tsx`). **Damp is printed only on a wall the reader watches**,
+ * and never changes the score.
  */
 
 /** The strip runs 4 AM to 10 PM local — every daylight hour at Minnesota's latitude, in June too. */
@@ -82,9 +83,9 @@ export function SunAxis() {
   )
 }
 
-/** `Sun: 8:05 – 8:45 AM · 40 min`, or `Sun: none` on a measured face the sun never reaches that day. */
+/** `Sun: 8:05 – 8:45 AM · 40 min`, or `No sun` on a measured face the sun never reaches that day. */
 export function sunLine(sun: SunWallRow): string {
-  return sun.sunText === null ? 'Sun: none' : `Sun: ${sun.sunText} · ${formatSunMinutes(sun.sunMinutes)}`
+  return sun.sunText === null ? 'No sun' : `Sun: ${sun.sunText} · ${formatSunMinutes(sun.sunMinutes)}`
 }
 
 /** The damp word's colour: rain ink when there is something to say, muted for a gap. */
@@ -92,59 +93,64 @@ export function dampInk(level: DampLevel): string {
   return level === 'none' ? colorsV2.txtMuted : level === 'clear' ? colorsV2.txt2 : colorsV2.rain
 }
 
-/** What a row says under its name, when it has no sun bar. */
-function noSunLine(wall: CragWall): string {
-  return wall.own !== null ? 'Sun not measured: no skyline for a wall you add' : 'No face measured here'
+/** The damp word after a row's line, for a watched wall only. */
+function DampWord({ damp }: { damp: DampDay }) {
+  return <span style={{ color: dampInk(damp.level), fontWeight: 600 }}>{DAMP_WORD[damp.level]}</span>
 }
 
-function WallRow({
-  wall,
-  sun,
-  damp,
-  first,
-  onOpen,
-}: {
-  wall: CragWall
-  sun: SunWallRow | null
-  /** The day's damp, only for a watched wall; null otherwise. */
-  damp: DampDay | null
-  first: boolean
-  onOpen: () => void
-}) {
+const rowButton = (first: boolean): CSSProperties => ({
+  ...bareButton,
+  ...stack(spacing.tight),
+  minHeight: '48px',
+  paddingBlock: `${spacing.cellPad}px`,
+  // Rules between rows only, so the first does not fence the heading off a second time.
+  borderTop: first ? 'none' : `1px solid ${colorsV2.line}`,
+})
+
+function RowHead({ wall }: { wall: CragWall }) {
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      data-crag-wall=""
-      style={{
-        ...bareButton,
-        ...stack(spacing.tight),
-        minHeight: '48px',
-        paddingBlock: `${spacing.cellPad}px`,
-        // Rules between rows only, so the first does not fence the heading off a second time.
-        borderTop: first ? 'none' : `1px solid ${colorsV2.line}`,
-      }}
-    >
-      <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: `${spacing.listGap}px` }}>
-        <span style={{ ...typeV2.body, color: colorsV2.txt1, minWidth: 0 }}>
-          {wall.name}
-          {wall.own === null ? null : <YoursTag />}
-        </span>
-        <span style={{ ...row(spacing.tight), ...typeV2.rowSmall, color: colorsV2.txtMuted, flex: '0 0 auto', alignItems: 'center' }}>
-          {wall.faces ?? ''}
-          <ChevronRightIcon color={colorsV2.txtMuted} />
-        </span>
+    <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: `${spacing.listGap}px` }}>
+      <span style={{ ...typeV2.body, color: colorsV2.txt1, minWidth: 0 }}>
+        {wall.name}
+        {wall.own === null ? null : <YoursTag />}
       </span>
-      {sun === null ? null : <SunStrip sun={sun.sun} daylight={sun.daylight} />}
-      <span style={{ ...typeV2.rowSmall, color: sun === null ? colorsV2.txtMuted : colorsV2.txt1 }}>
-        {sun === null ? noSunLine(wall) : sunLine(sun)}
+      <span style={{ ...row(spacing.tight), ...typeV2.rowSmall, color: colorsV2.txtMuted, flex: '0 0 auto', alignItems: 'center' }}>
+        {wall.faces ?? ''}
+        <ChevronRightIcon color={colorsV2.txtMuted} />
+      </span>
+    </span>
+  )
+}
+
+/** A wall in sun on the day: its bar and its hours. */
+function SunRow({ wall, sun, damp, first, onOpen }: { wall: CragWall; sun: SunWallRow; damp: DampDay | null; first: boolean; onOpen: () => void }) {
+  return (
+    <button type="button" onClick={onOpen} data-crag-wall="" style={rowButton(first)}>
+      <RowHead wall={wall} />
+      <SunStrip sun={sun.sun} daylight={sun.daylight} />
+      <span style={{ ...typeV2.rowSmall, color: colorsV2.txt1 }}>
+        {sunLine(sun)}
         {damp === null ? null : (
           <>
             {' · '}
-            <span style={{ color: dampInk(damp.level), fontWeight: 600 }}>{DAMP_WORD[damp.level]}</span>
+            <DampWord damp={damp} />
           </>
         )}
       </span>
+    </button>
+  )
+}
+
+/** A wall with no bar: its group heading says why. A watched one adds its damp word under the name. */
+function PlainRow({ wall, damp, first, onOpen }: { wall: CragWall; damp: DampDay | null; first: boolean; onOpen: () => void }) {
+  return (
+    <button type="button" onClick={onOpen} data-crag-wall="" style={rowButton(first)}>
+      <RowHead wall={wall} />
+      {damp === null ? null : (
+        <span style={typeV2.rowSmall}>
+          <DampWord damp={damp} />
+        </span>
+      )}
     </button>
   )
 }
@@ -237,6 +243,78 @@ function AddWallForm({ locationId, onDone }: { locationId: string; onDone: () =>
   )
 }
 
+/** `YYYY-MM-DD` plus `n` days, on the calendar. */
+function addDays(ymd: string, n: number): string {
+  const [y, m, d] = ymd.split('-').map(Number)
+  return new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, (d ?? 1) + n)).toISOString().slice(0, 10)
+}
+
+const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' })
+const weekday = (ymd: string) => WEEKDAY.format(new Date(`${ymd}T12:00:00Z`))
+const dayOfMonth = (ymd: string) => String(Number(ymd.slice(8, 10)))
+
+/** Days offered: today and the five after it. A day linked from elsewhere outside them is added, picked. */
+export const WALL_DAYS = 6
+
+/**
+ * The day buttons, as Hourly's day strip draws them (words over dates, an
+ * underline sliding to the picked one). Pressed buttons, not a tablist.
+ */
+function DayButtons({ day, today, onPickDay }: { day: string; today: string; onPickDay: (ymd: string) => void }) {
+  const rowRef = useRef<HTMLDivElement>(null)
+  const rect = useSelectedRect(rowRef, '[aria-pressed="true"]', day)
+  const days = Array.from({ length: WALL_DAYS }, (_, i) => addDays(today, i))
+  if (!days.includes(day)) days.push(day)
+  return (
+    <div
+      ref={rowRef}
+      role="group"
+      aria-label="Day"
+      style={{ display: 'grid', gridTemplateColumns: `repeat(${days.length}, minmax(0,1fr))`, position: 'relative' }}
+    >
+      <SelectionIndicator
+        rect={rect}
+        style={{ bottom: 2, height: 2, background: `linear-gradient(${colorsV2.brand}, ${colorsV2.brand}) center / 56% 100% no-repeat` }}
+      />
+      {days.map((d) => {
+        const on = d === day
+        const name = d === today ? 'Today' : weekday(d)
+        const date = d === today ? `${weekday(d)} ${dayOfMonth(d)}` : dayOfMonth(d)
+        return (
+          <button
+            key={d}
+            type="button"
+            aria-pressed={on}
+            aria-label={`${name}, ${weekday(d)} ${dayOfMonth(d)}`}
+            onClick={() => onPickDay(d)}
+            style={{
+              ...bareButton,
+              position: 'relative',
+              minWidth: 0,
+              minHeight: 48,
+              padding: '6px 0 8px',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 1,
+            }}
+          >
+            <span style={{ ...typeV2.hourPick, color: on ? colorsV2.txt1 : colorsV2.txtTab }}>{name}</span>
+            <span style={{ ...typeV2.daySmall, fontWeight: 600 }}>{date}</span>
+            {on && rect === null ? (
+              <span style={{ position: 'absolute', left: '22%', right: '22%', bottom: 2, height: 2, borderRadius: 1, background: colorsV2.brand }} />
+            ) : null}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function GroupHeading({ children }: { children: string }) {
+  return <p style={{ ...typeV2.rowSmall, color: colorsV2.txtMuted, paddingTop: `${spacing.listGap}px` }}>{children}</p>
+}
+
 export function WallsCard({
   locationId,
   walls,
@@ -265,14 +343,42 @@ export function WallsCard({
   onOpen: (key: WallKey) => void
 }) {
   const [adding, setAdding] = useState(false)
+  const dampOf = (wall: CragWall): DampDay | null =>
+    // A watched wall with the forecast not in says No reading: a bare row
+    // would read as unwatched, or as clear.
+    watched != null && watched.includes(wall.key) ? (dampFor ?? NO_DAMP_READING) : null
+
+  // Grouped by the picked day's sun. A measured face whose day did not compute
+  // goes with the unmeasured walls: "In shade all day" is a claim it cannot make.
+  const inSun: { wall: CragWall; sun: SunWallRow }[] = []
+  const inShade: CragWall[] = []
+  const unmeasured: CragWall[] = []
+  const own: CragWall[] = []
+  for (const wall of walls) {
+    if (wall.own !== null) {
+      own.push(wall)
+      continue
+    }
+    const sun = sunOnDay(wall, sunWalls, day)
+    if (sun === null) unmeasured.push(wall)
+    else if (sun.sunText === null) inShade.push(wall)
+    else inSun.push({ wall, sun })
+  }
+  const plain = (title: string, list: CragWall[]) =>
+    list.length === 0 ? null : (
+      <div>
+        <GroupHeading>{title}</GroupHeading>
+        {list.map((wall, i) => (
+          <PlainRow key={wall.key} wall={wall} damp={dampOf(wall)} first={i === 0} onOpen={() => onOpen(wall.key)} />
+        ))}
+      </div>
+    )
+
   return (
     <section style={sectCard} aria-label="Walls">
-      <Sect title="Walls" aside={day === today ? 'Today' : null} />
-      <div style={stack(spacing.listGapLg)}>
-        <label style={labelStyle}>
-          <span style={typeV2.statLabel}>Day</span>
-          <input type="date" value={day} onChange={(e) => onPickDay(e.target.value === '' ? today : e.target.value)} style={fieldV2} />
-        </label>
+      <Sect title="Walls" aside={sunWalls === null ? null : 'Sun from terrain only'} />
+      <div style={stack(spacing.listGap)}>
+        <DayButtons day={day} today={today} onPickDay={onPickDay} />
 
         {guidebookFailed ? (
           <p style={{ ...typeV2.note, color: colorsV2.txtMuted }}>Couldn’t load OpenBeta’s walls, so some may be missing.</p>
@@ -286,24 +392,18 @@ export function WallsCard({
           <p style={{ ...typeV2.note, color: colorsV2.txtMuted }}>No walls listed here yet. Add one to watch it for damp.</p>
         ) : null}
 
-        <div style={stack(0)}>
-          {walls.map((wall, i) => (
-            <WallRow
-              key={wall.key}
-              wall={wall}
-              sun={sunOnDay(wall, sunWalls, day)}
-              damp={
-                // A watched wall with the forecast not in says No reading: a bare
-                // row would read as unwatched, or as clear.
-                watched != null && watched.includes(wall.key) ? (dampFor ?? NO_DAMP_READING) : null
-              }
-              first={i === 0}
-              onOpen={() => onOpen(wall.key)}
-            />
-          ))}
-        </div>
-
-        {walls.some((w) => w.face !== null) ? <SunAxis /> : null}
+        {inSun.length === 0 ? null : (
+          <div>
+            <GroupHeading>In sun</GroupHeading>
+            {inSun.map(({ wall, sun }, i) => (
+              <SunRow key={wall.key} wall={wall} sun={sun} damp={dampOf(wall)} first={i === 0} onOpen={() => onOpen(wall.key)} />
+            ))}
+            <SunAxis />
+          </div>
+        )}
+        {plain('In shade all day', inShade)}
+        {plain('No face measured', unmeasured)}
+        {plain('Your walls', own)}
 
         {adding ? (
           <AddWallForm locationId={locationId} onDone={() => setAdding(false)} />
@@ -315,14 +415,6 @@ export function WallsCard({
           >
             + Add a wall
           </button>
-        )}
-
-        {sunWalls === null ? null : (
-          <p style={typeV2.note}>
-            Hills and ridges only: USGS lidar near the wall, AWS Terrarium terrain beyond, read {formatTickDate(sunWalls.computed)}. Trees
-            and overhangs are not modelled. Each face carries the nearest OpenBeta wall’s name, which can be off. Times to the nearest 5
-            minutes.
-          </p>
         )}
       </div>
     </section>

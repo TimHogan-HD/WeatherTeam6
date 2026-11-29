@@ -478,7 +478,13 @@ describe('DetailView — the Crag tab’s walls (#713)', () => {
     routeCount: null,
     createdAt: '2026-08-01T00:00:00.000Z',
   }
-  const cragTab = (watched: WallKey[] | null | undefined, margins: (number | null)[] | null, hourlyLoading = false) => {
+  const cragTab = (
+    watched: WallKey[] | null | undefined,
+    margins: (number | null)[] | null,
+    hourlyLoading = false,
+    location: typeof redRock = redRock,
+    pickedDay: string | null = null,
+  ) => {
     const hours = margins === null ? [] : climbing.map((valid_at, i) => readingHour(70, { valid_at, shade_margin_c: margins[i] ?? null }))
     const hourly: HourlySeries = {
       ...hourlySeries,
@@ -487,7 +493,7 @@ describe('DetailView — the Crag tab’s walls (#713)', () => {
     return renderInRouter(
       <DetailView
         isClimbingLocation
-        location={redRock}
+        location={location}
         forecast={ok([day(TODAY), day(TOMORROW)])}
         alerts={alertsOk([])}
         conditions={ok(redRockScore())}
@@ -497,7 +503,7 @@ describe('DetailView — the Crag tab’s walls (#713)', () => {
           guidebook: { data: guide, isPending: false, isError: false },
           watched,
           feedback: { data: [], isPending: false, isError: false, refetch: () => {} },
-          day: null,
+          day: pickedDay,
           onPickDay: () => {},
           openWall: null,
           onOpenWall: () => {},
@@ -520,35 +526,62 @@ describe('DetailView — the Crag tab’s walls (#713)', () => {
   }
   const near = [5, 0.5, 5, 5, 5, 5, 5, 5, 5, 5, 5]
 
-  it('lists an OpenBeta wall with no measured face, and the reader’s own wall marked Yours, each a row that opens', () => {
+  it('lists an OpenBeta wall under No face measured, and the reader’s own wall under Your walls marked Yours, each a row that opens', () => {
     const html = cragTab([], near)
     const text = visible(html)
-    expect(text).toContain('Back Forty')
-    expect(text).toContain('No face measured here')
-    expect(text).toContain('Harvest Moon Yours')
-    expect(text).toContain('Sun not measured')
+    expect(text).toMatch(/No face measured\s+Back Forty/)
+    expect(text).toMatch(/Your walls\s+Harvest Moon Yours/)
+    // One heading per group, never the old line repeated on every row.
+    expect(text).not.toContain('No face measured here')
     expect(html.match(/data-crag-wall/g)).toHaveLength(2)
     expect(text).toContain('+ Add a wall')
   })
 
   it('prints the damp word only on a watched wall, the day’s worst climbing hour', () => {
     const text = visible(cragTab(['own:w-1'], near))
-    expect(text).toContain('Sun not measured: no skyline for a wall you add · Could be damp')
-    expect(text).not.toContain('No face measured here · ')
+    expect(text).toMatch(/Harvest Moon Yours[^]*Could be damp/)
+    expect(text.match(/Could be damp/g)).toHaveLength(1)
+    expect(text).not.toMatch(/Back Forty[^]*Could be damp[^]*Your walls/)
     expect(visible(cragTab([], near))).not.toContain('Could be damp')
   })
 
   it('says No reading, never No condensation, when a climbing hour is missing its margin', () => {
     const gap = [5, 5, null, 5, 5, 5, 5, 5, 5, 5, 5]
     const text = visible(cragTab(['own:w-1'], gap))
-    expect(text).toContain('· No reading')
+    expect(text).toMatch(/Harvest Moon Yours[^]*No reading/)
     expect(text).not.toContain('No condensation')
   })
 
   it('says No reading on a watched wall while the forecast is not in, never a bare row', () => {
     const text = visible(cragTab(['own:w-1'], near, true))
-    expect(text).toContain('Sun not measured: no skyline for a wall you add · No reading')
+    expect(text).toMatch(/Harvest Moon Yours[^]*No reading/)
     expect(visible(cragTab([], near, true))).not.toContain('No reading')
+  })
+
+  it('opens on Rock now, then the walls, the chart, and About this rock closed, with no Rearrange cards (variant B)', () => {
+    const html = cragTab([], near)
+    const text = visible(html)
+    const at = (s: string) => text.indexOf(s)
+    expect(at('Dryness')).toBeGreaterThan(-1)
+    expect(at('Dryness')).toBeLessThan(at('Walls'))
+    expect(at('Walls')).toBeLessThan(at('About this rock'))
+    expect(text).not.toContain('Rearrange cards')
+    expect(text).not.toContain('Most similar to')
+    expect(html).toMatch(/<details class="wt6-why"(?![^>]*open)><summary[^>]*><span[^>]*><span[^>]*>About this rock/)
+  })
+
+  it('groups a confirmed crag’s faces by the day’s sun, under a heading that says it is terrain only', () => {
+    const redWing = { ...redRock, known_crag: 'red-wing' }
+    const august = visible(cragTab([], near, false, redWing))
+    expect(august).toContain('Sun from terrain only')
+    // The skyline is bare earth, so in August the north faces take morning sun, each with its bar's hours.
+    expect(august).toMatch(/In sun\s+Annadonia Area faces NNE\s+Sun: \d/)
+    expect(august).not.toContain('In shade all day')
+    // In December the sun never clears the bluff for them. A day past the six buttons is added, picked.
+    const december = cragTab([], near, false, redWing, '2026-12-21')
+    expect(visible(december)).toMatch(/In shade all day\s+Annadonia Area faces NNE/)
+    expect(visible(december)).not.toMatch(/Sun: none|No sun/)
+    expect(december).toMatch(/aria-pressed="true"[^>]*aria-label="Mon, Mon 21"/)
   })
 
   it('says the watches failed rather than drawing every wall unwatched', () => {

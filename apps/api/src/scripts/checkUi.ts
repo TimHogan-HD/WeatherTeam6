@@ -551,10 +551,20 @@ async function run(): Promise<void> {
         await screen(`tab-${label.trim().toLowerCase()}`)
         if (label.trim() === 'Crag') {
           // Sun and shade only where the owner confirmed them (#415): not Taylors Falls,
-          // whose OpenBeta walls list with no measured face (#713).
-          const footnote = await page.getByText(/Hills and ridges only/).count()
-          const unmeasured = await page.locator('[data-crag-wall]', { hasText: 'No face measured here' }).count()
-          check('a crag the owner has not confirmed lists its walls with no sun hours', footnote === 0 && unmeasured >= 1, `${footnote} footnote(s); ${unmeasured} unmeasured wall(s)`)
+          // whose OpenBeta walls list with no measured face (#713), under one heading (variant B).
+          const terrain = await page.getByText('Sun from terrain only').count()
+          const group = await page.getByText('No face measured', { exact: true }).count()
+          const sunRows = await page.locator('[data-crag-wall]', { hasText: /Sun: / }).count()
+          const rows = await page.locator('[data-crag-wall]').count()
+          check(
+            'a crag the owner has not confirmed lists its walls under No face measured, with no sun hours',
+            terrain === 0 && group === 1 && sunRows === 0 && rows >= 1,
+            `${terrain} terrain heading(s); ${group} group heading(s); ${sunRows} sun row(s); ${rows} row(s)`,
+          )
+          // Variant B (owner, 2026-11-29): the Crag tab's order is fixed, and the field guide starts closed.
+          const rearrange = await page.getByRole('button', { name: 'Rearrange cards' }).count()
+          const guideOpen = await page.locator('details', { hasText: 'About this rock' }).evaluate((d) => (d as HTMLDetailsElement).open).catch(() => null)
+          check('the Crag tab has no Rearrange cards, and About this rock starts closed', rearrange === 0 && guideOpen === false, `${rearrange} button(s); open ${guideOpen}`)
         }
       }
       await rearrangeCards()

@@ -33,7 +33,7 @@ export type DryingPace = 'hours' | 'day' | 'days'
  */
 export type WetStrength = 'holds' | 'softens' | 'fragile'
 
-/** The pattern the tab draws for it. */
+/** The pattern the tab drew for it. **No screen reads it since the Crag tab's variant B** (owner, 2026-11-29, which dropped the header art); kept so it can come back. */
 export type RockTexture =
   | 'crystalline'
   | 'bedded'
@@ -44,7 +44,7 @@ export type RockTexture =
   | 'pocketed'
   | 'clastic'
 
-/** Its colour family — the key into `rockSwatchV2` in `packages/design`. */
+/** Its colour family — the key into `rockSwatchV2` in `packages/design`. **No screen reads it since the Crag tab's variant B** (owner, 2026-11-29, which dropped the header art and "Most similar to"); kept so either can come back. */
 export type RockSwatch =
   | 'granite'
   | 'pale'
@@ -83,7 +83,7 @@ export type RockGuide = {
   similar: RockSimilar | null
 }
 
-/** "Most similar to: Granite", and the one sourced reason why. */
+/** "Most similar to: Granite", and the one sourced reason why. **No screen reads it since the Crag tab's variant B** (owner, 2026-11-29, which dropped the header art and "Most similar to"); kept so either can come back. */
 export type RockSimilar = {
   rock: Exclude<RockType, 'unknown'>
   /** One sentence, in its own words, of what the source says. */
