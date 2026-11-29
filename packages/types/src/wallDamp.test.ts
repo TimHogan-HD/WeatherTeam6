@@ -20,27 +20,33 @@ describe('dampOf — the margin’s three words and a gap (#713)', () => {
 })
 
 describe('dampDay — the worst climbing hour of one local day', () => {
-  // UTC−5: local 8 AM is 13:00Z, local 6 PM is 23:00Z.
+  // UTC−5: local 8 AM is 13:00Z. Climbing hours 8–18 include both ends: eleven hours.
   const OFFSET = -5 * 3600
   const at = (localHour: number, day = '2026-11-29') =>
     new Date(Date.parse(`${day}T00:00:00.000Z`) + (localHour * 3600 - OFFSET) * 1000).toISOString()
   const day = (margins: Record<number, number | null>, extra: { valid_at: string; shade_margin_c: number | null }[] = []) => [
-    ...Array.from({ length: 10 }, (_, i) => ({ valid_at: at(8 + i), shade_margin_c: 8 + i in margins ? (margins[8 + i] ?? null) : 5 })),
+    ...Array.from({ length: 11 }, (_, i) => ({ valid_at: at(8 + i), shade_margin_c: 8 + i in margins ? (margins[8 + i] ?? null) : 5 })),
     ...extra,
   ]
 
   it('reads every climbing hour on the crag’s clock, and the day is its worst', () => {
     const d = dampDay(day({ 9: 1, 10: -1 }), '2026-11-29', OFFSET)
-    expect(d.hours.map((h) => h.hour)).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16, 17])
+    expect(d.hours.map((h) => h.hour)).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18])
     expect(d.hours.map((h) => h.level).slice(0, 3)).toEqual(['clear', 'near', 'damp'])
     expect(d.level).toBe('damp')
-    expect(dampLine(d)).toBe('Rock under the dew point for 1 of your 10 climbing hours, between 10 am and 11 am.')
+    expect(dampLine(d)).toBe('Rock under the dew point for 1 of your 11 climbing hours, between 10 am and 11 am.')
+  })
+
+  it('counts the last climbing hour, as the score does (both ends included)', () => {
+    const d = dampDay(day({ 18: -0.5 }), '2026-11-29', OFFSET)
+    expect(d.level).toBe('damp')
+    expect(dampLine(d)).toBe('Rock under the dew point for 1 of your 11 climbing hours, between 6 pm and 7 pm.')
   })
 
   it('ignores a damp hour outside the climbing hours, and on another day', () => {
     const outside = [
       { valid_at: at(6), shade_margin_c: -3 },
-      { valid_at: at(18), shade_margin_c: -3 },
+      { valid_at: at(19), shade_margin_c: -3 },
       { valid_at: at(10, '2026-11-30'), shade_margin_c: -3 },
     ]
     const d = dampDay(day({}, outside), '2026-11-29', OFFSET)
@@ -53,12 +59,12 @@ describe('dampDay — the worst climbing hour of one local day', () => {
     const missingRow = day({ 9: -2 }).filter((h) => h.valid_at !== at(15))
     const d = dampDay(missingRow, '2026-11-29', OFFSET)
     expect(d.level).toBe('none')
-    expect(d.hours).toHaveLength(10)
+    expect(d.hours).toHaveLength(11)
     expect(d.hours.find((h) => h.hour === 15)?.level).toBe('none')
   })
 
   it('reads an older API, with no shaded margin at all, as no reading', () => {
-    const old = Array.from({ length: 10 }, (_, i) => ({ valid_at: at(8 + i) }))
+    const old = Array.from({ length: 11 }, (_, i) => ({ valid_at: at(8 + i) }))
     expect(dampDay(old, '2026-11-29', OFFSET).level).toBe('none')
   })
 
@@ -70,7 +76,7 @@ describe('dampDay — the worst climbing hour of one local day', () => {
 
   it('follows the reader’s climbing hours', () => {
     const d = dampDay(day({ 8: -1 }), '2026-11-29', OFFSET, { first: 10, last: 14 })
-    expect(d.hours.map((h) => h.hour)).toEqual([10, 11, 12, 13])
+    expect(d.hours.map((h) => h.hour)).toEqual([10, 11, 12, 13, 14])
     expect(d.level).toBe('clear')
   })
 })

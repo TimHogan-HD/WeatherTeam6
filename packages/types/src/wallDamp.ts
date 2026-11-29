@@ -107,8 +107,8 @@ function localOf(validAt: string, utcOffsetSeconds: number): { date: string; hou
 }
 
 /**
- * One local day's damp, inside the reader's climbing hours (first hour on, up
- * to but not including the last: 8 to 18 is ten hours, 8 am to 6 pm).
+ * One local day's damp, inside the reader's climbing hours, both included as
+ * the score reads them (`ClimbHours`): 8 to 18 is eleven hours, 8 am to 7 pm.
  *
  * **The day's word is its worst hour** (the score's own rule for a span,
  * `readings.md`), and **an hour the readings should hold and do not is no
@@ -126,11 +126,11 @@ export function dampDay(
   for (const h of hours) {
     const at = localOf(h.valid_at, utcOffsetSeconds)
     if (at === null || at.date !== localDate) continue
-    if (at.hour >= climb.first && at.hour < climb.last) byHour.set(at.hour, h)
+    if (at.hour >= climb.first && at.hour <= climb.last) byHour.set(at.hour, h)
   }
   if (byHour.size === 0) return { level: 'none', hours: [] }
   const out: DampHour[] = []
-  for (let hour = climb.first; hour < climb.last; hour += 1) {
+  for (let hour = climb.first; hour <= climb.last; hour += 1) {
     const h = byHour.get(hour)
     out.push({ valid_at: h?.valid_at ?? '', hour, level: dampOf(h?.shade_margin_c) })
   }

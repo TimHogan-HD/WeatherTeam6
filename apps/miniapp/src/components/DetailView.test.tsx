@@ -460,8 +460,8 @@ describe('DetailView — sun and shade walls (#445)', () => {
 })
 
 describe('DetailView — the Crag tab’s walls (#713)', () => {
-  // The default climbing hours, 8 AM to 6 PM local (UTC−7): 15:00Z to 00:00Z.
-  const climbing = Array.from({ length: 10 }, (_, i) => new Date(Date.parse(`${TODAY}T15:00:00.000Z`) + i * HOUR_MS).toISOString())
+  // The default climbing hours, 8 AM through the 6 PM hour local (UTC−7): 15:00Z to 01:00Z, both included.
+  const climbing = Array.from({ length: 11 }, (_, i) => new Date(Date.parse(`${TODAY}T15:00:00.000Z`) + i * HOUR_MS).toISOString())
   const guide: Guidebook = {
     snapshot_date: TODAY,
     crag: { id: 'c', name: 'Red Wing', path: [], lat: 0, lon: 0, mp_id: null, route_count: 0 },
@@ -518,7 +518,7 @@ describe('DetailView — the Crag tab’s walls (#713)', () => {
       />,
     )
   }
-  const near = [5, 0.5, 5, 5, 5, 5, 5, 5, 5, 5]
+  const near = [5, 0.5, 5, 5, 5, 5, 5, 5, 5, 5, 5]
 
   it('lists an OpenBeta wall with no measured face, and the reader’s own wall marked Yours, each a row that opens', () => {
     const html = cragTab([], near)
@@ -539,7 +539,7 @@ describe('DetailView — the Crag tab’s walls (#713)', () => {
   })
 
   it('says No reading, never No condensation, when a climbing hour is missing its margin', () => {
-    const gap = [5, 5, null, 5, 5, 5, 5, 5, 5, 5]
+    const gap = [5, 5, null, 5, 5, 5, 5, 5, 5, 5, 5]
     const text = visible(cragTab(['own:w-1'], gap))
     expect(text).toContain('· No reading')
     expect(text).not.toContain('No condensation')
