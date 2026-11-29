@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Damp Walls</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout: two phone screens (Overview, route page) in the app's single dark look, variant C "open list", with a notes column beside them on wide screens. */
+:root{
+  color-scheme:dark;
+  --bg:#07090c; --surface:#10161d; --card:#171f28; --raised:#1f2833; --line:#2a3644;
+  --txt1:#f4f7fa; --txt2:#d3e1e4; --muted:#bccad0;
+  --brand:#1DC5D2; --brandInk:#6fe3ec; --brandWash:rgba(29,197,210,.16);
+  --good:#b8f542; --fair:#f6ad55; --rain:#bcc7fd; --rainMark:#a5b4fc; --rainWash:rgba(165,180,252,.22);
+  --ground:#05070a;
+  --display:'Barlow Condensed','Arial Narrow',sans-serif; --body:'Barlow','Segoe UI',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--txt1);font-family:var(--body);font-variant-numeric:tabular-nums;padding-block:24px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--brandInk);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
+.intro{max-width:720px;display:flex;flex-direction:column;gap:8px}
+.intro h1{margin:0;font-family:var(--display);font-weight:700;font-size:36px;line-height:1.05;text-wrap:balance}
+.intro p{margin:0;color:var(--muted);font-size:15px;line-height:1.55}
+.switch{display:flex;flex-wrap:wrap;gap:6px}
+.switch button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-family:var(--display);font-weight:600;font-size:16px;color:var(--txt2)}
+.switch button[aria-pressed="true"]{border-color:var(--brand);color:var(--brandInk);background:var(--brandWash)}
+.stage{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;justify-content:center}
+.phone{width:390px;max-width:100%;border-radius:40px;overflow:hidden;box-shadow:0 0 0 8px #020304,0 30px 80px #000c;background:var(--bg);padding:18px 16px 28px}
+.cap{font-family:var(--display);font-weight:600;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);text-align:center;margin-bottom:12px}
+.notes{flex:1 1 320px;min-width:0;max-width:460px;display:flex;flex-direction:column;gap:12px}
+.notes h3{margin:8px 0 0;font-family:var(--display);font-weight:700;font-size:24px;line-height:1.1}
+.notes p,.notes li{margin:0;color:var(--muted);line-height:1.55;font-size:15px}
+.notes ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.notes b{color:var(--txt1);font-weight:600}
+
+/* ---------- phone parts (variant C) ---------- */
+.top{display:flex;align-items:center;gap:8px;padding:6px 2px}
+.back{min-width:44px;min-height:44px;border:0;background:none;color:var(--brandInk);font-size:22px;padding:0;text-align:left}
+.crag{flex:1;min-width:0;font-family:var(--display);font-weight:600;font-size:18px}
+.fb{border:0;background:none;color:var(--muted);min-height:44px;padding:0 4px;font-size:15px}
+.name{font-family:var(--display);font-weight:700;font-size:28px;line-height:1.1;padding:4px 2px 0}
+.hero{display:flex;align-items:baseline;gap:12px;padding:6px 2px 4px}
+.big{font-family:var(--display);font-weight:700;font-size:88px;line-height:.9;color:var(--good)}
+.hero p{margin:0;font-size:15px;color:var(--txt2);line-height:1.4}
+.hero p span{color:var(--muted)}
+section{padding:22px 2px 0}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+h4{margin:0;font-family:var(--display);font-weight:600;font-size:20px}
+.sh span{font-size:13px;color:var(--muted)}
+.list > div{padding:10px 0;border-top:1px solid var(--line)}
+.list > div:first-child{border-top:0}
+.kv{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.kv span{color:var(--muted)}
+
+/* Damp wall row */
+.wall{display:flex;flex-direction:column;gap:6px}
+.wall .hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.wall .wn{font-family:var(--display);font-weight:700;font-size:19px;line-height:1.1}
+.wall .wn small{display:block;font-family:var(--body);font-weight:400;font-size:13px;color:var(--muted)}
+.word{font-family:var(--display);font-weight:700;font-size:20px;white-space:nowrap}
+.word.damp{color:var(--rain)} .word.near{color:var(--txt2)} .word.clear{color:var(--txt2)} .word.none{color:var(--muted)}
+.why{font-size:14px;color:var(--txt2);line-height:1.4}
+.strip{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px}
+.strip i{display:block;height:16px;border-radius:3px;background:var(--raised)}
+.strip i.damp{background:var(--rainMark)}
+.strip i.near{background:var(--rainWash);box-shadow:inset 0 0 0 1px var(--rainMark)}
+.strip i.none{background:repeating-linear-gradient(135deg,var(--raised) 0 3px,transparent 3px 6px)}
+.ticks{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));font-size:10px;color:var(--muted)}
+.ticks span:nth-child(odd){visibility:visible} .ticks span:nth-child(even){visibility:hidden}
+.days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:2px}
+.days div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:10px;background:var(--surface)}
+.days b{font-family:var(--display);font-weight:600;font-size:13px;color:var(--txt2)}
+.days small{font-size:11px;text-align:center;line-height:1.2}
+.days small.damp{color:var(--rain)} .days small.near,.days small.clear{color:var(--txt2)} .days small.none{color:var(--muted)}
+.key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin-top:4px}
+.key span{display:inline-flex;align-items:center;gap:5px}
+.key i{display:inline-block;width:12px;height:10px;border-radius:2px;background:var(--raised)}
+.key i.damp{background:var(--rainMark)} .key i.near{background:var(--rainWash);box-shadow:inset 0 0 0 1px var(--rainMark)}
+.quiet{font-size:12px;color:var(--muted);line-height:1.4}
+
+/* Route page */
+.route .grade{font-family:var(--display);font-weight:600;font-size:18px;color:var(--txt2)}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px}
+.toggle label{font-size:16px;font-weight:600}
+.toggle label small{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:2px;line-height:1.35}
+.sw{flex:none;width:52px;height:32px;border-radius:999px;border:0;background:var(--raised);position:relative;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--txt1);transition:transform .2s}
+.sw[aria-checked="true"]{background:var(--brand)}
+.sw[aria-checked="true"]::after{transform:translateX(20px)}
+.toast{font-size:13px;color:var(--brandInk);min-height:18px}
+@media (prefers-reduced-motion:reduce){.sw,.sw::after{transition:none}}
+</style>
+</head><body>
+<div class="wrap">
+  <div class="intro">
+    <h1>Damp walls</h1>
+    <p>Mark a shaded, slow-to-dry wall or route and the crag's Overview says, in words, whether its rock is likely to be under the dew point. It's a reading beside the score and never changes the score. Harvest Moon at Sandstone is the first one.</p>
+    <div class="switch" role="group" aria-label="Day shown">
+      <button type="button" data-day="real" aria-pressed="true">Sat 28 Nov (real forecast)</button>
+      <button type="button" data-day="mild" aria-pressed="false">Example: mild, dry week</button>
+      <button type="button" data-day="none" aria-pressed="false">Example: forecast missing</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div>
+      <div class="cap">Crag Overview</div>
+      <div class="phone" role="region" aria-label="Sandstone Overview mockup">
+        <div class="top"><button type="button" class="back" aria-label="Back">‹</button><span class="crag">Conditions</span><button type="button" class="fb">Feedback</button></div>
+        <div class="name">Sandstone</div>
+        <div class="hero"><span class="big" id="score">96</span><p id="heroLine">Dry</p></div>
+
+        <section aria-labelledby="h-damp">
+          <div class="sh"><h4 id="h-damp">Damp walls</h4><span>Doesn't change the score</span></div>
+          <div class="list">
+            <div class="wall">
+              <div class="hd">
+                <span class="wn">Harvest Moon<small>Relationship Wall · full shade</small></span>
+                <span class="word" id="word"></span>
+              </div>
+              <div class="why" id="why"></div>
+              <div class="strip" id="strip" aria-hidden="true"></div>
+              <div class="ticks" aria-hidden="true"><span>8a</span><span>9</span><span>10a</span><span>11</span><span>12p</span><span>1</span><span>2p</span><span>3</span><span>4p</span><span>5</span></div>
+              <div class="days" id="days"></div>
+              <div class="key"><span><i class="damp"></i>Likely damp</span><span><i class="near"></i>Could be damp</span><span><i></i>No condensation</span></div>
+            </div>
+          </div>
+          <p class="quiet">Shows condensation only. Seeps and wet moss don't show up in a forecast.</p>
+        </section>
+
+        <section aria-labelledby="h-now">
+          <div class="sh"><h4 id="h-now">At noon</h4><span>GFS forecast</span></div>
+          <div class="list">
+            <div class="kv"><span>Air</span><b id="air">48°F</b></div>
+            <div class="kv"><span>Dew point</span><b id="dew">34°F</b></div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div>
+      <div class="cap">Route page</div>
+      <div class="phone route" role="region" aria-label="Harvest Moon route page mockup">
+        <div class="top"><button type="button" class="back" aria-label="Back">‹</button><span class="crag">Relationship Wall</span></div>
+        <div class="name">Harvest Moon</div>
+        <div class="grade" style="padding:0 2px">Route</div>
+        <section aria-labelledby="h-you">
+          <div class="sh"><h4 id="h-you">Your notes</h4></div>
+          <div class="list">
+            <div class="toggle">
+              <label for="watch" id="watchLbl">Watch for damp<small>For a shaded wall that's slow to dry. Sandstone's Overview will say when its rock is likely under the dew point.</small></label>
+              <button type="button" class="sw" id="watch" role="switch" aria-checked="true" aria-labelledby="watchLbl"></button>
+            </div>
+            <div class="toast" id="toast" aria-live="polite">Watching. Shows on Sandstone's Overview.</div>
+          </div>
+        </section>
+        <section aria-labelledby="h-ch">
+          <div class="sh"><h4 id="h-ch">Your checks here</h4><span>From Report</span></div>
+          <div class="list">
+            <div class="kv"><span>Sat 28 Nov, 2:10 pm</span><b style="color:var(--rain)">Damp</b></div>
+          </div>
+          <p class="quiet" style="margin-top:6px">Each check here is scored against what the line said, so the words can be tuned.</p>
+        </section>
+      </div>
+    </div>
+
+    <aside class="notes">
+      <h3>How it decides</h3>
+      <ul>
+        <li><b>A shaded wall's rock temperature is the last two days of air, averaged.</b> That's the app's existing rock-mass figure with no sun added, because you marked the wall as shaded.</li>
+        <li><b>Likely damp:</b> rock under the dew point. <b>Could be damp:</b> within 2°C (about 4°F) over it, the same margin the old score penalty used. <b>No condensation:</b> further over than that.</li>
+        <li><b>No reading</b> when the forecast doesn't have two days of air temperatures or a dew point. It leaves a gap rather than guess.</li>
+        <li>The day word is the worst hour inside your climbing hours. The line under it names the hours.</li>
+        <li>The five-day row is illustrative in every view; only Saturday's hours are a real forecast.</li>
+      </ul>
+      <h3>Evidence so far</h3>
+      <ul>
+        <li>Sat 28 Nov, 2:10 pm: the model said rock 29°F and 1°C under the dew point. You measured 30.1°F and damp. One reading.</li>
+        <li>A 7-month test against USCRN stations found this calculation wrong on most of the hours it flagged at crag level. It's here for walls you know stay damp, and your checks will show if it helps.</li>
+      </ul>
+      <h3>For you to decide</h3>
+      <ul>
+        <li><b>"Likely damp"</b> for a wall you marked. Since #687 the crag-level wording is "possible". I think "likely" is fair here because you've told it the wall is shaded and wet-prone, but it's your call.</li>
+        <li><b>Where you mark it:</b> on a route (shown) or on the wall. Each account marks its own; partners don't see yours.</li>
+        <li><b>Next days row:</b> worth it, or only today?</li>
+      </ul>
+    </aside>
+  </div>
+</div>
+
+<script>
+// Margins (rock minus dew point, °C) for 8 am to 5 pm. "real" is GFS for Sandstone on 2026-11-28; the others are examples.
+const DAYS = {
+  real: { score: 96, hero: 'Dry', air: '48°F', dew: '34°F',
+    m: [4.6, -0.3, -3.5, -3.8, -3.2, -2.3, -1.0, 0.3, -0.3, 0.0],
+    week: [['Sat','damp'],['Sun','damp'],['Mon','near'],['Tue','clear'],['Wed','none']] },
+  mild: { score: 91, hero: 'Dry', air: '58°F', dew: '36°F',
+    m: [1.2, 1.8, 2.4, 3.1, 3.6, 4.0, 4.2, 4.1, 3.8, 3.3],
+    week: [['Sat','near'],['Sun','clear'],['Mon','clear'],['Tue','clear'],['Wed','near']] },
+  none: { score: '—', hero: 'No reading. <span>Forecast missing</span>', air: '—', dew: '—',
+    m: [null,null,null,null,null,null,null,null,null,null],
+    week: [['Sat','none'],['Sun','none'],['Mon','none'],['Tue','none'],['Wed','none']] },
+};
+const HOURS = ['8 am','9 am','10 am','11 am','noon','1 pm','2 pm','3 pm','4 pm','5 pm'];
+const WORDS = { damp: 'Likely damp', near: 'Could be damp', clear: 'No condensation', none: 'No reading' };
+const cls = (m) => m === null ? 'none' : m < 0 ? 'damp' : m < 2 ? 'near' : 'clear';
+const rank = { none: 3, damp: 2, near: 1, clear: 0 };
+
+function span(classes, want) {
+  const idx = classes.map((c, i) => c === want ? i : -1).filter((i) => i >= 0);
+  if (!idx.length) return null;
+  const end = idx[idx.length - 1] + 1;
+  return `${HOURS[idx[0]]} – ${end < HOURS.length ? HOURS[end] : '6 pm'}`;
+}
+
+function show(key) {
+  const d = DAYS[key];
+  const c = d.m.map(cls);
+  const worst = c.reduce((a, b) => rank[b] > rank[a] ? b : a, 'clear');
+  const word = document.getElementById('word');
+  word.textContent = WORDS[worst]; word.className = 'word ' + worst;
+  const why = document.getElementById('why');
+  if (worst === 'none') why.textContent = 'The forecast is missing what this needs, so there is no reading.';
+  else if (worst === 'damp') {
+    const n = c.filter((x) => x === 'damp').length;
+    why.textContent = `Rock under the dew point for ${n} of your ${c.length} climbing hours, between ${span(c, 'damp')}.`;
+  } else if (worst === 'near') why.textContent = `Rock close to the dew point ${span(c, 'near')}, clear after.`;
+  else why.textContent = 'Rock stays well over the dew point all day.';
+  document.getElementById('strip').innerHTML = c.map((x) => `<i class="${x === 'clear' ? '' : x}"></i>`).join('');
+  document.getElementById('days').innerHTML = d.week.map(([n, x]) => `<div><b>${n}</b><small class="${x}">${WORDS[x]}</small></div>`).join('');
+  document.getElementById('score').textContent = d.score;
+  document.getElementById('score').style.color = d.score === '—' ? 'var(--muted)' : 'var(--good)';
+  document.getElementById('heroLine').innerHTML = d.hero;
+  document.getElementById('air').textContent = d.air;
+  document.getElementById('dew').textContent = d.dew;
+  document.querySelectorAll('[data-day]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.day === key)));
+}
+document.querySelectorAll('[data-day]').forEach((b) => b.addEventListener('click', () => show(b.dataset.day)));
+const sw = document.getElementById('watch');
+sw.addEventListener('click', () => {
+  const on = sw.getAttribute('aria-checked') !== 'true';
+  sw.setAttribute('aria-checked', String(on));
+  document.getElementById('toast').textContent = on ? "Watching. Shows on Sandstone's Overview." : "Not watching. Removed from Sandstone's Overview.";
+});
+show('real');
+</script>
+</body></html>
