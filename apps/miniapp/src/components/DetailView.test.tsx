@@ -531,6 +531,8 @@ describe('DetailView — the Crag tab’s walls (#713)', () => {
     const text = visible(html)
     expect(text).toMatch(/No face measured\s+Back Forty/)
     expect(text).toMatch(/Your walls\s+Harvest Moon Yours/)
+    // "Your walls" does not say why there is no bar, so the row does.
+    expect(text).toMatch(/Harvest Moon Yours faces NE\s+Sun not measured/)
     // One heading per group, never the old line repeated on every row.
     expect(text).not.toContain('No face measured here')
     expect(html.match(/data-crag-wall/g)).toHaveLength(2)
