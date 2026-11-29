@@ -39,6 +39,7 @@
     "check:record-trips": "tsx src/scripts/checkRecordTrips.ts",
     "check:feedback": "tsx src/scripts/checkFeedback.ts",
     "feedback": "tsx src/scripts/feedback.ts",
+    "sensors:import": "tsx src/scripts/importSensors.ts",
     "usage": "tsx src/scripts/usage.ts",
     "check:usage": "tsx src/scripts/checkUsage.ts",
     "check:sensors": "tsx src/scripts/checkSensors.ts",
