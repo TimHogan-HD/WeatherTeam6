@@ -15,6 +15,8 @@ import { formatSunMinutes, type DayBand, type SunWallRow } from '../lib/sunOnWal
 import { sunOnDay, type CragWall } from '../lib/cragWalls.js'
 import { useAddWall } from '../hooks/useWallWatches.js'
 import { sectCard } from './charts/DayCharts.js'
+
+const NO_DAMP_READING: DampDay = { level: 'none', hours: [] }
 import { Sect } from './charts/liquid.js'
 import { ChevronRightIcon } from './Icons.js'
 import { InlineError } from './States.js'
@@ -256,7 +258,7 @@ export function WallsCard({
   onPickDay: (ymd: string) => void
   /** The reader's watched walls: `undefined` while loading, `null` when they failed to load. */
   watched: readonly WallKey[] | null | undefined
-  /** The day's damp; null while the readings are not in. The same for every watched wall. */
+  /** The day's damp; null while the readings are not in (a watched row then says No reading). The same for every watched wall. */
   dampFor: DampDay | null
   /** OpenBeta's walls failed to load: the list is short, and says so rather than reading as all there is. */
   guidebookFailed: boolean
@@ -290,7 +292,11 @@ export function WallsCard({
               key={wall.key}
               wall={wall}
               sun={sunOnDay(wall, sunWalls, day)}
-              damp={dampFor !== null && watched != null && watched.includes(wall.key) ? dampFor : null}
+              damp={
+                // A watched wall with the forecast not in says No reading: a bare
+                // row would read as unwatched, or as clear.
+                watched != null && watched.includes(wall.key) ? (dampFor ?? NO_DAMP_READING) : null
+              }
               first={i === 0}
               onOpen={() => onOpen(wall.key)}
             />

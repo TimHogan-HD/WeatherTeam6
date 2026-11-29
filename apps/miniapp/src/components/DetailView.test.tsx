@@ -478,7 +478,7 @@ describe('DetailView — the Crag tab’s walls (#713)', () => {
     routeCount: null,
     createdAt: '2026-08-01T00:00:00.000Z',
   }
-  const cragTab = (watched: WallKey[] | null | undefined, margins: (number | null)[] | null) => {
+  const cragTab = (watched: WallKey[] | null | undefined, margins: (number | null)[] | null, hourlyLoading = false) => {
     const hours = margins === null ? [] : climbing.map((valid_at, i) => readingHour(70, { valid_at, shade_margin_c: margins[i] ?? null }))
     const hourly: HourlySeries = {
       ...hourlySeries,
@@ -504,7 +504,7 @@ describe('DetailView — the Crag tab’s walls (#713)', () => {
           onUp: () => {},
         }}
         hourly={{
-          ...ok(hourly),
+          ...(hourlyLoading ? { ...ok(undefined), isPending: true } : ok(hourly)),
           tabs: {
             active: 'crag',
             onTabChange: () => {},
@@ -543,6 +543,12 @@ describe('DetailView — the Crag tab’s walls (#713)', () => {
     const text = visible(cragTab(['own:w-1'], gap))
     expect(text).toContain('· No reading')
     expect(text).not.toContain('No condensation')
+  })
+
+  it('says No reading on a watched wall while the forecast is not in, never a bare row', () => {
+    const text = visible(cragTab(['own:w-1'], near, true))
+    expect(text).toContain('Sun not measured: no skyline for a wall you add · No reading')
+    expect(visible(cragTab([], near, true))).not.toContain('No reading')
   })
 
   it('says the watches failed rather than drawing every wall unwatched', () => {
