@@ -1,0 +1,388 @@
+<title>WeatherTeam6 Fresh Start</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700&family=Schibsted+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one phone (390 px) you can use like the app, beside its notes. The phone's ground is the sky over the crag
+   at the hour you are reading, so the screen itself says day, dusk, overcast or night before you read a word. */
+:root{
+  --page:#eef1f3; --pageInk:#172026; --pageInk2:#4b5861; --pageLine:rgba(23,32,38,.14);
+  --ink:#172026; --ink2:#3f4c55; --ink3:#5f6c75; --line:rgba(23,32,38,.13);
+  --good:#1d6b48; --fair:#a3680f; --poor:#a8433a; --water:#2f5f9e;
+  --panelMix:58%; --mixTo:#ffffff;
+  --display:'Schibsted Grotesk','Helvetica Neue',Arial,sans-serif;
+  --text:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,sans-serif;
+  --ground:#dfe8ef;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --page:#0d1114; --pageInk:#e6ebee; --pageInk2:#a9b4ba; --pageLine:rgba(230,235,238,.14);
+  --ink:#e8edf0; --ink2:#bcc6cc; --ink3:#93a0a7; --line:rgba(232,237,240,.12);
+  --good:#72c99d; --fair:#e2a650; --poor:#ec8a7c; --water:#8fb4ec;
+  --panelMix:90%; --mixTo:#ffffff; --ground:#14202a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --page:#0d1114; --pageInk:#e6ebee; --pageInk2:#a9b4ba; --pageLine:rgba(230,235,238,.14);
+  --ink:#e8edf0; --ink2:#bcc6cc; --ink3:#93a0a7; --line:rgba(232,237,240,.12);
+  --good:#72c99d; --fair:#e2a650; --poor:#ec8a7c; --water:#8fb4ec;
+  --panelMix:90%; --mixTo:#ffffff; --ground:#14202a; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--pageInk);font-family:var(--text);font-variant-numeric:tabular-nums;
+  padding-block:24px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:36px;justify-content:center;align-items:flex-start}
+.left{display:flex;flex-direction:column;gap:14px;align-items:center;max-width:100%}
+.ctl{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.ctl button{min-height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--pageLine);font-size:14px;color:var(--pageInk2)}
+.ctl button[aria-pressed="true"]{color:var(--pageInk);border-color:var(--pageInk)}
+/* Phone */
+.phone{width:390px;max-width:100%;height:844px;border-radius:44px;overflow:hidden;position:relative;background:var(--ground);color:var(--ink);
+  box-shadow:0 0 0 9px #0b0d0f,0 30px 70px rgba(0,0,0,.28);transition:background-color .7s ease}
+@media (prefers-reduced-motion:reduce){.phone{transition:none}}
+.sb{position:absolute;top:0;left:0;right:0;height:46px;display:flex;justify-content:space-between;align-items:center;padding:4px 28px 0;font:700 15px/1 system-ui,sans-serif;z-index:5;background:var(--ground);transition:background-color .7s ease}
+.scr{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:54px 18px 150px;scrollbar-width:none}
+.scr::-webkit-scrollbar{display:none}
+.panel{background:color-mix(in oklab,var(--ground) var(--panelMix),var(--mixTo));border-radius:22px;padding:16px}
+h1{margin:0;font:700 32px/1.05 var(--display);letter-spacing:-.02em;text-wrap:balance}
+h2{margin:0;font:600 19px/1.15 var(--display);letter-spacing:-.01em}
+.when{font-size:14px;color:var(--ink2)}
+.lab{font-size:13px;color:var(--ink3)}
+.sec{margin-top:26px;display:flex;flex-direction:column;gap:10px}
+.sech{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.back{display:inline-flex;align-items:center;gap:4px;min-height:40px;font-size:15px;color:var(--ink2)}
+/* Home */
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:16px -18px 0;padding:0 18px}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;font-size:15px;color:var(--ink2);box-shadow:inset 0 0 0 1px var(--line)}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--ground);box-shadow:none}
+.crow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:14px 2px;border-top:1px solid var(--line);width:100%;text-align:left}
+.crow:first-child{border-top:0}
+.crow .nm{font:600 19px/1.15 var(--display)}
+.crow .rd{font-size:14px;color:var(--ink2)}
+.crow .sc{grid-row:1/3;grid-column:2;text-align:right}
+.crow .sc b{display:block;font:700 30px/1 var(--display);letter-spacing:-.02em}
+.crow .sc small{font-size:12px;color:var(--ink3)}
+.crow svg{grid-column:1/3;margin-top:6px}
+/* Crag */
+.read{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:end}
+.read .big{font:700 64px/.9 var(--display);letter-spacing:-.035em}
+.read dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:5px 10px;font-size:15px}
+.read dt{color:var(--ink3)}
+.read dd{margin:0;font-weight:500}
+.ribbon{touch-action:none;cursor:pointer;outline:none}
+.ribbon:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:8px}
+svg{display:block;max-width:100%;overflow:visible}
+svg text{font-family:var(--text);fill:var(--ink3);font-size:12px}
+.why{margin:0;padding:0;list-style:none;display:flex;flex-direction:column}
+.why li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.why li:first-child{border-top:0}
+.why b{font-weight:700}
+.why span{color:var(--ink2);font-size:14px}
+.why em{font-style:normal;color:var(--ink2);font-size:14px;text-align:right}
+.clock{height:34px;border-radius:10px;background:color-mix(in oklab,var(--ink) 9%,transparent);position:relative;overflow:hidden}
+.clock i{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.clock span{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-weight:700;color:var(--ground);font-size:15px}
+.chk{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.chk:first-child{border-top:0}
+.chk .s{color:var(--ink3);font-size:14px}
+.cta{position:absolute;left:18px;right:18px;bottom:92px;min-height:52px;border-radius:16px;background:var(--ink);color:var(--ground);font:600 17px/1 var(--display);z-index:4}
+.cta:active{transform:scale(.98)}
+/* Bottom bar: words, solid, no glass */
+.bar{position:absolute;left:0;right:0;bottom:0;height:82px;padding:8px 14px 26px;display:grid;grid-template-columns:repeat(4,1fr);z-index:4;
+  background:var(--ground);border-top:1px solid var(--line);transition:background-color .7s ease}
+.bar button{font-size:14px;font-weight:500;color:var(--ink3);min-height:44px;border-radius:12px}
+.bar button[aria-current="page"]{color:var(--ink);font-weight:700}
+.bar button[aria-disabled="true"]{opacity:.45;cursor:default}
+/* Trip */
+.road{position:relative;height:56px;margin-top:6px}
+.road .ln{position:absolute;left:0;right:0;top:22px;height:2px;background:var(--line)}
+.road .win{position:absolute;top:16px;height:14px;border-radius:7px;background:color-mix(in oklab,var(--ink) 14%,transparent)}
+.road .pin{position:absolute;top:8px;width:2px;height:30px;background:var(--ink)}
+.road .tx{position:absolute;top:42px;font-size:12px;color:var(--ink3);white-space:nowrap;transform:translateX(-50%)}
+.yrs{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;max-width:300px}
+.yrs i{aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ink3)}
+.yrs i.y{background:var(--ink);box-shadow:none}
+.big2{font:700 40px/1 var(--display);letter-spacing:-.02em}
+/* Notes */
+.notes{flex:1 1 320px;min-width:0;max-width:470px;display:flex;flex-direction:column;gap:12px;color:var(--pageInk2);font-size:15px;line-height:1.55}
+.notes h1{color:var(--pageInk);font-size:38px}
+.notes h3{margin:10px 0 0;font:600 19px/1.2 var(--display);color:var(--pageInk)}
+.notes p,.notes ul{margin:0}
+.notes ul{padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.notes b{color:var(--pageInk)}
+.notes code{font-size:13px}
+.sw{display:flex;gap:6px;flex-wrap:wrap}
+.sw span{display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.sw i{width:16px;height:16px;border-radius:5px;display:inline-block}
+</style>
+
+<div class="wrap">
+  <div class="left">
+    <div class="ctl" role="group" aria-label="Screen">
+      <button id="go-home" data-go="home" aria-pressed="true">Crags</button>
+      <button id="go-crag" data-go="crag" aria-pressed="false">Red Wing</button>
+      <button id="go-trip" data-go="trip" aria-pressed="false">Trip</button>
+    </div>
+    <div class="phone" id="phone">
+      <div class="sb"><span>10:00</span><span aria-hidden="true">●●● ▮</span></div>
+      <div class="scr" id="scr"></div>
+      <button class="cta" id="cta" type="button" hidden>Report conditions</button>
+      <nav class="bar" aria-label="Main">
+        <button data-go="home" id="nb-home" aria-current="page">Crags</button>
+        <button data-go="trip" id="nb-trip">Trips</button>
+        <button aria-disabled="true" id="nb-map">Map</button>
+        <button aria-disabled="true" id="nb-you">You</button>
+      </nav>
+    </div>
+    <div class="ctl" role="group" aria-label="Theme">
+      <button id="th-auto" data-th="auto" aria-pressed="true">Auto</button>
+      <button id="th-light" data-th="light" aria-pressed="false">Light</button>
+      <button id="th-dark" data-th="dark" aria-pressed="false">Dark</button>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h1>A fresh start</h1>
+    <p>Built from nothing but the data the API already has and this week's research. No old tokens, fonts or tabs. Tap a crag, then drag across the week.</p>
+
+    <h3>The idea: the screen is the sky</h3>
+    <p>The ground of the whole screen is the sky over the crag at the hour you are reading: pale blue for a clear noon, flat grey for overcast, rose at dusk, deep blue at night. Drag to Wednesday afternoon and the phone turns rain-grey before you read a number. This is the one signature move, and the only thing that animates on its own. It comes from Mercury Weather's colour field and Weathergraph's sky background, tied here to our own cloud cover and sun times.</p>
+
+    <h3>What replaced what</h3>
+    <ul>
+      <li><b>Crags is a question, not a list.</b> "Where to climb" ranks your crags for a window you choose (now, this afternoon, tomorrow, Saturday). The figure is the window's worst hour, the app's own rule for a span.</li>
+      <li><b>A week of hours is the crag page's hero.</b> Seven rows of hourly bars: height and colour both carry the score, night is shaded, and a day shows its good hours, never a day score. No wall of 100s can form.</li>
+      <li><b>The number belongs to an hour.</b> The readout says which hour it is, with the readings beside it as labels and values. The air range is the forecast's 10th to 90th percentile.</li>
+      <li><b>"Why not higher"</b> lists what costs points at that hour and when it eases. It follows your finger.</li>
+      <li><b>Your checks here</b> sit on every crag. They are the only evidence the score has.</li>
+      <li><b>Trips are honest about distance.</b> Past 7 days there is no score. The trip shows when scores start, and what this date has been like in past years.</li>
+    </ul>
+
+    <h3>Colour and type</h3>
+    <div class="sw" aria-label="Score colours">
+      <span><i style="background:var(--good)"></i>good</span><span><i style="background:var(--fair)"></i>fair</span><span><i style="background:var(--poor)"></i>poor</span><span><i style="background:var(--water)"></i>water</span><span><i style="background:var(--ink)"></i>ink, the only action colour</span>
+    </div>
+    <ul>
+      <li>Light mode leads, because the app is read outdoors in sun. Dark mode is a night sky, not near-black with a neon accent.</li>
+      <li>Score colours are forest, ochre and iron, never lime. Bar height carries the score too, so colour is never the only code.</li>
+      <li>No glass, no glow, no gradient buttons. Panels are the sky mixed with white, so they change with it.</li>
+      <li>Atkinson Hyperlegible Next for every figure and word, designed for low-vision reading and right for glare and chalky hands. Schibsted Grotesk only for names and headings.</li>
+    </ul>
+
+    <h3>Data</h3>
+    <ul>
+      <li><b>Exists today:</b> hourly scores for 7 days, readings, <code>temp_c_p10/p90</code>, cloud cover, sun times, drying hours, forecast checks, recorded trip trends.</li>
+      <li><b>New API work:</b> the past-years strip on the trip (an archive of past weather on that date) and "why not higher" per hour if the breakdown is not already hourly.</li>
+      <li>All figures here are sample data for Sun 29 Nov 2026, not a forecast.</li>
+    </ul>
+
+    <h3>What I'd ask you</h3>
+    <ul>
+      <li>Is "Where to climb" with a time window the right front door, instead of a list of crags?</li>
+      <li>Light-first, or follow the phone?</li>
+      <li>Does the sky ground read as information to you, or as decoration?</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const HRS=[...Array(15)].map((_,i)=>6+i);            // 6 AM to 8 PM
+const RISE=7.3,SET=16.6,NOWD=0,NOWH=10;
+const hl=h=>h===12?'12 PM':h>12?(h-12)+' PM':h+' AM';
+const hs=h=>h===12?'12p':h>12?(h-12)+'p':h+'a';
+const band=s=>s==null?'var(--ink3)':s>=64?'var(--good)':s>=40?'var(--fair)':'var(--poor)';
+
+/* Sample week. Each day: cloud cover, rain hours, temps, wind, the rock's state, a peak score and its good window. */
+const DAYS=[
+ {d:'Sun',date:'29 Nov',cloud:.3,lo:28,hi:44,wind:8,rain:5,dry:'Drying',peak:84,win:[10,16]},
+ {d:'Mon',date:'30 Nov',cloud:.15,lo:30,hi:47,wind:6,rain:0,dry:'Dry',peak:100,win:[9,17]},
+ {d:'Tue',date:'1 Dec',cloud:.6,lo:31,hi:42,wind:12,rain:10,dry:'Dry',peak:74,win:[11,15]},
+ {d:'Wed',date:'2 Dec',cloud:.95,lo:33,hi:38,wind:15,rain:80,rainFrom:13,dry:'Wet',peak:34,win:null},
+ {d:'Thu',date:'3 Dec',cloud:.8,lo:27,hi:34,wind:10,rain:30,dry:'Wet',peak:38,win:null},
+ {d:'Fri',date:'4 Dec',cloud:.4,lo:24,hi:39,wind:7,rain:5,dry:'Drying',peak:66,win:[12,15]},
+ {d:'Sat',date:'5 Dec',cloud:.2,lo:27,hi:45,wind:5,rain:0,dry:'Dry',peak:92,win:[10,16]}];
+function hourScore(D,h,adj=0){
+  const bump=Math.max(0,Math.sin(Math.PI*(h-6)/14));
+  let s=Math.round((D.peak+adj)*(.42+.58*bump));
+  const inW=D.win&&h>=D.win[0]&&h<D.win[1];
+  if(D.win)s=inW?Math.max(64,s):Math.min(60,s);else s=Math.min(s,D.peak+adj);
+  if(D.rainFrom&&h>=D.rainFrom)s=Math.min(s,18);
+  return Math.max(5,Math.min(100,s));
+}
+const air=(D,h)=>Math.round(D.lo+(D.hi-D.lo)*Math.pow(Math.max(0,Math.sin(Math.PI*(h-7)/12)),.8));
+const spread=(di,h)=>1.5+di*.7+(h-6)*.05;
+/* Crags for the home list: offsets from the sample week */
+const CRAGS=[
+ {n:'Red Wing',rock:'Dolomite',adj:0,shift:0},
+ {n:"Devil's Lake",rock:'Quartzite',adj:6,shift:0},
+ {n:'Taylors Falls',rock:'Basalt',adj:-4,shift:1},
+ {n:'Sandstone',rock:'Sandstone',adj:-20,shift:1,slow:true}];
+const cragDays=c=>DAYS.map(D=>{const E={...D};if(c.slow&&D.dry!=='Dry')E.dry=D.dry==='Drying'?'Wet':'Wet';if(c.slow&&D.d==='Mon')E.dry='Drying';
+  if(E.win)E.win=[E.win[0]+c.shift,E.win[1]];if(c.slow&&(D.d==='Sun'||D.d==='Mon')){E.win=D.d==='Mon'?[13,15]:null;E.peak=D.d==='Mon'?66:48}return E});
+
+/* Sky colour for an hour: sun height and cloud cover, in each theme */
+const SKY={light:{day:[223,233,241],grey:[226,228,229],dusk:[238,224,222],night:[214,219,230],rain:[214,219,222]},
+           dark:{day:[22,37,50],grey:[30,32,34],dusk:[42,30,36],night:[12,16,24],rain:[24,29,34]}};
+const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+function skyAt(D,h,mode){const P=SKY[mode];
+  const sun=h<RISE-0.6||h>SET+0.6?0:h<RISE+0.6?(h-RISE+0.6)/1.2:h>SET-0.6?(SET+0.6-h)/1.2:1;
+  let base=D.rainFrom&&h>=D.rainFrom?P.rain:mix(P.day,P.grey,D.cloud);
+  let c=sun>=1?base:sun<=0?P.night:mix(mix(P.night,P.dusk,Math.min(1,sun*1.6)),base,Math.max(0,sun*1.6-0.6));
+  return `rgb(${c.join(',')})`}
+const mode=()=>{const t=document.documentElement.dataset.theme;if(t==='light'||t==='dark')return t;return matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'};
+
+let view='home',win='now',selD=NOWD,selH=NOWH;
+const phone=$('phone'),scr=$('scr');
+function setGround(D,h){const c=skyAt(D,h,mode());phone.style.setProperty('--ground',c);phone.style.backgroundColor=c}
+
+/* Mini ribbon (3 days) for a crag row */
+function miniRibbon(days,svg,adj){const n=3*HRS.length,w=354,cw=w/n;
+  days.slice(0,3).forEach((D,di)=>HRS.forEach((h,k)=>{const i=di*HRS.length+k,s=hourScore(D,h,adj),night=h<RISE||h>SET;
+    const ht=4+s/100*18;el('rect',{x:i*cw+.5,y:24-ht,width:Math.max(1,cw-1),height:ht,rx:1,fill:band(s),opacity:night?.35:1},svg)}));
+  days.slice(0,3).forEach((D,di)=>{const t=el('text',{x:di*w/3,y:38},svg);t.textContent=di===0?'Today':D.d});}
+
+function windowScore(c){const days=cragDays(c);
+  const worst=(D,a,b)=>Math.min(...HRS.filter(h=>h>=a&&h<=b).map(h=>hourScore(D,h,c.adj)));
+  if(win==='now')return {s:hourScore(days[0],NOWH,c.adj),lab:'at 10 AM'};
+  if(win==='aft')return {s:worst(days[0],12,16),lab:'low, 12–4 PM'};
+  if(win==='tom')return {s:worst(days[1],10,15),lab:'low, Mon 10–3'};
+  return {s:worst(days[6],10,15),lab:'low, Sat 10–3'}}
+
+function home(){
+  setGround(DAYS[0],NOWH);
+  scr.innerHTML=`<div class="when">Sunday 29 November · 10 AM</div><h1 style="margin-top:4px">Where to climb</h1>
+   <div class="chips" role="group" aria-label="When">${[['now','Now'],['aft','This afternoon'],['tom','Tomorrow'],['sat','Saturday']].map(([k,l])=>`<button id="w-${k}" data-w="${k}" aria-pressed="${k===win}">${l}</button>`).join('')}</div>
+   <div class="panel" style="margin-top:14px;padding:4px 16px" id="list"></div>
+   <p class="lab" style="margin-top:12px">Bars are each hour's score, 6 AM to 8 PM, for three days. Night is faded.</p>`;
+  const rows=CRAGS.map(c=>({c,w:windowScore(c),days:cragDays(c)})).sort((a,b)=>b.w.s-a.w.s);
+  const list=$('list');
+  rows.forEach(({c,w,days})=>{const live=c.n==='Red Wing',b=document.createElement(live?'button':'div');b.className='crow';if(live)b.type='button';
+    const D=days[0];
+    b.innerHTML=`<span><span class="nm">${c.n}</span><br><span class="rd">${c.rock} · Dryness: ${D.dry} · Air ${air(D,NOWH)}°</span></span><span class="sc"><b style="color:${band(w.s)}">${w.s}</b><small>${w.lab}</small></span>`;
+    const svg=el('svg',{viewBox:'0 0 354 40',width:'100%',height:40,'aria-hidden':'true'});miniRibbon(days,svg,c.adj);b.appendChild(svg);
+    b.setAttribute('aria-label',`${c.n}, score ${w.s} ${w.lab}, Dryness ${D.dry}`);
+    if(live)b.onclick=()=>go('crag');list.appendChild(b)});
+  scr.querySelectorAll('[data-w]').forEach(x=>x.onclick=()=>{win=x.dataset.w;home()});
+}
+
+/* Crag page */
+function crag(){
+  scr.innerHTML=`<button class="back" data-go="home">‹ Crags</button>
+  <h1>Red Wing</h1><div class="when" style="margin-top:4px">Dolomite · 4 walls · updated 9:52 AM</div>
+  <div class="panel" style="margin-top:16px">
+    <div class="lab" id="rWhen"></div>
+    <div class="read" style="margin-top:8px"><div><div class="big" id="rScore"></div><div class="lab" style="margin-top:6px">Score</div></div>
+      <dl id="rDl"></dl></div>
+  </div>
+  <div class="sec"><div class="sech"><h2>This week</h2><span class="lab">drag or tap an hour</span></div>
+    <div class="ribbon" id="rib" tabindex="0" role="slider" aria-label="Hour of the week"><svg id="ribsvg" viewBox="0 0 354 246" width="354" height="246"></svg></div></div>
+  <div class="sec"><div class="sech"><h2>Why not higher</h2><span class="lab" id="whyWhen"></span></div><div class="panel" style="padding:4px 16px"><ul class="why" id="why"></ul></div></div>
+  <div class="sec"><div class="sech"><h2>Air</h2><span class="lab">line: median · band: 10th–90th percentile</span></div><svg id="airsvg" viewBox="0 0 354 130" width="354" height="130" role="img" aria-label="Air temperature for the chosen day"></svg></div>
+  <div class="sec"><h2>Rock</h2>
+    <div class="clock"><i style="width:85%"></i><span>41 h since rain</span></div>
+    <div class="lab">0.31 in fell Fri night. Dolomite here has dried in 36–48 h after rain like that. Display only; the score keeps its own drying.</div></div>
+  <div class="sec"><div class="sech"><h2>Your checks here</h2><span class="lab">3 of 3</span></div>
+    <div class="panel" style="padding:4px 16px">
+      <div class="chk"><span>22 Nov</span><span class="s">Score said 100</span><b style="color:var(--good)">Dry</b></div>
+      <div class="chk"><span>14 Nov</span><span class="s">Score said 88</span><b style="color:var(--fair)">Damp in cracks</b></div>
+      <div class="chk"><span>8 Nov</span><span class="s">Score said 72</span><b style="color:var(--good)">Dry</b></div></div>
+    <div class="lab">Three checks. Too few to say the score is right here.</div></div>`;
+  drawRibbon();pick(selD,selH);
+  const rib=$('rib');let drag=false;
+  const at=e=>{const r=$('ribsvg').getBoundingClientRect(),sx=354/r.width,x=(e.clientX-r.left)*sx,y=(e.clientY-r.top)*sx;
+    const k=Math.max(0,Math.min(HRS.length-1,Math.floor((x-RX)/CW))),d=Math.max(0,Math.min(6,Math.floor((y-RY)/RH)));return [d,k]};
+  rib.addEventListener('pointerdown',e=>{drag=true;rib.setPointerCapture(e.pointerId);const [d,k]=at(e);pick(d,HRS[k])});
+  rib.addEventListener('pointermove',e=>{if(!drag)return;const [d,k]=at(e);if(d!==selD||HRS[k]!==selH)pick(d,HRS[k])});
+  rib.addEventListener('pointerup',()=>drag=false);
+  rib.addEventListener('keydown',e=>{const k=HRS.indexOf(selH);let d=selD,h=k;
+    if(e.key==='ArrowRight')h=Math.min(HRS.length-1,k+1);else if(e.key==='ArrowLeft')h=Math.max(0,k-1);else if(e.key==='ArrowDown')d=Math.min(6,d+1);else if(e.key==='ArrowUp')d=Math.max(0,d-1);else return;
+    e.preventDefault();pick(d,HRS[h])});
+}
+const RX=44,CW=(354-44-58)/15,RY=4,RH=32;
+function drawRibbon(){const s=$('ribsvg');s.innerHTML='';
+  DAYS.forEach((D,di)=>{const y=RY+di*RH;
+    const n=el('rect',{x:RX,y:y,width:(RISE-6)*CW,height:RH-6,fill:'var(--ink)',opacity:.06,rx:4},s);
+    el('rect',{x:RX+(SET-6+1)*CW,y:y,width:(20-SET)*CW,height:RH-6,fill:'var(--ink)',opacity:.06,rx:4},s);
+    const t=el('text',{x:0,y:y+17,style:'fill:var(--ink);font-weight:700;font-size:13px'},s);t.textContent=di===0?'Today':D.d;
+    HRS.forEach((h,k)=>{const sc=hourScore(D,h),ht=4+sc/100*(RH-10);
+      el('rect',{x:RX+k*CW+1.5,y:y+RH-6-ht,width:CW-3,height:ht,rx:2,fill:band(sc),opacity:(di===0&&h<NOWH)?.35:1,'data-d':di,'data-h':h},s)});
+    const g=el('text',{x:354,y:y+17,'text-anchor':'end',style:'fill:var(--ink2);font-size:13px'},s);
+    g.textContent=D.win?`${hs(D.win[0])}–${hs(D.win[1])}`:'—';});
+  [6,9,12,15,18].forEach(h=>{const t=el('text',{x:RX+(h-6+.5)*CW,y:RY+7*RH+10,'text-anchor':'middle'},s);t.textContent=hs(h)});
+  const g2=el('text',{x:354,y:RY+7*RH+10,'text-anchor':'end'},s);g2.textContent='good hours';
+  el('rect',{id:'selBox',x:0,y:0,width:CW,height:RH-2,rx:4,fill:'none',stroke:'var(--ink)','stroke-width':2},s);
+  el('line',{id:'nowLn',x1:RX+(NOWH-6)*CW,x2:RX+(NOWH-6)*CW,y1:RY-2,y2:RY+RH-4,stroke:'var(--ink)','stroke-width':1.5,'stroke-dasharray':'2 3'},s);
+}
+function pick(d,h){selD=d;selH=h;const D=DAYS[d],sc=hourScore(D,h),k=HRS.indexOf(h);
+  const box=$('selBox');box.setAttribute('x',RX+k*CW);box.setAttribute('y',RY+d*RH-2);
+  $('rWhen').textContent=(d===0?'Today':D.d+' '+D.date)+', '+hl(h)+(d===0&&h===NOWH?' · now':'');
+  const big=$('rScore');big.textContent=sc;big.style.color=band(sc);
+  const a=air(D,h),sp=spread(d,h),sky=D.rainFrom&&h>=D.rainFrom?'Rain':D.cloud>.85?'Overcast':D.cloud>.5?'Mostly cloudy':D.cloud>.25?'Partly cloudy':'Clear';
+  $('rDl').innerHTML=`<dt>Dryness</dt><dd>${D.dry}</dd><dt>Air</dt><dd>${a}° <span class="lab">${Math.round(a-sp)}–${Math.round(a+sp)}</span></dd><dt>Sky</dt><dd>${sky}</dd><dt>Wind</dt><dd>${D.wind} mph</dd><dt>Rain</dt><dd>${D.rain}%</dd>`;
+  $('rib').setAttribute('aria-valuetext',`${D.d} ${hl(h)}, score ${sc}`);
+  // why not higher
+  const why=[];
+  if(D.dry!=='Dry')why.push([`Rock ${D.dry.toLowerCase()}`,`Dryness: ${D.dry}`,D.dry==='Wet'?'Eases ≈ Fri':'Eases ≈ Mon 9 AM']);
+  if(a<40)why.push(['Cold',`Air ${a}° · your range 40–75°`,(()=>{const e=HRS.find(x=>x>h&&air(D,x)>=40);return e?'Eases ≈ '+hl(e):'Not today'})()]);
+  if(D.rainFrom&&h>=D.rainFrom-1)why.push(['Rain',`Chance ${D.rain}%`,'Eases ≈ Thu']);
+  if(D.wind>=12)why.push(['Wind',`${D.wind} mph`,'Eases ≈ evening']);
+  $('why').innerHTML=why.length?why.map(([b,s,e])=>`<li><b>${b}</b><em>${e}</em><span>${s}</span></li>`).join(''):'<li><b>Nothing costs points</b><em></em><span>at this hour</span></li>';
+  $('whyWhen').textContent=(d===0?'today':D.d)+' '+hl(h);
+  drawAir(d,h);setGround(D,h);
+}
+function drawAir(d,h){const s=$('airsvg');s.innerHTML='';const D=DAYS[d];
+  const T=HRS.map(x=>air(D,x)),lo=Math.min(...T)-6,hi=Math.max(...T)+6,X=k=>8+k*(320/(HRS.length-1)),Y=t=>8+(hi-t)/(hi-lo)*100;
+  [Math.ceil(lo/10)*10,Math.ceil(lo/10)*10+10].filter(t=>t<hi).forEach(t=>{el('line',{x1:0,x2:330,y1:Y(t),y2:Y(t),stroke:'var(--line)'},s);el('text',{x:354,y:Y(t)+4,'text-anchor':'end'},s).textContent=t+'°'});
+  let up='',dn='';HRS.forEach((x,k)=>up+=(k?'L':'M')+X(k)+' '+Y(T[k]+spread(d,x)));for(let k=HRS.length-1;k>=0;k--)dn+='L'+X(k)+' '+Y(T[k]-spread(d,HRS[k]));
+  el('path',{d:up+dn+'Z',fill:'var(--ink)',opacity:.1},s);
+  el('polyline',{points:T.map((t,k)=>X(k)+','+Y(t)).join(' '),fill:'none',stroke:'var(--ink)','stroke-width':2.2,'stroke-linejoin':'round'},s);
+  const k=HRS.indexOf(h);el('line',{x1:X(k),x2:X(k),y1:4,y2:112,stroke:'var(--ink)','stroke-width':1},s);el('circle',{cx:X(k),cy:Y(T[k]),r:4.5,fill:'var(--ink)'},s);
+  [6,9,12,15,18].forEach(x=>{el('text',{x:X(x-6),y:126,'text-anchor':'middle'},s).textContent=hs(x)});
+}
+
+/* Trip */
+function trip(){
+  setGround(DAYS[6],12);
+  scr.innerHTML=`<button class="back" data-go="home">‹ Crags</button>
+  <div class="when">Trip</div><h1>Devil's Lake</h1><div class="when" style="margin-top:4px">Sat 12 – Sun 13 Dec · 13 days out</div>
+  <div class="sec"><h2>When scores start</h2>
+    <div class="panel"><div class="road" aria-hidden="true"><div class="ln"></div><div class="win" style="left:0;width:50%"></div><div class="pin" style="left:0"></div><div class="pin" style="left:92%"></div>
+      <span class="tx" style="left:4%">Today</span><span class="tx" style="left:50%">7-day forecast ends</span><span class="tx" style="left:92%">Trip</span></div>
+      <div style="margin-top:10px;font-size:15px"><b>Sat 5 Dec</b> <span class="lab">the trip's first day comes into range and gets an hourly score.</span></div></div></div>
+  <div class="sec"><h2>12 December, past 30 years</h2>
+    <div class="panel"><div class="big2">11 <span class="lab" style="font-size:15px">of 30 were climbable</span></div>
+      <div class="yrs" style="margin-top:12px" aria-label="11 of 30 years filled">${[...Array(30)].map((_,i)=>`<i class="${[1,4,5,9,12,15,16,20,23,26,28].includes(i)?'y':''}"></i>`).join('')}</div>
+      <div class="lab" style="margin-top:10px">Filled: dry for 48 h before, and above 35°F at noon. History, not a forecast.</div></div></div>
+  <div class="sec"><div class="sech"><h2>Red Wing, Sat 5 Dec</h2><span class="lab">6 days out</span></div>
+    <div class="panel"><svg id="trend" viewBox="0 0 322 120" width="322" height="120" role="img" aria-label="How Saturday's forecast low score has moved over four forecasts"></svg>
+      <div class="lab" style="margin-top:6px">Saturday's lowest climbing-hour score in each forecast so far. The band narrows as the day nears.</div></div></div>`;
+  const s=$('trend');const P=[[0,70,40,95],[1,84,60,98],[2,88,72,99],[3,92,80,100]];const X=i=>20+i*90,Y=v=>100-(v-30)/70*88;
+  [50,75,100].forEach(v=>{el('line',{x1:0,x2:322,y1:Y(v),y2:Y(v),stroke:'var(--line)'},s);el('text',{x:322,y:Y(v)-3,'text-anchor':'end'},s).textContent=v});
+  let up='',dn='';P.forEach(([i,,l,h],k)=>up+=(k?'L':'M')+X(i)+' '+Y(h));for(let k=P.length-1;k>=0;k--)dn+='L'+X(P[k][0])+' '+Y(P[k][2]);
+  el('path',{d:up+dn+'Z',fill:'var(--ink)',opacity:.1},s);
+  el('polyline',{points:P.map(([i,v])=>X(i)+','+Y(v)).join(' '),fill:'none',stroke:'var(--ink)','stroke-width':2},s);
+  P.forEach(([i,v],k)=>{el('circle',{cx:X(i),cy:Y(v),r:4,fill:band(v)},s);el('text',{x:X(i),y:118,'text-anchor':'middle'},s).textContent=['Tue','Wed','Thu','Today'][k]});
+}
+
+function go(v){view=v;scr.scrollTop=0;
+  document.querySelectorAll('.ctl [data-go]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go===v));
+  $('nb-home').toggleAttribute('aria-current',v!=='trip');$('nb-trip').toggleAttribute('aria-current',v==='trip');
+  if($('nb-home').hasAttribute('aria-current'))$('nb-home').setAttribute('aria-current','page');if($('nb-trip').hasAttribute('aria-current'))$('nb-trip').setAttribute('aria-current','page');
+  $('cta').hidden=v!=='crag';
+  v==='home'?home():v==='crag'?crag():trip();
+  scr.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));}
+document.querySelectorAll('.ctl [data-go],.bar [data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+/* Theme */
+function theme(t){if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;
+  document.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===t));
+  try{localStorage.setItem('wt6-fresh-theme',t)}catch(_){}
+  if(view==='crag')setGround(DAYS[selD],selH);else if(view==='trip')setGround(DAYS[6],12);else setGround(DAYS[0],NOWH)}
+document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>theme(b.dataset.th));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>theme(document.documentElement.dataset.theme||'auto'));
+let t0='auto';try{t0=localStorage.getItem('wt6-fresh-theme')||'auto'}catch(_){}
+go('home');theme(t0);
+})();
+</script>
