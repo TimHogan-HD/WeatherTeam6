@@ -53,12 +53,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 .when{font-size:13.5px;color:var(--i2);font-variant-numeric:tabular-nums;letter-spacing:-.005em}
 .place{border:0;background:none;padding:0;text-align:left;font-size:16px;font-weight:600;letter-spacing:-.015em;margin-top:3px;display:flex;align-items:center;gap:6px;min-height:28px}
 .place svg{opacity:.6}
-.facing{position:absolute;left:26px;top:318px;z-index:2;font:400 10px/1.35 "Geist Mono",monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--i2)}
-.hero{position:relative;z-index:2;margin-top:270px;padding:0 26px}
-.figrow{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;min-height:104px}
-.fig{font-weight:600;letter-spacing:-.055em;line-height:.84;font-variant-numeric:tabular-nums;white-space:nowrap}
-.figside{text-align:right;padding-bottom:6px;font-size:13.5px;color:var(--i2);line-height:1.35}
-.figside .lab{font:400 10px/1.3 "Geist Mono",monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--i3);display:block;margin-bottom:4px}
+.facing{margin-top:14px;font:400 10px/1.4 "Geist Mono",monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--i3)}
+/* The sun's path: horizon, arc, sunrise and sunset, drawn over the painted sky */
+.path{position:absolute;left:0;top:0;width:100%;height:640px;z-index:1;pointer-events:none}
+.path svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.pl{position:absolute;font:400 10px/1.3 "Geist Mono",monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--i2);transform:translateX(-50%);white-space:nowrap;text-align:center}
+.pl b{display:block;font:500 15px/1.2 "Inter Tight",sans-serif;letter-spacing:-.01em;text-transform:none;color:var(--i);margin-top:2px}
+.skyhit{position:absolute;left:0;right:0;top:110px;height:220px;z-index:3;touch-action:pan-y;cursor:ew-resize}
+.hero{position:relative;z-index:2;margin-top:232px;padding:0 26px}
+.goodl{display:flex;flex-direction:column;gap:3px}
+.goodl b{font-size:19px;font-weight:600;letter-spacing:-.02em}
+.goodl span{font-size:13.5px;color:var(--i3)}
 .rule{margin-top:14px;touch-action:none;cursor:ew-resize;position:relative}
 .rule svg{display:block;width:100%;overflow:visible}
 .words{font-size:29px;line-height:1.12;font-weight:300;letter-spacing:-.028em;color:var(--i2);margin:16px 0 0;min-height:66px;transition:opacity .25s ease}
@@ -145,11 +150,18 @@ svg text{font-family:"Inter Tight",sans-serif;font-size:10.5px;fill:var(--i3);fo
           <button class="place" id="place" aria-haspopup="dialog"><span id="pname"></span>
             <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
       </div>
-      <div class="facing" id="facing"></div>
+      <div class="path" aria-hidden="true">
+        <svg viewBox="0 0 390 640" preserveAspectRatio="none"><path id="arc" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="1 5" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity=".55"/>
+          <line x1="22" x2="368" y1="282" y2="282" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" opacity=".35"/></svg>
+        <div class="pl" style="left:20%;top:292px">Sunrise<b>7:21 AM</b></div>
+        <div class="pl" style="left:82%;top:292px">Sunset<b>4:35 PM</b></div>
+      </div>
+      <div class="skyhit" id="skyhit" aria-hidden="true"></div>
       <div class="hero">
-        <div class="figrow"><div class="fig" id="fig"></div><div class="figside" id="figside"></div></div>
+        <div class="goodl" id="goodl"></div>
         <div class="rule" id="rule"><svg id="ruleSvg" viewBox="0 0 338 46" height="46" role="img" aria-label="Score for each hour of the day"></svg></div>
         <p class="words" id="words"></p>
+        <div class="facing" id="facing"></div>
         <div class="hours" id="hours" role="group" aria-label="Hour"></div>
       </div>
 
@@ -202,13 +214,13 @@ svg text{font-family:"Inter Tight",sans-serif;font-size:10.5px;fill:var(--i3);fo
     <h3>The hero is the day's shape, not a giant number</h3>
     <ul>
       <li><b>Finding:</b> a giant score beside stat tiles is the "dark fintech" face (Construct; avoid-ai-design L11).</li>
-      <li><b>Here:</b> the headline is the answer to "when can I climb": the good hours, set large on a heavy rule. The rule is the day itself: thick where the hours are good, thin where they aren't, dotted after sunset.</li>
+      <li><b>Here:</b> the hero is the sky: the sun travels its real path from sunrise to sunset, painted in the colour of the forecast for that hour. Under it, one line gives the good hours, and the rule below is the day itself: thick where the hours are good, thin where they aren't, dotted after sunset.</li>
     </ul>
     <h3>The number sits on its band</h3>
     <ul>
       <li><b>Finding:</b> Kay et al., CHI 2016: a too-prominent point estimate makes people ignore the uncertainty, so the two should sit together.</li>
       <li><b>Here:</b> the score appears only as a small label riding the rule at the chosen hour.</li>
-      <li><b>Interaction:</b> drag the rule, the air chart or the hours row. All three move together (Apple's linked-chart guidance), and so does the sky.</li>
+      <li><b>Interaction:</b> drag the sun across the sky, or the rule, the air chart or the hours row. They all move together (Apple's linked-chart guidance), and so does the sky.</li>
     </ul>
     <h3>A week of hours instead of a wall of 100s</h3>
     <ul>
@@ -323,9 +335,11 @@ function ramp(kind,h,mode){
   if(kind!=='clear'){const n=[60,62,92];r.core=mixc(r.core,n,dusk*.8);r.mid=mixc(r.mid,n,dusk*.85);r.rim=mixc(r.rim,n,dusk*.9)}
   if(mode==='dark'){const k=kind==='clear'?1:.55;r.mid=mixc(P,r.mid,.62*k);r.rim=mixc(P,r.rim,.3*k);r.core=mixc(P,r.core,.9*k)}
   r.bg=P;return r}
-function sunPos(kind,h){const p=clamp((h-7)/(16.6-7),0,1);
-  if(kind==='clear')return {cx:.2+.62*p,cy:.44-.24*Math.sin(Math.PI*p)+.25*smooth(16.6,19,h)};
-  return {cx:.5+.12*(p-.5),cy:.32}}
+const RISE=7.35,SET=16.58;
+const arcP=h=>clamp((h-RISE)/(SET-RISE),0,1);
+function sunPos(kind,h){const p=arcP(h),below=.22*smooth(SET-.2,19,h)+.12*(1-smooth(RISE-.6,RISE+.3,h));
+  return {cx:.2+.62*p,cy:.44-.24*Math.sin(Math.PI*p)+below}}
+(function(){let d='';for(let i=0;i<=40;i++){const p=i/40;d+=(i?'L':'M')+((.2+.62*p)*390).toFixed(1)+' '+((.44-.24*Math.sin(Math.PI*p))*640).toFixed(1)}document.getElementById('arc').setAttribute('d',d)})();
 let skyState=null,anim=0;
 function target(){const c=CR[ci],k=skyKind(c,day,hr),mode=document.documentElement.dataset.mode;return Object.assign(ramp(k,hr,mode),sunPos(k,hr))}
 function paint(s){const cv=$('sky'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height,img=ctx.createImageData(W,H),px=img.data;
@@ -358,11 +372,9 @@ function hero(){
   $('pname').textContent=`${c.n}, ${c.st}`;
   // Sun on the wall only where it is confirmed from lidar (sun_confirmed: Red Wing here)
   $('facing').innerHTML=`${c.rock} · faces ${c.face}`+(c.sunOk?`<br>Sun on the wall ${hl(c.sun[0])} – ${hl(c.sun[1])}`:'');
-  const fig=$('fig'),side=$('figside');
-  if(run){const txt=`${h12(run.a)}–${run.b>=DAYEND?SUNSET:h12(run.b+1)}`;fig.textContent=txt;fig.style.fontSize=(txt.length<=4?118:txt.length===5?100:86)+'px';
-    side.innerHTML=`<span class="lab">Good hours</span>${hl(run.a)} to ${run.b>=DAYEND?'sunset':hl(run.b+1)}`}
-  else{fig.textContent='None';fig.style.fontSize='100px';
-    let bh=H0,bs=-1;for(let h=H0;h<=DAYEND;h++){const s=score(c,day,h).s;if(s>bs){bs=s;bh=h}}const lim=score(c,day,bh).lim;side.innerHTML=`<span class="lab">Good hours</span>Best is ${hl(bh)}${lim?',<br>held back by '+(lim==='wet'?'wet rock':lim):''}`}
+  if(run)$('goodl').innerHTML=`<b>Good hours ${hl(run.a)} – ${run.b>=DAYEND?'sunset':hl(run.b+1)}</b>`;
+  else{let bh=H0,bs=-1;for(let h=H0;h<=DAYEND;h++){const s=score(c,day,h).s;if(s>bs){bs=s;bh=h}}const lim=score(c,day,bh).lim;
+    $('goodl').innerHTML=`<b>Good hours: none</b><span>Best ${hl(bh)}${lim?', held back by '+(lim==='wet'?'wet rock':lim):''}</span>`}
   // the rule: the day itself
   const g=$('ruleSvg');g.innerHTML='';
   const base=30;
@@ -483,6 +495,10 @@ function scrub(node){node.addEventListener('pointerdown',e=>{node.setPointerCapt
   node.addEventListener('pointermove',e=>{if(e.buttons)go(e)});
   function go(e){const r=node.getBoundingClientRect(),u=(e.clientX-r.left)/r.width*338;setHour(H0+Math.round((u-6)/(326/(HRS.length-1))))}}
 scrub($('rule'));scrub($('air'));
+(function(){const n=$('skyhit');let on=false;
+  const go=e=>{const r=n.getBoundingClientRect(),u=(e.clientX-r.left)/r.width,p=clamp((u-.2)/.62,0,1);setHour(Math.round(RISE+p*(SET-RISE)))};
+  n.addEventListener('pointerdown',e=>{on=true;go(e)});n.addEventListener('pointermove',e=>{if(on&&e.buttons)go(e)});
+  addEventListener('pointerup',()=>on=false);n.addEventListener('pointercancel',()=>on=false)})();
 $('rule').tabIndex=0;$('rule').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){setHour(hr+1);e.preventDefault()}if(e.key==='ArrowLeft'){setHour(hr-1);e.preventDefault()}});
 
 function render(){hero();week();air();rock();checks();sky()}
