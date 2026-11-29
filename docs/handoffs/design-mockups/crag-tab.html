@@ -5,20 +5,22 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
-/* Layout: two phone screens (the merged Crag tab, a wall page) in the app's dark look, variant C "open list", notes column beside them. */
+/* Layout: two phone screens (the merged Crag tab, a wall page) in the app's dark look, notes column beside them.
+   Version 2 (owner, 2026-11-29): the Crag tab keeps today's Rock tab, top to bottom, and its
+   "Sun on the wall" card becomes the walls list. */
 :root{
   color-scheme:dark;
-  --bg:#07090c; --surface:#10161d; --raised:#1f2833; --line:#2a3644;
+  --bg:#07090c; --surface:#10161d; --raised:#1f2833; --track:#2a313a; --line:#2a3644;
   --txt1:#f4f7fa; --txt2:#d3e1e4; --muted:#bccad0;
   --brand:#1DC5D2; --brandInk:#6fe3ec; --brandWash:rgba(29,197,210,.16);
-  --good:#b8f542; --rain:#bcc7fd; --rainMark:#a5b4fc; --sun:#ffd76a;
+  --good:#b8f542; --rain:#bcc7fd; --rainMark:#a5b4fc; --sun:#f3dd8e; --bad:#f08a8a;
   --ground:#05070a;
   --display:'Barlow Condensed','Arial Narrow',sans-serif; --body:'Barlow','Segoe UI',system-ui,sans-serif;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--ground);color:var(--txt1);font-family:var(--body);font-variant-numeric:tabular-nums;padding-block:24px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible,a:focus-visible{outline:2px solid var(--brandInk);outline-offset:2px}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--brandInk);outline-offset:2px}
 .wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
 .intro{max-width:720px;display:flex;flex-direction:column;gap:8px}
 .intro h1{margin:0;font-family:var(--display);font-weight:700;font-size:36px;line-height:1.05;text-wrap:balance}
@@ -42,50 +44,76 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--brandInk);outline-o
 .tabs{display:flex;gap:2px;margin:12px 0 0;border-bottom:1px solid var(--line);overflow-x:auto}
 .tabs button{flex:1 0 auto;min-height:44px;padding:0 8px;border:0;background:none;font-family:var(--display);font-weight:600;font-size:16px;color:var(--muted);border-bottom:2px solid transparent}
 .tabs button[aria-current="page"]{color:var(--txt1);border-bottom-color:var(--brand)}
-section{padding:22px 2px 0}
-.sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}
-h4{margin:0;font-family:var(--display);font-weight:600;font-size:20px}
-h5{margin:14px 0 2px;font-family:var(--display);font-weight:600;font-size:16px;color:var(--txt2)}
-.sh span{font-size:13px;color:var(--muted)}
-.list > *{border-top:1px solid var(--line)}
-.list > *:first-child{border-top:0}
-.wrow{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:9px 0;border-left:0;border-right:0;border-bottom:0;background:none;text-align:left}
-.list > .wrow:first-child{border-top:0}
-.wrow .t{flex:1;min-width:0}
-.wrow b{display:block;font-family:var(--display);font-weight:700;font-size:19px;line-height:1.15}
-.wrow small{display:block;font-size:14px;color:var(--muted);line-height:1.35}
-.wrow small .sun{color:var(--sun)} .wrow small .damp{color:var(--rain)}
-.chev{color:var(--muted);font-size:20px;flex:none}
-.tag{font-size:12px;color:var(--brandInk);border:1px solid var(--line);border-radius:999px;padding:1px 7px;margin-left:6px;font-family:var(--body);font-weight:500;vertical-align:2px}
-.add{min-height:44px;border:0;background:none;color:var(--brandInk);font-size:15px;padding:0;margin-top:4px}
-.kv{display:grid;grid-template-columns:6.5em 1fr;gap:10px;padding:10px 0;font-size:15px;line-height:1.45}
-.kv span{color:var(--muted)}
-.lede{font-size:15px;color:var(--txt2);line-height:1.5;margin:0 0 6px}
-.moved{border:1px dashed var(--line);border-radius:14px;padding:12px;font-size:14px;color:var(--muted);line-height:1.45;margin-top:6px}
+section{padding:20px 2px 18px;border-bottom:1px solid var(--line)}
+section:last-of-type{border-bottom:0}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+h4{margin:0;font-family:var(--display);font-weight:600;font-size:22px}
+.sh span{font-size:13px;color:var(--muted);text-align:right}
+.rockname{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.05;margin:0}
+.lede{font-size:15px;color:var(--txt2);line-height:1.5;margin:4px 0 12px}
+.meters{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.meters span{display:block;font-size:13px;color:var(--muted)}
+.meters b{display:block;font-family:var(--display);font-weight:600;font-size:20px;margin:2px 0 6px}
+.bars{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.bars i{height:5px;border-radius:3px;background:var(--track)}
+.bars i.on{background:var(--txt2)}
+.moved{border:1px dashed var(--line);border-radius:14px;padding:12px;font-size:14px;color:var(--muted);line-height:1.45}
 .moved b{color:var(--txt2);font-weight:600}
+.day{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+select{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface);padding:0 12px;font-size:16px;margin-bottom:6px}
+.area{margin:14px 0 0;font-size:13px;color:var(--muted)}
+.wrow{display:block;width:100%;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left}
+.wrow:first-of-type{border-top:0}
+.wl{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.wl b{font-weight:500;font-size:16px}
+.wl span{font-size:13px;color:var(--muted);white-space:nowrap}
+.wl .chev{font-size:18px;margin-left:6px}
+.track{display:block;position:relative;height:12px;border-radius:6px;background:var(--surface);margin:6px 0 5px;overflow:hidden}
+.track .dl{position:absolute;top:0;bottom:0;background:var(--track)}
+.track .lit{position:absolute;top:0;bottom:0;background:var(--sun)}
+.track .noon{position:absolute;top:0;bottom:0;left:50%;width:1px;background:#0006}
+.wsub{display:block;font-size:13px;color:var(--txt2)}
+.wsub .damp{color:var(--rain);font-weight:600}
+.wsub.none{color:var(--muted)}
+.tag{font-size:12px;color:var(--brandInk);border:1px solid var(--line);border-radius:999px;padding:1px 7px;margin-left:6px;font-weight:500;vertical-align:1px}
+.axis{position:relative;height:16px;font-size:12px;color:var(--muted);margin-top:6px}
+.axis span{position:absolute;transform:translateX(-50%)}
+.foot{font-size:12px;color:var(--muted);line-height:1.45;margin:10px 0 0}
+.add{min-height:44px;border:0;background:none;color:var(--brandInk);font-size:15px;padding:0;margin-top:6px}
+.k{font-size:13px;color:var(--muted);margin:10px 0 2px}
+.v{font-size:15px;color:var(--txt1);line-height:1.45;margin:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chips span{border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:600}
+.rs{display:grid;grid-template-columns:28px 1fr;gap:10px;margin-top:12px;font-size:15px;line-height:1.45}
+.rs i{font-style:normal;color:var(--muted);text-align:center}
+.rs small{display:block;font-size:13px;color:var(--muted)}
+.care{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.4}
+.care li{display:grid;grid-template-columns:20px 1fr;gap:8px}
+.care .y{color:var(--good)} .care .n{color:var(--bad)}
+/* wall page */
+.kv{display:grid;grid-template-columns:6.5em 1fr;gap:10px;padding:8px 0;font-size:15px;line-height:1.45;align-items:center}
+.kv span{color:var(--muted)}
 .strip{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;margin-top:6px}
 .strip i{display:block;height:16px;border-radius:3px;background:var(--raised)}
-.strip i.sun{background:var(--sun)}
 .strip i.damp{background:var(--rainMark)}
 .ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:2px}
-.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0 0}
 .toggle label{font-size:16px;font-weight:600}
 .toggle label small{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:2px;line-height:1.35}
 .sw{flex:none;width:52px;height:32px;border-radius:999px;border:0;background:var(--raised);position:relative;transition:background .2s}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--txt1);transition:transform .2s}
 .sw[aria-checked="true"]{background:var(--brand)}
 .sw[aria-checked="true"]::after{transform:translateX(20px)}
-.sh .word,.word{font-family:var(--display);font-weight:700;font-size:20px;color:var(--rain)}
+.sh .word{font-family:var(--display);font-weight:700;font-size:20px;color:var(--rain)}
 .why{font-size:14px;color:var(--txt2);line-height:1.4}
-.edit{border:0;background:none;color:var(--brandInk);font-size:15px;min-height:44px;padding:0}
 .out{display:inline-block;color:var(--muted);font-size:14px;margin-top:14px;text-decoration:underline;text-underline-offset:3px}
 @media (prefers-reduced-motion:reduce){.sw,.sw::after{transition:none}}
 </style>
 </head><body>
 <div class="wrap">
   <div class="intro">
-    <h1>Crag tab, redone</h1>
-    <p>Rock and Crag become one tab called Crag: the walls and what they're doing today, then the rock. The guidebook parts go: grade charts, route lists, filters, route pages, ticks and to-dos. Five tabs instead of six.</p>
+    <h1>Crag tab, version 2</h1>
+    <p>Closer to today's Rock tab: the same cards in the same order. Its "Sun on the wall" card becomes the walls list. Every wall gets a row, including your own, and you tap a row to open that wall. The guidebook parts go. Five tabs instead of six.</p>
   </div>
 
   <div class="stage">
@@ -98,40 +126,85 @@ h5{margin:14px 0 2px;font-family:var(--display);font-weight:600;font-size:16px;c
           <button type="button">Overview</button><button type="button">Daily</button><button type="button">Hourly</button><button type="button">Precip</button><button type="button" aria-current="page">Crag</button>
         </nav>
 
-        <section aria-labelledby="h-walls">
-          <div class="sh"><h4 id="h-walls">Walls</h4><span>Today</span></div>
-          <h5>Robinson Park</h5>
-          <div class="list">
-            <button type="button" class="wrow"><span class="t"><b>Diagonals Wall</b><small>Facing not set</small></span><span class="chev" aria-hidden="true">›</span></button>
-            <button type="button" class="wrow"><span class="t"><b>Drill Wall</b><small>Faces S · <span class="sun">sun 10 am – 3 pm</span></small></span><span class="chev" aria-hidden="true">›</span></button>
-            <button type="button" class="wrow"><span class="t"><b>Main Flow Area</b><small>Facing not set</small></span><span class="chev" aria-hidden="true">›</span></button>
-            <button type="button" class="wrow"><span class="t"><b>Relationship Wall</b><small>Faces N · shade all day · <span class="damp">likely damp</span></small></span><span class="chev" aria-hidden="true">›</span></button>
-            <button type="button" class="wrow"><span class="t"><b>Robinson Park Bouldering</b><small>Facing not set</small></span><span class="chev" aria-hidden="true">›</span></button>
-            <button type="button" class="wrow"><span class="t"><b>Sax Wall</b><small>Facing not set</small></span><span class="chev" aria-hidden="true">›</span></button>
-            <button type="button" class="wrow"><span class="t"><b>Sigma Wall</b><small>Facing not set</small></span><span class="chev" aria-hidden="true">›</span></button>
-          </div>
-          <h5>Sandstone Bouldering</h5>
-          <div class="list">
-            <button type="button" class="wrow"><span class="t"><b>Eldon</b><small>Facing not set</small></span><span class="chev" aria-hidden="true">›</span></button>
-            <button type="button" class="wrow"><span class="t"><b>Quarry corner<span class="tag">Yours</span></b><small>Faces NE · sun until 10 am</small></span><span class="chev" aria-hidden="true">›</span></button>
-          </div>
-          <button type="button" class="add">+ Add a wall</button>
-        </section>
-
         <section aria-labelledby="h-rock">
-          <div class="sh"><h4 id="h-rock">Rock</h4><span>Quartz sandstone</span></div>
-          <p class="lede">Quartz sand grains, cemented together. Expect smooth, solid rock with slopers, edges and friction.</p>
-          <div class="list">
-            <div class="kv"><span>After rain</span><b style="font-weight:500">Tough quartz grains, but the cement between them weakens when wet. Give it a day or two.</b></div>
-            <div class="kv"><span>In sun</span><b style="font-weight:500">Grippy when cool; slopers go greasy in the heat.</b></div>
-            <div class="kv"><span>Check</span><b style="font-weight:500">Dig into the sand at the base: damp sand means damp rock.</b></div>
-            <div class="kv"><span>Don't</span><b style="font-weight:500">Climb it damp. Holds break and never grow back.</b></div>
+          <h4 id="h-rock" class="rockname">Sandstone (hard quartz)</h4>
+          <p class="lede">Quartz sand grains, cemented together.</p>
+          <div class="meters">
+            <div><span>Drying after rain</span><b>A day or two</b><div class="bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></div></div>
+            <div><span>Strength when wet</span><b>Fragile</b><div class="bars" aria-hidden="true"><i class="on"></i><i></i><i></i></div></div>
           </div>
         </section>
 
-        <section aria-labelledby="h-read">
-          <div class="sh"><h4 id="h-read">Readings</h4></div>
-          <div class="moved"><b>Drying, Condensation and Sun on the wall</b> move here from today's Rock tab as they are.</div>
+        <section aria-labelledby="h-dry">
+          <div class="sh"><h4 id="h-dry">Drying</h4><span>dries in 24–48 h</span></div>
+          <div class="moved"><b>Unchanged.</b> Today's Drying card: the ring, Dryness, Since real rain, Window starts.</div>
+        </section>
+
+        <section aria-labelledby="h-cond">
+          <div class="sh"><h4 id="h-cond">Condensation</h4><span>°F air above dew point · next 42 h</span></div>
+          <div class="moved"><b>Unchanged.</b> Today's chart and its note.</div>
+        </section>
+
+        <section aria-labelledby="h-walls">
+          <div class="sh"><h4 id="h-walls">Walls</h4><span>Sun, and damp where you watch it</span></div>
+          <label class="day" for="day">Day</label>
+          <select id="day"><option>Sat, Nov 28</option><option>Sun, Nov 29</option></select>
+
+          <div class="area">Robinson Park</div>
+          <button type="button" class="wrow"><span class="wl"><b>Diagonals Wall</b><span>faces S<span class="chev" aria-hidden="true">›</span></span></span>
+            <span class="track" aria-hidden="true"><i class="dl" style="left:22.4%;right:22.4%"></i><i class="lit" style="left:24.5%;width:45.3%"></i><i class="noon"></i></span>
+            <span class="wsub">Sun: 7:55 AM – 3:10 PM · 7 h 15 min</span></button>
+          <button type="button" class="wrow"><span class="wl"><b>Drill Wall</b><span>faces SSW<span class="chev" aria-hidden="true">›</span></span></span>
+            <span class="track" aria-hidden="true"><i class="dl" style="left:22.4%;right:22.4%"></i><i class="lit" style="left:25%;width:45.8%"></i><i class="noon"></i></span>
+            <span class="wsub">Sun: 8:00 AM – 3:20 PM · 7 h 20 min</span></button>
+          <button type="button" class="wrow"><span class="wl"><b>Main Flow Area</b><span>faces ENE<span class="chev" aria-hidden="true">›</span></span></span>
+            <span class="track" aria-hidden="true"><i class="dl" style="left:22.4%;right:22.4%"></i><i class="lit" style="left:25%;width:4.2%"></i><i class="lit" style="left:30.7%;width:2.6%"></i><i class="noon"></i></span>
+            <span class="wsub">Sun: 8:00 – 8:40 AM, 8:55 – 9:20 AM · 1 h 5 min</span></button>
+          <button type="button" class="wrow"><span class="wl"><b>Relationship Wall</b><span>faces NE<span class="chev" aria-hidden="true">›</span></span></span>
+            <span class="track" aria-hidden="true"><i class="dl" style="left:22.4%;right:22.4%"></i><i class="lit" style="left:25.5%;width:4.2%"></i><i class="noon"></i></span>
+            <span class="wsub">Sun: 8:05 – 8:45 AM · 40 min · <span class="damp">Likely damp</span></span></button>
+          <button type="button" class="wrow"><span class="wl"><b>Sax Wall</b><span>faces W<span class="chev" aria-hidden="true">›</span></span></span>
+            <span class="track" aria-hidden="true"><i class="dl" style="left:22.4%;right:22.4%"></i><i class="lit" style="left:45.8%;width:25%"></i><i class="noon"></i></span>
+            <span class="wsub">Sun: 11:20 AM – 3:20 PM · 4 h</span></button>
+          <button type="button" class="wrow"><span class="wl"><b>Sigma Wall</b><span>faces SSE<span class="chev" aria-hidden="true">›</span></span></span>
+            <span class="track" aria-hidden="true"><i class="dl" style="left:22.4%;right:22.4%"></i><i class="lit" style="left:24.5%;width:38.5%"></i><i class="noon"></i></span>
+            <span class="wsub">Sun: 7:55 AM – 2:05 PM · 6 h 10 min</span></button>
+          <button type="button" class="wrow"><span class="wl"><b>Robinson Park Bouldering</b><span>›</span></span>
+            <span class="wsub none">No face measured here</span></button>
+
+          <div class="area">Sandstone Bouldering</div>
+          <button type="button" class="wrow"><span class="wl"><b>Eldon</b><span>›</span></span>
+            <span class="wsub none">No face measured here</span></button>
+          <button type="button" class="wrow"><span class="wl"><b>Quarry corner<span class="tag">Yours</span></b><span>faces NE<span class="chev" aria-hidden="true">›</span></span></span>
+            <span class="wsub none">Sun not measured: no skyline for a wall you add</span></button>
+
+          <div class="axis" aria-hidden="true"><span style="left:12.5%">6 AM</span><span style="left:50%">Noon</span><span style="left:87.5%">6 PM</span></div>
+          <button type="button" class="add">+ Add a wall</button>
+          <p class="foot">Hills and ridges only: USGS lidar near the wall, AWS Terrarium terrain beyond, read Nov 16, 2026. Trees and overhangs are not modelled. Each face carries the nearest OpenBeta wall's name, which can be off. Times to the nearest 5 minutes.</p>
+        </section>
+
+        <section aria-labelledby="h-form">
+          <div class="sh"><h4 id="h-form">How it formed and climbs</h4></div>
+          <p class="k">How it formed</p>
+          <p class="v">This sandstone is almost pure quartz. The sand weathered until little else was left, and then it was cemented.</p>
+          <p class="k">Where the holds come from</p>
+          <p class="v">Expect smooth, solid rock with slopers, edges and friction. The quartz grains are tough, but the cement between them breaks when wet.</p>
+          <div class="chips"><span>Edges</span><span>Slopers</span><span>Friction</span></div>
+        </section>
+
+        <section aria-labelledby="h-rs">
+          <div class="sh"><h4 id="h-rs">Rain and sun</h4></div>
+          <div class="rs"><i aria-hidden="true">☂</i><div><small>Rain</small>Tough quartz grains, but the cement between them weakens when wet. Give it a day or two.</div></div>
+          <div class="rs"><i aria-hidden="true">☀</i><div><small>Sun</small>Grippy when cool; slopers go greasy in the heat.</div></div>
+        </section>
+
+        <section aria-labelledby="h-care">
+          <div class="sh"><h4 id="h-care">Rock care</h4></div>
+          <ul class="care">
+            <li><span class="y" aria-hidden="true">✓</span><span>Dig into the sand at the base: damp sand means damp rock</span></li>
+            <li><span class="n" aria-hidden="true">✕</span><span>Climbing it damp — holds break and never grow back</span></li>
+            <li><span class="n" aria-hidden="true">✕</span><span>Scrub with a wire brush — use nylon or bristle</span></li>
+          </ul>
         </section>
       </div>
     </div>
@@ -141,18 +214,16 @@ h5{margin:14px 0 2px;font-family:var(--display);font-weight:600;font-size:16px;c
       <div class="phone" role="region" aria-label="Wall page mockup">
         <div class="top"><button type="button" class="back" aria-label="Back to Crag">‹</button><span class="crag">Sandstone</span></div>
         <div class="name">Relationship Wall</div>
-        <div class="sub">Robinson Park · from OpenBeta</div>
+        <div class="sub">Robinson Park · Harvest Moon is here</div>
 
         <section aria-label="Facing">
-          <div class="list">
-            <div class="kv" style="align-items:center"><span>Faces</span><span style="color:var(--txt1);display:flex;justify-content:space-between;align-items:center">N <button type="button" class="edit">Change</button></span></div>
-          </div>
+          <div class="kv"><span>Faces</span><span style="color:var(--txt1)">NE, from lidar</span></div>
         </section>
 
         <section aria-labelledby="h-sun">
-          <div class="sh"><h4 id="h-sun">Sun today</h4><span>Shade all day</span></div>
-          <div class="strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          <div class="ticks" aria-hidden="true"><span>8 am</span><span>noon</span><span>5 pm</span></div>
+          <div class="sh"><h4 id="h-sun">Sun</h4><span>Sat, Nov 28 · 8:05 – 8:45 AM</span></div>
+          <span class="track" aria-hidden="true"><i class="dl" style="left:22.4%;right:22.4%"></i><i class="lit" style="left:25.5%;width:4.2%"></i><i class="noon"></i></span>
+          <div class="axis" aria-hidden="true"><span style="left:12.5%">6 AM</span><span style="left:50%">Noon</span><span style="left:87.5%">6 PM</span></div>
         </section>
 
         <section aria-labelledby="h-damp">
@@ -160,44 +231,38 @@ h5{margin:14px 0 2px;font-family:var(--display);font-weight:600;font-size:16px;c
           <div class="why">Rock under the dew point for 9 of your 10 climbing hours, between 9 am and 6 pm.</div>
           <div class="strip" aria-hidden="true"><i></i><i class="damp"></i><i class="damp"></i><i class="damp"></i><i class="damp"></i><i class="damp"></i><i class="damp"></i><i class="damp"></i><i class="damp"></i><i class="damp"></i></div>
           <div class="ticks" aria-hidden="true"><span>8 am</span><span>noon</span><span>5 pm</span></div>
-          <div class="list" style="margin-top:8px">
-            <div class="toggle">
-              <label for="watch" id="watchLbl">Watch for damp<small>Shows the damp word on this wall's row and on the Overview. Doesn't change the score.</small></label>
-              <button type="button" class="sw" id="watch" role="switch" aria-checked="true" aria-labelledby="watchLbl"></button>
-            </div>
+          <div class="toggle">
+            <label for="watch" id="watchLbl">Watch for damp<small>Shows the damp word on this wall's row and on the Overview. Doesn't change the score.</small></label>
+            <button type="button" class="sw" id="watch" role="switch" aria-checked="true" aria-labelledby="watchLbl"></button>
           </div>
         </section>
 
         <section aria-labelledby="h-ch">
           <div class="sh"><h4 id="h-ch">Your checks here</h4><span>From Report</span></div>
-          <div class="list">
-            <div class="kv"><span>Sat 28 Nov</span><span style="color:var(--txt1)">2:10 pm · Harvest Moon · <span style="color:var(--rain)">damp</span></span></div>
-          </div>
+          <div class="kv"><span>Sat, Nov 28</span><span style="color:var(--txt1)">2:10 pm · Harvest Moon · <span style="color:var(--rain)">damp</span></span></div>
           <a class="out" href="https://openbeta.io" target="_blank" rel="noopener">Routes on OpenBeta</a>
         </section>
       </div>
     </div>
 
     <aside class="notes">
-      <h3>What changes</h3>
+      <h3>What changed since version 1</h3>
       <ul>
-        <li><b>Five tabs:</b> Overview, Daily, Hourly, Precip, Crag. Rock folds into Crag.</li>
-        <li><b>Walls come first</b>, grouped by area, each row saying what it does today: its sun hours, and the damp word if you're watching it. Tap one for its page.</li>
-        <li><b>Walls from both places:</b> OpenBeta's names to start, plus "Add a wall" for your own, which are marked Yours. You can set or change any wall's facing.</li>
-        <li><b>The rock</b> is today's Rock tab copy for quartz sandstone, shortened to four lines.</li>
-        <li><b>Gone:</b> grade charts, route lists, sorting and filters, route pages, ticks and to-dos.</li>
+        <li><b>Today's Rock tab, in its order:</b> the rock header with its two bars, Drying, Condensation, then walls, How it formed, Rain and sun, Rock care. Drying and Condensation are drawn as boxes here because they don't change.</li>
+        <li><b>"Sun on the wall" becomes "Walls".</b> Same day picker, bars and footnote. Each row now opens its wall, adds the damp word if you watch that wall, and the list includes the walls with no measured face and your own.</li>
+        <li><b>A correction:</b> version 1 said no Sandstone wall had a facing and called the facings examples. That was wrong. Six Robinson Park faces have been measured from lidar since Nov 16. The facings and sun hours here are those, for Sat, Nov 28.</li>
       </ul>
       <h3>What's real and what isn't</h3>
       <ul>
-        <li>The wall names and the rock copy are real. So is the damp reading, from the GFS forecast for Sat 28 Nov.</li>
-        <li><b>The facings are examples.</b> No Sandstone wall has one recorded yet, and I won't guess. "Quarry corner" is an example of a wall you'd add yourself.</li>
+        <li>Real: the rock copy, the six faces and their sun hours (the app's own calculation), and the damp reading from the GFS forecast for Nov 28. Harvest Moon is on Relationship Wall in OpenBeta.</li>
+        <li>An example: "Quarry corner", standing in for a wall you'd add.</li>
       </ul>
       <h3>For you to decide</h3>
       <ul>
-        <li><b>Sun hours without terrain.</b> Only Red Wing has measured skylines. At Sandstone, sun hours would come from facing alone, and quarry walls shade each other, so they'd read sunnier than they are. Show them labelled "from facing only", or show nothing until a wall is checked on the ground?</li>
-        <li><b>Your ticks and to-dos</b> stay in the database unless you want them deleted. Hiding them is enough to drop them from the app.</li>
-        <li><b>The OpenBeta link</b> on a wall page: keep this one quiet link out, or nothing?</li>
-        <li><b>Recorded wall positions</b> (the GPS pins you can save on a wall) aren't shown here. Keep them on the wall page, or drop them too?</li>
+        <li><b>Sun on a wall with no measured face</b> (Robinson Park Bouldering, Eldon, any wall you add): show "No face measured" as here, or hours from the facing you type, labelled as such?</li>
+        <li><b>Ticks and to-dos</b> stay in the database unless you want them deleted. Hiding them is enough to drop them from the app.</li>
+        <li><b>The OpenBeta link</b> on a wall page: keep this one link to OpenBeta, or show nothing?</li>
+        <li><b>Recorded wall positions</b> (the GPS pins): keep them on the wall page, or drop them?</li>
       </ul>
     </aside>
   </div>
