@@ -56,7 +56,7 @@ export type KnownCrag = {
   readonly bbox: { readonly south: number; readonly north: number; readonly west: number; readonly east: number }
   /**
    * The owner has confirmed sun and shade here on the ground (owner,
-   * 2026-10-05), so the Rock tab may show when the sun is on each wall
+   * 2026-10-05), so the Crag tab may show when the sun is on each wall
    * (`sunWallsFor`). Absent everywhere else.
    */
   readonly sun_confirmed?: true

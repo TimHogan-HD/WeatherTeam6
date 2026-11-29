@@ -151,14 +151,15 @@ export const hourlyDayPath = (locationId: string, localDate: string): string =>
   `${detailTabPath(locationId, 'hourly')}&date=${localDate}`
 
 /**
- * The guidebook's URLs, spelled once. A wall and a route draw inside the
- * Crag tab but keep URLs of their own, so a route can be shared or reloaded. The Crag tab is `?tab=crag`, which the detail screen reads as
- * its opening tab.
+ * The Crag tab and a wall's page, spelled once. A wall draws inside the Crag
+ * tab but keeps a URL of its own, so it can be reloaded. The Crag tab is
+ * `?tab=crag`, which the detail screen reads as its opening tab; `?day=` is
+ * the day the Walls card had picked, so the page and the list read one day.
+ * A wall key holds a colon and, for a measured face, its name, so it is encoded.
  */
-export const cragTabPath = (locationId: string): string => detailTabPath(locationId, 'crag')
-export const wallPath = (locationId: string, wallId: string): string =>
-  `/location/${locationId}/wall/${wallId}`
-export const climbPath = (locationId: string, wallId: string, routeId: string): string =>
-  `${wallPath(locationId, wallId)}/route/${routeId}`
+export const cragTabPath = (locationId: string, day?: string): string =>
+  `${detailTabPath(locationId, 'crag')}${day === undefined ? '' : `&day=${day}`}`
+export const wallPath = (locationId: string, wallKey: string, day?: string): string =>
+  `/location/${locationId}/wall/${encodeURIComponent(wallKey)}${day === undefined ? '' : `?day=${day}`}`
 export const editPath = (locationId: string): string => `/location/${locationId}/edit`
 export const detailTabPath = (locationId: string, tab: DetailTab): string => `/location/${locationId}?tab=${tab}`

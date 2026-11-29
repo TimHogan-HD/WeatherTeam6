@@ -82,7 +82,7 @@ import { WallLineRow } from './WallSunShade.js'
  * reads, so a crag never shows one reading there and another here; the charts
  * and the weather figures read `/hourly`. **Sections fail independently** (§5).
  * How the score works is on Profile, reached from the breakdown; friction's
- * estimate note is on the Rock tab.
+ * estimate note is on the Crag tab.
  */
 
 export type OverviewTabProps = {

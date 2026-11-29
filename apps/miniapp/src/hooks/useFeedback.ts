@@ -8,11 +8,12 @@ const feedbackKey = ['feedback'] as const
 /** Under `feedbackKey`, so resolving or saving refreshes both lists. */
 const allFeedbackKey = ['feedback', 'all'] as const
 
-/** The caller's own feedback, newest first — `GET /feedback`. */
-export function useFeedbackList(): UseQueryResult<Feedback[]> {
+/** The caller's own feedback, newest first — `GET /feedback`. `enabled` false asks nothing (a crag screen off its wall pages). */
+export function useFeedbackList(enabled = true): UseQueryResult<Feedback[]> {
   return useQuery({
     queryKey: feedbackKey,
     queryFn: () => apiGet<Feedback[]>('/feedback'),
+    enabled,
   })
 }
 

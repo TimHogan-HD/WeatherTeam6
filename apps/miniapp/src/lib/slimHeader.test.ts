@@ -125,40 +125,35 @@ describe('slimFigure on Precip', () => {
   })
 })
 
-describe('slimFigure on Rock', () => {
+describe('slimFigure on Crag (the Rock tab’s figure, since #713)', () => {
   it('is the air’s spread over its dew point now, the Condensation chart’s series, never the rock’s modelled margin (#436)', () => {
     // Air 15 °C over dew 5 °C is 18°F; the rock's own 6 °C margin (11°F) must not print.
     const hourReadings = [reading('2026-09-28T16:00:00Z', 70), reading('2026-09-28T17:00:00Z', 80)]
-    const f = slimFigure('rock', inputs({ hourReadings }))
+    const f = slimFigure('crag', inputs({ hourReadings }))
     expect(f).toMatchObject({ value: 18, unit: '°', label: 'air above dew', line: 'Dryness: Dry' })
   })
 
   it('prints a saturated hour as 0, and a pair that rounds below dew as 0, never negative', () => {
     const hours = (temp_c: number, dewpoint_c: number) => [sample('2026-09-28T17:00:00Z', '2026-09-28', { temp_c, dewpoint_c })]
-    expect(slimFigure('rock', inputs({ hours: hours(8, 8) })).value).toBe(0)
-    expect(slimFigure('rock', inputs({ hours: hours(8, 9) })).value).toBe(0)
+    expect(slimFigure('crag', inputs({ hours: hours(8, 8) })).value).toBe(0)
+    expect(slimFigure('crag', inputs({ hours: hours(8, 9) })).value).toBe(0)
   })
 
   it('is a gap when the hour near now lacks its air or dew point, or no hour is near now, never 0', () => {
     const missingDew = [sample('2026-09-28T17:00:00Z', '2026-09-28', { dewpoint_c: null })]
-    expect(slimFigure('rock', inputs({ hours: missingDew })).value).toBeNull()
+    expect(slimFigure('crag', inputs({ hours: missingDew })).value).toBeNull()
     const missingAir = [sample('2026-09-28T17:00:00Z', '2026-09-28', { temp_c: null })]
-    expect(slimFigure('rock', inputs({ hours: missingAir })).value).toBeNull()
+    expect(slimFigure('crag', inputs({ hours: missingAir })).value).toBeNull()
     const far = [sample('2026-09-29T17:00:00Z', '2026-09-29')]
-    expect(slimFigure('rock', inputs({ hours: far })).value).toBeNull()
-    expect(slimFigure('rock', inputs({ hours: [] })).value).toBeNull()
+    expect(slimFigure('crag', inputs({ hours: far })).value).toBeNull()
+    expect(slimFigure('crag', inputs({ hours: [] })).value).toBeNull()
   })
 
   it('drops the Dryness line with no rock reading near now, and keeps the air figure', () => {
     const far = [reading('2026-09-29T17:00:00Z', 80)]
-    expect(slimFigure('rock', inputs({ hourReadings: far }))).toMatchObject({ value: 18, line: null })
+    expect(slimFigure('crag', inputs({ hourReadings: far }))).toMatchObject({ value: 18, line: null })
     const unread = [{ ...reading('2026-09-28T17:00:00Z', 80), condensation_margin_c: null, rock: null }]
-    expect(slimFigure('rock', inputs({ hourReadings: unread }))).toMatchObject({ value: 18, line: null })
+    expect(slimFigure('crag', inputs({ hourReadings: unread }))).toMatchObject({ value: 18, line: null })
   })
 })
 
-describe('slimFigure on Crag', () => {
-  it('is today’s score', () => {
-    expect(slimFigure('crag', inputs())).toMatchObject({ value: 61, label: 'today', tone: 'score' })
-  })
-})

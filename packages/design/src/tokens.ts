@@ -179,7 +179,7 @@ export const colorsV2 = {
   river: '#9ec5ff',
   /** Soil moisture at 5 cm, as a line: the Gauges card's Ground chart (#589 mockup's `--soil`). A tan kept clear of `fair`'s amber. */
   soil: '#d9b98a',
-  /** The Rock tab's line of how far the rock sits above its dew point (hybrid mockup's condensation chart). */
+  /** The Crag tab's line of how far the rock sits above its dew point (hybrid mockup's condensation chart). */
   dewMargin: '#7fd1c4',
   /**
    * The sun in the sky icons, Daily and Hourly. A pale yellow kept clear of
@@ -224,7 +224,7 @@ export const colorsV2 = {
 } as const;
 
 /**
- * Stone colours for the Rock tab's textured header, one set per rock family.
+ * Stone colours for the Crag tab's textured header, one set per rock family.
  * **Decoration, not data**: nothing is encoded in them, so they sit outside
  * the status ladder and the data ramps. `base` fills, `grain` and `fleck` draw
  * the texture over it; each set is muted so it sits on the dark `colorsV2`

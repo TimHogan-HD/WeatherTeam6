@@ -157,7 +157,7 @@ export type FrictionPenalties = Record<Exclude<ScoreLimit, 'wet_rock'>, number>
 /**
  * The median wall's margin over the dew point, °C: `T_mass` plus each wall's
  * lagged solar gain (`diagnostics.solar_gain_c`, #534) less the dew point.
- * **Published for the Rock tab's Condensation card and never scored** (owner,
+ * **Published for the Crag tab's Condensation card and never scored** (owner,
  * 2026-11-27). Null when any input is missing.
  *
  * Condensation took up to half the score from 2026-11-02 to 2026-11-27 and
@@ -403,7 +403,16 @@ export type CragAOptions = {
  * south face baked at a modelled 92 °F while a shaded face sat at 74 °F under
  * 68 °F air, and the score, which reads air temperature, cannot tell them apart.
  */
-export type CragAHour = HourlyConditions & { rock_sun_shade: RockSunShade | null }
+export type CragAHour = HourlyConditions & {
+  rock_sun_shade: RockSunShade | null
+  /**
+   * `T_mass − dew`, °C, with no sun added: a fully shaded wall's margin, the
+   * horizontal series' own (`condensationMarginC`). The Crag tab's damp word on
+   * a wall the reader watches (#713, owner 2026-11-29). Not scored, and not the
+   * gate: `condensation_margin_c` stays that.
+   */
+  shade_margin_c: number | null
+}
 
 /** Null when any wall's temperature is missing — a pair from seven walls could miss the sunniest. */
 function sunShade(walls: readonly (number | null)[]): RockSunShade | null {
@@ -448,6 +457,8 @@ export function evaluateCragA(
     return {
       ...finish(h, hours[i]!, dry, rockType, null, raining, gains, options.range),
       rock_sun_shade: sunShade(walls.map((w) => w.evaluated[i]?.t_surface_c ?? null)),
+      // The flat series carries no wall, so its margin is the mass with no sun.
+      shade_margin_c: h.condensation_margin_c,
     }
   })
 }
@@ -592,7 +603,7 @@ function finish(
   const massTempC = base.diagnostics.t_mass_c
   const air = weather.air_temp_c
   const dew = weather.dewpoint_c
-  // The median wall's margin, sun included, for the Rock tab's Condensation
+  // The median wall's margin, sun included, for the Crag tab's Condensation
   // card. Not scored (2026-11-27, `condensationMarginA`).
   const margin = massTempC === null || dew === null ? null : condensationMarginA(massTempC, dew, wallSolarGainC)
   // **Still a gate, though no longer a factor.** A null margin means the series

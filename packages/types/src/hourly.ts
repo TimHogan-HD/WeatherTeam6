@@ -316,6 +316,15 @@ export type HourlyReading = {
    * field is an older API, and renders nothing.
    */
   rock_sun_shade?: RockSunShade | null;
+  /**
+   * How far a fully shaded wall's bulk sits above its dew point, °C: `T_mass −
+   * dew` with no sun added. Below 0 reads condensing. Not scored. The Crag
+   * tab's damp word on a watched wall (`dampOf`, #713) reads it.
+   *
+   * Optional only because the API and the client deploy separately: an absent
+   * field is an older API, and reads as no reading.
+   */
+  shade_margin_c?: number | null;
 };
 
 /**

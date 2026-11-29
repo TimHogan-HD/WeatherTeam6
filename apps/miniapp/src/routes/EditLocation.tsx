@@ -45,7 +45,7 @@ export function EditLocation() {
           <EditForm
             key={location.data.id}
             location={location.data}
-            onSaved={() => void navigate(detailTabPath(location.data.id, 'rock'))}
+            onSaved={() => void navigate(detailTabPath(location.data.id, 'crag'))}
           />
         )}
       </div>

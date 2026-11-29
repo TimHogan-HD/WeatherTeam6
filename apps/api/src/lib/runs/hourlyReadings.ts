@@ -153,6 +153,7 @@ function toReading(h: CragAHour): HourlyReading {
     condensation_margin_c: h.condensation_margin_c,
     held_back_by: heldBackBy(h.diagnostics.penalties),
     rock_sun_shade: h.rock_sun_shade,
+    shade_margin_c: h.shade_margin_c,
   }
 }
 

@@ -15,7 +15,7 @@ seen them.
 
 - `scoring.md` — Scoring model; State machine: forecast window. How Crag A scores, and what may feed it.
 - `readings.md` — Readings on screen; Client contract — constraints on the API. What a reading may say, where it comes from, and what the client may assume of the API.
-- `locations.md` — Locations and rock. Saved places, known crags, rock types, the guidebook snapshot and the logbook.
+- `locations.md` — Locations and rock. Saved places, known crags, rock types, the guidebook snapshot, the Crag tab's walls and damp watches, and the logbook.
 - `weather.md` — Weather fetches and stored runs. Upstream fetches, ensemble statistics, and how runs are stored, read and pruned.
 - `trips.md` — Trips. Trip outlooks, recorded trends, editing, and the ended-trip summary.
 - `auth.md` — Auth. Tokens, accounts and invites, the login cap, CORS, Express hardening.
@@ -79,7 +79,7 @@ The detail (tokens, invites, the login cap, CORS, how `createApp` hardens Expres
   `req.userId`.** Route handlers use `req.userId`, never `DEFAULT_USER_ID`. `/api/cron/*`
   keeps its own `CRON_SECRET` auth.
 - **Every location id a caller supplies is checked against `req.userId`** — in the path, in
-  a body (`POST /trips`'s `cragIds`, `POST /walls`'s `locationId`), or as the key of a table
+  a body (`POST /trips`'s `cragIds`, `POST /walls`'s `locationId`, `PUT /wall-watches/:locationId`), or as the key of a table
   without `user_id` (`GET /alerts/:locationId` over `weather_alerts`). A 404, never a 403;
   `check:auth` covers it.
 - **A router mounted outside `/api/v1` reads `req.userId` as `undefined`** through a type

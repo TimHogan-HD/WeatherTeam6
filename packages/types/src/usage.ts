@@ -11,7 +11,7 @@
  * A screen is named by its route pattern (`/location/:id/wall/:id`), never the
  * address: no ids, no query, no hash (`/join#<code>` carries an invite code).
  */
-import { isDetailTab, type DetailTabKey } from './preferences.js'
+import { detailTabOf, type DetailTabKey } from './preferences.js'
 
 export type UsageEventInput = {
   /** A random v4 uuid per app launch; never an account. */
@@ -34,5 +34,6 @@ export function parseUsageEvent(v: unknown): UsageEventInput | null {
   if (typeof visit !== 'string' || !VISIT_PATTERN.test(visit)) return null
   if (typeof screen !== 'string' || screen.length > USAGE_SCREEN_MAX || !SCREEN_PATTERN.test(screen)) return null
   if (tab === null || tab === undefined) return { visit, screen, tab: null }
-  return isDetailTab(tab) ? { visit, screen, tab } : null
+  const known = detailTabOf(tab)
+  return known === null ? null : { visit, screen, tab: known }
 }

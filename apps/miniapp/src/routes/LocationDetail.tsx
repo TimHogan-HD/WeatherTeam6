@@ -4,7 +4,7 @@ import { useNavigate } from '../hooks/useNavigate.js'
 import { colors, motion, spacing } from '@weatherteam6/design/tokens'
 import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton, dockClearance, row, stack } from '../theme/styles.js'
-import { backTarget, detailTabPath, editPath, openedFromMap } from '../lib/backTarget.js'
+import { backTarget, cragTabPath, detailTabPath, editPath, openedFromMap, wallPath } from '../lib/backTarget.js'
 import { rockLocked } from '../lib/editLocation.js'
 import { formatRunAge } from '../lib/format.js'
 import { useDeleteLocation, useLocation, useLocations } from '../hooks/useLocations.js'
@@ -12,13 +12,15 @@ import { recentOf, swipeDirection, swipeOf, switcherOptions, switchState } from 
 import type { CragChoice } from '../components/CragBar.js'
 import { usePreferences } from '../hooks/usePreferences.js'
 import { draftFromPreferences } from '../lib/preferencesForm.js'
-import { effectiveClimbHours } from '@weatherteam6/types'
+import { detailTabOf, effectiveClimbHours } from '@weatherteam6/types'
 import { useAlerts, useConditions, useForecast, useRainGauges, useRainNow, useRiverGauges, useSoil, useVisits } from '../hooks/useWeather.js'
 import { useHourly } from '../hooks/useHourly.js'
 import { useNow } from '../hooks/useNow.js'
 import { useRecentPrecip } from '../hooks/useRecentPrecip.js'
 import { useWalls } from '../hooks/useWalls.js'
 import { useGuidebook } from '../hooks/useGuidebook.js'
+import { useWallWatches } from '../hooks/useWallWatches.js'
+import { useFeedbackList } from '../hooks/useFeedback.js'
 import { DetailHeader } from '../components/DetailHeader.js'
 import { DetailView, detailTabs, type DetailTab } from '../components/DetailView.js'
 import { dayIsDrawable, firstDrawableDay } from '../components/charts/hourlySeries.js'
@@ -49,8 +51,8 @@ const FORECAST_TABS: ReadonlySet<DetailTab> = new Set(['overview', 'daily', 'hou
 export function LocationDetail() {
   const navigate = useNavigate()
   const now = useNow()
-  // A wall and a route open inside the Crag tab (`/location/:id/wall/:wallId`, `…/route/:routeId`).
-  const { id, wallId, routeId } = useParams<{ id: string; wallId?: string; routeId?: string }>()
+  // A wall opens inside the Crag tab (`/location/:id/wall/:wallId`, the wall's `WallKey`).
+  const { id, wallId } = useParams<{ id: string; wallId?: string }>()
   const inGuide = wallId !== undefined
 
   const location = useLocation(id)
@@ -63,12 +65,17 @@ export function LocationDetail() {
   const rainNow = useRainNow()
   const walls = useWalls(id, location.data?.is_climbing_location)
   const guidebook = useGuidebook(id, location.data?.is_climbing_location)
-  const [searchParams] = useSearchParams()
+  const watches = useWallWatches(id, location.data?.is_climbing_location)
+  const [searchParams, setSearchParams] = useSearchParams()
+  // The Walls card's day rides in the URL (`?day=`), so a wall's page and its
+  // way back read the same day. Anything but a date is the crag's today.
+  const dayParam = searchParams.get('day')
+  const wallDay = dayParam !== null && /^\d{4}-\d{2}-\d{2}$/.test(dayParam) ? dayParam : null
 
   // The tabs live here rather than inside `DetailView` because the header band
-  // draws them and the panel shows them. `?tab=` is how the guidebook screens
-  // link back in — a wall's back to Crag (`cragTabPath`), a route's "Hourly ›"
-  // to Hourly. Without one it is the reader's saved tab (`usePreferences`,
+  // draws them and the panel shows them. `?tab=` is how other screens link
+  // in — a wall's way up to Crag (`cragTabPath`), a trip day's "Hourly ›" to
+  // Hourly. A `rock` from before #713 (a saved tab, an old link) opens Crag. Without one it is the reader's saved tab (`usePreferences`,
   // loaded by the signed-in shell), else Overview. Only the opening tab:
   // once the reader picks one, `picked` holds it. **The opening tab is worked
   // out on every render, not once at mount**: on a reload or a deep link the
@@ -81,8 +88,8 @@ export function LocationDetail() {
   // rather than the default range presented as the reader's.
   const range = prefs === undefined ? null : draftFromPreferences(prefs)
   const [picked, setTab] = useState<DetailTab | null>(null)
-  const asked = searchParams.get('tab') ?? preferred
-  const tab = inGuide ? 'crag' : picked ?? detailTabs(true).find((o) => o.value === asked)?.value ?? 'overview'
+  const asked = detailTabOf(searchParams.get('tab')) ?? preferred
+  const tab = inGuide ? 'crag' : picked ?? asked ?? 'overview'
   // `?date=` is a trip day's "Hourly ›" (`hourlyDayPath`); held only while drawable, as any pick is.
   const [selectedDate, setSelectedDate] = useState<string | null>(() => searchParams.get('date'))
 
@@ -115,7 +122,7 @@ export function LocationDetail() {
     [openDate],
   )
 
-  // A city offers no Rock or Crag tab; a tab held from before the location
+  // A city offers no Crag tab; a tab held from before the location
   // loaded must not point at one.
   const options = location.data === undefined ? null : detailTabs(location.data.is_climbing_location)
   const activeTab = options === null || options.some((o) => o.value === tab) ? tab : 'overview'
@@ -171,7 +178,7 @@ export function LocationDetail() {
     (next: DetailTab) => {
       flight.current = flipSource('score')
       setTab(next)
-      // Off a wall or a route, another tab is the crag's own screen again.
+      // Off a wall, another tab is the crag's own screen again.
       if (inGuide && id !== undefined) void navigate(detailTabPath(id, next))
     },
     [inGuide, id, navigate],
@@ -180,6 +187,22 @@ export function LocationDetail() {
     flyFrom('score', flight.current, reduced)
     flight.current = null
   }, [activeTab, reduced])
+
+  // The wall page is the Crag tab's own level, so the feedback list is asked only there.
+  const feedback = useFeedbackList(inGuide)
+  const pickWallDay = useCallback(
+    (ymd: string | null) =>
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev)
+          if (ymd === null) next.delete('day')
+          else next.set('day', ymd)
+          return next
+        },
+        { replace: true },
+      ),
+    [setSearchParams],
+  )
 
   const remove = useDeleteLocation()
   // Armed for one crag: the switcher keeps this screen mounted, and a remove armed on one
@@ -253,13 +276,25 @@ export function LocationDetail() {
         rainNow={rainNow.data}
         walls={walls.data}
         location={location.data}
-        guidebook={{
-          data: guidebook.data,
-          isPending: guidebook.isPending,
-          isError: guidebook.isError,
-          refetch: () => void guidebook.refetch(),
+        crag={{
           locationId: id ?? '',
-          at: { wallId: wallId ?? null, routeId: routeId ?? null },
+          guidebook: { data: guidebook.data, isPending: guidebook.isPending, isError: guidebook.isError },
+          watched: watches.isError ? null : watches.data,
+          feedback: {
+            data: feedback.data,
+            isPending: feedback.isPending,
+            isError: feedback.isError,
+            refetch: () => void feedback.refetch(),
+          },
+          day: wallDay,
+          onPickDay: pickWallDay,
+          openWall: wallId ?? null,
+          onOpenWall: (key) => {
+            if (id !== undefined) void navigate(wallPath(id, key, wallDay ?? undefined))
+          },
+          onUp: () => {
+            if (id !== undefined) void navigate(cragTabPath(id, wallDay ?? undefined))
+          },
         }}
         {...(prefs === undefined ? {} : { climbHours: effectiveClimbHours(prefs) })}
       />
@@ -272,7 +307,7 @@ export function LocationDetail() {
         surface the app cannot style, and on iOS an installed PWA renders it
         over the whole screen for a one-word decision.
       */}
-      {/* The crag's own actions belong to the crag, not to one of its walls or routes. */}
+      {/* The crag's own actions belong to the crag, not to one of its walls. */}
       {inGuide ? null : (
         <>
           {remove.isError && removingHere ? <InlineError message="Couldn't remove this location." /> : null}
@@ -329,8 +364,8 @@ export function LocationDetail() {
 
   return (
     <main style={{ display: 'flex', flexDirection: 'column', flex: 1, position: 'relative' }}>
-      {/* The forecast tabs pull to refresh (owner, 2026-10-01); Rock and Crag
-          are reference, with nothing a refetch would change. */}
+      {/* The forecast tabs pull to refresh (owner, 2026-10-01); Crag is
+          reference, with nothing a refetch would change. */}
       <PullToRefresh enabled={FORECAST_TABS.has(activeTab)} freshness={age}>
       {activeTab === 'overview' || location.data === undefined ? (
         <DetailHeader

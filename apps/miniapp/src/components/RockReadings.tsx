@@ -36,7 +36,7 @@ import { DryingClock } from './DryingClock.js'
 import { Stats } from './StatTiles.js'
 
 /**
- * The Rock tab's live readings, above the field guide (owner, 2026-10-19,
+ * The Crag tab's live readings, above the field guide (owner, 2026-10-19,
  * reversing the 2026-09-30 removal of the drying card): the drying clock with
  * the rock's Dryness and its drying window, and the Condensation card: the
  * air's temperature minus its dew point over the next 42 hours (#436).

@@ -76,7 +76,7 @@ route list is `App.tsx`; `vercel.json` rewrites every path to `index.html`.
 ```
 /login, /join          sign in; redeem an invite (outside the gate)
 /                      the Conditions list
-/location/:id          a location's tabs; /edit, /wall/:wallId, /wall/:wallId/route/:routeId
+/location/:id          a location's tabs; /edit, /wall/:wallKey (?day=)
 /add                   search and save a location (§12); ?lat=&lon= opens the form on a map point
 /feedback              app feedback and forecast checks
 /map                   saved locations as score pins on a relief map; hold to add a spot
@@ -146,15 +146,16 @@ does not carry.
 
 `DetailView.tsx`, header `DetailHeader.tsx`, slim header `SlimHeader.tsx`.
 
-- **Tabs: Overview, Daily, Hourly, Precip, Rock, Crag.** A city gets the first four: it has
-  no rock and no walls. The tab it opens on is the reader's (Profile → settings), and a
-  `?tab=` link wins.
+- **Tabs: Overview, Daily, Hourly, Precip, Crag** (#713, owner 2026-11-29: Rock folded into
+  Crag). A city gets the first four: it has no rock and no walls. The tab it opens on is the
+  reader's (Profile → settings), and a `?tab=` link wins; a saved or linked `rock` opens Crag
+  (`detailTabOf`).
 - **The alert banner and the Sources footer stay outside the tabs** (§7 rule 5): a tab is a
   place a reader can be standing when a warning arrives, and the footer describes the
   location, not one view of it.
 - The large Overview score shrinks into a slim sticky header off the Overview, and the header
   follows the tab: the best day on Daily, the hour being read on Hourly, today's chance of
-  rain on Precip, the air's spread over its dew point on Rock (#436: never the rock's
+  rain on Precip, the air's spread over its dew point on Crag (#436: never the rock's
   modelled margin, which prints nowhere as a figure).
 - **The reader orders each tab's cards** on this device (`CardStack.tsx`; rules in
   `readings.md`).
@@ -263,7 +264,7 @@ the rain gauges; the next 48 hours; each day's wettest hour.
     or `... under water` (the boulder is on the shore: high water floods the landing, owner
     2026-11-12); a 15-day chart (`lib/riverChart.ts`) with the line
     dashed and broken at gaps over 3 h. Stale or unanswered is a dash and words, never a low
-    river. The river card left the Rock tab; the Overview keeps its line when the river is
+    river. The river card left the Rock tab (now Crag); the Overview keeps its line when the river is
     high or has no reading.
   - **Visits** (`GET /visits/:locationId`): the reader's own forecast checks at the place
     over 15 days, as a tag over the rain grid's column, a small caret under the river and
@@ -271,89 +272,35 @@ the rain gauges; the next 48 hours; each day's wettest hour.
     removed, owner 2026-11-12, as they hid the data), and a "Your visits" list at the foot of the card, closed until tapped (owner,
     2026-11-12).
 
-**Rock** (`RockTab.tsx`; crags only): the crag's live readings — the drying clock and the
+**Crag** (`CragTab.tsx`; crags only; #713, mockups `design-mockups/crag-tab.html` v2 and
+`damp-walls.html`): the rock header, then the crag's live readings — the drying clock and the
 Condensation card (`RockReadings.tsx`: air minus dew point only, #436; the model's rock
 words and shaded hours in mockup `design-mockups/condensation-436.html` were removed
-2026-11-28) — then *Sun on the wall* where confirmed
-(`SunOnWallCard.tsx`), then a field guide to the **rock type, not this crag**, which its
-last line says (`rockGuide` in `packages/types`), and the crag's facts. The drying gauge is a band of `MAX_HOURS`, held to it by `dryingModel.test.ts`;
+2026-11-28) — then **Walls** (`WallsCard.tsx`), then a field guide to the **rock type, not
+this crag**, which its last line says (`rockGuide` in `packages/types`), and the crag's
+facts. The drying gauge is a band of `MAX_HOURS`, held to it by `dryingModel.test.ts`;
 `unknown` has no guide. **No modelled rock temperature prints** (`readings.md`). Care advice
 is general rock knowledge the owner asked for, not a go/no-go.
 
-**Crag, wall and route** (`guidebook/`): the OpenBeta crag the location sits on — the area
-and its counts, the crag's readings now, routes by grade, the walls A–Z, and (#445) the
-walls × hours grid. A wall opens its readings, *Climb it this week*, grades, a kind filter
-and its routes; a route its grade, links, recorded facts, beta, neighbours and the logbook.
-Data is `GET /guidebook/:locationId` (`api-sources.md` § OpenBeta Routes). Decided by the
-owner, and not visible in the code's shape:
-
-- **Grade marks use their own colours** — blue, teal, lime, amber, red, violet for boulders
-  (`gradeScale`/`gradeBoulder`, owner 2026-09-29), the one exception to keeping status hues
-  for the ladder, and only beside a printed grade or count.
-- **No wall map, and walls are A–Z, not west to east.** OpenBeta's wall coordinates put
-  Barn Bluff's walls where they are not; a map needs positions checked on the ground.
-- ***Climb it this week* is on the wall, not the route**: it is the crag's reading, and a
-  wall is the smallest thing it can honestly describe.
-- **"Left → right" and "On the wall" appear only on a wall OpenBeta orders.** Elsewhere the
-  list is by grade and there are no neighbours.
-- **The route hero is a plain card**: green is the `good` rung, and a grade is not a
-  condition.
-- **Mountain Project is linked only with OpenBeta's own MP id**, never a name search; on
-  Android through an `intent:` URL with the web page as fallback (`mountainProjectHref`).
-  Unrecorded length and bolts read "Not recorded".
-- **A location with no crag within 2 km says so** in a card.
-
-### Map (`/map`)
-
-`routes/MapScreen.tsx`, its own lazy chunk. Every saved location as a pin carrying its
-score alone (warnings stay on the list and the crag); the pins are the list's own cached
-answers. Hold a finger (right-click on a desktop) to add that spot; locate-me shows the
-phone. Tiles and radar load straight from the hosts `architecture.md` names, and every radar
-frame's time comes from `/radar/layers`. A 40px pill at the top middle, a layers glyph and the layer's name, ringed in aqua while a layer is on, names the layer and
-opens a menu of **Radar**, **Past 24h rain**, **Past 72h rain** and **Off** (owner,
-2026-11-10, replacing three chips by the locate button). **Radar** is the last hour of radar
-then the next six of the HRRR forecast on one slim timeline: play, the slider with a hairline
-under it dashed where the forecast starts, and the drawn frame's time (`Radar 4:00 PM`,
-`Forecast 5:30 PM`; "latest" and the HRRR model are read aloud and credited, not printed).
-The rain totals are MRMS radar-only, named by their span (`Rain in the past 24 h, to 9:00 AM`),
-with an inch legend (`radarRainIn`). IEM paints no radar coverage solid grey
-(`radarNoCoverage`), which read as a fault over Canada and the sea; each tile comes through
-the map's `wt6hatch` protocol, which redraws that grey as a faint hatch, never a blank, since
-no colour on a rain map reads as no rain.
-Satellite is out for now (owner, 2026-11-10). Display only, never the score. Radar is on when the tab opens (owner, 2026-11-10), with a
-legend while a frame is drawn: a slim full-width Faint–Heavy strip at the foot of the map, under
-the controls, on a thin glass pane (`glassLegend`), until tapped open; the fold is remembered on the device. Open: IEM's own colours (`radarN0q`) in four bands
-from 0 dBZ, Faint to Heavy, and a note that faint can be drizzle, light snow or non-rain echo.
-
-### Profile (`/profile`)
-
-`routes/Sections.tsx`: Settings (the temperature range friction is judged against, the
-climbing hours, the tab a crag opens on), everyone's feedback, invites, How the score works
-(`ScoreExplainer`), Run setup again, Sign out. Feedback is the corner button on every
-signed-in screen.
-
-### Welcome (`/welcome`, #543)
-
-`routes/Welcome.tsx`, rules in `lib/welcome.ts`; mockup
-`docs/handoffs/design-mockups/welcome-screen.html` (owner, 2026-11-10). Every account sees
-it on its next open until it saves or skips (`SignedIn` in `App.tsx` redirects while
-`needsSetup`; Skip counts as done and saves only `setup_version`). Profile's Run setup again
-opens it and returns there. No bottom bar.
-
-- Reading the score: the `SCORE_BANDS` legend and four facts.
-- Climbing preferences: two two-handle sliders (`RangeSlider`, two native range inputs on
-  one track) through Profile's clamps, over an example crag and a made-up week scored by
-  `GET /setup/preview` on the draft beside the defaults (`apps/api/src/lib/setup/`). While
-  an answer for the current draft is not in, every figure is a gap (defect class 7).
-- Open a crag on, a Feedback explainer, Add to home screen (hidden when standalone), Save.
-- Units are left out: nothing reads `temp_unit` or `precip_unit`.
-- An absent `setup_version` is an older API and shows nothing, never the screen.
+- **Walls** took the place of *Sun on the wall* and keeps its day picker, sun bars and lidar
+  footnote. It lists every wall (`lib/cragWalls.ts`, order in `locations.md`): a lidar face
+  draws its sun bar; an OpenBeta wall with no face says "No face measured here"; a wall the
+  reader adds ("+ Add a wall": a name and a facing) is marked Yours and has no sun hours. A
+  watched wall's row ends in the day's damp word. Every row opens the wall's page.
+- **A wall's page** (`WallPage.tsx`, `/location/:id/wall/:wallKey?day=`), inside the Crag tab
+  under the dock, with a "‹ Walls" crumb: which way it faces (from lidar, as entered, or "No
+  face measured"), its sun on the picked day, **Damp** (the word, a sentence, an hour strip
+  across the climbing hours and the Watch for damp switch), the reader's own forecast checks
+  there from Report, and, on an OpenBeta wall, its recorded position and one "Routes on
+  OpenBeta ›" link. A wall the reader added can be removed there. **No score on a wall.**
+- **Gone since #713**: grade charts, route lists, filters, route pages, ticks and to-dos, and
+  the walls × hours grid. The OpenBeta snapshot still feeds Report's areas and routes.
 
 ### A city never gets a score
 
 The app is also a general weather app, so a saved location may be a city. The model would
 score one if asked, so **the client never asks**: no conditions call, no score, no Dryness,
-no drying clock, no Rock or Crag tab, on any surface. Weather, the forecast and alerts
+no drying clock, no Crag tab, on any surface. Weather, the forecast and alerts
 render as they do for a crag. `readings.md` covers the server side.
 
 ---
@@ -422,7 +369,7 @@ rules are in `readings.md`.
 8. **A city never gets a rock reading** (§3).
 
 Two notes are required. **Friction is an estimate**: `FRICTION_MECHANISM` prints once, on
-the Rock tab's Condensation card when any hour has a friction reading, and How the score
+the Crag tab's Condensation card when any hour has a friction reading, and How the score
 works says it in its own words; never under every gauge. **Where a modelled rock
 temperature prints, it says it is modelled** (`ROCK_TEMPERATURE_MECHANISM`). No AI-written
 commentary.
@@ -547,7 +494,7 @@ one is silent — a real forecast for the wrong place.
 
 `/location/:id/edit` (`routes/EditLocation.tsx`), opened by "Edit crag" on a climbing
 location: an unlocked rock type, the way the wall faces (a 16-point rose) and the wall
-angle in climbers' degrees. A task you finish and leave; Save returns to the Rock tab; only
+angle in climbers' degrees. A task you finish and leave; Save returns to the Crag tab; only
 what changed is sent (`lib/editLocation.ts`). **Aspect and angle are saved but score
 nothing** — Crag A reads every crag from all sides — and the screen says so beside each.
 They are not asked at save: they need a compass and an estimate.

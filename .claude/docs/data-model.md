@@ -20,12 +20,13 @@ trip_day_outcomes         -- how a day turned out; /api/cron/record-trips
 trip_day_gauges           -- airport gauge per station and day (no FK); /api/cron/record-trips
 trip_day_volunteer_gauges -- CoCoRaHS report per station (no FK); /api/cron/record-trips
 feedback                  -- app feedback and forecast checks
-route_ticks               -- logbook (OpenBeta ids, no FK)
-route_todos               -- logbook (OpenBeta ids, no FK)
+route_ticks               -- logbook (OpenBeta ids, no FK); no screen reads it since #713, kept
+route_todos               -- logbook (OpenBeta ids, no FK); no screen reads it since #713, kept
 area_locations            -- recorded boulder positions, shared by every account
 usage_events              -- temporary: screens and crag tabs opened, by random visit id, no account (only an owner flag) and no FK; POST /usage (docs/usage-log.md)
 user_preferences
-walls
+walls                     -- the reader's own walls, listed as Yours in the Crag tab (#713)
+wall_watches              -- walls a reader watches for damp, per account, by WallKey (no FK on the wall); /wall-watches
 weather_alerts            -- /api/cron/check-alerts
 weather_runs              -- one fetch of one model at one place (point_key, no location_id); /api/cron/collect-runs
 weather_run_hours         -- a deterministic run's hours, keyed off run_id
@@ -51,6 +52,12 @@ sensor_readings           -- the owner's Govee thermometer, one row per online r
 - **`locations.cliff_angle` runs opposite to climbers:** 0 vertical, 90 flat slab, negative
   overhanging. The API speaks `wall_angle_deg = -cliff_angle` (`wallAngle.ts`).
 - **`walls.angle_deg` is degrees from vertical**, and `aspect_deg` is the facing direction, 0-359.
+  A wall added from the Crag tab (#713) asks only a name and a facing, so it stores `angle_deg`
+  0 and `angle_band` vertical as placeholders; nothing reads either.
+- **`wall_watches.wall_key` names a wall from one of three sources** (`face:<lidar name>`,
+  `ob:<OpenBeta id>`, `own:<walls.id>`), so it has no FK. `DELETE /walls/:id` deletes the
+  `own:` key's watch in the same transaction; a lidar face renamed by a new `sun:walls` run
+  leaves its old watch behind, matching nothing.
 - **`feedback.stops` is `ForecastStop[]`, the climber's word on each wall climbed**: area, wall,
   routes, hours, rock, grip (sticky / fine / greasy, optional; #690's evidence on the friction
   edges), sun, facing, angle and why it was shaded. Grip lives in the jsonb, so it needed no

@@ -184,8 +184,8 @@ function render(tabs: Partial<Tabs> = {}): string {
 }
 
 describe('DetailView — tabs', () => {
-  it('offers six tabs to a crag and four to a city, Precip between Hourly and Rock', () => {
-    expect(detailTabs(true).map((t) => t.label)).toEqual(['Overview', 'Daily', 'Hourly', 'Precip', 'Rock', 'Crag'])
+  it('offers five tabs to a crag and four to a city: Rock folded into Crag (#713)', () => {
+    expect(detailTabs(true).map((t) => t.label)).toEqual(['Overview', 'Daily', 'Hourly', 'Precip', 'Crag'])
     // A city has no rock and no walls: a tab opening onto an empty panel is a
     // promise the screen cannot keep.
     expect(detailTabs(false).map((t) => t.label)).toEqual(['Overview', 'Daily', 'Hourly', 'Precip'])
@@ -245,7 +245,7 @@ describe('DetailView — tabs', () => {
     // A warning a reader can switch away from is the state §7 rule 5 exists to
     // prevent, and the sources footer describes the location rather than one
     // view of it.
-    for (const active of ['overview', 'daily', 'hourly', 'rock', 'crag'] as const) {
+    for (const active of ['overview', 'daily', 'hourly', 'crag'] as const) {
       const html = renderInRouter(
         <DetailView
           isClimbingLocation

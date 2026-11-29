@@ -7,6 +7,7 @@ import {
   tripRainRecords,
   tripDayOutcomes,
   tripLocations,
+  wallWatches,
   walls,
   weatherAlerts,
 } from '../../db/schema.js'
@@ -32,6 +33,7 @@ export const DEPENDENT_TABLES = [
   tripDayOutcomes,
   weatherAlerts,
   walls,
+  wallWatches,
 ] as const
 
 /** Tables whose `location_id` is set null, not deleted, when the location goes. */

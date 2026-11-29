@@ -45,7 +45,9 @@ wall sheet, the pinned wall per crag on the device, and Next days pairs
 (`apps/miniapp/src/components/WallSunShade.tsx`, `lib/wallLine.ts`). Not built: the two
 wall lines the idea-4 mockup adds to the Today chart.
 
-**Phase 3 (Crag tab) is built:** the walls × hours grid under the Crag tab's Now card
+**Phase 3 (Crag tab) was built and removed:** the guidebook Crag tab went with #713 (owner,
+2026-11-29), and its grid with it; the Crag tab's Walls card shows sun hours and damp, no
+score. As built: the walls × hours grid under the Crag tab's Now card
 (`components/guidebook/WallGrid.tsx`, `lib/wallGrid.ts`). One row per lidar wall, A–Z until
 walls carry an area (#293); one column per hour of the reader's climbing hours, today's or
 tomorrow's once today's are over; each cell is Wall A's score on the score ramp, ringed in

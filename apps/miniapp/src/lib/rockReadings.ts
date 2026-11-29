@@ -9,7 +9,7 @@ import {
 } from '@weatherteam6/types'
 
 /**
- * What the Precip and Rock tabs read from `/hourly`'s readings: the rock's
+ * What the Precip and Crag tabs read from `/hourly`'s readings: the rock's
  * Dryness now, when it is next dry, and how far the air sits above its dew
  * point over the next two days. Pure, so every rule is reachable by a test.
  *

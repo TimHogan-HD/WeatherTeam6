@@ -18,7 +18,7 @@ must list `transform` in it); `SelectionIndicator` for a mark that slides to a c
 `RollingFigure` for a score a new run
 changes (never on first draw); `FadeIn`. **Pull-to-refresh** (`PullToRefresh.tsx`,
 gesture in `usePullToRefresh`, decisions in `lib/pullToRefresh.ts`) is on the list and a
-location's forecast tabs (Overview, Daily, Hourly, Precip; not Rock or Crag). Its
+location's forecast tabs (Overview, Daily, Hourly, Precip; not Crag). Its
 `touchmove` listener sits on the window from mount, non-passive, because the browser
 decides at touchdown whether the page may take a drag over; the touched element is also
 heard once detached (a card replaced mid-pull). **A drag more sideways than down is never
@@ -125,7 +125,7 @@ renders wrong-but-plausible if broken:
   measured. (The Daily tab drew such bars until the V2 card replaced them with figure
   chips on 2026-09-28; the rule stands for the next one.)
 - **A day's score goes through `scoredDays` in `lib/overview.ts`**, which reads it through
-  `summarizeReadings` and joins on the date. Daily, the slim header, the guidebook and the
+  `summarizeReadings` and joins on the date. Daily, the slim header and the
   Overview share it, so one day cannot wear two numbers or two colours there. The trip
   screen is the exception: `tripDayTiles` (`lib/trips.ts`) calls `summarizeReadings`
   itself, so a change to `scoredDays` does not reach trips.

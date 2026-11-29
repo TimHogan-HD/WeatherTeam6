@@ -330,6 +330,8 @@ describe('what reaches the response', () => {
       'rock',
       'rock_sun_shade',
       'score',
+      // A temperature interval like condensation_margin_c (#713), not a factor.
+      'shade_margin_c',
       't_surface_c',
       'valid_at',
     ])

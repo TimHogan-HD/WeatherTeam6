@@ -49,7 +49,7 @@
  * Nothing here accepts a 0-1 factor, and `HourlyReading` does not carry one.
  *
  * **2. The app says the friction reading is an estimate — once.** On the
- * Rock tab's Condensation card (`FRICTION_MECHANISM`) and on How the score works,
+ * Crag tab's Condensation card (`FRICTION_MECHANISM`) and on How the score works,
  * not under every gauge: repeated on every surface it read as boilerplate
  * (owner, 2026-10-02).
  *
@@ -410,7 +410,7 @@ export type ReadingsSummary = {
   /**
    * The caveats this surface must print, in order — fragments, meant to be
    * joined and set small. The friction estimate note is said once, on the
-   * Rock tab's Condensation card.
+   * Crag tab's Condensation card.
    */
   notes: string[];
   /** The sentence for "no readings at all". `null` when there are readings. */
@@ -461,7 +461,7 @@ export function summarizeReadings(input: ReadingsSummaryInput): ReadingsSummary 
   const score = reading?.score ?? null;
 
   const notes: string[] = [];
-  // That friction is an estimate is said once, on the Rock tab's Condensation card
+  // That friction is an estimate is said once, on the Crag tab's Condensation card
   // (`FRICTION_MECHANISM`) and on How the score works — not under every gauge
   // (owner, 2026-10-02).
   // One note for the whole surface rather than a mark per hour. `qualified` is

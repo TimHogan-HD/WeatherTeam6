@@ -100,7 +100,6 @@ export function App() {
             <Route path="/location/:id" element={<LocationDetail />} />
             <Route path="/location/:id/edit" element={<EditLocation />} />
             <Route path="/location/:id/wall/:wallId" element={<LocationDetail />} />
-            <Route path="/location/:id/wall/:wallId/route/:routeId" element={<LocationDetail />} />
             <Route path="/add" element={<AddLocation />} />
             <Route path="/feedback" element={<Feedback />} />
             <Route

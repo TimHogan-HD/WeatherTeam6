@@ -530,6 +530,32 @@ export const walls = pgTable('walls', {
   updated_at: timestamp('updated_at', { withTimezone: true }),
 })
 
+/**
+ * The walls a reader watches for damp (#713, owner 2026-11-29): the Crag tab
+ * prints the damp word on a watched wall's row. Per account; partners never see
+ * each other's. **`wall_key` names a wall in the Crag tab's list, not a row**
+ * (`WallKey` in `packages/types`): a lidar face by name, an OpenBeta wall by id,
+ * or one of the reader's own `walls` rows by id. No FK for that reason;
+ * `DELETE /walls/:wallId` clears its own key in the same transaction.
+ */
+export const wallWatches = pgTable(
+  'wall_watches',
+  {
+    user_id: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    location_id: uuid('location_id')
+      .notNull()
+      .references(() => locations.id),
+    wall_key: text('wall_key').notNull(),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.user_id, t.location_id, t.wall_key] }),
+    index('wall_watches_location_id_idx').on(t.location_id),
+  ],
+)
+
 export const userPreferences = pgTable('user_preferences', {
   id: uuid('id').primaryKey().defaultRandom(),
   user_id: uuid('user_id')

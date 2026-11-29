@@ -5,7 +5,7 @@ import { colorsV2 } from '@weatherteam6/design/tokens'
  * The text-contrast floor (WCAG 2.2 SC 1.4.3, AA: 4.5:1 for text under 24 px / 18.5 px
  * bold), measured with WCAG 2's formula on the surfaces text is drawn on. The design
  * system's floor used to be stated as opacities, which give a different ratio on every
- * surface: `txt5` at 38% measured 2.76–3.70:1 on the Rock tab (#648). A new text or
+ * surface: `txt5` at 38% measured 2.76–3.70:1 on the Crag tab (#648). A new text or
  * surface token goes in these lists, and a pair under the floor fails here.
  */
 

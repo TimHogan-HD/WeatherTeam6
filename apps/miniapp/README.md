@@ -161,7 +161,7 @@ build-time value.
 ## Navigation
 
 The client-side routes are listed in `App.tsx`: `/login`, `/`, `/location/:id` and its
-editor and guidebook screens, `/add`, `/feedback`, and the bottom bar's sections.
+editor and wall pages, `/add`, `/feedback`, and the bottom bar's sections.
 
 **`/map` is its own chunk** (`React.lazy` in `App.tsx`), with MapLibre's worker beside it,
 so the list's bundle does not carry MapLibre. Its tiles, glyphs, sprites and terrain load

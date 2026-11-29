@@ -189,6 +189,19 @@ describe('the published condensation margin', () => {
     expect(afternoon.condensation_margin_c!).toBeGreaterThan(afternoon.diagnostics.t_mass_c! - 8 + 1)
   })
 
+  it('publishes the shaded wall’s margin as T_mass − dew, with no sun on a sunny afternoon (#713)', () => {
+    const out = crag(series(6 * 24, () => ({ dewpoint_c: 8 })))
+    for (const x of out.slice(4 * 24)) {
+      expect(x.shade_margin_c!).toBeCloseTo(x.diagnostics.t_mass_c! - 8, 10)
+    }
+    // The sun lifts the median wall's margin and leaves the shaded one where it was.
+    const afternoon = out[4 * 24 + 14]!
+    expect(afternoon.condensation_margin_c! - afternoon.shade_margin_c!).toBeGreaterThan(1)
+    // Too little history for T_mass: no margin, never 0.
+    expect(out[0]!.diagnostics.t_mass_c).toBeNull()
+    expect(out[0]!.shade_margin_c).toBeNull()
+  })
+
   it('publishes Wall A’s margin as T_mass + that wall’s lagged gain − dew', () => {
     const hours = series(6 * 24, () => ({ dewpoint_c: 8 }))
     const out = evaluateWallA(hours, { rockType: 'granite', wall: { lat: LAT, lon: LON, aspectDeg: 90, cliffAngleDeg: 0 } })

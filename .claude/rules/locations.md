@@ -5,7 +5,7 @@ paths:
   - "apps/api/src/lib/runs/scoringLocation.ts"
   - "apps/api/src/lib/scoring/rockThermal.ts"
   - "apps/api/src/routes/{locations,logbook,guidebook,walls,geocode}.ts"
-  - "packages/types/src/{wallAngle,geocodeCopy,knownCrags,rockTypeCopy,rockGuide,logbook}.ts"
+  - "packages/types/src/{wallAngle,geocodeCopy,knownCrags,rockTypeCopy,rockGuide,logbook,wallDamp}.ts"
   - "apps/api/src/scripts/{lockKnownCrags,checkAddLocationApi,checkEditLocationApi,checkLogbook}.ts"
   - ".claude/docs/crag-facts.json"
   - "apps/api/src/db/schema.ts"
@@ -39,7 +39,7 @@ Saved places, known crags, rock types, the guidebook snapshot and the logbook.
   `cliff_angle` were recorded; the 45° default and `aspectToDegrees`'s 180 fallback are never
   a recorded wall. With a wall, `rockThermal.wallIrradianceWm2` replaces the horizontal value
   (sun position, Erbs split, isotropic sky) and every computed hour is qualified. The sun is
-  taken mid-hour, because Open-Meteo stamps shortwave at the end of the hour it averages. Terrain shading is not modelled in the score (the Rock tab's Sun on the wall skylines are display only, `readings.md`) (reads hotter —
+  taken mid-hour, because Open-Meteo stamps shortwave at the end of the hour it averages. Terrain shading is not modelled in the score (the Crag tab's Walls card skylines are display only, `readings.md`) (reads hotter —
   the safe direction). An overhang dries on the vertical factor.
 - **`insertGeneralLocation` (`lib/locations/createLocation.ts`) is the one write behind
   `POST /locations`.** `is_climbing_location` is always explicit, never inferred
@@ -51,18 +51,43 @@ Saved places, known crags, rock types, the guidebook snapshot and the logbook.
   too** (`Guidebook.nearby`, owner 2026-11-09: Sandstone's Robinson Park and Eldon share one
   location). **`guidebookOverlay.ts` is hand-written boulders and problems** the snapshot
   lacks (Eldon's, by the owner's grouping), laid over each pull by `applyOverlay`; a pull that
-  breaks it fails `guidebook.test.ts`. Its ids are fixed: never change one. Conditions are the **crag's**: no wall or route
-  screen shows its own reading. "Left to right" renders only where `GuidebookWall.ordered`.
+  breaks it fails `guidebook.test.ts`. Its ids are fixed: never change one. Conditions are the **crag's**: no wall screen shows its own
+  score. **One exception, the damp word** (owner, 2026-11-29, #713): a wall's page, and its row
+  once watched, prints `DAMP_WORD` from the shaded margin (`wallDamp.ts`, below).
   Walls are listed A–Z and never placed by OpenBeta's coordinates, which are wrong on the
   ground (owner, 2026-09-29). Grade colours (`gradeScale`/`gradeBoulder`, including status
   hues, owner decision 2026-09-29) are for grade marks only, always beside the printed grade.
+  **No screen draws grades, routes or filters since #713** (owner, 2026-11-29: "not a Mountain
+  Project-like thing"); the snapshot now names walls, Report's areas and routes, and a wall's
+  OpenBeta link.
 - **`/add`'s climbing-area search and browse read per-state OpenBeta snapshots**
   (`lib/weather/climbingAreas<Xx>.ts`, `npm run climbing:pull -- <State> <XX>`, one line in
   `STATES`), never OpenBeta at runtime. Browsing walks `parent_id`, never names, which repeat;
   an area whose parent was filtered out lists at its state's top level, and
   `climbingAreas.test.ts` walks every snapshot to prove nothing is unreachable.
+- **The Crag tab lists every wall at the crag** (#713, owner 2026-11-29; mockups
+  `crag-tab.html` v2 and `damp-walls.html`; `lib/cragWalls.ts`): lidar faces (`SUN_WALLS`)
+  first, each merged with the OpenBeta wall of its name, then OpenBeta walls with no face A–Z,
+  then the reader's own `walls` rows A–Z, marked Yours. **Only a lidar face has sun hours**;
+  any other wall says "No face measured" (a typed facing is never turned into hours, owner).
+  A wall's key is `WallKey` (`face:<name>`, `ob:<id>`, `own:<uuid>`); a bare OpenBeta id
+  in a URL is a link from before #713 and still finds its wall.
+- **Damp is classified on the client from `shade_margin_c`** (`dampOf`, `packages/types/src/wallDamp.ts`):
+  ≤ 0 °C damp, under `condensationClearMarginC` (2 °C) near, otherwise clear, missing "No
+  reading". A day is its worst hour inside the reader's climbing hours, and an unread hour
+  outranks every word. **It is the same for every wall at a crag** (no wall carries its own
+  sun into it) and **never changes the score** (owner, 2026-11-29: Harvest Moon is always damp).
+- **`wall_watches` is per account, keyed by `WallKey` with no FK on the wall**
+  (`GET`/`PUT /wall-watches/:locationId`, `routes/walls.ts`). A watched wall's row prints the
+  day's damp word; partners never see another account's watches. `DELETE /walls/:id` takes the
+  wall's watch with it; a location delete clears them through `DEPENDENT_TABLES`. An unknown
+  or malformed key is a 400 (`isWallKey`); another account's location is a 404
+  (`check:auth`).
 - **The logbook sits beside the snapshot, keyed by OpenBeta ids with no FK** (`lib/logbook/`,
-  `routes/logbook.ts`). `route_ticks` and `route_todos` are per user; an unknown id is a 404
+  `routes/logbook.ts`). **Ticks and to-dos are hidden, not deleted** (owner, 2026-11-29, #713):
+  no screen reads `route_ticks` or `route_todos`, and their routes stay so the data survives. A
+  wall's recorded position (`area_locations`) is still drawn and recorded on an OpenBeta wall's
+  page (`PositionCard`). `route_ticks` and `route_todos` are per user; an unknown id is a 404
   (`routeExists`/`areaExists`). `area_locations` is **shared by every account** — a later
   recording replaces the earlier, so the client asks first. **`recorded_by` never leaves the
   API**; `toPosition` builds the response field by field. `POSITION_ACCURACY_MAX_M` (50 m) is

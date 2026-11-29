@@ -23,7 +23,7 @@ describe('openingTabSettled', () => {
   })
 
   it('waits for the preferences on a reload with no tab asked for', () => {
-    // The screen draws Overview meanwhile; a saved Rock tab would then open.
+    // The screen draws Overview meanwhile; a saved Crag tab would then open.
     expect(openingTabSettled({ locationLoaded: true, tabChosen: false, preferencesLoaded: false })).toBe(false)
     expect(openingTabSettled({ locationLoaded: true, tabChosen: false, preferencesLoaded: true })).toBe(true)
   })

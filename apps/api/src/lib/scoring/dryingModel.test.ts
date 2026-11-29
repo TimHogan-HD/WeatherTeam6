@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { ROCK_TYPES, rockGuide, type DryingPace } from '@weatherteam6/types'
 import { MAX_HOURS } from './dryingModel.js'
 
-describe("the Rock tab's drying words agree with MAX_HOURS", () => {
+describe("the Crag tab's drying words agree with MAX_HOURS", () => {
   /**
    * `rockGuide` names a band — Hours, A day or two, Days — rather than keep a
    * copy of the table. This is what holds the words to the clock the score runs
