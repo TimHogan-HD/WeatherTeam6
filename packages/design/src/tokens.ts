@@ -229,6 +229,7 @@ export const colorsV2 = {
  * the status ladder and the data ramps. `base` fills, `grain` and `fleck` draw
  * the texture over it; each set is muted so it sits on the dark `colorsV2`
  * ground without competing with the card's text.
+ * **No screen reads it since the Crag tab's variant B** (owner, 2026-11-29, which dropped the header art and "Most similar to"); kept so either can come back.
  */
 export const rockSwatchV2 = {
   granite: { base: '#6f6663', grain: '#9a8d88', fleck: '#2f2b2a' },

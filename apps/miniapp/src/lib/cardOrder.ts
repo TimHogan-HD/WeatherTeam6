@@ -8,8 +8,8 @@
  * is an error: `arrange` keeps the ids it was given and nothing else, and
  * `moveCard` keeps an absent card's place for the crag that has it.
  */
-/** `rock` is the Crag tab's cards (#713): the key stayed, so an order saved on the Rock tab carries over. */
-export type CardTab = 'overview' | 'precip' | 'rock'
+/** The Crag tab has no card order since variant B (owner, 2026-11-29); an order saved under `rock` is left unread. */
+export type CardTab = 'overview' | 'precip'
 
 export type CardMove = -1 | 1
 

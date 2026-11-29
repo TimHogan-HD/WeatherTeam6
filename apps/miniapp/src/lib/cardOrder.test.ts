@@ -79,12 +79,12 @@ describe('the saved order', () => {
   it('remembers each tab apart, and an empty order forgets only that tab', () => {
     vi.stubGlobal('window', { localStorage: memory() })
     saveOrder('precip', ['wind', 'rain'])
-    saveOrder('rock', ['care'])
+    saveOrder('overview', ['care'])
     expect(savedOrder('precip')).toEqual(['wind', 'rain'])
-    expect(savedOrder('rock')).toEqual(['care'])
+    expect(savedOrder('overview')).toEqual(['care'])
     saveOrder('precip', [])
     expect(savedOrder('precip')).toEqual([])
-    expect(savedOrder('rock')).toEqual(['care'])
+    expect(savedOrder('overview')).toEqual(['care'])
   })
 
   it('reads as nothing saved when storage throws', () => {

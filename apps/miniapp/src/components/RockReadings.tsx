@@ -3,9 +3,7 @@ import { colorsV2 } from '@weatherteam6/design/tokens'
 import {
   EM_DASH,
   FRICTION_MECHANISM,
-  MAX_HOURS,
   MIN_HOURS,
-  rockTypeLabel,
   seamlessModelName,
   type HourlyReadings,
   type HourlySample,
@@ -32,14 +30,13 @@ import {
   timeAxis,
   type Pt,
 } from './charts/liquid.js'
-import { DryingClock } from './DryingClock.js'
 import { Stats } from './StatTiles.js'
 
 /**
- * The Crag tab's live readings, above the field guide (owner, 2026-10-19,
- * reversing the 2026-09-30 removal of the drying card): the drying clock with
- * the rock's Dryness and its drying window, and the Condensation card: the
- * air's temperature minus its dew point over the next 42 hours (#436).
+ * The Crag tab's live readings (owner, 2026-10-19, reversing the 2026-09-30
+ * removal of the drying card; laid out by variant B, 2026-11-29): the drying
+ * figures in the Rock now box, and the Condensation card: the air's
+ * temperature minus its dew point over the next 42 hours (#436).
  *
  * **The model's rock near its dew point is not drawn** (2026-11-28, after
  * 2026-11-27 took it out of the score): no headline, no shaded hours, no rock
@@ -50,7 +47,13 @@ import { Stats } from './StatTiles.js'
  * with a measurement that it predicts wet rock (`scoring.md`).
  */
 
-export function DryingCard({
+/**
+ * The drying figures in the Crag tab's Rock now box (mockup
+ * `crag-tab-focus.html` variant B, owner 2026-11-29): Dryness, the hours since
+ * real rain, and where the rock's drying window starts. The ring that drew the
+ * same hours left with that change; `DryingClock` stays on the Precip tab.
+ */
+export function DryingFigures({
   rockType,
   recent,
   readings,
@@ -63,41 +66,20 @@ export function DryingCard({
   const summary = recent === undefined ? null : precipSummary(recent, now)
   const since = summary?.hoursSinceReal ?? null
   // The measured span ("None in 3 days"), and null for an empty window: never a week asked for but not read.
-  // Not `lastRainText`: that names a shower of any size, and this card is the real rain's.
+  // Not `lastRainText`: that names a shower of any size, and these figures are the real rain's.
   const noRealRain =
     summary === null || recent === undefined || summary.endingLocal === null
       ? null
       : `None in ${precipDays(recent.hours).length} days`
   const dryness = drynessNow(readings, now)
-  const min = MIN_HOURS[rockType]
-  const max = MAX_HOURS[rockType]
   return (
-    <section style={sectCard}>
-      <Sect title="Drying" aside={`${rockTypeLabel(rockType)} · dries in ${min}–${max} h`} />
-      <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-        <DryingClock
-          hours={since}
-          rockType={rockType}
-          dryness={dryness}
-          size={140}
-          label={
-            since !== null
-              ? `Drying clock: ${formatSince(since)} since real rain`
-              : `Drying clock: ${noRealRain ?? 'no rain record'}`
-          }
-        />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <Stats
-            stacked
-            items={[
-              { label: 'Dryness', value: dryness ?? EM_DASH },
-              { label: 'Since real rain', value: since === null ? (noRealRain ?? EM_DASH) : formatSince(since) },
-              { label: 'Window starts', value: `${min} h`, note: 'the tick on the ring' },
-            ]}
-          />
-        </div>
-      </div>
-    </section>
+    <Stats
+      items={[
+        { label: 'Dryness', value: dryness ?? EM_DASH },
+        { label: 'Since real rain', value: since === null ? (noRealRain ?? EM_DASH) : formatSince(since) },
+        { label: 'Window starts', value: `${MIN_HOURS[rockType]} h` },
+      ]}
+    />
   )
 }
 
@@ -201,11 +183,17 @@ export function CondensationCard({
           <KeyRow keys={[{ label: 'air above dew point', swatch: { kind: 'line', background: colorsV2.dewMargin } }]} />
         </div>
       </div>
-      <p style={{ ...typeV2.rowSmall, margin: '12px 0 0' }}>{condensationNote(source)}</p>
-      {/* Said once in the app, here (owner, 2026-10-29: it left the Overview). */}
-      {readings?.hours.some((h) => h.friction != null) === true ? (
-        <p style={{ ...typeV2.keyRow, lineHeight: '16px', margin: '8px 0 0' }}>{FRICTION_MECHANISM}</p>
-      ) : null}
+      {/* Folded since variant B (owner, 2026-11-29): the chart first, what it is on a tap. */}
+      <details className="wt6-why" style={{ marginTop: '12px' }}>
+        <summary style={{ display: 'flex', alignItems: 'center', minHeight: '44px', cursor: 'pointer', ...typeV2.cardLink }}>
+          About this chart
+        </summary>
+        <p style={{ ...typeV2.rowSmall, margin: '4px 0 0' }}>{condensationNote(source)}</p>
+        {/* Said once in the app, here (owner, 2026-10-29: it left the Overview). */}
+        {readings?.hours.some((h) => h.friction != null) === true ? (
+          <p style={{ ...typeV2.keyRow, lineHeight: '16px', margin: '8px 0 0' }}>{FRICTION_MECHANISM}</p>
+        ) : null}
+      </details>
     </section>
   )
 }

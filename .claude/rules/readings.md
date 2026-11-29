@@ -49,10 +49,10 @@ What a reading may say, where it comes from, and what the client may assume of t
   model. Condensation is no cause (2026-11-27, `scoring.md`); a `condensation` an older API
   still sends is dropped by `knownScoreLimits`, never printed.
 - **The reader orders a tab's cards, on this device** (owner, 2026-11-03; `CardStack.tsx`,
-  `lib/cardOrder.ts`, `wt6.cardOrder`). Overview, Precip and Crag each keep one order
-  for every crag (Crag's is stored under `rock`, its key before #713, so a saved order carried over). It is a mode with up and down arrows, never a drag on a card, because a drag
-  on a chart reads an hour. The Overview's hero, the Crag tab's rock header and its facts card stay
-  put. A saved order only arranges: no card is hidden, and what a card says never depends on
+  `lib/cardOrder.ts`, `wt6.cardOrder`). Overview and Precip each keep one order
+  for every crag. **The Crag tab has none** (owner, 2026-11-29, variant B of
+  `crag-tab-focus.html`: with four cards the order is the design). It is a mode with up and down arrows, never a drag on a card, because a drag
+  on a chart reads an hour. The Overview's hero stays put. A saved order only arranges: no card is hidden, and what a card says never depends on
   its place, so a note that speaks for several cards sits under the stack, not in one of them.
 - **Next days' rain-split dots** (the count is `scoring.md`'s; mockup
   `docs/handoffs/design-mockups/rain-split.html`) show only through `rainSplitShown`: a day
@@ -81,11 +81,12 @@ What a reading may say, where it comes from, and what the client may assume of t
   hour strip on the page. It is opt-in per wall, says it is condensation only, and changes no
   score. Nowhere else: not the Condensation card, the Overview or a trip day.
 - **The Crag tab carries the friction note** (owner, 2026-10-29): `FRICTION_MECHANISM`,
-  once, on the Condensation card (`RockReadings.tsx`) when any hour has a friction reading.
+  once, on the Condensation card (`RockReadings.tsx`, folded under "About this chart") when any hour has a friction reading.
   **No modelled rock temperature prints** (owner, 2026-10-19), so `ROCK_TEMPERATURE_MECHANISM`
-  stays required only wherever one does print. The drying clock (`DryingClock.tsx`) draws
-  the hours since real rain against `MIN_HOURS`/`MAX_HOURS` and says so. It is display only,
-  never the score's own drying.
+  stays required only wherever one does print. The drying clock (`DryingClock.tsx`, the Precip tab) draws
+  the hours since real rain against `MIN_HOURS`/`MAX_HOURS` and says so; the Crag tab's Rock
+  now box prints the same figures without the ring. Both are display only, never the score's
+  own drying.
 - **`HourlyReading.rock_sun_shade` is the warmest and coolest of Crag A's eight compass
   walls' `T_surface`** (owner field report, Barn Bluff 2026-10-04: a south face too hot,
   a shaded one good, under one score). Display only — the score still reads air
