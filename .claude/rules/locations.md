@@ -68,8 +68,11 @@ Saved places, known crags, rock types, the guidebook snapshot and the logbook.
 - **The Crag tab lists every wall at the crag** (#713, owner 2026-11-29; mockups
   `crag-tab.html` v2 and `damp-walls.html`; `lib/cragWalls.ts`): lidar faces (`SUN_WALLS`)
   first, each merged with the OpenBeta wall of its name, then OpenBeta walls with no face A–Z,
-  then the reader's own `walls` rows A–Z, marked Yours. **Only a lidar face has sun hours**;
-  any other wall says "No face measured" (a typed facing is never turned into hours, owner).
+  then the reader's own `walls` rows A–Z, marked Yours. **Only a lidar face has sun hours**
+  (a typed facing is never turned into hours, owner). Since variant B (`crag-tab-focus.html`,
+  owner 2026-11-29) the card groups them by the picked day's sun: In sun (a bar each), In
+  shade all day, No face measured (OpenBeta walls), and Your walls, whose rows each say
+  "Sun not measured".
   A wall's key is `WallKey` (`face:<name>`, `ob:<id>`, `own:<uuid>`); a bare OpenBeta id
   in a URL is a link from before #713 and still finds its wall.
 - **Damp is classified on the client from `shade_margin_c`** (`dampOf`, `packages/types/src/wallDamp.ts`):

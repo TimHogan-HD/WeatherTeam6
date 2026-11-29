@@ -141,14 +141,21 @@ function SunRow({ wall, sun, damp, first, onOpen }: { wall: CragWall; sun: SunWa
   )
 }
 
-/** A wall with no bar: its group heading says why. A watched one adds its damp word under the name. */
+/**
+ * A wall with no bar. A lidar or OpenBeta wall's group heading says why; a
+ * wall the reader added says it on its own row, since "Your walls" does not.
+ * A watched one adds its damp word.
+ */
 function PlainRow({ wall, damp, first, onOpen }: { wall: CragWall; damp: DampDay | null; first: boolean; onOpen: () => void }) {
+  const note = wall.own === null ? null : 'Sun not measured'
   return (
     <button type="button" onClick={onOpen} data-crag-wall="" style={rowButton(first)}>
       <RowHead wall={wall} />
-      {damp === null ? null : (
-        <span style={typeV2.rowSmall}>
-          <DampWord damp={damp} />
+      {note === null && damp === null ? null : (
+        <span style={{ ...typeV2.rowSmall, color: colorsV2.txtMuted }}>
+          {note}
+          {note !== null && damp !== null ? ' · ' : null}
+          {damp === null ? null : <DampWord damp={damp} />}
         </span>
       )}
     </button>
