@@ -143,6 +143,8 @@ svg text{font-family:"Inter Tight",sans-serif;font-size:10.5px;fill:var(--i3);fo
 .mc{border:0;background:none;padding:8px 3px;border-radius:9px;min-height:44px}
 .mc svg{display:block;width:100%}
 .mc[aria-pressed="true"]{background:var(--hair)}
+.mc{position:relative}
+.mc .mw{position:absolute;top:-1px;right:-1px;width:auto}
 
 /* Trips */
 .tday{position:relative;z-index:2;padding:26px 26px 0}
@@ -203,6 +205,8 @@ svg text{font-family:"Inter Tight",sans-serif;font-size:10.5px;fill:var(--i3);fo
 .cr .g{font-size:14px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
 .cr .r{grid-column:1/3;font-size:13px;color:var(--i3)}
 .cr svg{grid-column:1/3;display:block;width:100%;margin-top:4px}
+.cr .warn{grid-column:1/3;margin-top:2px}
+.cr .warn svg{grid-column:auto;width:auto;margin:0}
 .cr[aria-current="true"] .n::after{content:" · shown";font-weight:400;color:var(--i3)}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
 .seg button{border:1px solid var(--hair);background:none;border-radius:18px;min-height:68px;font-size:16px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px}
@@ -243,7 +247,7 @@ svg text{font-family:"Inter Tight",sans-serif;font-size:10.5px;fill:var(--i3);fo
       <section class="sec">
         <div class="label"><span>Your crags this week</span><span>Tap one</span></div>
         <div class="mx" id="matrix"></div>
-        <p class="cap">Each bar is a daylight hour, 7 AM to 4 PM: tall is good, short is poor, blue is rain.</p>
+        <p class="cap">Each bar is a daylight hour, 7 AM to 4 PM: tall is good, short is poor, blue is rain. A triangle marks a warning that day.</p>
       </section>
       <div class="end"></div>
     </div>
@@ -607,10 +611,11 @@ function home(){
   const M=$('matrix');M.innerHTML='<span></span>'+DS.map((s,d)=>`<span class="mh">${d===0?'Tdy':s}<br>${DATE[d].split(' ')[0]}</span>`).join('');
   CR.forEach((c,i)=>{const n=document.createElement('span');n.className='mn';n.textContent=c.n;M.appendChild(n);
     for(let d=0;d<7;d++){const b=document.createElement('button');b.type='button';b.className='mc';b.setAttribute('aria-pressed',String(d===day));
-      const run=goodRun(c,d);b.setAttribute('aria-label',`${c.n}, ${DAYN[d]}: good hours ${runText(run)}`);
+      const run=goodRun(c,d),wn=WARN[i+'-'+d];b.setAttribute('aria-label',`${c.n}, ${DAYN[d]}: good hours ${runText(run)}${wn?'. '+wn:''}`);
       const sv=el('svg',{viewBox:'0 0 36 22','aria-hidden':'true'},b);
       for(let h=H0;h<=DAYEND;h++){const k=h-H0,r=score(c,d,h),rn=raining(d*24+h),ht=rn||r.s>=64?22:r.s>=40?13:5;
         el('rect',{x:k*3.6+.3,y:22-ht,width:3,height:ht,rx:1,fill:rn?'var(--water)':col(r.s)},sv)}
+      if(wn)b.insertAdjacentHTML('beforeend',WICON.replace('<svg ','<svg class="mw" ').replace('width="15" height="14"','width="11" height="10"'));
       b.onclick=()=>{ci=i;day=d;show('crag')};M.appendChild(b)}})}
 
 /* ---------- Crag: hero ---------- */
@@ -832,7 +837,7 @@ function cragSheet(){
   byRun(day).forEach(({c,i,run})=>{const b=document.createElement('button');b.type='button';b.className='cr';if(i===ci)b.setAttribute('aria-current','true');
     b.innerHTML=`<span class="n">${c.n}</span><span class="g">${runText(run)}</span>`;
     b.appendChild(strip(c,day,346,10,false));
-    b.insertAdjacentHTML('beforeend',`<span class="r">${hl(hr)} · ${words(c,day,hr)}</span>`);
+    b.insertAdjacentHTML('beforeend',`<span class="r">${hl(hr)} · ${words(c,day,hr)}</span>${warnHtml(i,day)}`);
     b.onclick=()=>{ci=i;closeSheet();render()};$('crags').appendChild(b)});
   openSheet('sheet')}
 $('place').onclick=cragSheet;$('scrim').onclick=closeSheet;
