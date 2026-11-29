@@ -421,7 +421,7 @@ svg text{font-family:"Inter Tight",sans-serif;font-size:10.5px;fill:var(--i3);fo
     <h3>The hero is the day's shape, not a giant number</h3>
     <ul>
       <li><b>Finding:</b> a giant score beside stat tiles is the "dark fintech" face (Construct; avoid-ai-design L11).</li>
-      <li><b>Here:</b> on a crag, the hero is the sky: the sun travels its real path from sunrise to sunset, painted in the colour of the forecast for that hour. Under it, one line gives the good hours, and the rule below is the day itself: thick where the hours are good, thin where they aren't, dotted after sunset.</li>
+      <li><b>Here:</b> on a crag, the hero is the sky: the sun travels its real path from sunrise to sunset, painted in the colour of the forecast for that hour. Under it, one line gives the good hours, and the chart below is the day itself, one column per hour (see the next note).</li>
     </ul>
     <h3>One chart: the day as hour columns</h3>
     <ul>
@@ -862,11 +862,11 @@ function setHour(h){h=clamp(h,H0,H1);if(h===hr)return;hr=h;if(navigator.vibrate)
   if(view==='map'){mapDyn();return}
   hero();week();air();rock();sky();
   const b=$('hours').children[hr-H0];if(b)b.scrollIntoView({inline:'center',block:'nearest',behavior:reduce?'auto':'smooth'})}
-function scrub(node){node.addEventListener('pointerdown',e=>{node.setPointerCapture(e.pointerId);go(e)});
+function scrub(node,cols){node.addEventListener('pointerdown',e=>{node.setPointerCapture(e.pointerId);go(e)});
   node.addEventListener('pointermove',e=>{if(e.buttons)go(e)});
-  function go(e){const r=node.getBoundingClientRect(),u=(e.clientX-r.left)/r.width*338;setHour(H0+Math.round((u-6)/(326/(HRS.length-1))))}
+  function go(e){const r=node.getBoundingClientRect(),u=(e.clientX-r.left)/r.width*338;setHour(cols?H0+clamp(Math.floor(u/(338/HRS.length)),0,HRS.length-1):H0+Math.round((u-6)/(326/(HRS.length-1))))}
   node.tabIndex=0;node.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){setHour(hr+1);e.preventDefault()}if(e.key==='ArrowLeft'){setHour(hr-1);e.preventDefault()}})}
-scrub($('rule'));scrub($('air'));scrub($('mRule'));
+scrub($('rule'),true);scrub($('air'));scrub($('mRule'));
 (function(){const n=$('skyhit');let on=false;
   const go=e=>{const r=n.getBoundingClientRect(),u=(e.clientX-r.left)/r.width,p=clamp((u-.2)/.62,0,1);setHour(Math.round(RISE+p*(SET-RISE)))};
   n.addEventListener('pointerdown',e=>{on=true;go(e)});n.addEventListener('pointermove',e=>{if(on&&e.buttons)go(e)});
