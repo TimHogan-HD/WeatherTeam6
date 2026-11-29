@@ -213,7 +213,7 @@ average from 7 stored past days, plus each wall's sun, is compared against dew p
 it did not hold. `compare:condensation-margin` found measured ground surfaces below the dew
 point in 0–2% of climbing hours (none in June–August at 13 USCRN stations, Sandstone among
 them) while the margin docked 2–8%, wrong on most; both field checks that met it found
-climbable rock. Since 2026-11-28 no screen shows it: the Rock tab's Condensation card draws
+climbable rock. Since 2026-11-28 no screen shows it: the Crag tab's Condensation card draws
 only the air above its dew point (`readings.md`). The paragraph below is
 the original proposal.
 
@@ -231,7 +231,7 @@ standard, and a measured study agrees. **Test it before it becomes a constant.**
 | --- | --- | --- |
 | Was the rain blown onto this face? | aspect × wind direction **at the hours it rained** | ❌ precip history is **daily totals**, no wind |
 | Is this face in the drying wind? | aspect × wind direction after rain | ❌ wind modifier is a scalar speed threshold |
-| How much sun does it take? | aspect × sun position × terrain | ❌ in the score, see §2. Display only: the Rock tab's Sun on the wall card (#415) has lidar skylines per face on owner-confirmed crags |
+| How much sun does it take? | aspect × sun position × terrain | ❌ in the score, see §2. Display only: the Crag tab's Walls card (#415, #713) has lidar skylines per face on owner-confirmed crags |
 
 **And the same aspect flips sign between seasons** — a crag sheltered from the drying wind is
 out of condition in spring and in condition in midsummer because it is also sheltered from the
@@ -374,7 +374,7 @@ them.
 - **Albedo and lichen cover** — needed for any real rock-temperature model.
 - **Terrain occlusion** — Climbit has a DEM. **Partly answered since:** `npm run sun:walls`
   computes lidar skylines for owner-confirmed crags (Red Wing today), used by Wall A and the
-  Rock tab, not by Crag A's score.
+  Crag tab's Walls card, not by Crag A's score.
 - **Route-level granularity** — one row per crag cannot express a cliff whose drying class
   changes with height, and both the Nuttall result and the wind-driven-rain literature say it
   does. Mountain Project's answer was to attach facts to the smallest area unit; ours has no

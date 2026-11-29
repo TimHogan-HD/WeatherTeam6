@@ -4,11 +4,14 @@ import { FRICTION_MECHANISM, type ScoreLimit } from '@weatherteam6/types'
 import type {
   Conditions,
   ForecastSnapshot,
+  Guidebook,
   HourlyReading,
   HourlySample,
   HourlySeries,
   Location,
   RainNow,
+  Wall,
+  WallKey,
   WallReadings,
   WeatherAlert,
 } from '@weatherteam6/types'
@@ -323,7 +326,7 @@ describe('DetailView — the Overview sections', () => {
     const html = overview()
     const titles = [...html.matchAll(/<h2[^>]*><span>([^<]+)<\/span>/g)].map((m) => m[1])
     expect(titles).toEqual(['Today', 'Next days', 'Right now'])
-    // Friction's estimate note moved to the Rock tab; How the score works is on Profile.
+    // Friction's estimate note moved to the Crag tab; How the score works is on Profile.
     expect(html).not.toContain(FRICTION_MECHANISM)
     expect(visible(html)).not.toMatch(/Rock vs dew point|drying table/)
     // 48.2 °C is 119 °F; a modelled rock temperature must not print.
@@ -456,25 +459,30 @@ describe('DetailView — sun and shade walls (#445)', () => {
   })
 })
 
-describe('DetailView — the Crag tab’s walls × hours grid (#445)', () => {
-  // 2 PM local (21:00Z) is inside the default climbing hours and still ahead at NOW, 1:10 PM.
-  const T = `${TODAY}T21:00:00.000Z`
-  const wall = (name: string, score: number | null, inSun: boolean): WallReadings => ({
-    name,
-    aspect_deg: 180,
-    tree_shaded: false,
-    hours: [{ valid_at: T, score, in_sun: inSun }],
-    days: [],
-  })
-  const guide = {
+describe('DetailView — the Crag tab’s walls (#713)', () => {
+  // The default climbing hours, 8 AM through the 6 PM hour local (UTC−7): 15:00Z to 01:00Z, both included.
+  const climbing = Array.from({ length: 11 }, (_, i) => new Date(Date.parse(`${TODAY}T15:00:00.000Z`) + i * HOUR_MS).toISOString())
+  const guide: Guidebook = {
     snapshot_date: TODAY,
-    crag: { id: 'c', name: 'Barn Bluff', path: [], lat: 0, lon: 0, mp_id: null, route_count: 0 },
-    walls: [],
+    crag: { id: 'c', name: 'Red Wing', path: [], lat: 0, lon: 0, mp_id: null, route_count: 0 },
+    walls: [{ id: 'ob-1', name: 'Back Forty', lat: null, lon: null, mp_id: null, routes: [], ordered: false }],
   }
-  const cragTab = (walls: WallReadings[] | undefined) => {
+  const mine: Wall = {
+    id: 'w-1',
+    locationId: 'loc',
+    name: 'Harvest Moon',
+    aspectDeg: 45,
+    aspectSource: 'manual',
+    angleDeg: 0,
+    angleBand: 'vertical',
+    routeCount: null,
+    createdAt: '2026-08-01T00:00:00.000Z',
+  }
+  const cragTab = (watched: WallKey[] | null | undefined, margins: (number | null)[] | null, hourlyLoading = false) => {
+    const hours = margins === null ? [] : climbing.map((valid_at, i) => readingHour(70, { valid_at, shade_margin_c: margins[i] ?? null }))
     const hourly: HourlySeries = {
       ...hourlySeries,
-      readings: { model: 'gfs_seamless', unavailable_reason: null, hours: [], days: [], ...(walls === undefined ? {} : { walls }) },
+      readings: { model: 'gfs_seamless', unavailable_reason: null, hours, days: [] },
     }
     return renderInRouter(
       <DetailView
@@ -483,9 +491,20 @@ describe('DetailView — the Crag tab’s walls × hours grid (#445)', () => {
         forecast={ok([day(TODAY), day(TOMORROW)])}
         alerts={alertsOk([])}
         conditions={ok(redRockScore())}
-        guidebook={{ ...ok(guide), locationId: 'loc', at: { wallId: null, routeId: null } }}
+        walls={[mine]}
+        crag={{
+          locationId: 'loc',
+          guidebook: { data: guide, isPending: false, isError: false },
+          watched,
+          feedback: { data: [], isPending: false, isError: false, refetch: () => {} },
+          day: null,
+          onPickDay: () => {},
+          openWall: null,
+          onOpenWall: () => {},
+          onUp: () => {},
+        }}
         hourly={{
-          ...ok(hourly),
+          ...(hourlyLoading ? { ...ok(undefined), isPending: true } : ok(hourly)),
           tabs: {
             active: 'crag',
             onTabChange: () => {},
@@ -499,19 +518,41 @@ describe('DetailView — the Crag tab’s walls × hours grid (#445)', () => {
       />,
     )
   }
+  const near = [5, 0.5, 5, 5, 5, 5, 5, 5, 5, 5, 5]
 
-  it('draws each wall’s score at the hour, sun or shade, with a way to pin it', () => {
-    const html = cragTab([wall('Winter Wall', 20, true), wall('Large Roof', 100, false)])
+  it('lists an OpenBeta wall with no measured face, and the reader’s own wall marked Yours, each a row that opens', () => {
+    const html = cragTab([], near)
     const text = visible(html)
-    expect(text).toContain('Walls today')
-    expect(text).toContain('Large Roof 100')
-    expect(text).toContain('Winter Wall 20')
-    expect(html).toContain('aria-label="Winter Wall: 2p 20 in sun. Pin on the Overview"')
+    expect(text).toContain('Back Forty')
+    expect(text).toContain('No face measured here')
+    expect(text).toContain('Harvest Moon Yours')
+    expect(text).toContain('Sun not measured')
+    expect(html.match(/data-crag-wall/g)).toHaveLength(2)
+    expect(text).toContain('+ Add a wall')
   })
 
-  it('draws no grid for a crag without walls, or an older API', () => {
-    expect(visible(cragTab([]))).not.toContain('Walls today')
-    expect(visible(cragTab(undefined))).not.toContain('Walls today')
+  it('prints the damp word only on a watched wall, the day’s worst climbing hour', () => {
+    const text = visible(cragTab(['own:w-1'], near))
+    expect(text).toContain('Sun not measured: no skyline for a wall you add · Could be damp')
+    expect(text).not.toContain('No face measured here · ')
+    expect(visible(cragTab([], near))).not.toContain('Could be damp')
+  })
+
+  it('says No reading, never No condensation, when a climbing hour is missing its margin', () => {
+    const gap = [5, 5, null, 5, 5, 5, 5, 5, 5, 5, 5]
+    const text = visible(cragTab(['own:w-1'], gap))
+    expect(text).toContain('· No reading')
+    expect(text).not.toContain('No condensation')
+  })
+
+  it('says No reading on a watched wall while the forecast is not in, never a bare row', () => {
+    const text = visible(cragTab(['own:w-1'], near, true))
+    expect(text).toContain('Sun not measured: no skyline for a wall you add · No reading')
+    expect(visible(cragTab([], near, true))).not.toContain('No reading')
+  })
+
+  it('says the watches failed rather than drawing every wall unwatched', () => {
+    expect(visible(cragTab(null, near))).toContain('Couldn’t load which walls you watch for damp.')
   })
 })
 

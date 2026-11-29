@@ -1,7 +1,7 @@
 import type { RockType } from './index.js'
 
 /**
- * The Rock tab's field guide: what each rock is, how it formed, how that made
+ * The Crag tab's field guide: what each rock is, how it formed, how that made
  * its holds, what rain and sun do to it, and how to look after it.
  *
  * **`formed` and `holds` are sourced, sentence by sentence.** Each was checked

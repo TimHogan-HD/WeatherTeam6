@@ -7,6 +7,7 @@ import {
   effectiveClimbHours,
   effectiveTempRangeC,
   isClimbHours,
+  detailTabOf,
   isDetailTab,
   type Preferences,
   type UpdatePreferencesInput,
@@ -140,7 +141,8 @@ export function preferencesFromRow(
   return {
     temp_low_c: row.temp_low_c,
     temp_high_c: row.temp_high_c,
-    default_tab: isDetailTab(row.default_tab) ? row.default_tab : null,
+    // A saved `rock` (before #713) opens Crag, where the rock now is.
+    default_tab: detailTabOf(row.default_tab),
     climb_first_hour: row.climb_first_hour,
     climb_last_hour: row.climb_last_hour,
     setup_version: row.setup_version,

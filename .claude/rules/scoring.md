@@ -6,10 +6,10 @@ paths:
   - "apps/api/src/lib/weather/rainMedian.ts"
   - "apps/api/src/routes/{hourly,conditions,preferences}.ts"
   - "packages/types/src/{conditionsCopy,dryingWindow,feedback,hourly,knownCrags,preferences,rainNowCopy,readingsCopy,recentPrecip,rockGuide,scoreComponents,sun,sunWallsData,units,wallSunShade}*"
-  - "apps/miniapp/src/components/{DailyList,DryingClock,LocationCard,OverviewTab,Precip,Rock,ScoreExplainer,Settings,SunOnWallCard,WallSunShade}*"
+  - "apps/miniapp/src/components/{DailyList,DryingClock,LocationCard,OverviewTab,Precip,Rock,ScoreExplainer,Settings,WallsCard,WallPage,WallSunShade}*"
   - "apps/miniapp/src/components/{charts,trips}/**"
-  - "apps/miniapp/src/components/guidebook/{WallGrid,parts}*"
-  - "apps/miniapp/src/lib/{feedback,mapPins,overview,precipHistory,preferencesForm,rockReadings,scoreBreakdown,slimHeader,sunOnWall,trips,wallGrid,wallLine}*"
+  - "apps/miniapp/src/components/guidebook/parts*"
+  - "apps/miniapp/src/lib/{feedback,mapPins,overview,precipHistory,preferencesForm,rockReadings,scoreBreakdown,slimHeader,sunOnWall,trips,cragWalls,wallLine}*"
   - "apps/miniapp/src/hooks/usePreferences*"
   - "apps/miniapp/src/routes/{LocationList,MapScreen}*"
 ---
@@ -86,7 +86,7 @@ How Crag A scores, and what may feed it.
   wet rock. It stays in the score, its penalties reach the reader only through Score
   breakdown, and no surface prints a cause phrase outside it. `FrictionReading` still
   travels on the response (trip records; `condensing` is published but no surface says it);
-  and the app says it is an estimate **once** — on the Rock tab's Condensation card
+  and the app says it is an estimate **once** — on the Crag tab's Condensation card
   (`FRICTION_MECHANISM`, moved off the Overview 2026-10-29) and on How the score works,
   never under every gauge (owner, 2026-10-02). Factors live under `HourlyConditions.diagnostics`;
   `hourlyConditions.test.ts` fails if one is promoted to the top level. `t_surface_c` and
@@ -159,7 +159,10 @@ How Crag A scores, and what may feed it.
   morning and warmed every evening. Crag A's and Wall A's
   `condensation_margin_c` and `friction.condensing` are the median wall's (Crag A's eight,
   Wall A's one). Since 2026-11-28 no surface draws or says them (`readings.md`): the API
-  still publishes them for the comparison harnesses. **The margin still gates the score**: no `T_mass` (too little
+  still publishes them for the comparison harnesses. **`shade_margin_c` is the one margin a
+  surface reads** (owner, 2026-11-29, #713): `T_mass − dew` with no sun, Crag A's flat
+  series' own margin, published on each hour for the damp word on a wall (`locations.md`). It
+  is never scored and never feeds `held_back_by`. **The margin still gates the score**: no `T_mass` (too little
   history) or no measured sun withholds the hour, as it did when condensation was a factor.
 - **Every factor ramp reaches its floor at its own band edge — no factor may step** (#148). A
   new factor or band gets a test that walks its input in tenths past both edges.

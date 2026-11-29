@@ -1,9 +1,9 @@
 import { Router, type Request, type Response } from 'express'
 import { and, eq } from 'drizzle-orm'
 import { db } from '../db/index.js'
-import { locations, walls } from '../db/schema.js'
+import { locations, wallWatches, walls } from '../db/schema.js'
 import { MAX_NAME_LENGTH, isUuid, sendServerError, routeParam } from '../lib/http.js'
-import type { ApiResponse, Wall, CreateWallInput } from '@weatherteam6/types'
+import { isWallKey, wallKeyOf, type ApiResponse, type Wall, type CreateWallInput, type WallKey } from '@weatherteam6/types'
 
 export const wallsRouter = Router()
 
@@ -107,10 +107,20 @@ wallsRouter.delete('/walls/:wallId', async (req: Request, res: Response) => {
   }
 
   try {
-    const rows = await db
-      .delete(walls)
-      .where(and(eq(walls.id, wallId), eq(walls.user_id, req.userId)))
-      .returning()
+    // The wall and any watch on it go together: a watch is keyed by the wall's
+    // id with no FK (`wall_watches`), so it would otherwise outlive the wall.
+    const rows = await db.transaction(async (tx) => {
+      const deleted = await tx
+        .delete(walls)
+        .where(and(eq(walls.id, wallId), eq(walls.user_id, req.userId)))
+        .returning()
+      if (deleted.length > 0) {
+        await tx
+          .delete(wallWatches)
+          .where(and(eq(wallWatches.user_id, req.userId), eq(wallWatches.wall_key, wallKeyOf.own(wallId))))
+      }
+      return deleted
+    })
     if (rows.length === 0) {
       const response: ApiResponse<null> = { data: null, error: 'Wall not found', status: 404 }
       res.status(404).json(response)
@@ -120,5 +130,104 @@ wallsRouter.delete('/walls/:wallId', async (req: Request, res: Response) => {
     res.status(200).json(response)
   } catch (err) {
     sendServerError(res, err, 'DELETE /walls/:wallId')
+  }
+})
+
+// ─────────────────────────────────────────────
+// Watched for damp (#713)
+// ─────────────────────────────────────────────
+
+/** The caller's own location, or false: another account's id answers exactly as a missing one. */
+async function ownsLocation(userId: string, locationId: string): Promise<boolean> {
+  const owned = await db
+    .select({ id: locations.id })
+    .from(locations)
+    .where(and(eq(locations.id, locationId), eq(locations.user_id, userId)))
+    .limit(1)
+  return owned[0] !== undefined
+}
+
+async function watchedKeys(userId: string, locationId: string): Promise<WallKey[]> {
+  const rows = await db
+    .select({ key: wallWatches.wall_key })
+    .from(wallWatches)
+    .where(and(eq(wallWatches.user_id, userId), eq(wallWatches.location_id, locationId)))
+  return rows.map((r) => r.key).sort()
+}
+
+function locationNotFound(res: Response): void {
+  const response: ApiResponse<null> = { data: null, error: 'Location not found', status: 404 }
+  res.status(404).json(response)
+}
+
+/** The caller's watched walls at one of their locations, as `WallKey`s. */
+wallsRouter.get('/wall-watches/:locationId', async (req: Request, res: Response) => {
+  const locationId = routeParam(req, 'locationId')
+  if (!locationId || !isUuid(locationId)) {
+    locationNotFound(res)
+    return
+  }
+  try {
+    if (!(await ownsLocation(req.userId, locationId))) {
+      locationNotFound(res)
+      return
+    }
+    const response: ApiResponse<WallKey[]> = { data: await watchedKeys(req.userId, locationId), error: null, status: 200 }
+    res.status(200).json(response)
+  } catch (err) {
+    sendServerError(res, err, 'GET /wall-watches/:locationId')
+  }
+})
+
+/**
+ * Watch or stop watching one wall; answers the whole watched list. Idempotent:
+ * watching a watched wall or unwatching an unwatched one changes nothing.
+ * The key is not checked against the crag's walls, which the API does not
+ * hold in one place (lidar faces, the guidebook snapshot, the reader's own);
+ * a key for no wall only ever marks nothing.
+ */
+wallsRouter.put('/wall-watches/:locationId', async (req: Request, res: Response) => {
+  const locationId = routeParam(req, 'locationId')
+  if (!locationId || !isUuid(locationId)) {
+    locationNotFound(res)
+    return
+  }
+  const body = (req.body ?? {}) as Record<string, unknown>
+  const keys = Object.keys(body)
+  if (
+    keys.some((k) => k !== 'wallKey' && k !== 'watching') ||
+    !isWallKey(body.wallKey) ||
+    typeof body.watching !== 'boolean'
+  ) {
+    const response: ApiResponse<null> = { data: null, error: 'Invalid watch', status: 400 }
+    res.status(400).json(response)
+    return
+  }
+  const wallKey = body.wallKey
+  try {
+    if (!(await ownsLocation(req.userId, locationId))) {
+      locationNotFound(res)
+      return
+    }
+    if (body.watching) {
+      await db
+        .insert(wallWatches)
+        .values({ user_id: req.userId, location_id: locationId, wall_key: wallKey })
+        .onConflictDoNothing()
+    } else {
+      await db
+        .delete(wallWatches)
+        .where(
+          and(
+            eq(wallWatches.user_id, req.userId),
+            eq(wallWatches.location_id, locationId),
+            eq(wallWatches.wall_key, wallKey),
+          ),
+        )
+    }
+    const response: ApiResponse<WallKey[]> = { data: await watchedKeys(req.userId, locationId), error: null, status: 200 }
+    res.status(200).json(response)
+  } catch (err) {
+    sendServerError(res, err, 'PUT /wall-watches/:locationId')
   }
 })

@@ -90,7 +90,7 @@ async function run(): Promise<void> {
 
   const { createApp } = await import('../index.js')
   const { db, pool } = await import('../db/index.js')
-  const { users, locations, trips, tripLocations, walls, feedback, loginAttempts } = await import('../db/schema.js')
+  const { users, locations, trips, tripLocations, walls, wallWatches, feedback, loginAttempts } = await import('../db/schema.js')
   const { LOGIN_ATTEMPT_LIMIT, keyFor } = await import('../lib/auth/loginThrottle.js')
   const { hashPassword } = await import('../lib/auth/password.js')
   const { signToken, expiryFrom } = await import('../lib/auth/token.js')
@@ -300,6 +300,62 @@ async function run(): Promise<void> {
       `got ${crossWall.status}`,
     )
 
+    // Watched walls (#713): the location id is in the path, and the table has a user_id.
+    const crossWatchRead = await call<null>('GET', `/wall-watches/${locB}`, { auth: `Session ${token}` })
+    check("GET /wall-watches on B's location is 404 for A", crossWatchRead.status === 404, `got ${crossWatchRead.status}`)
+    const crossWatch = await call<null>('PUT', `/wall-watches/${locB}`, {
+      auth: `Session ${token}`,
+      body: { wallKey: 'face:ZZ auth check', watching: true },
+    })
+    check("PUT /wall-watches on B's location is 404 for A", crossWatch.status === 404, `got ${crossWatch.status}`)
+    const strayWatches = await db.select({ key: wallWatches.wall_key }).from(wallWatches).where(eq(wallWatches.location_id, locB))
+    check('and it wrote no watch', strayWatches.length === 0, `${strayWatches.length} rows`)
+
+    // The round trip on A's own location, and the idempotent repeat.
+    const watchKey = 'face:ZZ auth check'
+    const putOwn = () =>
+      call<string[]>('PUT', `/wall-watches/${locA}`, { auth: `Session ${token}`, body: { wallKey: watchKey, watching: true } })
+    const firstWatch = await putOwn()
+    const againWatch = await putOwn()
+    check(
+      'PUT /wall-watches watches a wall on A\'s own location, twice without error',
+      firstWatch.status === 200 && againWatch.status === 200 && JSON.stringify(againWatch.payload.data) === JSON.stringify([watchKey]),
+      `got ${firstWatch.status}, ${againWatch.status}`,
+    )
+    const badWatch = await call<null>('PUT', `/wall-watches/${locA}`, {
+      auth: `Session ${token}`,
+      body: { wallKey: 'nonsense', watching: true },
+    })
+    check('a key that names no kind of wall is a 400', badWatch.status === 400, `got ${badWatch.status}`)
+    const unwatch = await call<string[]>('PUT', `/wall-watches/${locA}`, {
+      auth: `Session ${token}`,
+      body: { wallKey: watchKey, watching: false },
+    })
+    const readBack = await call<string[]>('GET', `/wall-watches/${locA}`, { auth: `Session ${token}` })
+    check(
+      'and unwatching it leaves none',
+      unwatch.status === 200 && readBack.status === 200 && Array.isArray(readBack.payload.data) && readBack.payload.data.length === 0,
+      `got ${unwatch.status}, ${readBack.status}`,
+    )
+
+    // A wall of A's own, watched, then deleted: the watch has no FK and must go with it.
+    const ownWall = await call<{ id: string }>('POST', '/walls', {
+      auth: `Session ${token}`,
+      body: { locationId: locA, name: 'ZZ auth check own wall', aspectDeg: 45, aspectSource: 'manual', angleDeg: 0, angleBand: 'vertical' },
+    })
+    const ownWallId = ownWall.payload.data?.id ?? ''
+    await call<string[]>('PUT', `/wall-watches/${locA}`, {
+      auth: `Session ${token}`,
+      body: { wallKey: `own:${ownWallId}`, watching: true },
+    })
+    const delOwn = await call<null>('DELETE', `/walls/${ownWallId}`, { auth: `Session ${token}` })
+    const leftWatch = await db.select({ key: wallWatches.wall_key }).from(wallWatches).where(eq(wallWatches.location_id, locA))
+    check(
+      'DELETE /walls/:id on a watched wall of A\'s takes its watch with it',
+      ownWall.status === 201 && delOwn.status === 200 && leftWatch.length === 0,
+      `got ${ownWall.status}, ${delOwn.status}, ${leftWatch.length} watches left`,
+    )
+
     const feedbackB = await db
       .insert(feedback)
       .values({ user_id: idB, kind: 'app', message: `${PREFIX} feedback` })
@@ -414,6 +470,7 @@ async function run(): Promise<void> {
       }
       if (createdLocationIds.length > 0) {
         await db.delete(walls).where(inArray(walls.location_id, createdLocationIds))
+        await db.delete(wallWatches).where(inArray(wallWatches.location_id, createdLocationIds))
       }
       if (createdLocationIds.length > 0) {
         await db.delete(locations).where(inArray(locations.id, createdLocationIds))

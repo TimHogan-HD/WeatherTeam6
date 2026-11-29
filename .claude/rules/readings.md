@@ -49,9 +49,9 @@ What a reading may say, where it comes from, and what the client may assume of t
   model. Condensation is no cause (2026-11-27, `scoring.md`); a `condensation` an older API
   still sends is dropped by `knownScoreLimits`, never printed.
 - **The reader orders a tab's cards, on this device** (owner, 2026-11-03; `CardStack.tsx`,
-  `lib/cardOrder.ts`, `wt6.cardOrder`). Overview, Precip and Rock each keep one order
-  for every crag. It is a mode with up and down arrows, never a drag on a card, because a drag
-  on a chart reads an hour. The Overview's hero, the Rock tab's hero and its facts card stay
+  `lib/cardOrder.ts`, `wt6.cardOrder`). Overview, Precip and Crag each keep one order
+  for every crag (Crag's is stored under `rock`, its key before #713, so a saved order carried over). It is a mode with up and down arrows, never a drag on a card, because a drag
+  on a chart reads an hour. The Overview's hero, the Crag tab's rock header and its facts card stay
   put. A saved order only arranges: no card is hidden, and what a card says never depends on
   its place, so a note that speaks for several cards sits under the stack, not in one of them.
 - **Next days' rain-split dots** (the count is `scoring.md`'s; mockup
@@ -75,7 +75,12 @@ What a reading may say, where it comes from, and what the client may assume of t
   likely" hours, no rock word in the read chip, and no "Condensation possible" caveat on the
   Overview or a trip day. The modelled margin called dew far more often than the rock was
   wet (`scoring.md` § Condensation is not scored); bring it back only with that measurement.
-- **The Rock tab carries the friction note** (owner, 2026-10-29): `FRICTION_MECHANISM`,
+  **One exception, by the owner's word: the damp word on a wall** (2026-11-29, #713;
+  `locations.md`). A wall's page and a watched wall's row print `DAMP_WORD` from
+  `shade_margin_c` (the mass with no sun, a different series from the one measured), with the
+  hour strip on the page. It is opt-in per wall, says it is condensation only, and changes no
+  score. Nowhere else: not the Condensation card, the Overview or a trip day.
+- **The Crag tab carries the friction note** (owner, 2026-10-29): `FRICTION_MECHANISM`,
   once, on the Condensation card (`RockReadings.tsx`) when any hour has a friction reading.
   **No modelled rock temperature prints** (owner, 2026-10-19), so `ROCK_TEMPERATURE_MECHANISM`
   stays required only wherever one does print. The drying clock (`DryingClock.tsx`) draws
@@ -89,14 +94,15 @@ What a reading may say, where it comes from, and what the client may assume of t
   Red Wing and Robinson Park (2026-11-16). When a surface brings it back, gate it
   on a flag on the `KNOWN_CRAGS` entry, not on the data being present. It names no
   direction: Crag A does not know which way a crag's walls face (#293).
-- **Sun and shade walls reach the Overview and the Crag tab** (owner, 2026-11-02, #445,
+- **Sun and shade walls reach the Overview** (owner, 2026-11-02, #445,
   overriding 2026-10-05's "never on the Overview") as Wall A per lidar wall, only through
   `HourlyReadings.walls`, never `rock_sun_shade`. Layout is `WallSunShade.tsx` and
-  `lib/wallLine.ts` (the line under the hero, its sheet, the pin) and
-  `guidebook/WallGrid.tsx` and `lib/wallGrid.ts` (walls × hours). A withheld group prints a
+  `lib/wallLine.ts` (the line under the hero, its sheet, the pin). The guidebook Crag tab's
+  walls × hours grid left with that tab (#713, owner 2026-11-29); no wall page prints a score. A withheld group prints a
   gap, never another group's number; a wall missing an hour is a blank cell, never a
   neighbour's figure. The crag's score stays Crag A's everywhere.
-- **Sun on the wall** (#415, Rock tab, `SunOnWallCard.tsx`) is the first such surface, gated
+- **Sun on each wall** (#415; the Crag tab's Walls card and a wall's page since #713,
+  `WallsCard.tsx`, `WallPage.tsx`) is the first such surface, gated
   on `KnownCrag.sun_confirmed` through `sunWallsFor` (`packages/types/src/sun.ts`). Each
   face is found in USGS 1 m lidar and named for the nearest OpenBeta wall (owner,
   2026-10-27: every detected face); its skyline is computed by `npm run sun:walls` into

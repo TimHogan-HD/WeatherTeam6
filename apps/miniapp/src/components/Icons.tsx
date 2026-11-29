@@ -107,7 +107,7 @@ export const ChevronDownIcon = ({ color, open }: IconProps & { open: boolean }) 
 /** The Precip tab's caveat, from the Figma frame's `circle-help`. 14px, the frame's size. */
 export const HelpIcon = ({ color }: IconProps) => <IconHelpCircle {...props(color)} size={14} />
 
-/** The Rock tab's section glyphs: rain, sun, the fun fact, and the do/don't marks. 16px — they head a line rather than sit inside one. */
+/** The Crag tab's section glyphs: rain, sun, the fun fact, and the do/don't marks. 16px — they head a line rather than sit inside one. */
 export const RainIcon = ({ color }: IconProps) => <IconCloudRain {...props(color)} size={16} />
 export const SunIcon = ({ color }: IconProps) => <IconSun {...props(color)} size={16} />
 /** Hourly's row for a night hour, where the sky glyph would sit: the cloud colour, since it says when, not how. */

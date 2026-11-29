@@ -6,11 +6,22 @@
 import { clock12 } from './clock.js'
 
 /** The crag screen's tabs, in order. The client's `DetailTab` is this union. */
-export const DETAIL_TABS = ['overview', 'daily', 'hourly', 'precip', 'rock', 'crag'] as const
+export const DETAIL_TABS = ['overview', 'daily', 'hourly', 'precip', 'crag'] as const
 export type DetailTabKey = (typeof DETAIL_TABS)[number]
 
 export function isDetailTab(v: unknown): v is DetailTabKey {
   return typeof v === 'string' && (DETAIL_TABS as readonly string[]).includes(v)
+}
+
+/**
+ * A tab named by something older than this build: a saved `default_tab`, a
+ * `?tab=` link, a cached client's usage event. **The Rock tab folded into
+ * Crag** (#713, owner 2026-11-29), so `rock` opens Crag rather than falling
+ * back to Overview. Writes still take only a current tab (`isDetailTab`).
+ */
+export function detailTabOf(v: unknown): DetailTabKey | null {
+  if (v === 'rock') return 'crag'
+  return isDetailTab(v) ? v : null
 }
 
 /**

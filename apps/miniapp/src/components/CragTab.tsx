@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { useId, type ComponentProps, type ReactNode } from 'react'
 import { colors, colorsV2, radius, rockSwatchV2, spacing } from '@weatherteam6/design/tokens'
 import {
   DRYING_PACE_LABEL,
@@ -12,7 +12,6 @@ import {
   type RockGuide,
   type RockSwatch,
   type RockTexture,
-  type SunWalls,
   type WetStrength,
 } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
@@ -20,18 +19,20 @@ import { sectionV2, row, stack, wellV2 } from '../theme/styles.js'
 import { CheckIcon, CrossIcon, RainIcon, SunIcon } from './Icons.js'
 import { CardStack } from './CardStack.js'
 import { CondensationCard, DryingCard } from './RockReadings.js'
-import { SunOnWallCard } from './SunOnWallCard.js'
+import { WallsCard } from './WallsCard.js'
 
 /**
- * The Rock tab's field guide to the crag's rock: a textured header naming it,
- * two gauges (how long rain keeps it off-limits, what water does to its
- * strength), how it formed and made its holds, rain and sun, and how to look
- * after it. The words are `rockGuide` in `packages/types`.
+ * The Crag tab (#713, owner 2026-11-29; mockup
+ * `docs/handoffs/design-mockups/crag-tab.html`): the old Rock tab with the
+ * crag's walls in it. A textured header naming the rock, two gauges (how long
+ * rain keeps it off-limits, what water does to its strength), this crag's
+ * live readings (the drying clock and the condensation chart,
+ * `RockReadings.tsx`), the Walls card (every wall, each opening its page,
+ * `WallPage.tsx`), then how the rock formed and climbs, rain and sun, and how
+ * to look after it. The guide's words are `rockGuide` in `packages/types`.
  *
  * **The guide is about the rock type, not a reading of this crag**, and its
- * last line says so. Between the header and the guide sit this crag's live
- * readings, the drying clock and the condensation chart (`RockReadings.tsx`;
- * owner, 2026-10-19, reversing the 2026-09-30 removal of the drying card).
+ * last line says so.
  */
 
 // ─────────────────────────────────────────────
@@ -407,14 +408,14 @@ function CareList({ items, kind }: { items: readonly string[]; kind: 'do' | 'don
 // The tab
 // ─────────────────────────────────────────────
 
-export type RockTabProps = {
+export type CragTabProps = {
   /** The saved row's rock type; `null` when nothing was recorded. */
   rockType: Parameters<typeof rockGuide>[0] | null
   /** The location's facts — aspect, angle, coordinates — placed last. */
   identity: ReactNode
   /**
    * The crag's live readings, for the drying and condensation cards. Absent
-   * for a city and while `/hourly` loads: the guide then stands alone.
+   * while `/hourly` loads: the guide then stands alone.
    */
   live?: {
     readings: HourlyReadings | undefined
@@ -425,11 +426,11 @@ export type RockTabProps = {
     utcOffsetSeconds: number
     recent: RecentPrecip | undefined
   }
-  /** When the sun is on each wall; null except at a crag the owner has confirmed (`sunWallsFor`). */
-  sunWalls: SunWalls | null
+  /** The Walls card's props; null while the crag's walls are not known yet. */
+  walls: ComponentProps<typeof WallsCard> | null
 }
 
-export function RockTab({ rockType, identity, live, sunWalls }: RockTabProps) {
+export function CragTab({ rockType, identity, live, walls }: CragTabProps) {
   const guide = rockType === null ? null : rockGuide(rockType)
   const name = guide === null || rockType === null ? 'Rock type not recorded' : rockTypeLabel(rockType)
 
@@ -437,6 +438,7 @@ export function RockTab({ rockType, identity, live, sunWalls }: RockTabProps) {
     <>
       <Hero name={name} guide={guide} />
 
+      {/* `rock` is this stack's storage key from before #713, kept so a saved order carries over. */}
       <CardStack
         tab="rock"
         cards={[
@@ -462,7 +464,7 @@ export function RockTab({ rockType, identity, live, sunWalls }: RockTabProps) {
                   />
                 ),
               },
-          sunWalls === null ? null : { id: 'sunOnWall', title: 'Sun on the wall', node: <SunOnWallCard data={sunWalls} /> },
+          walls === null ? null : { id: 'walls', title: 'Walls', node: <WallsCard {...walls} /> },
           guide === null
             ? null
             : {

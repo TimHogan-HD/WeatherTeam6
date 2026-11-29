@@ -58,8 +58,8 @@ export type SlimInputs = {
 /**
  * Daily: the best day ahead by its score. Hourly: the hour the charts are
  * reading, its score alone. Precip: today's highest hourly
- * chance of rain. Rock: how far the air sits above its dew point, now. Crag:
- * today's score. A city has no score, so its Daily carries the day's high and
+ * chance of rain. Crag: how far the air sits above its dew point, now (the
+ * Rock tab's figure, which came with it in #713). A city has no score, so its Daily carries the day's high and
  * its Hourly the hour's air temperature.
  */
 export function slimFigure(tab: Exclude<DetailTab, 'overview'>, i: SlimInputs): SlimFigure {
@@ -76,10 +76,9 @@ export function slimFigure(tab: Exclude<DetailTab, 'overview'>, i: SlimInputs): 
         tone: 'rain',
         line: null,
       }
-    case 'rock':
-      return dewMargin(i)
     case 'crag':
-      return dayScore(i, i.todayDate, 'today')
+      // The Rock tab folded into Crag (#713) and brought its figure with it.
+      return dewMargin(i)
   }
 }
 
@@ -109,18 +108,6 @@ function bestDay(i: SlimInputs): SlimFigure {
     label: 'best day',
     tone: 'score',
     line: best === null ? null : dayLine(best),
-  }
-}
-
-function dayScore(i: SlimInputs, date: string | null, label: string): SlimFigure {
-  const row = date === null ? undefined : i.forecast?.find((r) => r.forecast_date === date)
-  const day = row === undefined ? null : (scoredDays([row], i.readings)[0] ?? null)
-  return {
-    value: day?.score ?? null,
-    unit: null,
-    label,
-    tone: 'score',
-    line: day === null ? null : dayLine(day),
   }
 }
 

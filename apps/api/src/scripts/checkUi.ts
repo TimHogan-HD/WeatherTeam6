@@ -7,7 +7,7 @@
  * Usage, from `apps/api` (DATABASE_URL set in the shell, no `.env`):
  *   npm run check:ui                 # screenshots to a temp directory
  *   npm run check:ui -- --out <dir>  # or to a directory you name
- *   npm run check:ui -- --tabs-only  # only the crag screen's six tabs
+ *   npm run check:ui -- --tabs-only  # only the crag screen's five tabs
  *   npm run check:ui -- --list-only  # only the Conditions list
  *   npm run check:ui -- --sweep      # first remove test users earlier runs left behind
  *   npm run check:ui -- --record     # also write every upstream weather call to the tape
@@ -257,6 +257,7 @@ async function run(): Promise<void> {
     invites,
     locations,
     walls,
+    wallWatches,
     routeTicks,
     routeTodos,
     areaLocations,
@@ -284,7 +285,7 @@ async function run(): Promise<void> {
           await tx.delete(trips).where(inArray(trips.id, owned))
         }
         await tx.delete(invites).where(or(eq(invites.created_by, id), eq(invites.used_by, id)))
-        for (const table of [feedback, userPreferences, walls, routeTicks, routeTodos]) {
+        for (const table of [feedback, userPreferences, wallWatches, walls, routeTicks, routeTodos]) {
           await tx.delete(table).where(eq(table.user_id, id))
         }
         await tx.delete(areaLocations).where(eq(areaLocations.recorded_by, id))
@@ -528,7 +529,7 @@ async function run(): Promise<void> {
       await page.goto(`${WEB}/location/${locationId}`)
       await page.getByRole('tab').first().waitFor({ timeout: 60_000 })
       const tabs = await page.getByRole('tab').allInnerTexts()
-      check('the detail screen shows the six crag tabs', tabs.length === 6, `got ${tabs.join(', ')}`)
+      check('the detail screen shows the five crag tabs', tabs.length === 5, `got ${tabs.join(', ')}`)
       for (const label of tabs) {
         // The rain gauges are asked for only once Precip opens (#479); Taylors Falls has OEO and volunteers in reach.
         const gaugeAnswer =
@@ -548,14 +549,16 @@ async function run(): Promise<void> {
           check('the Precip tab shows the rain gauges card', card)
         }
         await screen(`tab-${label.trim().toLowerCase()}`)
-        if (label.trim() === 'Rock') {
-          // Sun and shade only where the owner confirmed them (#415): not Taylors Falls.
-          const sun = await page.getByRole('heading', { name: /Sun on the wall/ }).count()
-          check('a crag the owner has not confirmed shows no sun on the wall', sun === 0, `${sun} card(s)`)
+        if (label.trim() === 'Crag') {
+          // Sun and shade only where the owner confirmed them (#415): not Taylors Falls,
+          // whose OpenBeta walls list with no measured face (#713).
+          const footnote = await page.getByText(/Hills and ridges only/).count()
+          const unmeasured = await page.locator('[data-crag-wall]', { hasText: 'No face measured here' }).count()
+          check('a crag the owner has not confirmed lists its walls with no sun hours', footnote === 0 && unmeasured >= 1, `${footnote} footnote(s); ${unmeasured} unmeasured wall(s)`)
         }
       }
       await rearrangeCards()
-      await guidebookLevels()
+      await cragWalls()
       await gaugeTabs()
       await wisconetGround()
       // gaugeTabs and wisconetGround leave the page on a crag they have since
@@ -613,7 +616,7 @@ async function run(): Promise<void> {
 
     // The Precip tab's Gauges card (#589): at a crag with a river gauge and a
     // NOAA station, Rain, River and Ground in tabs, each with its word; the
-    // River and Ground tabs draw their charts; the river card has left the Rock tab.
+    // River and Ground tabs draw their charts; the river card has left the Crag tab.
     async function gaugeTabs(): Promise<void> {
       // Narrowed above, but a closure does not keep the narrowing.
       const auth = token
@@ -671,10 +674,10 @@ async function run(): Promise<void> {
         // A reading draws its chart; only a failed request or a station gap has none.
         check('the Ground tab draws the 15-day chart when NCEI answered', soilChart || /No reading/.test(groundWord), groundWord)
         await screen('tab-precip-ground')
-        await page.getByRole('tab', { name: 'Rock', exact: true }).click()
+        await page.getByRole('tab', { name: 'Crag', exact: true }).click()
         await page.waitForTimeout(1_000)
-        const onRock = await page.getByText('Kettle River', { exact: false }).count()
-        check('the river card has left the Rock tab', onRock === 0, `${onRock} match(es)`)
+        const onCrag = await page.getByText('Kettle River', { exact: false }).count()
+        check('the river card has left the Crag tab', onCrag === 0, `${onCrag} match(es)`)
       } finally {
         await api<null>('DELETE', `/locations/${riverId}`, auth)
       }
@@ -706,33 +709,49 @@ async function run(): Promise<void> {
       const reset = await rows()
       check('Reset order restores Precip', reset === before, reset)
       await page.getByRole('button', { name: 'Done' }).click()
-      // `guidebookLevels` runs next and starts on the tab `everyTab` ended on.
+      // `cragWalls` runs next and starts on the tab `everyTab` ended on.
       await page.getByRole('tab', { name: 'Crag', exact: true }).click()
     }
 
-    // A wall and a route open inside the Crag tab (hybrid Phase 4a): the dock
-    // stays with Crag chosen, and a crumb steps back up one level.
-    async function guidebookLevels(): Promise<void> {
-      const walls = page.locator('section', { has: page.getByRole('heading', { name: /^Walls?/ }) })
-      await walls.getByRole('button').first().click()
-      await page.waitForURL(/\/wall\/[^/]+$/, { timeout: 30_000 })
+    // A wall opens inside the Crag tab (#713): the dock stays with Crag chosen,
+    // the page reads the wall's damp, Watch for damp is saved, the row then
+    // carries the damp word, and the crumb steps back up to the list.
+    async function cragWalls(): Promise<void> {
+      const row = page.locator('[data-crag-wall]').first()
+      const name = ((await row.locator('span').first().innerText()).split('\n')[0] ?? '').trim()
+      await row.click()
+      await page.waitForURL(/\/wall\/[^/?]+/, { timeout: 30_000 })
       const cragChosen = async () =>
-        (await page.getByRole('tab').count()) === 6 &&
+        (await page.getByRole('tab').count()) === 5 &&
         (await page.getByRole('tab', { name: 'Crag' }).getAttribute('aria-selected')) === 'true'
       check('a wall opens inside the Crag tab, under the dock', await cragChosen())
+      // Waited for: the page draws a placeholder until the crag's walls load.
+      const damp = await page
+        .getByRole('heading', { name: /^Damp/ })
+        .waitFor({ timeout: 30_000 })
+        .then(() => true, () => false)
+      check('the wall page reads its damp', damp)
       await screen('crag-wall')
 
-      const routes = page.locator('section', { has: page.getByRole('heading', { name: /^Routes/ }) })
-      await routes.locator('button:not([aria-pressed])').first().click()
-      await page.waitForURL(/\/route\/[^/]+$/, { timeout: 30_000 })
-      check('a route opens inside the Crag tab, under the dock', await cragChosen())
-      await screen('crag-route')
+      const toggle = page.getByRole('switch', { name: /Watch for damp/ })
+      await toggle.waitFor({ timeout: 30_000 })
+      await page.waitForFunction(() => !document.querySelector('[role="switch"]')?.hasAttribute('disabled'), null, { timeout: 30_000 })
+      const saved = page.waitForResponse((r) => r.url().includes('/api/v1/wall-watches/') && r.request().method() === 'PUT', { timeout: 30_000 })
+      await toggle.click()
+      const put = await saved
+      check('Watch for damp saves', put.status() === 200 && (await toggle.getAttribute('aria-checked')) === 'true', `${put.status()}`)
 
-      await page.getByRole('button', { name: /^‹ / }).first().click()
-      await page.waitForURL(/\/wall\/[^/]+$/, { timeout: 30_000 })
-      await page.getByRole('button', { name: /^‹ .* guidebook$/ }).click()
-      await page.waitForURL(/\?tab=crag$/, { timeout: 30_000 })
-      check('the crumbs step back up to the wall, then the guidebook', await cragChosen())
+      await page.getByRole('button', { name: '‹ Walls' }).click()
+      await page.waitForURL(/\?tab=crag/, { timeout: 30_000 })
+      check('the crumb steps back up to the walls', await cragChosen())
+      const watchedRow = page.locator('[data-crag-wall]', { hasText: name }).first()
+      const word = await watchedRow.innerText()
+      check(
+        'a watched wall’s row carries the damp word',
+        /Likely damp|Could be damp|No condensation|No reading/.test(word),
+        word.replace(/\s+/g, ' '),
+      )
+      await screen('crag-walls-watched')
     }
 
     // 1b. What arrives inside a screen (owner, 2026-10-21, the motion mockup),
@@ -1520,17 +1539,17 @@ async function run(): Promise<void> {
     check('and the switched-to place now leads the switcher', placesAfter[0] === SECOND_CRAG.name, placesAfter.join(', '))
     check('with the place just left second, one tap back', placesAfter[1] === CRAG.name, placesAfter.join(', '))
 
-    // 3d″. Sun on the wall (#415): Red Wing is the one crag the owner confirmed,
-    // so its Rock tab lists every lidar face; Taylors Falls' shows none (below).
-    await page.getByRole('tab', { name: 'Rock' }).click()
-    const sunCard = await page
-      .getByRole('heading', { name: /Sun on the wall/ })
+    // 3d″. Sun on each wall (#415, the Walls card since #713): Red Wing is a crag
+    // the owner confirmed, so its lidar faces carry sun hours; Taylors Falls' none (above).
+    await page.getByRole('tab', { name: 'Crag' }).click()
+    const wallsCard = await page
+      .getByRole('heading', { name: /^Walls/ })
       .waitFor({ timeout: 10_000 })
       .then(() => true, () => false)
-    const sunWalls = await page.locator('[data-sun-wall]').count()
-    if (sunCard) await page.getByRole('heading', { name: /Sun on the wall/ }).scrollIntoViewIfNeeded()
-    await screen('rock-sun-red-wing', 5)
-    check('Red Wing’s Rock tab shows when the sun is on each wall', sunCard && sunWalls >= 1, `card ${sunCard}; ${sunWalls} walls`)
+    const sunWalls = await page.locator('[data-crag-wall]', { hasText: /Sun: / }).count()
+    if (wallsCard) await page.getByRole('heading', { name: /^Walls/ }).scrollIntoViewIfNeeded()
+    await screen('crag-walls-red-wing', 5)
+    check('Red Wing’s Walls card shows when the sun is on each face', wallsCard && sunWalls >= 1, `card ${wallsCard}; ${sunWalls} faces with sun`)
     await page.getByRole('button', { name: 'Back to Conditions' }).click()
     await page.waitForURL((u) => u.pathname === '/', { timeout: 10_000 }).catch(() => undefined)
     check('and back from the switched crag returns to the list, not the first crag', new URL(page.url()).pathname === '/', page.url())
@@ -2097,7 +2116,7 @@ async function run(): Promise<void> {
       )
 
       // 4h. A location's forecast tabs pull to refresh too; a sideways scrub
-      // across a chart is not a pull, and Rock does not pull at all.
+      // across a chart is not a pull, and Crag does not pull at all.
       const dragPanel = async (from: { x: number; y: number }, to: { x: number; y: number }) => {
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] })
         for (let i = 1; i <= 12; i++) {
@@ -2133,10 +2152,10 @@ async function run(): Promise<void> {
       await tp.waitForTimeout(1_500)
       const scrub = await dragPanel({ x: 100, y: 700 }, { x: 400, y: 760 })
       check('a sideways scrub across a chart does not pull', scrub === '', scrub)
-      await tp.getByRole('tab', { name: 'Rock' }).click()
+      await tp.getByRole('tab', { name: 'Crag' }).click()
       await tp.waitForTimeout(300)
       const rockPull = await dragPanel({ x: 240, y: 400 }, { x: 240, y: 700 })
-      check('the Rock tab does not pull to refresh', rockPull === '', rockPull)
+      check('the Crag tab does not pull to refresh', rockPull === '', rockPull)
       await touch.close()
 
       // 5. /conditions failing (#261). A fresh context, so no cached readings,

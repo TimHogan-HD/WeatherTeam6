@@ -4,7 +4,9 @@ import type {
   ClimbHours,
   DetailTabKey,
   Conditions,
+  Feedback,
   ForecastSnapshot,
+  Guidebook,
   HourlySeries,
   Location,
   RangeF,
@@ -15,6 +17,7 @@ import type {
   SoilReading,
   Visit,
   Wall,
+  WallKey,
   WeatherAlert,
 } from '@weatherteam6/types'
 import { RiverOverviewLines } from './RiverGauge.js'
@@ -25,12 +28,14 @@ import { alertsUnchecked, findToday, forecastSourceLabel } from '../lib/forecast
 import { useNow } from '../hooks/useNow.js'
 import { AlertBanner } from './Alerts.js'
 import { SourcesFooter, type SourceEntry } from './SourcesFooter.js'
-import { formatTickDate } from '../lib/logbook.js'
+import { formatTickDate, localDateString } from '../lib/logbook.js'
+import { cragWalls, dampOnDay, findCragWall } from '../lib/cragWalls.js'
+import { localYmd } from '../lib/sunOnWall.js'
 import { InlineError, Skeleton } from './States.js'
 import { DailyList } from './DailyList.js'
 import { LocationIdentity } from './LocationIdentity.js'
-import { RockTab } from './RockTab.js'
-import { CragTab, type CragTabProps } from './guidebook/CragTab.js'
+import { CragTab } from './CragTab.js'
+import { WallPage } from './WallPage.js'
 import type { HeaderTab } from './DetailHeader.js'
 import { OverviewTab } from './OverviewTab.js'
 import { PrecipTab } from './PrecipTab.js'
@@ -53,14 +58,13 @@ import { TEMP_VIEW_H } from './charts/chartStyle.js'
  * - **Precip** — the past week's precipitation: its total, its events and a
  *   bar per day, from the Figma "Precipitation history" frame. Every saved
  *   location has one; a city had rain too.
- * - **Rock** — a field guide to the crag's rock (`RockTab`): what it is, how it
- *   formed and made its holds, rain and sun, and how to look after it, with the
- *   identity block (aspect, angle, rain station) last.
- * - **Crag** — the guidebook: the OpenBeta crag this location sits on, its
- *   grades and its walls, from the Figma "03 · Guidebook Flow" frame.
+ * - **Crag** — the rock and the walls (`CragTab`, #713): what the rock is,
+ *   its drying and condensation, every wall at the crag (each opening its
+ *   page, `WallPage`), how it formed and climbs, rain and sun, how to look
+ *   after it, and the identity block (aspect, angle, rain station) last.
  *
- * A city has no Rock or Crag tab: it has no rock and no walls, and the header
- * already carries its elevation and coordinates.
+ * A city has no Crag tab: it has no rock and no walls, and the header already
+ * carries its elevation and coordinates.
  *
  * What stays outside the tabs, and why it is not a layout preference: the alert
  * banner is above everything, always (§7 rule 5), and a tab is a place a reader
@@ -168,14 +172,30 @@ export type DetailViewProps = {
   soil?: GaugeQuery<SoilReading | null>
   /** Radar's rain at every saved place (#313); `undefined` while loading or failed, which says nothing. */
   rainNow?: RainNow | null
-  /** The crag's named walls, for the identity block. Optional only so a test can render without it; `LocationDetail` always passes it. */
+  /** The reader's own walls, listed in the Crag tab's Walls card as Yours. Optional only so a test can render without it; `LocationDetail` always passes it. */
   walls?: readonly Wall[]
-  /** The saved row behind this screen, for the Rock tab. Optional only so a test can render without it; `LocationDetail` always passes it. */
+  /** The saved row behind this screen, for the Crag tab. Optional only so a test can render without it; `LocationDetail` always passes it. */
   location?: Location
-  /** The OpenBeta guidebook, for the Crag tab. Optional only so a test can render without it; `LocationDetail` always passes it. */
-  guidebook?: CragTabProps['guidebook'] & Pick<CragTabProps, 'locationId' | 'at'>
-  /** The reader's climbing hours, the Crag tab's wall grid's columns. The default until preferences load. */
+  /** The Crag tab's walls and the open wall page. Optional only so a test can render without it; `LocationDetail` always passes it. */
+  crag?: CragWallsInput
+  /** The reader's climbing hours, the window a wall's damp is read over. The default until preferences load. */
   climbHours?: ClimbHours
+}
+
+export type CragWallsInput = {
+  locationId: string
+  /** The OpenBeta snapshot: `undefined` while loading, `null` when this crag has none. */
+  guidebook: { data: Guidebook | null | undefined; isPending: boolean; isError: boolean }
+  /** The reader's watched walls: `undefined` while loading, `null` when they failed. */
+  watched: readonly WallKey[] | null | undefined
+  feedback: { data: Feedback[] | undefined; isPending: boolean; isError: boolean; refetch: () => void }
+  /** The day the Walls card picked, `YYYY-MM-DD`; null is the crag's today. */
+  day: string | null
+  onPickDay: (ymd: string | null) => void
+  /** The wall the URL opened (a `WallKey`, or a bare OpenBeta id from an older link); null on the list. */
+  openWall: string | null
+  onOpenWall: (key: WallKey) => void
+  onUp: () => void
 }
 
 /** The Next 7 days card's height (the V2 frame's 685), held open while the forecast loads on the Daily tab. */
@@ -195,9 +215,7 @@ export function detailTabs(isClimbingLocation: boolean): readonly HeaderTab<Deta
     { value: 'hourly', label: 'Hourly' },
     { value: 'precip', label: 'Precip' },
   ]
-  if (isClimbingLocation) {
-    all.push({ value: 'rock', label: 'Rock' }, { value: 'crag', label: 'Crag' })
-  }
+  if (isClimbingLocation) all.push({ value: 'crag', label: 'Crag' })
   return all
 }
 
@@ -233,7 +251,7 @@ export function DetailView({
   rainNow,
   walls,
   location,
-  guidebook,
+  crag,
   climbHours = CLIMB_HOURS_DEFAULT,
 }: DetailViewProps) {
   const now = useNow()
@@ -281,11 +299,11 @@ export function DetailView({
     {
       label: 'Crag',
       value:
-        guidebook?.data == null
+        crag?.guidebook.data == null
           ? null
-          : `${GUIDEBOOK_SOURCE_LABEL}, ${formatTickDate(guidebook.data.snapshot_date)}`,
+          : `${GUIDEBOOK_SOURCE_LABEL}, ${formatTickDate(crag.guidebook.data.snapshot_date)}`,
     },
-    // The Rock tab's Sun on the wall card: committed skylines, so named
+    // The Crag tab's Walls card: committed skylines, so named
     // whenever the card can show, with the date the lidar was read.
     { label: 'Sunshine', value: sunshineModel === null ? null : `${modelName(sunshineModel)} via Open-Meteo` },
     { label: 'Sun', value: sunWalls === null ? null : `${SUN_WALLS_SOURCE_LABEL}, ${formatTickDate(sunWalls.computed)}` },
@@ -420,60 +438,75 @@ export function DetailView({
             : {})}
         />
       )
-  } else if (active === 'rock') {
-    panel = (
-      <RockTab
-        rockType={location?.rock_type ?? null}
-        sunWalls={sunWalls}
-        {...(showScore && hourly?.data !== undefined
-          ? {
-              live: {
-                readings: hourly.data.readings,
-                hours: hourly.data.hours,
-                model: hourly.data.model,
-                hrrrThrough: hourly.data.hrrr_through,
-                utcOffsetSeconds: hourly.data.utc_offset_seconds,
-                recent: recentPrecip?.data,
-              },
-            }
-          : {})}
-        identity={
-          location === undefined ? null : <LocationIdentity location={location} walls={walls} condensed={false} />
-        }
-      />
-    )
   } else {
-    panel =
-      guidebook === undefined || tabs === undefined ? null : (
+    // Crag: the walls list, or one wall's page when the URL names a wall.
+    const today =
+      findToday(forecast.data)?.forecast_date ??
+      (sunWalls === null ? localDateString(now) : localYmd(now, sunWalls.time_zone))
+    const day = crag?.day ?? today
+    const ownSettled = walls !== undefined
+    const list =
+      crag === undefined || !ownSettled || crag.guidebook.isPending
+        ? null
+        : cragWalls({ sunWalls, guidebook: crag.guidebook.isError ? undefined : crag.guidebook.data, own: walls })
+    const readings = showScore ? hourly?.data?.readings : undefined
+    // `undefined` while `/hourly` loads; null once it answered with no readings.
+    const damp =
+      hourly?.data === undefined
+        ? undefined
+        : dampOnDay(readings === undefined ? null : readings, day, hourly.data.utc_offset_seconds, climbHours)
+    if (crag !== undefined && crag.openWall !== null) {
+      panel =
+        list === null ? (
+          <Skeleton height={200} />
+        ) : (
+          <WallPage
+            locationId={crag.locationId}
+            wall={findCragWall(list, crag.openWall)}
+            sunWalls={sunWalls}
+            day={day}
+            damp={damp}
+            watched={crag.watched}
+            feedback={crag.feedback}
+            onUp={crag.onUp}
+          />
+        )
+    } else {
+      panel = (
         <CragTab
-          guidebook={guidebook}
-          conditions={conditions?.data}
-          locationId={guidebook.locationId}
-          at={guidebook.at}
-          week={{
-            forecast: forecast.data,
-            todayDate: findToday(forecast.data)?.forecast_date ?? null,
-            readings: dayReadings,
-            pending: forecast.isPending || hourly?.isPending === true,
-            failed: forecast.isError || hourly?.isError === true,
-            retry: () => {
-              forecast.refetch()
-              hourly?.refetch()
-            },
-          }}
-          wallHours={
-            showScore && hourly?.data !== undefined
-              ? {
-                  walls: hourly.data.readings?.walls ?? [],
-                  todayDate: findToday(forecast.data)?.forecast_date ?? null,
-                  climbHours,
+          rockType={location?.rock_type ?? null}
+          {...(showScore && hourly?.data !== undefined
+            ? {
+                live: {
+                  readings: hourly.data.readings,
+                  hours: hourly.data.hours,
+                  model: hourly.data.model,
+                  hrrrThrough: hourly.data.hrrr_through,
                   utcOffsetSeconds: hourly.data.utc_offset_seconds,
+                  recent: recentPrecip?.data,
+                },
+              }
+            : {})}
+          walls={
+            crag === undefined || list === null
+              ? null
+              : {
+                  locationId: crag.locationId,
+                  walls: list,
+                  sunWalls,
+                  day,
+                  today,
+                  onPickDay: (ymd) => crag.onPickDay(ymd === today ? null : ymd),
+                  watched: crag.watched,
+                  dampFor: damp ?? null,
+                  guidebookFailed: crag.guidebook.isError,
+                  onOpen: crag.onOpenWall,
                 }
-              : null
           }
-          onOpenOverview={() => tabs.onTabChange('overview')}
+          identity={location === undefined ? null : <LocationIdentity location={location} condensed={false} />}
         />
       )
+    }
   }
 
   return (

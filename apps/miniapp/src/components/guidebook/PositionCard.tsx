@@ -1,13 +1,44 @@
+import type { CSSProperties, ReactNode } from 'react'
 import { colorsV2, spacing } from '@weatherteam6/design/tokens'
 import { POSITION_ACCURACY_MAX_M, type GuidebookWall } from '@weatherteam6/types'
 import { typeV2 } from '../../theme/tokens.css.js'
-import { row, stack } from '../../theme/styles.js'
+import { bareButton, brandButton, row, stack, wellV2 } from '../../theme/styles.js'
 import { formatAccuracyFt, formatInstantDate, mapsHref } from '../../lib/logbook.js'
 import { useRecordPosition } from '../../hooks/useLogbook.js'
 import { useCurrentPosition, type Fix } from '../../hooks/useCurrentPosition.js'
 import { InlineError } from '../States.js'
-import { PrimaryButton, pillButton } from './LogbookCard.js'
 import { GuideCard } from './parts.js'
+
+export const pillButton: CSSProperties = {
+  ...bareButton,
+  ...wellV2,
+  ...typeV2.controlValue,
+  color: colorsV2.txt1,
+  width: 'auto',
+  textAlign: 'center',
+  padding: `${spacing.listGapSm}px ${spacing.cellPad}px`,
+}
+
+export function PrimaryButton({
+  disabled,
+  onClick,
+  children,
+}: {
+  disabled: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      style={{ ...brandButton, opacity: disabled ? 0.5 : 1 }}
+    >
+      {children}
+    </button>
+  )
+}
 
 /**
  * Where this wall or boulder actually is, recorded from a phone standing at it

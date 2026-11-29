@@ -351,6 +351,13 @@
       "when": 1795608697144,
       "tag": "0049_sensor_readings",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1795968320755,
+      "tag": "0050_wall_watches",
+      "breakpoints": true
     }
   ]
 }
