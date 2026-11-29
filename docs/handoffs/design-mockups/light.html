@@ -172,7 +172,7 @@ svg text{font-family:"Inter Tight",sans-serif;font-size:10.5px;fill:var(--i3);fo
         <div class="label"><span>Rock</span><span id="rocklab"></span></div>
         <div class="big2" id="rockbig"></div>
         <div class="fillbar" id="fill"><i></i><span></span></div>
-        <p class="cap">Shown for reference. Drying time does not change the score.</p>
+        <p class="cap">This clock is shown for reference; the score uses its own drying.</p>
       </section>
 
       <section class="sec">
@@ -180,7 +180,7 @@ svg text{font-family:"Inter Tight",sans-serif;font-size:10.5px;fill:var(--i3);fo
         <p class="cap" style="margin-top:10px">Past reports where the forecast looked like this: dry 3+ days, air 44–54°, light wind.</p>
         <div id="checks" style="margin-top:6px"></div>
         <div class="label" style="margin-top:22px"><span>How the score has done here</span><span>11 checks</span></div>
-        <div class="chart" style="touch-action:auto;cursor:default"><svg id="calSvg" viewBox="0 0 338 86" height="86" aria-hidden="true"></svg></div>
+        <div class="chart" style="touch-action:auto;cursor:default"><svg id="calSvg" viewBox="0 0 338 104" height="104" aria-hidden="true"></svg></div>
         <p class="cap">Too few to say the score is right. Enough to see where it was wrong: one 90+ day you found damp.</p>
         <button class="report" type="button">Report conditions</button>
       </section>
@@ -455,9 +455,9 @@ function rock(){const c=CR[ci],t=day*24+hr,dw=dryWord(c,day,hr);
 function checks(){const CH=[['22 Nov','score 100 · dry 5 days','Dry','good'],['8 Nov','score 92 · dry 4 days','Dry','good'],['30 Oct','score 100 · dry 3 days','Damp low down','fair'],['18 Oct','score 85 · dry 4 days','Dry','good']];
   $('checks').innerHTML=CH.map(c=>`<div class="ck"><span class="d">${c[0]}</span><span class="s">Forecast: ${c[1]}</span><span class="y"><i style="background:var(--${c[3]})"></i>${c[2]}</span></div>`).join('');
   const g=$('calSvg');g.innerHTML='';const G=[['Under 40',[0,0,2]],['40–63',[0,1,1]],['64–89',[2,1,0]],['90+',[3,1,0]]];
-  G.forEach((gr,k)=>{const x=k*86+22;let y=52;['good','fair','poor'].forEach((c,j)=>{for(let n=0;n<gr[1][j];n++){el('rect',{x,y,width:30,height:9,rx:2.5,fill:`var(--${c})`},g);y-=11}});
-    const t=el('text',{x:x+15,y:76,'text-anchor':'middle'},g);t.textContent=gr[0]});
-  [['good','Dry'],['fair','Damp'],['poor','Wet']].forEach(([c,l],i)=>{el('circle',{cx:250+i*0,cy:8+i*13,r:4,fill:`var(--${c})`},g);const t=el('text',{x:258,y:11+i*13},g);t.textContent='You found '+l.toLowerCase()})}
+  G.forEach((gr,k)=>{const x=k*86+22;let y=70;['good','fair','poor'].forEach((c,j)=>{for(let n=0;n<gr[1][j];n++){el('rect',{x,y,width:30,height:9,rx:2.5,fill:`var(--${c})`},g);y-=11}});
+    const t=el('text',{x:x+15,y:94,'text-anchor':'middle'},g);t.textContent=gr[0]});
+  [['good','Dry'],['fair','Damp'],['poor','Wet']].forEach(([c,l],i)=>{el('circle',{cx:4+i*96,cy:6,r:4,fill:`var(--${c})`},g);const t=el('text',{x:12+i*96,y:9.5},g);t.textContent='You found '+l.toLowerCase()})}
 
 /* ---------- Crag sheet ---------- */
 function sheet(open){const ph=$('ph');
