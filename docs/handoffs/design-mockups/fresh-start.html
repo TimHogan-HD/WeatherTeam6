@@ -239,8 +239,8 @@ const phone=$('phone'),scr=$('scr');
 function setGround(D,h){const c=skyAt(D,h,mode());phone.style.setProperty('--ground',c);phone.style.backgroundColor=c}
 
 /* Mini ribbon (3 days) for a crag row */
-function miniRibbon(days,svg){const n=3*HRS.length,w=354,cw=w/n;
-  days.slice(0,3).forEach((D,di)=>HRS.forEach((h,k)=>{const i=di*HRS.length+k,s=hourScore(D,h,0),night=h<RISE||h>SET;
+function miniRibbon(days,svg,adj){const n=3*HRS.length,w=354,cw=w/n;
+  days.slice(0,3).forEach((D,di)=>HRS.forEach((h,k)=>{const i=di*HRS.length+k,s=hourScore(D,h,adj),night=h<RISE||h>SET;
     const ht=4+s/100*18;el('rect',{x:i*cw+.5,y:24-ht,width:Math.max(1,cw-1),height:ht,rx:1,fill:band(s),opacity:night?.35:1},svg)}));
   days.slice(0,3).forEach((D,di)=>{const t=el('text',{x:di*w/3,y:38},svg);t.textContent=di===0?'Today':D.d});}
 
@@ -259,12 +259,12 @@ function home(){
    <p class="lab" style="margin-top:12px">Bars are each hour's score, 6 AM to 8 PM, for three days. Night is faded.</p>`;
   const rows=CRAGS.map(c=>({c,w:windowScore(c),days:cragDays(c)})).sort((a,b)=>b.w.s-a.w.s);
   const list=$('list');
-  rows.forEach(({c,w,days})=>{const b=document.createElement('button');b.className='crow';b.type='button';
+  rows.forEach(({c,w,days})=>{const live=c.n==='Red Wing',b=document.createElement(live?'button':'div');b.className='crow';if(live)b.type='button';
     const D=days[0];
     b.innerHTML=`<span><span class="nm">${c.n}</span><br><span class="rd">${c.rock} · Dryness: ${D.dry} · Air ${air(D,NOWH)}°</span></span><span class="sc"><b style="color:${band(w.s)}">${w.s}</b><small>${w.lab}</small></span>`;
-    const svg=el('svg',{viewBox:'0 0 354 40',width:'100%',height:40,'aria-hidden':'true'});miniRibbon(days,svg);b.appendChild(svg);
+    const svg=el('svg',{viewBox:'0 0 354 40',width:'100%',height:40,'aria-hidden':'true'});miniRibbon(days,svg,c.adj);b.appendChild(svg);
     b.setAttribute('aria-label',`${c.n}, score ${w.s} ${w.lab}, Dryness ${D.dry}`);
-    b.onclick=()=>go(c.n==='Red Wing'?'crag':'crag');list.appendChild(b)});
+    if(live)b.onclick=()=>go('crag');list.appendChild(b)});
   scr.querySelectorAll('[data-w]').forEach(x=>x.onclick=()=>{win=x.dataset.w;home()});
 }
 
