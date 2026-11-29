@@ -899,6 +899,9 @@ export const usageEvents = pgTable(
  * has to clear it. `recorded_at` is the minute the server asked (Govee reports
  * no measurement time), which makes a retried collection a no-op. An offline
  * device is not stored: Govee returns its last value, which is not a reading.
+ * **The device is Bluetooth**, so the cron sees it only while the phone's Govee
+ * app is open near it; a crag day arrives later as an app export, loaded by
+ * `npm run sensors:import` into the same key (owner, 2026-11-29).
  */
 export const sensorReadings = pgTable(
   'sensor_readings',
