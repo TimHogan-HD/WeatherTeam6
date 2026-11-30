@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WeatherTeam6 combined mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== Tokens: paper and ink, three score colours from the rock, one blue for water ===== */
+:root{
+  --page:#e9e6df;--pink:#1c1b19;--pink2:#5a5650;--pline:#d3cec4;--panel:#f6f4ef;--btn:#fff;
+  --paper:#fbfaf7;--i:#1c1b19;--i2:rgba(28,27,25,.68);--i3:rgba(28,27,25,.5);--hair:rgba(28,27,25,.12);--well:rgba(28,27,25,.05);
+  --good:#4b7a34;--fair:#a8731a;--poor:#ad4536;--water:#3c62a6;--sun:#d4952b;
+  --sky-clear:rgba(212,149,43,.10);--sky-grey:rgba(28,27,25,.06);--sky-rain:rgba(60,98,166,.10);
+  --land:#efece5;--mwater:#c7d5ea;--scrim:rgba(20,18,16,.32);--frame:#111;
+  --body:"Barlow",system-ui,sans-serif;--fig:"Barlow Condensed","Arial Narrow",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --page:#161513;--pink:#ecebe7;--pink2:#a8a49c;--pline:#2e2c29;--panel:#1d1c1a;--btn:#24231f;
+  --paper:#1b1a18;--i:#efede8;--i2:rgba(239,237,232,.7);--i3:rgba(239,237,232,.5);--hair:rgba(239,237,232,.13);--well:rgba(239,237,232,.05);
+  --good:#9ccb7e;--fair:#deb05f;--poor:#e98d7e;--water:#94b2ee;--sun:#e8b45a;
+  --sky-clear:rgba(232,180,90,.10);--sky-grey:rgba(239,237,232,.06);--sky-rain:rgba(148,178,238,.10);
+  --land:#211f1c;--mwater:#28344a;--scrim:rgba(0,0,0,.5);--frame:#000;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --page:#161513;--pink:#ecebe7;--pink2:#a8a49c;--pline:#2e2c29;--panel:#1d1c1a;--btn:#24231f;
+  --paper:#1b1a18;--i:#efede8;--i2:rgba(239,237,232,.7);--i3:rgba(239,237,232,.5);--hair:rgba(239,237,232,.13);--well:rgba(239,237,232,.05);
+  --good:#9ccb7e;--fair:#deb05f;--poor:#e98d7e;--water:#94b2ee;--sun:#e8b45a;
+  --sky-clear:rgba(232,180,90,.10);--sky-grey:rgba(239,237,232,.06);--sky-rain:rgba(148,178,238,.10);
+  --land:#211f1c;--mwater:#28344a;--scrim:rgba(0,0,0,.5);--frame:#000;color-scheme:dark}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--page);color:var(--pink);font:15px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--i);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* ===== Page shell ===== */
+.top{max-width:1120px;margin:0 auto;padding:22px 16px 0}
+.top h1{font-weight:600;font-size:26px;letter-spacing:-.01em;margin:0}
+.top p{margin:4px 0 0;color:var(--pink2);max-width:72ch}
+.ctl{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.ctl>span{font-size:13px;color:var(--pink2);margin-right:4px;min-width:52px}
+.ctl button{border:1px solid var(--pline);background:var(--btn);border-radius:999px;padding:0 13px;min-height:38px;font-size:14px}
+.ctl button[aria-pressed="true"]{background:var(--pink);color:var(--page);border-color:var(--pink)}
+.wrap{max-width:1120px;margin:0 auto;padding:16px 16px 64px;display:grid;grid-template-columns:410px minmax(0,1fr);gap:36px;align-items:start}
+@media (max-width:880px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.notes{background:var(--panel);border:1px solid var(--pline);border-radius:14px;padding:20px 22px;max-width:72ch;min-width:0}
+.notes h2{font-weight:600;font-size:21px;margin:0 0 6px}
+.notes h3{font-weight:600;font-size:15.5px;margin:22px 0 6px}
+.notes p,.notes li{color:var(--pink2)}
+.notes p{margin:6px 0}
+.notes ul{margin:6px 0;padding-left:18px}
+.notes li{margin:4px 0}
+.notes b{color:var(--pink);font-weight:600}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;padding:0 6px;border-radius:5px;background:var(--fair);color:var(--paper);margin-right:4px;vertical-align:1px}
+
+/* ===== Phone ===== */
+.phone{width:390px;max-width:100%;height:844px;margin:6px auto;border-radius:48px;overflow:hidden;position:relative;
+  box-shadow:0 0 0 9px var(--frame),0 24px 60px rgba(0,0,0,.25);background:var(--paper);color:var(--i);font-family:var(--body)}
+.status{position:absolute;inset:0 0 auto;height:50px;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:4px 30px 0 40px;font:600 15px/1 -apple-system,system-ui,sans-serif;pointer-events:none;background:var(--paper)}
+.island{position:absolute;top:11px;left:50%;width:116px;height:32px;margin-left:-58px;border-radius:20px;background:#000;z-index:31}
+.scr{position:absolute;inset:50px 0 84px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.scr::-webkit-scrollbar{display:none}
+.pad{padding:0 22px}
+.end{height:40px}
+
+/* Type */
+.fig{font-family:var(--fig);font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:0}
+.h1{font-size:28px;font-weight:600;letter-spacing:-.015em;line-height:1.1;margin:0}
+.meta{font-size:13.5px;color:var(--i3)}
+.cap{font-size:13px;color:var(--i3);margin:8px 0 0;line-height:1.4}
+.sect{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-top:1px solid var(--hair);padding-top:12px;margin-top:30px}
+.sect h2{font-size:16px;font-weight:600;margin:0}
+.sect span,.sect a{font-size:13px;color:var(--i3)}
+.sect button{border:0;background:none;padding:6px 0;font-size:13.5px;color:var(--i2);min-height:32px}
+.rd{font-size:14.5px;color:var(--i);margin-top:10px;line-height:1.45}
+.rd .k{color:var(--i3)}
+.rd .s{color:var(--i3);margin:0 3px}
+.warn{display:flex;gap:7px;align-items:center;font-size:13.5px;font-weight:500;color:var(--i);margin-top:8px}
+.warn svg{flex:none}
+svg{display:block}
+svg text{font-family:var(--body);font-size:11px;fill:var(--i3);font-variant-numeric:tabular-nums}
+
+/* Header for a crag: back, name, rock; then the crag's own tabs */
+.chd{position:sticky;top:0;z-index:10;background:var(--paper);padding:6px 22px 0}
+.chd .row1{display:flex;align-items:center;gap:10px}
+.back{flex:none;width:36px;height:36px;margin-left:-8px;border-radius:50%;border:1px solid var(--hair);background:none;display:grid;place-items:center}
+.cname{border:0;background:none;padding:0;font-size:22px;font-weight:600;letter-spacing:-.01em;display:flex;align-items:center;gap:6px;min-height:36px}
+.chd .sub{font-size:13px;color:var(--i3);margin:0 0 0 36px}
+.ctabs{display:flex;gap:0;margin:8px -22px 0;padding:0 14px;border-bottom:1px solid var(--hair);overflow-x:auto;scrollbar-width:none}
+.ctabs::-webkit-scrollbar{display:none}
+.ctabs button{flex:1 0 auto;border:0;background:none;padding:10px 8px 9px;font-size:14.5px;font-weight:500;color:var(--i3);border-bottom:2px solid transparent;margin-bottom:-1px;min-height:44px}
+.ctabs button[aria-current="page"]{color:var(--i);border-bottom-color:var(--i)}
+
+/* Overview hero: the sun's path over the hour columns, one shared hour axis */
+.when{font-size:14px;color:var(--i2);margin-top:16px}
+.scrub{touch-action:none;cursor:ew-resize;margin-top:6px;user-select:none}
+.goodl{font-size:19px;font-weight:600;letter-spacing:-.01em;margin-top:12px}
+.goodl small{display:block;font-size:13.5px;font-weight:400;color:var(--i3);letter-spacing:0}
+.score{display:flex;align-items:flex-end;gap:12px;margin-top:8px}
+.score b{font-size:46px;line-height:.86;min-width:58px}
+.score span{font-size:13.5px;line-height:1.35;color:var(--i3);padding-bottom:1px}
+.score span em{font-style:normal;color:var(--i2)}
+
+/* Disclosure */
+details.brk{border-top:1px solid var(--hair);margin-top:22px}
+details.brk summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:48px;cursor:pointer;font-size:15px;font-weight:600}
+details.brk summary::-webkit-details-marker{display:none}
+details.brk summary span{font-size:13.5px;font-weight:400;color:var(--i3);display:flex;gap:6px;align-items:center}
+details.brk[open] summary svg{transform:rotate(180deg)}
+.cause{padding:4px 0 12px;font-size:14px}
+.cause b{font-weight:600}
+.cause div{color:var(--i3);font-size:13.5px}
+
+/* Rows of days */
+.drow{display:grid;grid-template-columns:50px minmax(0,1fr) 38px;gap:4px 12px;align-items:center;width:100%;border:0;border-top:1px solid var(--hair);background:none;padding:11px 0 10px;text-align:left}
+.drow:first-child{border-top:0}
+.drow .dn{font-size:15px;font-weight:600;line-height:1.1}
+.drow .dn small{display:block;font-size:12px;font-weight:400;color:var(--i3)}
+.drow .sc{font-size:24px;text-align:right;line-height:1}
+.drow .st{grid-column:2/4;font-size:13px;color:var(--i3)}
+.drow .st b{font-weight:500;color:var(--i2)}
+.drow svg{width:100%}
+
+/* Conditions list */
+.lhd{display:flex;justify-content:space-between;align-items:flex-start;padding:14px 22px 0}
+.add{border:1px solid var(--hair);background:none;border-radius:999px;min-height:38px;padding:0 14px;font-size:14px;font-weight:600;display:flex;gap:6px;align-items:center}
+.sort{display:flex;gap:16px;align-items:center;padding:12px 22px 0;font-size:13.5px;color:var(--i3)}
+.sort button{border:0;background:none;padding:6px 0;color:var(--i3);min-height:32px}
+.sort button[aria-pressed="true"]{color:var(--i);font-weight:600;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1.5px}
+.days{display:flex;gap:2px;padding:12px 18px 0}
+.dy{flex:1;min-width:0;border:0;background:none;padding:6px 0 5px;display:flex;flex-direction:column;align-items:center;gap:0;min-height:52px;border-radius:12px;color:var(--i)}
+.dy b{font-size:13.5px;font-weight:600}
+.dy span{font-size:11.5px;color:var(--i3);font-variant-numeric:tabular-nums}
+.dy i{width:5px;height:5px;border-radius:50%;margin-top:3px}
+.dy[aria-pressed="true"]{background:var(--i);color:var(--paper)}
+.dy[aria-pressed="true"] span{color:inherit;opacity:.72}
+.crow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;width:100%;border:0;border-top:1px solid var(--hair);background:none;padding:14px 0 13px;text-align:left}
+.crow .n{font-size:18px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
+.crow .n small{display:block;font-size:13px;font-weight:400;color:var(--i3);letter-spacing:0}
+.crow .sc{font-size:30px;line-height:1;text-align:right}
+.crow .sc small{display:block;font-family:var(--body);font-size:11.5px;font-weight:400;color:var(--i3)}
+.crow>svg{grid-column:1/3;width:100%;margin-top:10px}
+.crow .rd,.crow .warn{grid-column:1/3}
+.crow .rd{font-size:13.5px;margin-top:7px}
+.mx{display:grid;grid-template-columns:84px repeat(7,minmax(0,1fr));gap:3px;margin-top:10px;align-items:center}
+.mx .mh{font-size:11.5px;color:var(--i3);text-align:center}
+.mx .mn{font-size:13.5px;font-weight:600;line-height:1.15}
+.mc{border:0;background:none;padding:6px 2px;border-radius:8px;min-height:40px;position:relative}
+.mc svg{width:100%}
+.mc[aria-pressed="true"]{background:var(--well);box-shadow:inset 0 0 0 1px var(--hair)}
+.mc .mw{position:absolute;top:1px;right:1px}
+
+/* Hourly */
+.seg{display:flex;gap:4px;margin-top:12px;background:var(--well);border-radius:12px;padding:3px}
+.seg button{flex:1;border:0;background:none;border-radius:9px;min-height:36px;font-size:13.5px;font-weight:500;color:var(--i2)}
+.seg button[aria-pressed="true"]{background:var(--paper);color:var(--i);box-shadow:0 0 0 1px var(--hair)}
+.hrow{display:grid;grid-template-columns:44px minmax(0,1fr) 66px;gap:12px;align-items:center;min-height:40px;border-top:1px solid var(--hair);font-size:14px}
+.hrow:first-child{border-top:0}
+.hrow .t{font-variant-numeric:tabular-nums;color:var(--i2)}
+.hrow .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
+.hrow .bar{height:10px;border-radius:3px;background:var(--well);position:relative;overflow:hidden}
+.hrow .bar i{position:absolute;inset:0 auto 0 0;border-radius:3px}
+.hrow.night{color:var(--i3)}
+.hrow.night .v{color:var(--i3);font-weight:400}
+.hrow.now .t{color:var(--i);font-weight:600}
+
+/* Precip */
+.big{font-size:40px;line-height:1}
+.big small{font-family:var(--body);font-size:15px;font-weight:400;color:var(--i3);margin-left:6px}
+.ev{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:11px 0;border-top:1px solid var(--hair);font-size:14.5px}
+.ev:first-child{border-top:0}
+.ev b{font-weight:600}
+.ev span{color:var(--i3);font-size:13px;grid-column:1/3}
+.ev em{font-style:normal;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* Crag tab */
+.gauges{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}
+.gauge span{display:block;font-size:13px;color:var(--i3)}
+.gauge b{display:block;font-size:17px;font-weight:600;margin:1px 0 6px}
+.gauge i{display:flex;gap:4px}
+.gauge i u{flex:1;height:5px;border-radius:3px;background:var(--hair)}
+.gauge i u.on{background:var(--i)}
+.wall{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;border:0;border-top:1px solid var(--hair);background:none;padding:12px 0;text-align:left;align-items:center}
+.wall b{font-size:15.5px;font-weight:600}
+.wall span{font-size:13px;color:var(--i3);grid-column:1/2}
+.wall em{grid-row:1/3;grid-column:2;font-style:normal;font-size:13px;color:var(--i2);text-align:right}
+.grp{font-size:13px;font-weight:600;color:var(--i2);margin:14px 0 2px}
+details.guide{border-top:1px solid var(--hair);margin-top:30px}
+details.guide summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:50px;cursor:pointer;font-size:16px;font-weight:600}
+details.guide summary::-webkit-details-marker{display:none}
+
+/* Trips */
+.trow{display:grid;grid-template-columns:96px minmax(0,1fr) 92px;gap:10px;align-items:center;width:100%;border:0;border-top:1px solid var(--hair);background:none;padding:9px 0;min-height:46px;text-align:left}
+.trow .tn{font-size:14.5px;font-weight:600}
+.trow svg{width:100%}
+.trow .tg{font-size:13px;color:var(--i2);text-align:right}
+.lrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;width:100%;border:0;border-top:1px solid var(--hair);background:none;padding:13px 0;text-align:left}
+.lrow b{font-size:17px;font-weight:600}
+.lrow span{font-size:13px;color:var(--i3)}
+.lrow em{font-style:normal;font-size:13px;color:var(--i3);text-align:right}
+.btn{display:block;width:100%;margin-top:18px;min-height:52px;border-radius:999px;border:0;background:var(--i);color:var(--paper);font-size:16.5px;font-weight:600}
+.btn:disabled{opacity:.35;cursor:default}
+.ghost{display:block;width:100%;margin-top:16px;min-height:48px;border-radius:999px;border:1px solid var(--hair);background:none;font-size:15.5px;font-weight:600}
+.foot{margin-top:30px;border-top:1px solid var(--hair);padding-top:10px;font-size:13px;color:var(--i3)}
+.foot button{border:0;background:none;padding:8px 0;font-size:13.5px;color:var(--i2);display:block;min-height:36px}
+
+/* Map */
+.scr.map{inset:0 0 84px;overflow:hidden;background:var(--land)}
+.msvg{position:absolute;inset:0;width:100%;height:100%}
+.msvg text.city{font-size:11px;fill:var(--i3)}
+.msvg text.state{font-size:10.5px;letter-spacing:.3em;fill:var(--i3);opacity:.8}
+.msvg text.pn{font-size:12px;font-weight:600;fill:var(--i);paint-order:stroke;stroke:var(--land);stroke-width:3px;stroke-linejoin:round}
+.msvg .pin{cursor:pointer}
+.mtop{position:absolute;top:60px;left:14px;right:14px;z-index:5;display:flex;gap:6px}
+.chip{border:1px solid var(--hair);background:var(--paper);border-radius:999px;padding:0 13px;min-height:38px;font-size:13.5px;font-weight:500}
+.chip[aria-pressed="true"]{background:var(--i);color:var(--paper);border-color:var(--i)}
+.mpanel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:var(--paper);border-radius:20px;padding:12px 14px 10px;border:1px solid var(--hair)}
+.mhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.mhead b{font-size:15px;font-weight:600}
+.mhead span{font-size:12.5px;color:var(--i3)}
+.mpanel .days{padding:6px 0 0;margin:0 -4px}
+.mpanel .dy{min-height:46px;padding:4px 0}
+.mnote{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--i3);margin-top:2px}
+.mnote i{display:flex;gap:1px}
+.mnote i u{width:9px;height:8px;background:var(--water)}
+
+/* Profile */
+.prow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;border:0;border-top:1px solid var(--hair);background:none;padding:12px 0;min-height:50px;text-align:left;font-size:15.5px;font-weight:500}
+.prow:first-child{border-top:0}
+.prow span{font-size:13.5px;font-weight:400;color:var(--i3);text-align:right}
+
+/* Tab bar */
+.tabs{position:absolute;left:0;right:0;bottom:0;z-index:20;height:84px;padding:6px 8px 26px;display:grid;grid-template-columns:repeat(4,1fr);background:var(--paper);border-top:1px solid var(--hair)}
+.tab{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:500;color:var(--i3);min-height:48px}
+.tab[aria-current="page"]{color:var(--i)}
+
+/* Report sheet */
+.scrim{position:absolute;inset:0;background:var(--scrim);z-index:40;opacity:0;pointer-events:none;transition:opacity .25s ease}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:41;background:var(--paper);border-radius:24px 24px 0 0;padding:10px 22px 34px;transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);border-top:1px solid var(--hair)}
+.open .scrim{opacity:1;pointer-events:auto}
+.sheet.on{transform:none}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--hair);margin:0 auto 14px}
+.sheet h2{font-size:21px;font-weight:600;margin:0}
+.rseg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.rseg button{border:1px solid var(--hair);background:none;border-radius:16px;min-height:66px;font-size:16px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px}
+.rseg button i{width:10px;height:10px;border-radius:50%}
+.rseg button[aria-checked="true"]{border-color:var(--i);box-shadow:inset 0 0 0 1px var(--i)}
+.fl{display:block;margin-top:16px;font-size:13px;color:var(--i3)}
+.fl textarea{display:block;width:100%;margin-top:6px;border:1px solid var(--hair);border-radius:12px;background:none;color:var(--i);font:inherit;font-size:15px;padding:10px 12px;resize:none}
+
+/* Guesses: dashed outline and a label, only when "Show guesses" is on */
+.showg [data-g]{outline:1.5px dashed var(--fair);outline-offset:3px;position:relative}
+.showg [data-g]::after{content:"Guess: " attr(data-g);position:absolute;left:0;top:-10px;font:600 10.5px/1.5 var(--body);background:var(--fair);color:var(--paper);padding:0 6px;border-radius:4px;z-index:6;white-space:nowrap;pointer-events:none}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:440px){.phone{border-radius:0;box-shadow:none;margin:0 -16px;width:calc(100% + 32px);max-width:none}.wrap{padding-top:8px}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>WeatherTeam6, combined</h1>
+  <p>One mockup from the best of light.html, whole-app v7 and the AI-look research. Light's paper, sun path and hour columns; v7's real screens and crag tabs; the app's own Barlow; and the tells the review found taken out. Sample data, Monday 30 November at 10 AM.</p>
+  <div class="ctl" role="group" aria-label="Screen"><span>Screen</span>
+    <button data-go="list" aria-pressed="true">Conditions</button><button data-go="ov" aria-pressed="false">Overview</button><button data-go="daily" aria-pressed="false">Daily</button><button data-go="hourly" aria-pressed="false">Hourly</button><button data-go="precip" aria-pressed="false">Precip</button><button data-go="crag" aria-pressed="false">Crag</button><button data-go="trips" aria-pressed="false">Trips</button><button data-go="map" aria-pressed="false">Map</button><button data-go="me" aria-pressed="false">Profile</button>
+  </div>
+  <div class="ctl" role="group" aria-label="Theme"><span>Theme</span>
+    <button data-th="auto" aria-pressed="true">Auto</button><button data-th="light" aria-pressed="false">Light</button><button data-th="dark" aria-pressed="false">Dark</button>
+    <span style="min-width:0;margin-left:10px">Guesses</span><button id="gBtn" aria-pressed="false">Show my guesses</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div>
+  <div class="phone" id="ph">
+    <div class="island"></div>
+    <div class="status"><span>10:02</span><svg width="58" height="13" viewBox="0 0 58 13" aria-hidden="true" fill="currentColor"><rect x="0" y="8" width="3" height="5" rx="1"/><rect x="5" y="5.5" width="3" height="7.5" rx="1"/><rect x="10" y="3" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="13" rx="1"/><rect x="31" y="1" width="23" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".45"/><rect x="33" y="3" width="17" height="7" rx="2"/></svg></div>
+    <div class="scr" id="scr"></div>
+    <nav class="tabs" aria-label="Tabs">
+      <button class="tab" type="button" data-tab="list" aria-current="page"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 17h18M7 17a5 5 0 0 1 10 0M12 6v2.5M5.6 10l1.7 1.2M18.4 10l-1.7 1.2"/></svg>Conditions</button>
+      <button class="tab" type="button" data-tab="trips"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Trips</button>
+      <button class="tab" type="button" data-tab="map"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5l6-2 6 2 6-2v13l-6 2-6-2-6 2z M9 4.5v13 M15 6.5v13"/></svg>Map</button>
+      <button class="tab" type="button" data-tab="me"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="9" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>Profile</button>
+    </nav>
+    <div class="scrim" id="scrim"></div>
+    <div class="sheet" id="rep" role="dialog" aria-modal="true" aria-labelledby="repT">
+      <div class="grab"></div>
+      <h2 id="repT">How was the rock?</h2><p class="meta" id="repSub" style="margin:2px 0 0"></p>
+      <div class="rseg" id="repSeg" role="radiogroup" aria-labelledby="repT">
+        <button type="button" role="radio" aria-checked="false"><i style="background:var(--good)"></i>Dry</button>
+        <button type="button" role="radio" aria-checked="false"><i style="background:var(--fair)"></i>Damp</button>
+        <button type="button" role="radio" aria-checked="false"><i style="background:var(--poor)"></i>Wet</button>
+      </div>
+      <label class="fl">Anything else (optional)<textarea rows="2" placeholder="Seepage on the left side"></textarea></label>
+      <button class="btn" type="button" id="repSend" disabled>Save check</button>
+    </div>
+  </div>
+  </div>
+
+  <aside class="notes">
+    <h2>What's combined, and why</h2>
+    <p>Use the screen buttons above the phone, or tap through it: a crag row opens its Overview, and the crag's tabs sit under its name. Drag across the sun's path or the columns to move the hour.</p>
+
+    <h3>From light.html (what you liked)</h3>
+    <ul>
+      <li><b>The sun's path is the hero, not a big time.</b> It now shares its hour axis with the columns under it, so the sun sits over the hour you're reading, and the good hours are drawn on the arc itself.</li>
+      <li><b>One sliding chart for the score</b> (#708): a column per hour, height is the score, colour is its band, dashed edges at 40 and 64. The chosen hour is lit; a faint span behind it shows where the separate forecast runs put it.</li>
+      <li><b>The score a bit more present</b>: 46 px beside the chart instead of 52 px under it, but in its band colour and repeated at 30 px on every list row. Nothing larger anywhere.</li>
+      <li>Paper and ink, lichen, ochre and iron for the bands, one blue for water, Dry/Damp/Wet report sheet, trip outlook chart.</li>
+    </ul>
+
+    <h3>From whole-app v7 (the real app)</h3>
+    <ul>
+      <li><b>Every real screen</b>: Conditions with sort and Add, and a crag's own tabs: Overview, Daily, Hourly, Precip, Crag (Rock now lives in Crag, #715).</li>
+      <li><b>The Overview's real order</b>: hero, Score breakdown, Today (the columns), Next days, then checks and sources.</li>
+      <li><b>The app's own fonts</b> (you asked for these on v5): Barlow for words, Barlow Condensed only for figures.</li>
+    </ul>
+
+    <h3>Daily as hour strips</h3>
+    <p>Each day is its hours as small columns in the same language as the hero, then the four stats the app keeps (Score, Good, Rock, Sun). The day's Score is the app's rule: the worst hour of the best three-hour run inside your climbing hours. Tap a day to open it in Hourly.</p>
+
+    <h3>AI tells taken out</h3>
+    <ul>
+      <li><b>Inter Tight</b> is gone; so is Geist Mono.</li>
+      <li><b>All-caps mono labels</b> are now sentence-case section headings ("Your crags this week", "Sunrise 7:21 AM").</li>
+      <li><b>The grainy gradient sky</b> is gone. The sky is a flat tint under the arc: warm when clear, grey when overcast, blue in rain. No grain, no glow, no blur.</li>
+      <li>No lime, no near-black (dark mode is warm charcoal), no glass dock, no lit-rim cards, no hero number over 46 px.</li>
+    </ul>
+
+    <h3>Score: 100 is prime</h3>
+    <p>Per #690 option A: 100 means prime sending weather, so a dry 70° day scores in the 60s. The hero says "100 is prime" once, beside the number. Wind isn't in the score, so it's only a reading.</p>
+
+    <h3>My guesses <span class="tag">Guess</span></h3>
+    <p>Turn on <b>Show my guesses</b> to see each one outlined in the phone. In short: the crag tabs at the top rather than a dock; the sky tint and the sun disc changing with cloud; the band colour on the number; the breakdown's copy; the dark palette; the map's stepped rain; Daily's strip range (7 AM to 7 PM); and the cold edge's falloff in the sample scores.</p>
+
+    <h3>Rules kept</h3>
+    <ul>
+      <li>One score per hour, named with its hour; after dark it's withheld, not drawn.</li>
+      <li>Words come from readings, never the number; a reading is a label and a value.</li>
+      <li>Score breakdown never states a penalty's size: today's figure, the rule, and when it eases.</li>
+      <li>Sun on a wall only where lidar confirms it (Red Wing); elsewhere "Sun not measured".</li>
+      <li>A crag's warning sits beside its score (Taylors Falls, Wednesday), never on a map pin.</li>
+    </ul>
+
+    <h3>What it would cost to build</h3>
+    <p>Buildable now: hour columns, the p10 to p90 span, the sun path, Daily strips, the week grid, Precip. Needs API work: the trip chart needs good hours stored with each recorded trend. Your call: the fonts and the dark palette, which replace variant C.</p>
+  </aside>
+</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+
+/* ---------- Sample week (made up, not a forecast). Day 0 is Monday 30 November. ---------- */
+const DS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const DN=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const DATE=['30 Nov','1 Dec','2 Dec','3 Dec','4 Dec','5 Dec','6 Dec'];
+const WX=[{lo:16,hi:36,cloud:.3,wind:9,dew:14},{lo:19,hi:40,cloud:.2,wind:7,dew:22},{lo:31,hi:43,cloud:.9,wind:14,dew:33},{lo:33,hi:42,cloud:.85,wind:12,dew:34},{lo:22,hi:44,cloud:.4,wind:8,dew:24},{lo:26,hi:49,cloud:.1,wind:5,dew:26},{lo:30,hi:52,cloud:.15,wind:6,dew:30}];
+const RAIN=[[-40,-18],[62,80]]; // hours from Monday midnight: Sat 8 AM to Sun 6 AM, Wed 2 PM to Thu 8 AM
+const RAINAMT={62:.04,63:.06,64:.05,65:.04,66:.03,67:.03,68:.02};
+const CR=[
+ {id:'rw',n:'Red Wing',rock:'Limestone',face:'SE',dT:1,dryH:40,wf:.8,lidar:true,x:150,y:330},
+ {id:'tf',n:'Taylors Falls',rock:'Basalt',face:'E',dT:-1,dryH:16,wf:1.25,x:132,y:226},
+ {id:'dl',n:"Devil's Lake",rock:'Quartzite',face:'SW',dT:0,dryH:20,wf:1,x:330,y:456},
+ {id:'ss',n:'Sandstone',rock:'Sandstone',face:'S',dT:-2,dryH:72,wf:.9,x:112,y:148}];
+const WARN={'tf-2':'Wind advisory · 1 PM to 7 PM'};
+const H0=7,H1=19,RISE=7.35,SET=16.58,NOWD=0,NOWH=10;
+const HRS=[];for(let h=H0;h<=H1;h++)HRS.push(h);
+const night=h=>h+.5>SET;
+const raining=t=>RAIN.some(([a,b])=>t>=a&&t<b);
+const since=t=>{let m=Infinity;RAIN.forEach(([a,b])=>{if(t>=b)m=Math.min(m,t-b)});return m};
+const temp=(c,d,h)=>{const w=WX[d];return w.lo+(w.hi-w.lo)*(.5-.5*Math.cos(2*Math.PI*(h-3)/24))+c.dT};
+const wind=(c,d,h)=>Math.round(WX[d].wind*c.wf*(h>=10&&h<=15?1.15:.85));
+const dryness=(c,d,h)=>{const t=d*24+h;if(raining(t))return 0;const s=since(t);if(s>=c.dryH)return 1;return c.rock==='Sandstone'?0:s/c.dryH};
+const dryWord=(c,d,h)=>{const x=dryness(c,d,h);return raining(d*24+h)?'Wet':x>=1?'Dry':x<.35?'Wet':'Drying'};
+// Score = 100 x dryness x friction; friction here is cold only, below a 30 degree range bottom
+const cold=T=>T>=30?1:Math.max(0,1-(30-T)/18);
+function score(c,d,h){if(night(h))return null;const s=Math.round(100*dryness(c,d,h)*cold(temp(c,d,h)));return s}
+function spreadOf(c,d,h){const s=score(c,d,h);if(s===null)return null;const k=4+d*2.4+(dryness(c,d,h)<1?9:0);return [Math.max(0,Math.round(s-k)),Math.min(100,Math.round(s+k*.6))]}
+const band=s=>s>=64?'good':s>=40?'fair':'poor';
+const col=s=>`var(--${band(s)})`;
+const h12=h=>(h%12)||12,hl=h=>h===12?'noon':h12(h)+(h<12?' AM':' PM'),hs=h=>h12(h)+(h<12?'a':'p');
+function goodRun(c,d){let best=null,cur=null;
+  for(let h=H0;h<=H1;h++){const s=score(c,d,h);if(s!==null&&s>=64){if(!cur)cur={a:h,b:h};cur.b=h}else{if(cur&&(!best||cur.b-cur.a>best.b-best.a))best=cur;cur=null}}
+  if(cur&&(!best||cur.b-cur.a>best.b-best.a))best=cur;return best}
+const runText=r=>r?`${hl(r.a)} to ${r.b+1>=SET?'sunset':hl(r.b+1)}`:'None';
+const runShort=r=>r?`${hs(r.a)}–${r.b+1>=SET?'sunset':hs(r.b+1)}`:'None';
+const runLen=r=>r?r.b-r.a+1:0;
+// Day score: worst hour of the best three-hour run inside climbing hours (8 AM to 6 PM), daylight only
+function dayScore(c,d){let best=null;for(let h=8;h+2<=Math.min(17,16);h++){const xs=[h,h+1,h+2].map(x=>score(c,d,x));if(xs.some(v=>v===null))continue;const m=Math.min(...xs);if(best===null||m>best)best=m}return best}
+const sunMin=(d,h)=>night(h)||raining(d*24+h)?0:Math.round(60*(1-WX[d].cloud)*(h<8||h>15?.6:1));
+const sunDay=d=>{let m=0;for(let h=H0;h<=16;h++)m+=sunMin(d,h);return m/60};
+const skyKind=(d,h)=>raining(d*24+h)?'rain':WX[d].cloud>.6?'grey':'clear';
+function readings(c,d,h){return [['Dryness',dryWord(c,d,h)],['Air',Math.round(temp(c,d,h))+'°'],['Wind',wind(c,d,h)+' mph']].concat(raining(d*24+h)?[['Rain','Now']]:[])}
+const rdHtml=(c,d,h)=>readings(c,d,h).map(([k,v])=>`<span class="k">${k}</span> ${v}`).join('<span class="s">·</span>');
+const WICON='<svg width="15" height="14" viewBox="0 0 15 14" aria-hidden="true"><path d="M7.5 1.5L14 12.5H1z" fill="none" stroke="var(--fair)" stroke-width="1.5" stroke-linejoin="round"/><path d="M7.5 5.5v3.2M7.5 10.4v.1" stroke="var(--fair)" stroke-width="1.5" stroke-linecap="round"/></svg>';
+const warnHtml=(c,d)=>WARN[c.id+'-'+d]?`<div class="warn">${WICON}${WARN[c.id+'-'+d]}</div>`:'';
+const CHEV='<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+
+/* ---------- Charts ---------- */
+const W=338,CW=W/HRS.length,xOf=h=>(h-H0+.5)*CW;
+// Hour columns: height is the score, colour is the band. Rain hours are a blue stub; after dark a grey stub.
+function cols(c,d,o){o=o||{};const H=o.H||110,top=o.labels?6:2,base=H-(o.labels?18:0),ph=base-top;
+  const sv=el('svg',{viewBox:`0 0 ${o.W||W} ${H}`,width:'100%',height:H,'aria-hidden':'true',preserveAspectRatio:'none'});const cw=(o.W||W)/HRS.length,gap=o.gap!==undefined?o.gap:Math.max(1,cw*.14);
+  const yS=s=>base-s/100*ph;
+  if(o.labels){[40,64].forEach(v=>{el('line',{x1:0,x2:(o.W||W),y1:yS(v),y2:yS(v),stroke:'var(--i3)','stroke-dasharray':'2 4','stroke-width':1,opacity:.7},sv);
+      const t=el('text',{x:(o.W||W),y:yS(v)-3,'text-anchor':'end'},sv);t.textContent=v});}
+  if(o.sel!==undefined&&o.spread){const sp=spreadOf(c,d,o.sel);if(sp){const x=(o.sel-H0)*cw;el('rect',{x:x-3,width:cw+6,y:yS(sp[1]),height:Math.max(2,yS(sp[0])-yS(sp[1])),rx:4,fill:'var(--i)',opacity:.08},sv)}}
+  HRS.forEach((h,k)=>{const s=score(c,d,h),x=k*cw+gap/2,w=cw-gap,lit=o.sel===undefined||o.sel===h,op=lit?1:.36;
+    if(s===null){el('rect',{x,y:base-3,width:w,height:3,rx:1.5,fill:'var(--i3)',opacity:.35},sv);return}
+    if(raining(d*24+h)){el('rect',{x,y:base-6,width:w,height:6,rx:2,fill:'var(--water)',opacity:lit?1:.6},sv);return}
+    const hh=Math.max(3,s/100*ph);el('rect',{x,y:base-hh,width:w,height:hh,rx:Math.min(3,w/4),fill:col(s),opacity:op},sv)});
+  if(o.sel!==undefined&&o.spread){const sp=spreadOf(c,d,o.sel);if(sp){const cx=(o.sel-H0+.5)*cw;[sp[0],sp[1]].forEach(v=>el('line',{x1:cx-cw*.32,x2:cx+cw*.32,y1:yS(v),y2:yS(v),stroke:'var(--i)','stroke-width':1.4},sv));
+    el('line',{x1:cx,x2:cx,y1:yS(sp[1]),y2:yS(sp[0]),stroke:'var(--i)','stroke-width':1,opacity:.5},sv)}}
+  if(o.labels){[7,10,13,16,19].forEach(h=>{const t=el('text',{x:(h-H0+.5)*cw,y:H-3,'text-anchor':'middle'},sv);t.textContent=hs(h);if(h===o.sel){t.setAttribute('fill','var(--i)')}})}
+  return sv}
+// The sun's path on the same hour axis. Good hours are drawn on the arc.
+function sunPath(c,d,h){const H=128,hz=104,amp=84;const sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,role:'img','aria-label':`Sun's path, sunrise 7:21 AM, sunset 4:35 PM, at ${hl(h)}`});
+  const pt=t=>{const p=clamp((t-RISE)/(SET-RISE),0,1);return [xOf(t-.5),hz-amp*Math.sin(Math.PI*p)]};
+  let d1='',area='';for(let i=0;i<=60;i++){const t=RISE+(SET-RISE)*i/60,[x,y]=pt(t);d1+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}
+  area=d1+`L${xOf(SET-.5).toFixed(1)} ${hz}L${xOf(RISE-.5).toFixed(1)} ${hz}Z`;
+  const k=skyKind(d,h);
+  const tint=el('path',{d:area,fill:`var(--sky-${k})`},sv);tint.setAttribute('data-sky',k);
+  el('path',{d:d1,fill:'none',stroke:'var(--i3)','stroke-width':1.2,'stroke-dasharray':'1.5 4','stroke-linecap':'round'},sv);
+  const r=goodRun(c,d);if(r){const a=Math.max(RISE,r.a),b=Math.min(SET,r.b+1);let g='';for(let i=0;i<=30;i++){const t=a+(b-a)*i/30,[x,y]=pt(t);g+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}
+    el('path',{d:g,fill:'none',stroke:'var(--good)','stroke-width':3.2,'stroke-linecap':'round'},sv)}
+  el('line',{x1:0,x2:W,y1:hz,y2:hz,stroke:'var(--i)','stroke-width':1,opacity:.35},sv);
+  const t1=el('text',{x:0,y:hz+17,'text-anchor':'start'},sv);t1.innerHTML='Sunrise <tspan fill="var(--i)" font-weight="600">7:21 AM</tspan>';
+  const t2=el('text',{x:W,y:hz+17,'text-anchor':'end'},sv);t2.innerHTML='Sunset <tspan fill="var(--i)" font-weight="600">4:35 PM</tspan>';
+  const tc=h+.5;let [sx,sy]=pt(tc);if(tc>SET){sx=xOf(h);sy=hz+10+Math.min(8,(tc-SET)*4)}
+  const g=el('g',{},sv);
+  if(tc>SET){el('circle',{cx:sx,cy:sy,r:7,fill:'none',stroke:'var(--i3)','stroke-width':1.4,'stroke-dasharray':'2 2'},g)}
+  else if(k==='rain'){el('path',{d:`M${sx} ${sy-10}C${sx+6} ${sy-2} ${sx+7} ${sy+2} ${sx+7} ${sy+4}a7 7 0 0 1 -14 0c0-2 1-6 7-14z`,fill:'var(--water)'},g)}
+  else if(k==='grey'){el('circle',{cx:sx,cy:sy,r:8.5,fill:'var(--paper)',stroke:'var(--sun)','stroke-width':2},g)}
+  else{el('circle',{cx:sx,cy:sy,r:9,fill:'var(--sun)'},g)}
+  el('line',{x1:sx,x2:sx,y1:sy+12,y2:hz,stroke:'var(--i)','stroke-width':1,opacity:tc>SET?0:.18},sv);
+  return sv}
+
+/* ---------- State ---------- */
+let view='list',ci=0,day=0,hr=NOWH,reading='score',sortBy='score',layer='tot';
+const C=()=>CR[ci];
+const whenText=(d,h)=>`${d===NOWD?'Today':DN[d]}, ${DATE[d]} · ${hl(h)}`;
+
+/* ---------- Screens ---------- */
+const scr=$('scr');
+function dayPicker(onPick){const w=document.createElement('div');w.className='days';w.setAttribute('role','group');w.setAttribute('aria-label','Day');
+  for(let d=0;d<7;d++){const b=document.createElement('button');b.type='button';b.className='dy';b.setAttribute('aria-pressed',String(d===day));
+    const any=CR.some(c=>goodRun(c,d));b.innerHTML=`<b>${d===0?'Today':DS[d]}</b><span>${DATE[d].split(' ')[0]}</span><i style="background:${any?'var(--good)':'transparent'}"></i>`;
+    b.setAttribute('aria-label',`${DN[d]} ${DATE[d]}${any?', good hours somewhere':''}`);b.onclick=()=>{day=d;if(d!==NOWD&&hr===NOWH)hr=13;if(d===NOWD)hr=NOWH;onPick()};w.appendChild(b)}
+  return w}
+
+function renderList(){
+  scr.innerHTML=`<div class="lhd"><div><h1 class="h1">Conditions</h1><div class="meta">4 crags · updated 9:12 AM</div></div>
+    <button class="add" type="button"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Add</button></div>
+    <div class="sort" role="group" aria-label="Sort by">Sort by <button data-s="score">Score</button><button data-s="name">Name</button><button data-s="added">Added</button></div>`;
+  scr.querySelectorAll('.sort button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.s===sortBy));b.onclick=()=>{sortBy=b.dataset.s;renderList()}});
+  scr.appendChild(dayPicker(renderList));
+  const list=document.createElement('div');list.className='pad';list.style.marginTop='10px';scr.appendChild(list);
+  let order=CR.map((c,i)=>i);
+  if(sortBy==='score')order.sort((a,b)=>(score(CR[b],day,hr)??-1)-(score(CR[a],day,hr)??-1)||runLen(goodRun(CR[b],day))-runLen(goodRun(CR[a],day)));
+  if(sortBy==='name')order.sort((a,b)=>CR[a].n.localeCompare(CR[b].n));
+  order.forEach(i=>{const c=CR[i],s=score(c,day,hr),r=goodRun(c,day);
+    const b=document.createElement('button');b.type='button';b.className='crow';
+    b.innerHTML=`<div class="n">${c.n}<small>${c.rock} · Good hours ${runText(r)}</small></div>
+      <div class="sc fig" style="color:${s===null?'var(--i3)':col(s)}" ${i===0?'data-g="band colour on the number"':''}>${s===null?'–':s}<small>${hl(hr)}</small></div>`;
+    b.appendChild(cols(c,day,{H:34,sel:hr}));
+    b.insertAdjacentHTML('beforeend',`<div class="rd">${rdHtml(c,day,hr)}</div>${warnHtml(c,day)}`);
+    b.onclick=()=>{ci=i;go('ov')};list.appendChild(b)});
+  const sec=document.createElement('section');sec.className='pad';
+  sec.innerHTML=`<div class="sect"><h2>Your crags this week</h2><span>Tap a day</span></div><div class="mx" id="mx"></div>
+    <p class="cap">Each bar is a daylight hour, 7 AM to sunset: tall is good, short is poor, blue is rain. A triangle marks a warning that day.</p><div class="end"></div>`;
+  scr.appendChild(sec);
+  const mx=$('mx');mx.innerHTML='<div></div>'+DS.map((x,d)=>`<div class="mh">${d===0?'Today':x}</div>`).join('');
+  CR.forEach((c,i)=>{const n=document.createElement('div');n.className='mn';n.textContent=c.n;mx.appendChild(n);
+    for(let d=0;d<7;d++){const b=document.createElement('button');b.type='button';b.className='mc';b.setAttribute('aria-pressed',String(d===day&&i===ci));b.setAttribute('aria-label',`${c.n}, ${DN[d]}: good hours ${runText(goodRun(c,d))}`);
+      b.appendChild(cols(c,d,{W:40,H:24,gap:.8}));if(WARN[c.id+'-'+d])b.insertAdjacentHTML('beforeend',`<span class="mw">${WICON.replace('width="15" height="14"','width="10" height="9"')}</span>`);
+      b.onclick=()=>{ci=i;day=d;hr=d===NOWD?NOWH:13;go('daily')};mx.appendChild(b)}})}
+
+function cragHead(tab){const c=C();
+  return `<div class="chd"><div class="row1"><button class="back" type="button" data-back aria-label="Back to Conditions"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2L2 8l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="cname" type="button" data-next aria-label="${c.n}, switch crag">${c.n}${CHEV}</button></div>
+    <div class="sub">${c.rock} · faces ${c.face} · updated 9:12 AM</div>
+    <div data-g="tabs at the top, not a dock"><nav class="ctabs" aria-label="${c.n}">${[['ov','Overview'],['daily','Daily'],['hourly','Hourly'],['precip','Precip'],['crag','Crag']].map(([k,l])=>`<button type="button" data-ct="${k}" ${k===tab?'aria-current="page"':''}>${l}</button>`).join('')}</nav></div></div>`}
+function wireHead(){scr.querySelector('[data-back]').onclick=()=>go('list');
+  scr.querySelector('[data-next]').onclick=()=>{ci=(ci+1)%CR.length;go(view)};
+  scr.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>go(b.dataset.ct))}
+
+function hero(){const c=C(),s=score(c,day,hr),sp=spreadOf(c,day,hr),r=goodRun(c,day);
+  $('when').textContent=whenText(day,hr);
+  const sk=$('sunW');sk.innerHTML='';sk.appendChild(sunPath(c,day,hr));
+  const cw=$('colW');cw.innerHTML='';cw.appendChild(cols(c,day,{H:118,sel:hr,labels:true,spread:true}));
+  $('goodl').innerHTML=`Good hours ${runText(r)}<small>${r?runLen(r)+' hours at 64 or more':'No hour reaches 64'}</small>`;
+  $('warnW').innerHTML=warnHtml(c,day);
+  $('scoreW').innerHTML=s===null?`<b class="fig" style="color:var(--i3)">–</b><span>After dark, no score<br>Sunset 4:35 PM</span>`
+    :`<b class="fig" style="color:${raining(day*24+hr)?'var(--water)':col(s)}" data-g="band colour on the number">${s}</b><span><em>Score at ${hl(hr)}</em> · 100 is prime<br>Runs put it ${sp[0]}–${sp[1]}</span>`;
+  $('rdW').innerHTML=rdHtml(c,day,hr);
+  $('brkW').innerHTML=breakdown(c,day,hr)}
+function breakdown(c,d,h){const s=score(c,d,h);if(s===null||s>=100)return '';
+  const rows=[];const dr=dryness(c,d,h),T=Math.round(temp(c,d,h));
+  if(dr<1){let e=h;while(e<=H1&&dryness(c,d,e)<1)e++;
+    rows.push(`<div class="cause"><b>Rock still drying</b><div>${Math.round(since(d*24+h))} h since rain · ${c.rock.toLowerCase()} here needs about ${c.dryH} h · ${e<=16?'eases ≈ '+hl(e):'not dry before sunset'}</div></div>`)}
+  if(T<30){let e=h;while(e<=16&&temp(c,d,e)<30)e++;
+    rows.push(`<div class="cause"><b>Cold</b><div>Air ${T}° · your range starts at 30° · ${e<=16?'eases ≈ '+hl(e):'stays cold today'}</div></div>`)}
+  if(!rows.length)return '';
+  return `<details class="brk" data-g="breakdown copy"><summary>Score breakdown<span>${rows.length===1?'1 thing':'2 things'} cost points<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span></summary>${rows.join('')}</details>`}
+function dayRow(c,d,onClick){const b=document.createElement('button');b.type='button';b.className='drow';const ds=dayScore(c,d),r=goodRun(c,d),sd=sunDay(d);
+  b.innerHTML=`<div class="dn">${d===NOWD?'Today':DS[d]}<small>${DATE[d]}</small></div><div class="sv"></div><div class="sc fig" style="color:${ds===null?'var(--i3)':col(ds)}">${ds===null?'–':ds}</div>
+    <div class="st"><b>Good</b> ${runShort(r)} · <b>Rock</b> ${dryWord(c,d,12)} · <b>Sun</b> ${Math.floor(sd)}–${Math.ceil(sd+.4)} h</div>`;
+  b.querySelector('.sv').appendChild(cols(c,d,{H:30}));b.setAttribute('aria-label',`${DN[d]}: score ${ds}, good hours ${runText(r)}`);b.onclick=onClick;return b}
+
+function renderOv(){const c=C();
+  scr.innerHTML=cragHead('ov')+`<div class="pad">
+    <div class="when" id="when"></div>
+    <div class="scrub" id="scrub" role="slider" tabindex="0" aria-label="Hour" aria-valuemin="${H0}" aria-valuemax="${H1}">
+      <div id="sunW" data-g="flat sky tint, sun disc by cloud"></div>
+      <div class="goodl" id="goodl"></div><div id="warnW"></div>
+      <div id="colW" style="margin-top:10px"></div>
+    </div>
+    <div class="score" id="scoreW"></div>
+    <div class="rd" id="rdW"></div>
+    <div id="brkW"></div>
+    <div class="sect"><h2>Next days</h2><button type="button" id="toDaily">All 7 days</button></div>
+    <div id="nextW"></div>
+    <div class="sect"><h2>Your checks here</h2><span>Days like this one</span></div>
+    <p class="cap">Past reports where the forecast looked like this: drying after rain, air 30–40°, light wind.</p>
+    <div id="checks" style="margin-top:4px"></div>
+    <p class="cap">Two checks. Too few to say whether the score is right here.</p>
+    <button class="btn" type="button" id="repBtn">Report conditions</button>
+    <div class="foot">Forecast: Open-Meteo ensembles, read 9:12 AM (sample)<button type="button">How the score works</button><button type="button">Remove ${c.n}</button></div>
+    <div class="end"></div></div>`;
+  wireHead();hero();
+  const nx=$('nextW');for(let d=1;d<=3;d++)nx.appendChild(dayRow(c,d,()=>{day=d;hr=13;go('hourly')}));
+  $('toDaily').onclick=()=>go('daily');
+  $('checks').innerHTML=[['14 Nov','Score 71','Dry','good'],['3 Nov','Score 58','Damp','fair']].map(([d,s,y,b])=>`<div class="ev"><b>${d}</b><em style="display:flex;gap:7px;align-items:center"><i style="width:9px;height:9px;border-radius:50%;background:var(--${b})"></i>${y}</em><span>${s} at 11 AM · your report</span></div>`).join('');
+  $('repBtn').onclick=openRep;
+  const sb=$('scrub');sb.setAttribute('aria-valuenow',hr);sb.setAttribute('aria-valuetext',hl(hr));
+  const pick=e=>{const sv=$('colW').querySelector('svg'),rc=sv.getBoundingClientRect();const h=clamp(H0+Math.floor((e.clientX-rc.left)/rc.width*HRS.length),H0,H1);if(h!==hr){hr=h;hero();sb.setAttribute('aria-valuenow',hr);sb.setAttribute('aria-valuetext',hl(hr))}};
+  sb.onpointerdown=e=>{sb.setPointerCapture(e.pointerId);pick(e)};sb.onpointermove=e=>{if(e.buttons)pick(e)};
+  sb.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){hr=clamp(hr+(e.key==='ArrowRight'?1:-1),H0,H1);hero();e.preventDefault()}}}
+
+function renderDaily(){const c=C();
+  scr.innerHTML=cragHead('daily')+`<div class="pad"><div class="when">Seven days · tap one for its hours</div><div id="dl" style="margin-top:6px" data-g="strip runs 7 AM to 7 PM"></div>
+    <p class="cap">Each strip is the day's hours, 7 AM to 7 PM: tall is good, short is poor, blue is rain, and after sunset is a flat stub. A day's score is the worst hour of its best three-hour run inside your climbing hours.</p><div class="end"></div></div>`;
+  wireHead();const dl=$('dl');for(let d=0;d<7;d++)dl.appendChild(dayRow(c,d,()=>{day=d;hr=d===NOWD?NOWH:13;go('hourly')}))}
+
+function renderHourly(){const c=C();
+  scr.innerHTML=cragHead('hourly');scr.appendChild(dayPicker(renderHourly));
+  const p=document.createElement('div');p.className='pad';scr.appendChild(p);
+  p.innerHTML=`<div class="seg" role="group" aria-label="Reading">${[['score','Score'],['air','Air'],['wind','Wind'],['rain','Rain'],['sun','Sun']].map(([k,l])=>`<button type="button" data-r="${k}" aria-pressed="${k===reading}">${l}</button>`).join('')}</div><div id="hl" style="margin-top:8px"></div>
+    <p class="cap" id="hcap"></p><div class="end"></div>`;
+  p.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{reading=b.dataset.r;renderHourly()});
+  const hlw=$('hl');
+  HRS.forEach(h=>{const nt=night(h),t=day*24+h,s=score(c,day,h);let v,w,f;
+    if(reading==='score'){v=s===null?'–':s;w=s===null?0:s;f=s===null?'none':raining(t)?'var(--water)':col(s)}
+    else if(reading==='air'){const T=Math.round(temp(c,day,h));v=T+'°';w=clamp(T/60*100,4,100);f='var(--i2)'}
+    else if(reading==='wind'){const x=wind(c,day,h);v=x+' mph';w=clamp(x/25*100,4,100);f='var(--i2)'}
+    else if(reading==='rain'){const ch=raining(t)?'70' : (t>=58&&t<62?'30':t>=80&&t<84?'20':'5');const a=RAINAMT[t];v=ch+'%'+(a?` · ${a.toFixed(2)}"`:'');w=+ch;f='var(--water)'}
+    else{const m=sunMin(day,h);v=nt?'–':m+' min';w=nt?0:m/60*100;f='var(--sun)'}
+    const r=document.createElement('div');r.className='hrow'+(nt&&reading!=='air'&&reading!=='wind'&&reading!=='rain'?' night':'')+(day===NOWD&&h===NOWH?' now':'');
+    r.innerHTML=`<span class="t">${hs(h)}</span><span class="bar"><i style="width:${w}%;background:${f}"></i></span><span class="v">${v}</span>`;hlw.appendChild(r)});
+  $('hcap').textContent={score:'Score for each hour. 100 is prime. After sunset there is no score.',air:'Air temperature, middle forecast.',wind:'Wind isn\'t in the score; it\'s here as a reading.',rain:'Chance of rain in the hour, and the amount where some is expected.',sun:'Minutes of bright sun in the hour, on flat ground.'}[reading]}
+
+function renderPrecip(){const c=C();const past=[0,0,.04,0,.52,.19,0],pl=['Tue','Wed','Thu','Fri','Sat','Sun','Today'];const nx=[5,5,80,60,10,5,10],na=[0,0,.32,.1,0,0,0];
+  scr.innerHTML=cragHead('precip')+`<div class="pad">
+    <div class="when">Last 7 days</div>
+    <div class="big fig" style="margin-top:4px">0.75 in<small>rain and melted snow</small></div>
+    <div id="pastW" style="margin-top:12px"></div>
+    <div class="sect"><h2>Rain events</h2><span>Since 23 Nov</span></div>
+    <div class="ev"><b>Sat 28 to Sun 29 Nov</b><em>0.71 in</em><span>Ended Sunday 6 AM · 28 h ago</span></div>
+    <div class="ev"><b>Thu 26 Nov</b><em>0.04 in</em><span>Drizzle in the evening</span></div>
+    <div class="sect"><h2>Next 7 days</h2><span>Chance · amount</span></div>
+    <div id="nextR" style="margin-top:8px"></div>
+    <div class="sect"><h2>Gauges near ${c.n}</h2><span data-g="gauge names">2 within 10 mi</span></div>
+    <div class="ev"><b>Red Wing 2 NE</b><em>0.68 in</em><span>Last 7 days · read at 7 AM</span></div>
+    <div class="ev"><b>Lake City</b><em>0.81 in</em><span>Last 7 days · read at 8 AM</span></div>
+    <div class="end"></div></div>`;
+  wireHead();
+  const mk=(vals,labels,max,id,fmt)=>{const H=108,sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,'aria-hidden':'true'}),cw=W/vals.length;
+    vals.forEach((v,k)=>{const h=v>0?Math.max(3,v/max*62):0;if(h)el('rect',{x:k*cw+8,y:84-h,width:cw-16,height:h,rx:3,fill:'var(--water)'},sv);else el('rect',{x:k*cw+8,y:83,width:cw-16,height:1,fill:'var(--i3)'},sv);
+      const t=el('text',{x:(k+.5)*cw,y:100,'text-anchor':'middle'},sv);t.textContent=labels[k];
+      const tv=el('text',{x:(k+.5)*cw,y:78-h,'text-anchor':'middle',fill:'var(--i2)'},sv);tv.textContent=fmt(v,k)});$(id).appendChild(sv)};
+  mk(past,pl,.55,'pastW',v=>v?v.toFixed(2):'');
+  mk(nx,DS.map((x,d)=>d===0?'Today':x),100,'nextR',(v,k)=>v+'%'+(na[k]?'':''));
+  $('nextR').insertAdjacentHTML('beforeend','<p class="cap">Wednesday afternoon into Thursday morning: 0.32 in, then 0.10 in.</p>')}
+
+function renderCrag(){const c=C();const lid=c.lidar;
+  const walls=lid?[['In sun today',[['Main wall','Faces SE · vertical','Sun 8 AM to 1 PM'],['Sunny side','Faces S · slab','Sun 10 AM to 3 PM']]],['In shade today',[['Hidden valley','Faces N · overhung','Damp watch on']]]]
+    :[['Sun not measured',[['Main area','Faces '+c.face,'Sun not measured']]]];
+  scr.innerHTML=cragHead('crag')+`<div class="pad">
+    <div class="sect" style="margin-top:16px;border-top:0;padding-top:0"><h2>Rock now</h2><span>${c.rock}</span></div>
+    <div class="rd">${rdHtml(c,NOWD,NOWH)}</div>
+    <div class="gauges"><div class="gauge"><span>Drying pace</span><b>${c.dryH>36?'Slow':c.dryH>18?'Medium':'Quick'}</b><i>${[1,2,3].map(k=>`<u class="${k<=(c.dryH>36?3:c.dryH>18?2:1)?'on':''}"></u>`).join('')}</i></div>
+      <div class="gauge"><span>Wet strength</span><b>${c.rock==='Sandstone'?'Weak':'Holds up'}</b><i>${[1,2,3].map(k=>`<u class="${k<=(c.rock==='Sandstone'?1:3)?'on':''}"></u>`).join('')}</i></div></div>
+    <p class="cap">The drying clock is shown for reference; the score uses its own drying.</p>
+    <div class="sect"><h2>Walls</h2><span>${lid?'Sun from terrain only':''}</span></div>
+    ${walls.map(([g,ws])=>`<div class="grp">${g}</div>`+ws.map(([n,s,e])=>`<button class="wall" type="button"><b>${n}</b><span>${s}</span><em>${e}</em></button>`).join('')).join('')}
+    <div class="sect"><h2>Air and dew point</h2><span>Next 42 hours</span></div>
+    <div id="cond"></div>
+    <p class="cap">The gap between the two lines is how far the air is above its dew point. It's two forecast values, not the rock.</p>
+    <details class="guide"><summary>About ${c.rock.toLowerCase()}${CHEV}</summary><p class="cap" style="margin:0 0 12px">A field guide for the rock type, not a reading of this crag.</p></details>
+    <div class="foot">${c.n} · 44.56° N, 92.53° W · added 12 Sep</div><div class="end"></div></div>`;
+  wireHead();
+  const H=110,sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,'aria-hidden':'true'});const N=42,x=k=>k/(N-1)*W,y=v=>90-(v-10)/40*80;
+  let a='',dpath='';for(let k=0;k<N;k++){const t=NOWH+k,d=Math.floor(t/24),h=t%24;const T=temp(c,d,h),D=WX[d].dew+2*Math.sin(k/6);a+=(k?'L':'M')+x(k).toFixed(1)+' '+y(T).toFixed(1);dpath+=(k?'L':'M')+x(k).toFixed(1)+' '+y(D).toFixed(1)}
+  el('path',{d:a,fill:'none',stroke:'var(--i)','stroke-width':1.8},sv);el('path',{d:dpath,fill:'none',stroke:'var(--water)','stroke-width':1.8,'stroke-dasharray':'4 3'},sv);
+  [['Now',0],['Tue',14],['Wed',38]].forEach(([l,k])=>{const t=el('text',{x:x(k)+(k?0:2),y:H-4,'text-anchor':k?'middle':'start'},sv);t.textContent=l});
+  const la=el('text',{x:W,y:y(temp(c,1,23))-14,'text-anchor':'end',fill:'var(--i)'},sv);la.textContent='Air';const ld=el('text',{x:W,y:y(WX[1].dew)+16,'text-anchor':'end',fill:'var(--water)'},sv);ld.textContent='Dew point';
+  $('cond').appendChild(sv)}
+
+function renderTrips(){
+  scr.innerHTML=`<div class="pad"><div class="meta" style="margin-top:14px">Next trip · in 4 days</div><h1 class="h1">Red Wing weekend</h1><div class="meta">Fri 4 to Sat 5 Dec · Red Wing, Taylors Falls</div><div id="tdays"></div>
+    <div class="sect"><h2>How the outlook has moved</h2><span>Saturday · Red Wing</span></div>
+    <div id="trend" data-g="needs good hours stored per trend"></div>
+    <p class="cap">Recorded each morning since you planned the trip. The line is the good hours expected; the band is where the forecasts fell. It narrows as the day comes closer.</p>
+    <div class="sect"><h2>Later</h2><span></span></div>
+    <button class="lrow" type="button"><b>Devil's Lake</b><em>Forecast from 10 Dec</em><span>Sat 26 to Mon 28 Dec · in 4 weeks</span></button>
+    <p class="cap">Too far out for a forecast. The outlook starts 16 days before, when the forecast reaches it.</p>
+    <button class="ghost" type="button">Plan a trip</button><div class="end"></div></div>`;
+  const td=$('tdays');[4,5].forEach(d=>{const h=document.createElement('div');h.innerHTML=`<div class="sect" style="margin-top:22px"><h2>${DN[d]} ${DATE[d]}</h2><span></span></div>`;td.appendChild(h);
+    [0,1].forEach(i=>{const c=CR[i],b=document.createElement('button');b.type='button';b.className='trow';b.innerHTML=`<span class="tn">${c.n}</span><span class="sv"></span><span class="tg">${runShort(goodRun(c,d))}</span>`;
+      b.querySelector('.sv').appendChild(cols(c,d,{H:22,W:160,gap:1}));b.onclick=()=>{ci=i;day=d;hr=13;go('ov')};td.appendChild(b)})});
+  const H=140,sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,role:'img','aria-label':'Good hours expected on Saturday at Red Wing, recorded each morning since 21 November'});
+  const v=[3,2.5,4,4.5,5.5,6,6.5,7],lo=[0,0,.5,1.5,2.5,3.5,4.5,6],hi=[7,7,7.5,8,8,8,8,8],x=k=>12+k/(v.length-1)*(W-60),y=h=>116-h/9*100;
+  [0,3,6,9].forEach(h=>{el('line',{x1:0,x2:W-40,y1:y(h),y2:y(h),stroke:'var(--hair)'},sv);const t=el('text',{x:W,y:y(h)+4,'text-anchor':'end'},sv);t.textContent=h+' h'});
+  let band='M'+v.map((_,k)=>`${x(k)} ${y(hi[k])}`).join('L')+'L'+v.map((_,k)=>`${x(v.length-1-k)} ${y(lo[v.length-1-k])}`).join('L')+'Z';el('path',{d:band,fill:'var(--i)',opacity:.08},sv);
+  el('path',{d:'M'+v.map((h,k)=>`${x(k)} ${y(h)}`).join('L'),fill:'none',stroke:'var(--i)','stroke-width':1.8},sv);
+  v.forEach((h,k)=>el('circle',{cx:x(k),cy:y(h),r:k===v.length-1?5:2.6,fill:k===v.length-1?'var(--paper)':'var(--i)',stroke:'var(--i)','stroke-width':1.6},sv));
+  const tl=el('text',{x:x(7),y:y(7)-10,'text-anchor':'middle',fill:'var(--i)','font-weight':'600'},sv);tl.textContent='7 h';
+  [['21 Nov',0],['25 Nov',4],['Today',7]].forEach(([l,k])=>{const t=el('text',{x:x(k),y:H-4,'text-anchor':'middle'},sv);t.textContent=l});
+  $('trend').appendChild(sv)}
+
+function renderMap(){scr.className='scr map';
+  scr.innerHTML=`<svg class="msvg" id="msvg" viewBox="0 0 390 760" preserveAspectRatio="xMidYMid slice" role="group" aria-label="Map of your crags"></svg>
+    <div class="mtop" role="group" aria-label="Rain layer"><button class="chip" type="button" data-ly="tot">Rain, last 24 h</button><button class="chip" type="button" data-ly="radar">Radar</button></div>
+    <div class="mpanel"><div class="mhead"><b id="mWhen"></b><span>Pins: score this hour</span></div><div id="mDays"></div><div id="mRule" style="margin-top:6px;touch-action:none;cursor:ew-resize"></div>
+    <div class="mnote"><i data-g="stepped rain, no blur"><u style="opacity:.25"></u><u style="opacity:.5"></u><u></u></i><span id="mNote"></span></div></div>`;
+  scr.querySelectorAll('[data-ly]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.ly===layer));b.onclick=()=>{layer=b.dataset.ly;renderMap()}});
+  const sv=$('msvg');
+  el('path',{d:'M0 0H390V130C330 120 300 90 280 60 260 30 300 10 300 0Z',fill:'var(--mwater)',opacity:.7},sv);
+  el('path',{d:'M-10 300C40 290 70 280 100 300S150 330 180 350 230 400 250 430 260 500 270 560 280 680 290 760',fill:'none',stroke:'var(--mwater)','stroke-width':5},sv);
+  el('path',{d:'M125 80C130 130 135 180 132 226S140 290 150 330',fill:'none',stroke:'var(--mwater)','stroke-width':3},sv);
+  el('path',{d:'M182 352C200 360 215 372 228 390 236 400 232 408 222 404 206 396 192 378 182 352Z',fill:'var(--mwater)'},sv);
+  el('path',{d:'M128 0C130 120 132 200 134 240 140 300 170 340 230 395 250 420 262 470 268 520L268 760',fill:'none',stroke:'var(--i3)','stroke-width':1,'stroke-dasharray':'5 5',opacity:.6},sv);
+  [['MINNESOTA',40,430],['WISCONSIN',300,250],['IOWA',50,700]].forEach(([n,x,y])=>{const t=el('text',{x,y,class:'state'},sv);t.textContent=n});
+  [['Minneapolis',78,276],['Eau Claire',250,286],['La Crosse',262,560],['Rochester',150,470]].forEach(([n,x,y])=>{el('circle',{cx:x,cy:y,r:2.6,fill:'var(--i3)'},sv);const t=el('text',{x:x+6,y:y+4,class:'city'},sv);t.textContent=n});
+  // Rain: stepped contours, like the radar's own bands
+  const blob=(cx,cy,rx,ry,rot)=>[1,.66,.36].forEach((k,j)=>el('ellipse',{cx,cy,rx:rx*k,ry:ry*k,transform:`rotate(${rot} ${cx} ${cy})`,fill:'var(--water)',opacity:[.14,.22,.34][j]},sv));
+  if(layer==='tot'){blob(230,380,150,40,-38);blob(330,170,60,22,-30)}else if(day===2&&hr>=14||day===3&&hr<8){blob(200,350,110,46,-30);blob(80,520,90,30,-20)}
+  CR.forEach((c,i)=>{const s=score(c,day,hr),g=el('g',{class:'pin',tabindex:0,role:'button','aria-label':`${c.n}, score ${s===null?'none':s}`},sv);
+    const w=s===null?30:s===100?46:40;el('rect',{x:c.x-w/2,y:c.y-30,width:w,height:24,rx:12,fill:'var(--paper)',stroke:'var(--hair)'},g);
+    if(s!==null)el('circle',{cx:c.x-w/2+11,cy:c.y-18,r:4,fill:raining(day*24+hr)?'var(--water)':col(s)},g);
+    const t=el('text',{x:c.x+(s===null?0:5),y:c.y-13.5,'text-anchor':'middle','font-size':13,'font-weight':600,fill:'var(--i)','font-family':'Barlow Condensed'},g);t.textContent=s===null?'–':s;
+    el('circle',{cx:c.x,cy:c.y,r:3,fill:'var(--i)'},g);const n=el('text',{x:c.x,y:c.y+16,'text-anchor':'middle',class:'pn'},g);n.textContent=c.n;
+    g.onclick=()=>{ci=i;go('ov')}});
+  $('mWhen').textContent=whenText(day,hr);
+  const dp=dayPicker(renderMap);$('mDays').appendChild(dp);
+  const rw=$('mRule'),rs=el('svg',{viewBox:`0 0 ${W} 34`,width:'100%',height:34,role:'slider','aria-label':'Hour','aria-valuenow':hr},rw);
+  el('line',{x1:6,x2:W-6,y1:12,y2:12,stroke:'var(--i3)','stroke-width':1.5},rs);
+  [7,10,13,16,19].forEach(h=>{const t=el('text',{x:xOf(h),y:32,'text-anchor':'middle'},rs);t.textContent=hs(h)});
+  el('circle',{cx:xOf(hr),cy:12,r:8,fill:'var(--paper)',stroke:'var(--i)','stroke-width':2},rs);
+  const pick=e=>{const rc=rs.getBoundingClientRect(),h=clamp(H0+Math.floor((e.clientX-rc.left)/rc.width*HRS.length),H0,H1);if(h!==hr){hr=h;renderMap()}};
+  rw.onpointerdown=e=>{pick(e)};
+  $('mNote').textContent=layer==='tot'?'Rain, last 24 h · up to 0.6 in':'Radar: past 2 h and next 18 h (HRRR). Past that, none is drawn.'}
+
+function renderMe(){
+  scr.innerHTML=`<div class="pad"><div class="meta" style="margin-top:14px">Signed in</div><h1 class="h1">tim</h1><div class="meta">4 crags · 11 forecast checks · since Sep 2026</div>
+    <div class="sect"><h2>Your crags</h2><span>4</span></div><div>${CR.map(c=>`<div class="prow">${c.n}<span>${c.rock}</span></div>`).join('')}</div>
+    <div class="sect"><h2>Your score</h2><span></span></div>
+    <div><div class="prow">Prime range<span>30° to 60°F</span></div><div class="prow">Climbing hours<span>8 AM to 6 PM</span></div><button class="prow" type="button">How the score works<span>100 is prime</span></button></div>
+    <p class="cap">Inside your range, on dry rock, the score is 100. A dry 70° day scores in the 60s.</p>
+    <div class="sect"><h2>Your checks</h2><span>All crags · 11</span></div>
+    <div id="cal"></div>
+    <p class="cap">Each block is one check, filed under the score the forecast gave. This is the only test the score has had.</p>
+    <div class="sect"><h2>Partners</h2><span>2</span></div><div><div class="prow">Sam<span>3 crags</span></div><div class="prow">Jo<span>5 crags</span></div></div>
+    <button class="ghost" type="button">Invite a partner</button>
+    <div class="sect"><h2>App</h2><span></span></div><div><div class="prow">Units<span>°F · mph</span></div><button class="prow" type="button" id="meTh">Appearance<span id="meThV"></span></button><button class="prow" type="button">Sign out<span></span></button></div>
+    <div class="end"></div></div>`;
+  $('meThV').textContent={auto:'Match the phone',light:'Light',dark:'Dark'}[theme];$('meTh').onclick=()=>setTheme(theme==='auto'?'light':theme==='light'?'dark':'auto');
+  const H=104,sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,'aria-hidden':'true'});const bins=[['Under 40',[['Wet','poor']]],['40–63',[['Damp','fair'],['Dry','good']]],['64–89',[['Dry','good'],['Dry','good'],['Damp','fair']]],['90–100',[['Dry','good'],['Dry','good'],['Dry','good'],['Dry','good'],['Damp','fair']]]];
+  const bw=W/4;bins.forEach(([l,ks],k)=>{ks.forEach(([_,b],j)=>el('rect',{x:k*bw+bw/2-14,y:78-(j+1)*14,width:28,height:12,rx:2.5,fill:`var(--${b})`},sv));const t=el('text',{x:k*bw+bw/2,y:96,'text-anchor':'middle'},sv);t.textContent=l});
+  $('cal').appendChild(sv)}
+
+/* ---------- Report sheet ---------- */
+const ph=$('ph'),rep=$('rep');
+function openRep(){$('repSub').textContent=`${C().n}, ${DATE[day]}. Saved beside the forecast you had.`;ph.classList.add('open');rep.classList.add('on')}
+function closeRep(){ph.classList.remove('open');rep.classList.remove('on')}
+$('scrim').onclick=closeRep;
+$('repSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('repSeg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',String(x===b)));$('repSend').disabled=false});
+$('repSend').onclick=()=>{closeRep();$('repSend').disabled=true;$('repSeg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked','false'))};
+
+/* ---------- Router ---------- */
+const R={list:renderList,ov:renderOv,daily:renderDaily,hourly:renderHourly,precip:renderPrecip,crag:renderCrag,trips:renderTrips,map:renderMap,me:renderMe};
+const TAB={list:'list',ov:'list',daily:'list',hourly:'list',precip:'list',crag:'list',trips:'trips',map:'map',me:'me'};
+function go(v){const same=v===view;view=v;scr.className='scr';R[v]();if(!same||v==='list')scr.scrollTop=0;
+  document.querySelectorAll('[data-go]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===v)));
+  document.querySelectorAll('.tab').forEach(t=>t.toggleAttribute('aria-current',t.dataset.tab===TAB[v]));
+  document.querySelectorAll('.tab').forEach(t=>{if(t.dataset.tab===TAB[v])t.setAttribute('aria-current','page')})}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='list'){day=NOWD;hr=NOWH}go(b.dataset.go)});
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{if(t.dataset.tab==='list'){day=NOWD;hr=NOWH}go(t.dataset.tab)});
+let theme='auto';
+function setTheme(t){theme=t;if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);
+  document.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.th===t)));if(view==='me')renderMe()}
+document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>setTheme(b.dataset.th));
+$('gBtn').onclick=()=>{const on=!ph.classList.contains('showg');ph.classList.toggle('showg',on);$('gBtn').setAttribute('aria-pressed',String(on))};
+window.WT={go,set:(o)=>{if('ci'in o)ci=o.ci;if('day'in o)day=o.day;if('hr'in o)hr=o.hr;if('reading'in o)reading=o.reading;if('layer'in o)layer=o.layer;go(o.view||view)},setTheme};
+go('list');
+})();
+</script>
+</body>
+</html>
