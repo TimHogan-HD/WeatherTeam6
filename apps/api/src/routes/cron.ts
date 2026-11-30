@@ -3,7 +3,14 @@ import { Router, type Request, type Response } from 'express'
 import { describeError, sendServerError } from '../lib/http.js'
 import { logger } from '../lib/logger.js'
 import { runAlertsCheck } from '../lib/alerts/checkAlerts.js'
-import { collectWeatherRuns } from '../lib/runs/collectRuns.js'
+import { startCollection } from '../lib/runs/collectRuns.js'
+import { afterResponse } from '../lib/afterResponse.js'
+
+/**
+ * How long `/collect-runs` waits before answering with what it has: under
+ * cron-job.org's 30 s, with room for the request's own travel and a cold start.
+ */
+export const COLLECT_REPLY_BY_MS = 25_000
 import { pruneWeatherRuns } from '../lib/runs/pruneRuns.js'
 import { recordTripDays } from '../lib/trips/recordTripDays.js'
 import { collectRadarRain } from '../lib/runs/radarRain.js'
@@ -105,13 +112,30 @@ cronRouter.post('/check-alerts', async (req: Request, res: Response) => {
  * the scheduler records success. That hid a day-long outage on 2026-09-13.
  * Whether a run that persisted nothing should answer 5xx is undecided (owner);
  * do not change it without asking.
+ *
+ * **It answers by `COLLECT_REPLY_BY_MS` (25 s) whether or not it has finished**
+ * (owner, 2026-11-30). cron-job.org abandons a call at 30 s and reports it
+ * failed, while the function may run to 60 s: about one call in six went past
+ * 30 s on 2026-11-29/30 and every one of them still stored its points. Past the
+ * deadline the reply is the snapshot so far, `complete: false` with `pending`
+ * naming the unfinished points, and the rest runs on through `afterResponse`,
+ * whose closing log line is the record of how it ended. Cutting the
+ * collection off at the deadline instead would have lost those points.
  */
 cronRouter.post('/collect-runs', async (req: Request, res: Response) => {
   if (cronGateFailed(req, res)) return
 
   try {
-    const result = await collectWeatherRuns()
-    const response: ApiResponse<typeof result> = { data: result, error: null, status: 200 }
+    const collection = startCollection()
+    let timer: NodeJS.Timeout | undefined
+    const deadline = new Promise<'deadline'>((resolve) => {
+      timer = setTimeout(() => resolve('deadline'), COLLECT_REPLY_BY_MS)
+    })
+    const first = await Promise.race([collection.done.then(() => 'done' as const), deadline])
+    clearTimeout(timer)
+    if (first === 'deadline') afterResponse(collection.done, '[cron] collect-runs')
+    const data = collection.snapshot()
+    const response: ApiResponse<typeof data> = { data, error: null, status: 200 }
     res.status(200).json(response)
   } catch (err) {
     sendServerError(res, err, 'POST /api/cron/collect-runs')
