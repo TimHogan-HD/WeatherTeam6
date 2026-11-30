@@ -67,6 +67,13 @@ it is how env vars get set, because the Vercel MCP's `projectEnvVars` 403s.
 their rows. `collect-sensors` (the owner's thermometer, every 30 minutes) needs `GOVEE_API_KEY`
 on this project and answers 503 without it.
 
+**`collect-runs` answers by 25 s and finishes after** (2026-11-30). About one call in six ran
+past cron-job.org's 30 s and was reported failed while it went on to store every point. It now
+replies with the counts so far, `complete: false` and `pending` naming the unfinished points,
+and the rest runs on through `afterResponse` (Vercel's `waitUntil`) inside the 60 s
+`maxDuration`. The `[collectRuns] collection complete`/`incomplete` log line is the record of
+how a call ended, not cron-job.org's saved response.
+
 **`prune-runs` runs hourly (at :45), not daily.** cron-job.org gives up on a call after 30 s.
 Once a day, a prune deleted a whole day of runs in one call: 7.6 s on 2026-11-27, then over 30 s
 on 2026-11-28, and cron-job.org reported a timeout. Run hourly, each call deletes about an hour

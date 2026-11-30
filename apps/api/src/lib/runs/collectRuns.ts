@@ -53,6 +53,36 @@ export type CollectResult = {
   unreadableMetadata: string[]
 }
 
+/**
+ * A collection as it stands, read while it may still be running.
+ *
+ * **`pending` is null until the points are known**, while the locations and
+ * the model metadata are still being read: an empty list there would read as
+ * "nothing left to do", and `points: 0` as "no locations" (defect class 2).
+ * Once known, it names the points whose fetches have not settled, and the
+ * counts cover only the points that have.
+ */
+export type CollectSnapshot = CollectResult & {
+  complete: boolean
+  pending: string[] | null
+}
+
+export type Collection = {
+  /** Settles with the whole collection, as `collectWeatherRuns` returns it. */
+  done: Promise<CollectResult>
+  /** The counts so far, safe to call at any moment. */
+  snapshot: () => CollectSnapshot
+}
+
+/** What one point stored, before it is counted into the collection. */
+type PointOutcome = {
+  runsStored: number
+  hoursStored: number
+  runsConfirmed: number
+  deterministicOk: boolean
+  ensembleOk: boolean
+}
+
 /** Each point's newest stored `fetched_at` per model. */
 async function newestFetches(pointKeys: string[]): Promise<Map<string, Map<string, Date>>> {
   const rows = await db
@@ -100,17 +130,19 @@ async function newestFetches(pointKeys: string[]): Promise<Map<string, Map<strin
  * one row per hour rather than duplicates. A confirmation only moves
  * `checked_at` forward.
  */
-export async function collectWeatherRuns(now: Date = new Date()): Promise<CollectResult> {
-  const saved = await db
-    .select({
-      lat: locations.lat,
-      lon: locations.lon,
-      elevation_m: locations.elevation_m,
-    })
-    .from(locations)
+export function collectWeatherRuns(now: Date = new Date()): Promise<CollectResult> {
+  return startCollection(now).done
+}
 
+/**
+ * Start a collection and return it while it runs, so a caller with a deadline
+ * shorter than the collection can report how far it got (`POST
+ * /api/cron/collect-runs`, which cron-job.org abandons at 30 s). Each point is
+ * counted into the result the moment it settles, not after the last one.
+ */
+export function startCollection(now: Date = new Date()): Collection {
   const result: CollectResult = {
-    locations: saved.length,
+    locations: 0,
     points: 0,
     runsStored: 0,
     hoursStored: 0,
@@ -121,8 +153,47 @@ export async function collectWeatherRuns(now: Date = new Date()): Promise<Collec
     staleMetadata: [],
     unreadableMetadata: [],
   }
+  let pending: Set<string> | null = null
+  let complete = false
+
+  const done = runCollection(now, result, (keys) => {
+    pending = keys
+  }).then((r) => {
+    complete = true
+    return r
+  })
+
+  const snapshot = (): CollectSnapshot => ({
+    ...result,
+    failed: [...result.failed],
+    deterministicFailed: [...result.deterministicFailed],
+    ensembleFailed: [...result.ensembleFailed],
+    staleMetadata: [...result.staleMetadata],
+    unreadableMetadata: [...result.unreadableMetadata],
+    complete,
+    pending: pending === null ? null : [...pending],
+  })
+
+  return { done, snapshot }
+}
+
+async function runCollection(
+  now: Date,
+  result: CollectResult,
+  onPlanned: (pending: Set<string>) => void,
+): Promise<CollectResult> {
+  const saved = await db
+    .select({
+      lat: locations.lat,
+      lon: locations.lon,
+      elevation_m: locations.elevation_m,
+    })
+    .from(locations)
+
+  result.locations = saved.length
 
   if (saved.length === 0) {
+    onPlanned(new Set())
     logger.info('[collectRuns] no locations to collect')
     return result
   }
@@ -139,6 +210,8 @@ export async function collectWeatherRuns(now: Date = new Date()): Promise<Collec
   }
   const points = [...places]
   result.points = points.length
+  const pending = new Set(points.map(([key]) => key))
+  onPlanned(pending)
 
   const [availability, stored] = await Promise.all([
     fetchAvailability(),
@@ -147,87 +220,13 @@ export async function collectWeatherRuns(now: Date = new Date()): Promise<Collec
   result.staleMetadata = staleSources(availability.runs, now)
   result.unreadableMetadata = availability.unreadable
 
-  const settled = await Promise.allSettled(
-    points.map(async ([point_key, point]) => {
-      const plan = planCollection(stored.get(point_key) ?? new Map(), availability.runs, now)
-      const wanted = new Set<CollectedModel>(plan.fetch)
-      const others = FORECAST_ONLY_MODELS.filter((m) => wanted.has(m))
-
-      // The three upstream calls are independent, and one failing must not
-      // cost the others. A request that is not needed resolves to null.
-      const [thermalRun, otherRuns, ensemble] = await Promise.allSettled([
-        wanted.has(THERMAL_MODEL) ? fetchThermalRun(point) : null,
-        others.length > 0 ? fetchForecastOnlyRuns(point, others) : null,
-        wanted.has('ensemble') ? fetchEnsembleRun(point) : null,
-      ])
-
-      let runsStored = 0
-      let hoursStored = 0
-      let deterministicOk = true
-
-      for (const [label, run] of [
-        ['thermal', thermalRun],
-        ['forecast-only', otherRuns],
-      ] as const) {
-        if (run.status === 'rejected') {
-          deterministicOk = false
-          logger.warn(
-            { pointKey: point_key, request: label, err: describeError(run.reason) },
-            '[collectRuns] deterministic fetch failed',
-          )
-          continue
-        }
-        if (run.value === null) continue
-        const storedRuns = await storeDeterministicRun(point_key, run.value.result, run.value.rain)
-        runsStored += storedRuns.length
-        hoursStored += storedRuns.reduce((acc, s) => acc + s.hours, 0)
-        if (run.value.result.unavailable_models.length > 0) {
-          logger.debug(
-            { pointKey: point_key, unavailable: run.value.result.unavailable_models.join(',') },
-            '[collectRuns] models with no coverage at this point',
-          )
-        }
-      }
-
-      if (ensemble.status === 'fulfilled') {
-        if (ensemble.value !== null) {
-          const storedRun = await storeEnsembleRun(point_key, ensemble.value)
-          if (storedRun) {
-            runsStored += 1
-            hoursStored += storedRun.hours
-          }
-        }
-      } else {
-        logger.warn(
-          { pointKey: point_key, err: describeError(ensemble.reason) },
-          '[collectRuns] ensemble fetch failed',
-        )
-      }
-
-      // Stamped as of the metadata read: at that moment nothing newer existed.
-      const runsConfirmed = await confirmRuns(point_key, plan.confirm, now)
-
-      // Every attempted fetch failing is a failure of the point, not a quiet
-      // zero. A point with nothing to fetch attempted nothing and is fine.
-      const attempted = [thermalRun, otherRuns, ensemble].filter(
-        (r) => r.status === 'rejected' || r.value !== null,
-      )
-      if (attempted.length > 0 && attempted.every((r) => r.status === 'rejected')) {
-        throw new Error(`every fetch failed for point ${point_key}`)
-      }
-
-      return {
-        runsStored,
-        hoursStored,
-        runsConfirmed,
-        deterministicOk,
-        ensembleOk: ensemble.status === 'fulfilled',
-      }
-    }),
-  )
-
-  settled.forEach((entry, i) => {
-    const key = points[i]?.[0] ?? 'unknown'
+  // Each point is counted the moment it settles, so a snapshot taken while
+  // others are still fetching reports the finished ones (`startCollection`).
+  const fold = (
+    key: string,
+    entry: PromiseSettledResult<PointOutcome>,
+  ): void => {
+    pending.delete(key)
     if (entry.status === 'fulfilled') {
       result.runsStored += entry.value.runsStored
       result.hoursStored += entry.value.hoursStored
@@ -243,7 +242,94 @@ export async function collectWeatherRuns(now: Date = new Date()): Promise<Collec
       { pointKey: key, err: describeError(entry.reason) },
       '[collectRuns] point failed',
     )
-  })
+  }
+
+  await Promise.all(
+    points.map(async ([point_key, point]) => {
+      const outcome = await collectPoint(point_key, point).then(
+        (value) => ({ status: 'fulfilled', value }) as const,
+        (reason: unknown) => ({ status: 'rejected', reason }) as const,
+      )
+      fold(point_key, outcome)
+    }),
+  )
+
+  async function collectPoint(point_key: string, point: ForecastLocation): Promise<PointOutcome> {
+    const plan = planCollection(stored.get(point_key) ?? new Map(), availability.runs, now)
+    const wanted = new Set<CollectedModel>(plan.fetch)
+    const others = FORECAST_ONLY_MODELS.filter((m) => wanted.has(m))
+
+    // The three upstream calls are independent, and one failing must not
+    // cost the others. A request that is not needed resolves to null.
+    const [thermalRun, otherRuns, ensemble] = await Promise.allSettled([
+      wanted.has(THERMAL_MODEL) ? fetchThermalRun(point) : null,
+      others.length > 0 ? fetchForecastOnlyRuns(point, others) : null,
+      wanted.has('ensemble') ? fetchEnsembleRun(point) : null,
+    ])
+
+    let runsStored = 0
+    let hoursStored = 0
+    let deterministicOk = true
+
+    for (const [label, run] of [
+      ['thermal', thermalRun],
+      ['forecast-only', otherRuns],
+    ] as const) {
+      if (run.status === 'rejected') {
+        deterministicOk = false
+        logger.warn(
+          { pointKey: point_key, request: label, err: describeError(run.reason) },
+          '[collectRuns] deterministic fetch failed',
+        )
+        continue
+      }
+      if (run.value === null) continue
+      const storedRuns = await storeDeterministicRun(point_key, run.value.result, run.value.rain)
+      runsStored += storedRuns.length
+      hoursStored += storedRuns.reduce((acc, s) => acc + s.hours, 0)
+      if (run.value.result.unavailable_models.length > 0) {
+        logger.debug(
+          { pointKey: point_key, unavailable: run.value.result.unavailable_models.join(',') },
+          '[collectRuns] models with no coverage at this point',
+        )
+      }
+    }
+
+    if (ensemble.status === 'fulfilled') {
+      if (ensemble.value !== null) {
+        const storedRun = await storeEnsembleRun(point_key, ensemble.value)
+        if (storedRun) {
+          runsStored += 1
+          hoursStored += storedRun.hours
+        }
+      }
+    } else {
+      logger.warn(
+        { pointKey: point_key, err: describeError(ensemble.reason) },
+        '[collectRuns] ensemble fetch failed',
+      )
+    }
+
+    // Stamped as of the metadata read: at that moment nothing newer existed.
+    const runsConfirmed = await confirmRuns(point_key, plan.confirm, now)
+
+    // Every attempted fetch failing is a failure of the point, not a quiet
+    // zero. A point with nothing to fetch attempted nothing and is fine.
+    const attempted = [thermalRun, otherRuns, ensemble].filter(
+      (r) => r.status === 'rejected' || r.value !== null,
+    )
+    if (attempted.length > 0 && attempted.every((r) => r.status === 'rejected')) {
+      throw new Error(`every fetch failed for point ${point_key}`)
+    }
+
+    return {
+      runsStored,
+      hoursStored,
+      runsConfirmed,
+      deterministicOk,
+      ensembleOk: ensemble.status === 'fulfilled',
+    }
+  }
 
   const problems =
     result.failed.length +
