@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>WT6 UI Fix</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -189,46 +189,120 @@ details.brk[open] summary svg{transform:rotate(180deg)}
 .wall span{font-size:13px;color:var(--i3);grid-column:1/2}
 .wall em{grid-row:1/3;grid-column:2;font-style:normal;font-size:13px;color:var(--i2);text-align:right}
 .grp{font-size:13px;font-weight:600;color:var(--i2);margin:14px 0 2px}
-/* Crag tab: walls and sun */
-.cg-a{margin-top:16px}
-.cg-a b{display:block;font-size:20px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
-.cg-a span{display:block;font-size:13px;color:var(--i3);margin-top:4px}
-#cgDays .days{margin:10px -22px 0}
-.sw{margin-top:18px}
-.sw-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0 12px;border-top:1px solid var(--hair)}
-.sw-r:first-child{border-top:0}
-.sw-n b{font-size:15px;font-weight:600}
-.sw-n small{display:block;font-size:12.5px;color:var(--i3);margin-top:2px}
-.sw-r em{grid-row:1;grid-column:2;font-style:normal;font-size:13.5px;font-weight:600;color:var(--i);align-self:start;white-space:nowrap}
-.sw-r em.sh{font-weight:400;color:var(--i3)}
-.sw-b{grid-column:1/3;display:grid;grid-template-columns:repeat(13,1fr);gap:3px;height:22px;position:relative}
-.sw-b i{display:block;border-radius:4px;background:var(--hair);position:relative}
-.sw-b i.lit{background:var(--sun)}
-.sw-b i.cl{background:none;box-shadow:inset 0 0 0 1.5px var(--sun)}
-.sw-ax{display:grid;grid-template-columns:0 1fr;padding-top:4px}
-.sw-ax div{display:grid;grid-template-columns:repeat(13,1fr);gap:3px}
-.sw-ax span{font-size:12px;color:var(--i3);text-align:center;white-space:nowrap}
-.sw-ax span.n{color:var(--i);font-weight:600}
-.sw-none{margin-top:16px;padding:14px 0;border-top:1px dashed var(--hair);border-bottom:1px dashed var(--hair)}
-.sw-none b{display:block;font-size:15px;font-weight:600}
-.sw-none span{display:block;font-size:13px;color:var(--i3);margin-top:3px}
-.gr{margin-top:14px;display:grid;gap:7px}
-.gr div{display:grid;grid-template-columns:96px 1fr 34px;gap:10px;align-items:center;font-size:13.5px}
-.gr span{color:var(--i2)}
-.gr i{display:block;height:10px;border-radius:5px;background:var(--hair);overflow:hidden}
-.gr u{display:block;height:100%;background:var(--i);border-radius:5px}
-.gr b{text-align:right;font-size:14px}
-.wl{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--hair);background:none;padding:12px 0;color:inherit}
-.wl:first-of-type{border-top:0}
-.wl .h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-.wl .h b{font-size:15px;font-weight:600}
-.wl .h span,.wl .g{font-size:13px;color:var(--i3)}
-.wl .g{display:block;margin-top:2px}
-.wl .gmix{display:flex;gap:2px;height:7px;border-radius:4px;overflow:hidden;margin-top:9px}
-.wl .gmix i{display:block;height:100%;background:var(--i)}
-.gkey{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:12px}
-.gkey span{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--i3)}
-.gkey i{width:8px;height:8px;border-radius:50%;background:var(--i)}
+/* ===== Daily: ported from the Construct mockup's Days page ===== */
+.dx{--t1:var(--i);--t2:var(--i2);--t3:var(--i3);--font:var(--body)}
+.dx .lbl{font:500 12px/1.25 var(--font);color:var(--t3)}
+.wkb{position:relative;height:230px;margin:22px 20px 0 46px;display:grid;grid-template-columns:repeat(7,1fr);align-items:end}
+.wkb .scale{position:absolute;left:-30px;top:0;bottom:24px}
+.wkb .scale span{position:absolute;left:0;transform:translateY(-50%);font:500 12px/1 var(--font);color:var(--t3)}
+.wkb .col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:8px;position:relative}
+.wkb .bar{width:31px;border-radius:99px;background:var(--bar);transition:height .7s cubic-bezier(.2,.8,.2,1),background-color .3s}
+.wkb .col.on .bar{background:var(--c)}
+.wkb .d{font:500 12px/1 var(--font);color:var(--t3);height:16px}
+.wkb .col.on .d{color:var(--t1);font-weight:600}
+.wkb .col button{position:absolute;inset:0;border:0;background:none}
+.dcard{margin:30px 20px 0}
+.dbig{font-size:76px;font-weight:600;line-height:.9;padding-bottom:12px;border-bottom:2px solid var(--i)}
+.dwhen{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font:500 17px/1.2 var(--font)}
+.dwhen button{border:0;background:var(--well);box-shadow:inset 0 0 0 1px var(--hair);border-radius:99px;height:34px;padding:0 14px;font:500 14px/1 var(--font);color:var(--i)}
+.dx .stats{margin-top:20px}
+.dx .stat b small{font-size:14px;font-weight:500;margin-left:2px;color:var(--t2)}
+.dx .sec{margin:34px 20px 0}
+.dx .sec .hd{display:flex;justify-content:space-between;align-items:baseline}
+.dx .sec h2{margin:0;font:600 17px/1.2 var(--font)}
+#rows{margin-top:12px}
+.row{display:grid;grid-template-columns:62px 1fr 44px;align-items:center;gap:12px 12px;width:100%;padding:14px 0 12px;border:0;border-top:1px solid var(--hair);background:none;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.row:first-child{border-top:0}
+.row .dn b{display:block;font:600 15px/1.1 var(--font)}
+.row .dn .lbl{display:block;margin-top:3px}
+.range{position:relative;height:6px;border-radius:9px;margin-top:14px}
+.range i{position:absolute;top:0;bottom:0;border-radius:9px;background:var(--i)}
+.range em{position:absolute;top:-19px;font:500 12px/1 var(--font);font-style:normal;color:var(--t2)}
+.row .rc{text-align:right;font:600 15px/1 var(--fig)}
+.row .rc small{font-size:12px;color:var(--t2)}
+.row .st{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:2px}
+.row .st b{display:block;font:600 15px/1.1 var(--fig);font-size:16px}
+.row .st .lbl{display:block;margin-top:3px}
+.row.sel{background:var(--well);margin:0 -12px;padding-left:12px;padding-right:12px;width:calc(100% + 24px);border-radius:18px;border-color:transparent}
+.row.sel+.row{border-color:transparent}
+/* ===== Crag tab: ported from the Construct mockup (whole-app.html, Rock and sun + Crag pages) ===== */
+.cgx{--t1:var(--i);--t2:var(--i2);--t3:var(--i3);--font:var(--body);--slide:cubic-bezier(.2,.8,.2,1);--land:cubic-bezier(.2,.8,.2,1)}
+:root{--g0:#6c7079;--g1:#8a8e96;--g2:#a9acb3;--g3:#c9cbd0;--g4:#eceef2}
+:root:not([data-theme="dark"]){--g0:#c3c8cf;--g1:#9aa1ab;--g2:#727a86;--g3:#4b5360;--g4:#232a35}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--g0:#6c7079;--g1:#8a8e96;--g2:#a9acb3;--g3:#c9cbd0;--g4:#eceef2}}
+.cgx .lbl{font:500 12px/1.25 var(--font);color:var(--t3)}
+.cgx-t{padding:18px 20px 0}
+.cgx-t .ey{font:500 12px/1.2 var(--font);color:var(--t3)}
+.cgx-t h1{margin:6px 0 0;font:600 24px/1.15 var(--font);letter-spacing:-.02em}
+.cgx-t p{margin:8px 0 0;font:500 13px/1.4 var(--font);color:var(--t3)}
+.cgx .warn{margin:18px 20px 0}
+/* Tick dial */
+.tkd{position:relative;width:320px;max-width:100%;height:198px;margin:30px auto 0;isolation:isolate;user-select:none;-webkit-user-select:none;touch-action:pan-y;cursor:grab;-webkit-tap-highlight-color:transparent;--r:128px}
+.tkd.held{cursor:grabbing}
+.tkd .face{position:absolute;inset:0;border-radius:28px;outline:none}
+.tkd .face:focus-visible{outline:2px solid var(--i);outline-offset:2px}
+.tkd .dial{position:absolute;left:50%;top:12px;width:0;height:var(--r)}
+.tkd .dial i{--k:0;--p:0;--g:17px;position:absolute;left:-1.25px;top:0;width:2.5px;height:calc(11px + var(--g)*var(--k));border-radius:2px;background:var(--sun);
+  opacity:calc(.3 + .3*var(--p) + .5*var(--k));transform-origin:50% var(--r);transform:rotate(var(--a))}
+.tkd .dial i.now{background:var(--i);opacity:1}
+.tkd.held .dial i{--g:23px}
+.tkd .hub{position:absolute;left:50%;top:calc(12px + var(--r));width:0;height:0}
+.tkd .read{position:absolute;left:0;right:0;top:66px;display:grid;justify-items:center;gap:5px;pointer-events:none}
+.tkd .val{font:600 56px/1 var(--fig);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.tkd .note{font:500 15px/1.2 var(--font);color:var(--t2);font-variant-numeric:tabular-nums}
+.tkd .ends{position:absolute;left:50%;top:calc(12px + var(--r) + 30px);width:calc(var(--r)*2 - 6px);transform:translateX(-50%);display:flex;justify-content:space-between;pointer-events:none}
+.tkd .ends span{width:0;display:flex;flex-direction:column;align-items:center;gap:4px;white-space:nowrap}
+.tkd .ends b{font:600 15px/1 var(--fig);font-variant-numeric:tabular-nums}
+.tkd .back{position:absolute;left:50%;top:150px;white-space:nowrap;transform:translateX(-50%);height:32px;padding:0 14px;border:0;border-radius:99px;font:500 13px/1 var(--font);color:var(--t1);
+  background:var(--well);box-shadow:inset 0 0 0 1px var(--hair);transition:opacity .25s;opacity:0;pointer-events:none}
+.tkd.away .back{opacity:1;pointer-events:auto}
+/* Walls with the sun ruler */
+.hatch{background:repeating-linear-gradient(90deg,var(--hair) 0 1px,transparent 1px 4px)}
+.cgx .wl{margin:34px 0 0}
+.cgx .wl .hd{display:flex;justify-content:space-between;align-items:baseline;margin:0 20px 6px}
+.cgx .wl .hd h2,.cgx .sec h2,.rk h2{margin:0;font:600 17px/1.2 var(--font)}
+.wrow{display:block;width:100%;text-align:left;padding:14px 20px 12px;border:0;border-top:1px solid var(--hair);background:none;color:inherit;font:inherit;cursor:pointer}
+.wrow:first-of-type{border-top:0}
+.wrow:focus-visible{outline:2px solid var(--i);outline-offset:-2px}
+.wrow .h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.wrow .h b{font:600 15px/1.2 var(--font)}
+.wrow .h .t{font:600 15px/1.2 var(--fig);font-size:16px;white-space:nowrap}
+.wrow .h .t.sh{font:500 14px/1.2 var(--font);color:var(--t3)}
+.wrow .m{display:flex;gap:8px;align-items:center;margin-top:5px}
+.wrow .tag{font:500 12px/1 var(--font);padding:4px 8px;border-radius:99px;background:var(--well);box-shadow:inset 0 0 0 1px var(--hair);color:var(--t1)}
+.wrow .chev{margin-left:auto;transition:transform .3s var(--slide);color:var(--t2)}
+.wrow[aria-expanded=true] .chev{transform:rotate(180deg)}
+.sunbar{display:block;position:relative;height:10px;border-radius:9px;margin-top:10px}
+.sunbar i{position:absolute;top:0;bottom:0;border-radius:9px;background:var(--sun)}
+.sunbar s{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--i);border-radius:2px}
+.sx{display:flex;justify-content:space-between;margin:6px 20px 0}
+.routes{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s var(--slide)}
+.routes>div{overflow:hidden}
+.routes.open{grid-template-rows:1fr}
+.route{display:grid;grid-template-columns:1fr auto;gap:10px;padding:9px 20px 9px 34px;font:500 15px/1.25 var(--font)}
+.route span{color:var(--t2)}
+/* Figures and grade pills */
+.cgx .sec{margin:34px 20px 0}
+.cgx .sec>.lbl{margin-top:4px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 10px;margin-top:16px}
+.stat b{display:block;font:600 24px/1 var(--fig);white-space:nowrap}
+.stat span{display:block;margin-top:6px}
+.vb{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:end;gap:6px;height:170px;margin-top:14px}
+.vb .col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:7px;position:relative}
+.vb .v{font:600 15px/1 var(--fig);height:14px}
+.vb .bar{width:100%;max-width:34px;border-radius:99px;background:var(--c);transition:height .7s var(--land)}
+.vb .col.on .bar{box-shadow:0 0 0 2px var(--paper),0 0 0 3.5px var(--i)}
+.vb .col.on .v{color:var(--i)}
+.vb .d{font:500 12px/1 var(--font);color:var(--t3);height:16px}
+.vb .col.on .d{color:var(--t1)}
+.vb .col button{position:absolute;inset:0;border:0;background:none}
+/* The rock */
+.rk{margin:34px 20px 0}
+.rk .tl{font:400 20px/1.25 var(--font);margin:8px 0 14px;letter-spacing:-.01em}
+.rk dl{margin:0;display:grid;grid-template-columns:76px 1fr;gap:10px 14px}
+.rk dt{font:500 12px/1.35 var(--font);color:var(--t3)}
+.rk dd{margin:0;font:500 15px/1.35 var(--font)}
+@media (prefers-reduced-motion:reduce){.routes,.wrow .chev,.vb .bar{transition:none}}
 details.guide{border-top:1px solid var(--hair);margin-top:30px}
 details.guide summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:50px;cursor:pointer;font-size:16px;font-weight:600}
 details.guide summary::-webkit-details-marker{display:none}
@@ -455,7 +529,13 @@ svg text.halo{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-lin
 .showg [data-g]::after{content:"Guess: " attr(data-g);position:absolute;left:0;top:-10px;font:600 10.5px/1.5 var(--body);background:var(--fair);color:var(--paper);padding:0 6px;border-radius:4px;z-index:6;white-space:nowrap;pointer-events:none}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-@media (max-width:440px){.wrap{padding:0;display:block}.phone{border-radius:0;box-shadow:none;margin:0;width:100%;max-width:none;height:100vh;height:100dvh}html,body{height:100%;overflow:hidden;overscroll-behavior:none}}
+/* On a phone the page itself scrolls (native momentum, no box inside a box); the tab bar is fixed to the screen */
+@media (max-width:440px){.wrap{padding:0;display:block}
+  .phone{border-radius:0;box-shadow:none;margin:0;width:100%;max-width:none;height:auto;min-height:100vh;min-height:100dvh;overflow:visible}
+  .status,.island{display:none}
+  .scr{position:relative;inset:auto;overflow:visible;padding:env(safe-area-inset-top) 0 calc(84px + env(safe-area-inset-bottom))}
+  .tabs{position:fixed;height:auto;min-height:64px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  .scrim,.sheet{position:fixed}}
 button{touch-action:manipulation}
 .scr{overscroll-behavior:contain}
 </style>
@@ -659,6 +739,9 @@ function fillBar(v,max,txt,tick){const f=clamp(v/max,0,1);return `<div class="fi
 
 /* ---------- Screens ---------- */
 const scr=$('scr');
+// Scroll position: the inner screen on a computer, the page itself on a phone
+const NAT=matchMedia('(max-width:440px)');
+const SC={get top(){return NAT.matches?scrollY:scr.scrollTop},set top(v){if(NAT.matches)scrollTo(0,v);else scr.scrollTop=v}};
 function dayPicker(onPick){const w=document.createElement('div');w.className='days';w.setAttribute('role','group');w.setAttribute('aria-label','Day');
   for(let d=0;d<7;d++){const b=document.createElement('button');b.type='button';b.className='dy';b.setAttribute('aria-pressed',String(d===day));
     const any=CR.some(c=>goodRun(c,d));b.innerHTML=`<b>${d===0?'Today':DS[d]}</b><span>${DATE[d].split(' ')[0]}</span><i style="background:${any?'var(--good)':'transparent'}"></i>`;
@@ -755,13 +838,37 @@ function renderOv(){const c=C(),now=NOWD*24+NOWH,sr=Math.round(since(now));
   hero();const tp=hourTape($('tapeW'),c,day,hero);const jump=()=>{hero();tp.to(hr)};
   scrubber($('miniW'),()=>$('miniW').querySelector('svg'),jump)}
 
-function renderDaily(){const c=C();
-  scr.innerHTML=cragHead('daily')+`<div class="pad"><div class="when">Seven days · tap one for its hours</div><div id="dl" style="margin-top:6px" data-g="strip runs 7 AM to 7 PM"></div>
-    <p class="cap">Each strip is the day's hours, 7 AM to 7 PM: tall is good, short is poor, blue is rain, and after sunset is a flat stub. A day's score is the worst hour of its best three-hour run inside your climbing hours.</p><div class="end"></div></div>`;
-  wireHead();const dl=$('dl');for(let d=0;d<7;d++)dl.appendChild(dayRow(c,d,()=>{day=d;hr=d===NOWD?NOWH:13;go('hourly')}))}
+// Daily, ported from the Construct mockup's Days page: a week of pill bars (the chosen day lit in its band colour),
+// the chosen day's figures, then seven rows with the low–high temperature on a hatched ruler.
+function renderDaily(){const c=C(),d0=day;
+  const lo=d=>Math.round(WX[d].lo+c.dT),hi=d=>Math.round(WX[d].hi+c.dT),rmax=d=>{let m=0;for(let h=0;h<24;h++)m=Math.max(m,chanceAt(d*24+h));return m};
+  const LO=Math.min(...[0,1,2,3,4,5,6].map(lo)),HI=Math.max(...[0,1,2,3,4,5,6].map(hi));
+  const ds=dayScore(c,d0),r=goodRun(c,d0),sd=sunDay(d0);
+  scr.innerHTML=cragHead('daily')+`<div class="dx">
+    <div class="wkb" id="wkb"><div class="scale">${[100,80,60,40,20].map((v,i)=>`<span style="top:${i*19.3}%">${v}</span>`).join('')}</div>
+      ${[0,1,2,3,4,5,6].map(d=>{const s=dayScore(c,d);return `<div class="col${d===d0?' on':''}" style="--c:${s===null?'var(--i3)':col(s)}"><div class="bar" data-h="${s===null?4:Math.max(10,Math.round(s/100*206))}" style="height:0"></div><span class="d">${d===NOWD?'Today':DS[d]}</span><button type="button" data-d="${d}" aria-pressed="${d===d0}" aria-label="${DN[d]}, score ${s??'none'}"></button></div>`}).join('')}</div>
+    <div class="dcard">
+      <div class="dbig fig" style="color:${ds===null?'var(--i3)':col(ds)}">${ds===null?'–':ds}</div>
+      <div class="dwhen"><span>${d0===NOWD?'Today':DN[d0]}, ${DATE[d0]}</span><button type="button" id="toHrs">Hours ›</button></div>
+      <div class="stats"><div class="stat"><b>${runShort(r)}</b><span class="lbl">Good</span></div><div class="stat"><b>${dryWord(c,d0,12)}</b><span class="lbl">Rock</span></div><div class="stat"><b>${Math.round(sd)}<small>h</small></b><span class="lbl">Sun</span></div></div>
+    </div>
+    <div class="sec"><div class="hd"><h2>Seven days</h2><span class="lbl">low–high · chance of rain</span></div>
+      <div id="rows">${[0,1,2,3,4,5,6].map(d=>{const L=(lo(d)-LO)/(HI-LO)*100,R=(hi(d)-LO)/(HI-LO)*100,s=dayScore(c,d),g=goodRun(c,d);
+        return `<button type="button" class="row${d===d0?' sel':''}" data-d="${d}" aria-label="${DN[d]}, score ${s??'none'}">
+        <span class="dn"><b>${d===NOWD?'Today':DS[d]}</b><span class="lbl">${DATE[d]}</span></span>
+        <span class="range hatch"><i style="left:${L}%;right:${100-R}%"></i><em style="left:calc(${L}% - 6px)">${lo(d)}°</em><em style="left:calc(${R}% - 12px)">${hi(d)}°</em></span>
+        <span class="rc" style="color:${rmax(d)>=50?'var(--water)':'inherit'}">${rmax(d)}<small>%</small></span>
+        <span class="st"><span><b style="color:${s===null?'var(--i3)':col(s)}">${s??'–'}</b><span class="lbl">Score</span></span><span><b>${runShort(g)}</b><span class="lbl">Good</span></span><span><b>${dryWord(c,d,12)}</b><span class="lbl">Rock</span></span><span><b>${Math.round(sunDay(d))} h</b><span class="lbl">Sun</span></span></span></button>`}).join('')}</div>
+      <p class="lbl" style="margin-top:12px">A day's score is the worst hour of its best three hours in a row inside your climbing hours.</p></div>
+    <div class="end"></div></div>`;
+  wireHead();
+  const pick=d=>{day=d;hr=d===NOWD?NOWH:13;const st=SC.top;renderDaily();SC.top=st};
+  scr.querySelectorAll('#wkb [data-d],#rows [data-d]').forEach(b=>b.onclick=()=>pick(+b.dataset.d));
+  $('toHrs').onclick=()=>go('hourly');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>scr.querySelectorAll('#wkb .bar[data-h]').forEach((b,i)=>{b.style.transitionDelay=(RM?0:i*45)+'ms';b.style.height=b.dataset.h+'px'})))}
 
 /* Hourly: the same stacked chart, taller, with humidity; or the hours as a list */
-function renderHourly(){const c=C(),st=scr.scrollTop;
+function renderHourly(){const c=C(),st=SC.top;
   scr.innerHTML=cragHead('hourly');wireHead();scr.appendChild(dayPicker(renderHourly));
   const p=document.createElement('div');p.className='pad';scr.appendChild(p);
   p.innerHTML=`<div class="hbar"><div class="seg" role="group" aria-label="Show as">${[['chart','Chart'],['list','List']].map(([k,l])=>`<button type="button" data-as="${k}" aria-pressed="${k===hAs}">${l}</button>`).join('')}</div></div>
@@ -771,7 +878,7 @@ function renderHourly(){const c=C(),st=scr.scrollTop;
   if(hAs==='chart'){const draw=()=>{hlw.innerHTML=`<div id="hcol"></div><p class="sline">${score(c,day,hr)===null?'After dark, no score':`<em>Score at ${hl(hr)}</em> · 100 is prime`}</p><div class="ro">${readout(c,day,hr)}</div><div class="stack" id="hst"></div>`;
       $('hcol').appendChild(cols(c,day,{H:130,sel:hr,labels:true,spread:true,handle:true}));$('hst').appendChild(dayStack(c,day,hr,{tall:true,lanes:['air','hum','rain','wind','sun']}))};
     draw();scrubber(hlw,()=>$('hcol').querySelector('svg'),draw);
-    $('hcap').textContent='Drag anywhere on the charts. Every lane reads the same hour, and so does the crag when you go back.';scr.scrollTop=st;return}
+    $('hcap').textContent='Drag anywhere on the charts. Every lane reads the same hour, and so does the crag when you go back.';SC.top=st;return}
   hlw.innerHTML=`<div class="seg" role="group" aria-label="Show" style="margin:0 0 8px">${[['all','All'],['air','Air'],['rain','Rain'],['wind','Wind'],['sun','Sun']].map(([k,l])=>`<button type="button" data-r="${k}" aria-pressed="${k===reading}">${l}</button>`).join('')}</div>`;
   hlw.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{reading=b.dataset.r;renderHourly()});
   const heads={all:['Air','Rain','Wind','Sun'],air:['Air · dew'],rain:['Chance · amount'],wind:['Wind · gusts'],sun:['Bright sun']}[reading];
@@ -788,7 +895,7 @@ function renderHourly(){const c=C(),st=scr.scrollTop;
     r.innerHTML=`<span class="t">${hs(h)}</span><span title="${SKYW[skyAt(day,h)]}">${skyIcon(skyAt(day,h),18)}</span><span class="fig sc2" style="color:${s===null?'var(--i3)':raining(t)?'var(--water)':col(s)}">${s===null?'–':s}</span>${tail}`;
     r.onclick=()=>{hr=h;renderHourly()};hlw.appendChild(r)});
   $('hcap').textContent={all:'Air in °F, chance of rain, wind in mph, and minutes of bright sun in the hour. Tap an hour to make it the one the crag reads.',air:'Air and dew point, middle forecast.',wind:'Wind and gusts in mph. Wind isn\'t in the score.',rain:'Chance of rain in the hour, and the amount in inches where some is expected.',sun:'Minutes of bright sun in the hour, on flat ground.'}[reading];
-  scr.scrollTop=st}
+  SC.top=st}
 
 /* Precip */
 const STEPS=[[.02,'Light',.32],[.05,'Steady',.62],[9,'Heavy',1]];const stepOf=a=>a<=0?null:STEPS.find(s=>a<s[0]);
@@ -856,59 +963,90 @@ function renderPrecip(){const c=C(),now=NOWD*24+NOWH,sr=Math.round(since(now)),q
   else{const y=v=>80-v*180;let d='';for(let k=0;k<=30;k++){const v=.22+.1*Math.exp(-Math.pow((k-27)/3,2))+.02*Math.sin(k/2);d+=(k?'L':'M')+(k/30*W).toFixed(1)+' '+y(v).toFixed(1)}el('path',{d,fill:'none',stroke:'var(--i)','stroke-width':2},gv);
     gb.innerHTML=`<div class="ev"><b>Soil moisture, 5 cm</b><em>0.31</em><span>Ground station, 9 mi · wetter than its 30-day usual</span></div>`}
   gb.prepend(gv);
-  $('gTabs').querySelectorAll('[data-gt]').forEach(b=>b.onclick=()=>{gTab=b.dataset.gt;const st=scr.scrollTop;renderPrecip();scr.scrollTop=st})}
+  $('gTabs').querySelectorAll('[data-gt]').forEach(b=>b.onclick=()=>{gTab=b.dataset.gt;const st=SC.top;renderPrecip();SC.top=st})}
 
 // Crag tab (after the Construct mockup's Crag page): walls, sun on the walls, daylight, routes and rock.
 // Nothing here repeats Precip or the Overview: no dryness, no drying clock, no air or dew.
 // sun: [first, last] hour the wall is lit by terrain (sample), null = under trees. Lit cells dim with forecast cloud.
+// Crag tab, ported from the Construct mockup's Rock and sun and Crag pages (whole-app.html):
+// the Tick dial (sunrise to sunset), walls with the hatched sun ruler, route figures, pill grade bars, the rock lines.
+// Nothing here repeats Precip or the Overview: no dryness, no drying clock, no air or dew.
+// A wall: [name, faces, angle tag, sun [from,to] in hours or null for tree shade, routes, grade range, routes listed]. Sample figures.
 const CRAG={
- rw:{area:'He Mni Can - Barn Bluff',where:'Minnesota, USA',ll:'44.56° N, 92.53° W',routes:163,sport:142,trad:18,tr:22,
-  walls:[['Annadonia Area','SE','vertical',[8,12],26,'5.7 – 5.12d',[3,6,8,6,3]],['Cyclops Area','SW','overhung',[13,16],17,'5.8 – 5.12b',[2,5,6,4,0]],
-   ['East End','E','slab',[7.5,11],9,'5.7 – 5.11a',[4,3,2,0,0]],['Large Roof Area','S','roof',[10,15],19,'5.8+ – 5.12c',[3,5,6,5,0]],
-   ['New Vice Area','N','vertical',null,31,'5.4 – 5.12b',[10,9,8,3,0]],['Winter Wall','S','vertical',[10,14],42,'5.7+ – 5.14−',[2,5,8,15,12]]]},
- dl:{area:"Devil's Lake State Park",where:'Wisconsin, USA',ll:'43.42° N, 89.73° W',routes:1840,sport:0,trad:1420,tr:1610,
-  walls:[['Balanced Rock Wall','W','vertical',[12,16.5],64,'5.4 – 5.11d',[30,14,12,8,0]],['Doorway Rocks','SW','vertical',[11,16.5],88,'5.3 – 5.12a',[40,22,16,10,0]],
-   ['Lost Face','E','vertical',[7.5,11],22,'5.6 – 5.11b',[10,6,5,1,0]],['Major Mass','W','vertical',[12.5,16.5],70,'5.5 – 5.12c',[28,18,14,10,0]],['Pedestal Buttress','NW','overhung',null,46,'5.6 – 5.13a',[16,12,9,6,3]]]},
- tf:{area:'Interstate State Park',where:'Minnesota, USA',ll:'45.40° N, 92.66° W',routes:260,sport:12,trad:180,tr:210,walls:null},
- ss:{area:'Robinson Park',where:'Minnesota, USA',ll:'46.12° N, 92.86° W',routes:180,sport:150,trad:20,tr:60,walls:null}};
-const GRN=['5.9 and under','5.10','5.11','5.12','5.13+'],GRO=[.28,.45,.62,.8,1];
-const ROCK={Limestone:['Holds up','Polishes on popular routes; the pockets hold water after rain.'],Quartzite:['Holds up','Very hard and slick when damp; friction comes back as soon as it dries.'],
- Basalt:['Holds up','Columnar, blocky cracks; dark rock warms fast in sun.'],Sandstone:['Weak','Soft when wet: holds and edges can break. Give it full drying time.']};
-const tm=v=>{const h=Math.floor(v),m=Math.round((v-h)*60);return `${h12(h)}:${String(m).padStart(2,'0')}`};
-function sunCells(d,sun){return HRS.map(h=>{if(night(h)||h+1<=RISE)return 0;if(!sun||h+1<=sun[0]||h>=sun[1])return 0;return sunMin(d,h)/60})}
-function renderCrag(){const c=C(),k=CRAG[c.id],ws=k.walls,today=day===NOWD;
-  const dl=SET-RISE,dlh=Math.floor(dl),dlm=Math.round((dl-dlh)*60);
-  const lit=ws?ws.map(w=>sunCells(day,w[3])):[];
-  const firstSun=ws&&ws.filter(w=>w[3]).sort((a,b)=>a[3][0]-b[3][0])[0],lastSun=ws&&ws.filter(w=>w[3]).sort((a,b)=>b[3][1]-a[3][1])[0];
-  const axis=`<div class="sw-ax"><span></span><div>${HRS.map(h=>`<span class="${today&&h===NOWH?'n':''}">${today&&h===NOWH?'now':h%3===1?hs(h):''}</span>`).join('')}</div></div>`;
-  const span=w=>w[3]?`Sun ${hl(Math.floor(w[3][0]))}–${w[3][1]>=SET?'sunset':hl(Math.floor(w[3][1]))}`:'Under trees';
-  const row=(w,i)=>`<div class="sw-r"><div class="sw-n"><b>${w[0]}</b><small>Faces ${w[1]} · ${w[2]}</small></div>
-    <div class="sw-b" style="--rise:${(RISE-H0)/HRS.length*100}%;--set:${(SET-H0)/HRS.length*100}%">${lit[i].map((v,j)=>`<i class="${v>=.5?'lit':v>0?'cl':''}"></i>`).join('')}</div>
-    <em${w[3]?'':' class="sh"'}>${span(w)}</em></div>`;
-  const az=ws?ws.slice().sort((a,b)=>a[0].localeCompare(b[0])):[];
-  const gmax=k.walls?Math.max(...GRN.map((_,g)=>ws.reduce((s,w)=>s+w[6][g],0))):0;
-  const rk=ROCK[c.rock]||['–',''];
-  scr.innerHTML=cragHead('crag')+`<div class="pad">
-    <div class="cg-a"><b>${k.area}</b><span>${k.where} · ${c.rock} · ${k.ll}</span></div>
-    <div class="sect"><h2>Sun on the walls</h2></div>
-    <div id="cgDays"></div>
-    <div class="pfig"><div><b>${tm(RISE)}<small>AM</small></b><span>Sunrise</span></div><div><b>${tm(SET)}<small>PM</small></b><span>Sunset</span></div><div><b>${dlh}<small>h</small> ${dlm}<small>m</small></b><span>Daylight</span></div></div>
-    ${ws?`<div class="sw">${ws.map(row).join('')}${axis}</div>
-    <p class="cap">${firstSun?`First sun on ${firstSun[0]}, last on ${lastSun[0]}. `:''}Solid is full sun on the wall; outlined is sun through cloud.</p>`
-    :`<div class="sw-none"><b>Sun on the walls not measured here</b><span>Needs a terrain survey of the crag. Faces ${c.face} as a whole.</span></div>`}
-    <div class="sect"><h2>Routes</h2><span>${k.routes.toLocaleString('en-US')} routes${ws?` · ${ws.length} walls`:''}</span></div>
-    <div class="rd">${[['Sport',k.sport],['Trad',k.trad],['Top rope',k.tr]].filter(x=>x[1]).map(([l,n])=>`<span><i>${l}</i> ${n.toLocaleString('en-US')}</span>`).join('')}</div>
-    ${ws?`<div class="gr">${GRN.map((g,gi)=>{const n=ws.reduce((s,w)=>s+w[6][gi],0);return `<div><span>${g}</span><i><u style="width:${n/gmax*100}%;opacity:${GRO[gi]}"></u></i><b class="fig">${n}</b></div>`}).join('')}</div>
-    <p class="cap">Grades on the walls listed below. Some routes have more than one type.</p>`:''}
-    ${ws?`<div class="sect"><h2>Walls</h2><span>A–Z</span></div>
-    ${az.map(w=>`<button class="wl" type="button"><span class="h"><b>${w[0]}</b><span>${w[4]} routes</span></span><span class="g">${w[5]} · faces ${w[1]}</span><span class="gmix">${w[6].map((m,i)=>m?`<i style="flex:${m};opacity:${GRO[i]}"></i>`:'').join('')}</span></button>`).join('')}
-    <div class="gkey">${GRN.map((g,i)=>`<span><i style="opacity:${GRO[i]}"></i>${g}</span>`).join('')}</div>`:''}
-    <div class="sect"><h2>Rock</h2><span>${c.rock}</span></div>
-    <div class="rd"><span><i>Wet strength</i> ${rk[0]}</span></div>
-    <p class="cap" style="font-size:14px;color:var(--i2)">${rk[1]}</p>
-    <details class="guide"><summary>About ${c.rock.toLowerCase()}${CHEV}</summary><p class="cap" style="margin:0 0 12px">A field guide for the rock type, not a reading of this crag.</p></details>
-    <div class="foot">Routes and walls: OpenBeta (sample)${ws?' · Sun: terrain model (sample)':''} · added 12 Sep</div><div class="end"></div></div>`;
-  wireHead();$('cgDays').appendChild(dayPicker(()=>{const st=scr.scrollTop;renderCrag();scr.scrollTop=st}))}
+ rw:{area:'He Mni Can - Barn Bluff (Red Wing)',where:'USA › Minnesota · Also within reach: Memorial Park',routes:163,walls:8,types:[['Sport',142],['Trad',18],['Top rope',22],['Boulder',2]],grades:[42,38,35,34,12],
+  rock:'Dolomite or limestone (with chert)',
+  wl:[['Winter Wall','S','Vertical',[10,14],14,'5.6–5.11',[['Blood Bank','5.9'],['Ice Box','5.7'],['Winter Kill','5.10c']]],['Cyclops Area','SW','',[13,16],9,'5.7–5.10',[['Cyclops','5.8'],['One-Eyed Jack','5.10a']]],
+   ['Large Roof Area','S','Overhanging',null,11,'5.8–5.12',[['The Roof','5.11b'],['Under Cover','5.10b']]],['Annadonia Area','SE','',null,7,'5.6–5.9',[['Annadonia','5.8']]],
+   ['New Vice Area','E','',null,8,'5.7–5.11',[['New Vice','5.10a']]],['Perfect Crimb Area','SE','',null,6,'5.9–5.11',[['Perfect Crimb','5.10d']]]]},
+ dl:{area:"Devil's Lake State Park",where:'USA › Wisconsin · East and West Bluffs',routes:1840,walls:5,types:[['Trad',1420],['Top rope',1610]],grades:[124,72,56,35,3],
+  rock:'Baraboo quartzite',
+  wl:[['Balanced Rock Wall','W','Vertical',[12,16.5],64,'5.4–5.11',[['Balanced Rock','5.4'],['Upper Diagonal','5.9']]],['Doorway Rocks','SW','',[11,16.5],88,'5.3–5.12',[['Brinton’s Crack','5.4'],['Double Overhang','5.9']]],
+   ['Lost Face','E','Vertical',[7.5,11],22,'5.6–5.11',[['Lost Face','5.10b']]],['Major Mass','W','',[12.5,16.5],70,'5.5–5.12',[['Cheatah','5.10d'],['Pine Tree Arete','5.8']]],
+   ['Pedestal Buttress','NW','Overhanging',null,46,'5.6–5.13',[['Ostentatious','5.11c']]]]},
+ tf:{area:'Interstate State Park',where:'USA › Minnesota · St. Croix Dalles',routes:260,walls:0,types:[['Sport',12],['Trad',180],['Top rope',210]],grades:[96,80,52,26,6],rock:'Basalt',wl:null},
+ ss:{area:'Robinson Park',where:'USA › Minnesota · Sandstone',routes:180,walls:0,types:[['Sport',150],['Trad',20],['Top rope',60]],grades:[30,52,48,38,12],rock:'Sandstone',wl:null}};
+const GRN=['5.9−','5.10','5.11','5.12','5.13+'],GRAMP=['var(--g0)','var(--g1)','var(--g2)','var(--g3)','var(--g4)'];
+const ROCKL={Limestone:[['When wet','Holds loosen where the chert meets the softer rock, most of all when wet.'],['Check','Test chert edges before weighting them'],['Avoid','Pulling on chert lumps while the rock is wet']],
+ Quartzite:[['When wet','Very slick: the polished faces lose friction long before holds feel wet.'],['Check','Feel the polished footholds on popular lines'],['Avoid','Smearing on polish after rain']],
+ Basalt:[['When wet','Holds up; the columns stay solid.'],['Check','Loose blocks at the top of the columns'],['Avoid','Lichen-covered slabs while damp']],
+ Sandstone:[['When wet','Weak: holds and edges can break off.'],['Check','Wait the full drying time before climbing'],['Avoid','Climbing within a day or two of soaking rain']]};
+const S0=6*60,S1=18*60,pc=m=>((m-S0)/(S1-S0)*100).toFixed(1)+'%';
+const ck=m=>{m=Math.round(m);const h=Math.floor(m/60),mm=m%60;return (h%12||12)+':'+String(mm).padStart(2,'0')+(h<12?' AM':' PM')};
+const pm=h=>{const H=Math.floor(h),M=Math.round((h-H)*60);return (H%12||12)+(M?':'+String(M).padStart(2,'0'):'')+(H<12?' AM':' PM')};
+const swin=w=>{const [a,b]=w;const ap=a<12,bp=b>=12;return ap!==bp?`${pm(a)}–${pm(b)}`:`${pm(a).replace(/ [AP]M/,'')}–${pm(b)}`};
+function renderCrag(){const c=C(),k=CRAG[c.id],ws=k.wl,rl=ROCKL[c.rock]||[];
+  const gmax=Math.max(...k.grades);
+  scr.innerHTML=cragHead('crag')+`<div class="cgx">
+    <div class="cgx-t"><div class="ey">OpenBeta area</div><h1>${k.area}</h1><p>${k.where}</p></div>
+    ${warnHtml(c,NOWD)}
+    <div class="tkd" id="tkd">
+      <div class="face" id="tkdFace" role="slider" tabindex="0" aria-label="Time of day, sunrise to sunset">
+        <span class="dial" id="tkdDial" aria-hidden="true"></span><span class="hub" id="tkdHub" aria-hidden="true"></span>
+        <span class="read" aria-hidden="true"><span class="val" id="tkdVal"></span><span class="note" id="tkdNote"></span></span>
+        <span class="ends" aria-hidden="true"><span><b>${ck(RISE*60)}</b><span class="lbl">Sunrise</span></span><span><b>${ck(SET*60)}</b><span class="lbl">Sunset</span></span></span>
+      </div>
+      <button class="back" id="tkdBack" type="button">Back to now</button>
+    </div>
+    ${ws?`<div class="wl"><div class="hd"><h2>Walls</h2><span class="lbl">Sun today · drag the dial</span></div>
+      <div id="walls">${ws.map((w,i)=>`<button class="wrow" type="button" aria-expanded="false" aria-controls="wr${i}"><span class="h"><b>${w[0]}</b><span class="t${w[3]?'':' sh'}">${w[3]?swin(w[3]):'Shade · trees'}</span></span>
+          <span class="m"><span class="lbl">${w[4]} routes · ${w[5]} · faces ${w[1]}</span>${w[2]?`<span class="tag">${w[2]}</span>`:''}${CHEV.replace('class="','class="chev ').replace('<svg ','<svg class="chev" ')}</span>
+          <span class="sunbar hatch">${w[3]?`<i style="left:${pc(w[3][0]*60)};width:calc(${pc(w[3][1]*60)} - ${pc(w[3][0]*60)})"></i>`:''}<s class="nowm"></s></span></button>
+        <div class="routes" id="wr${i}"><div>${w[6].map(([n,g])=>`<div class="route">${n}<span>${g}</span></div>`).join('')}</div></div>`).join('')}</div>
+      <div class="sx"><span class="lbl">6 AM</span><span class="lbl">Noon</span><span class="lbl">6 PM</span></div></div>`
+    :`<div class="wl"><div class="hd"><h2>Walls</h2></div><p class="lbl" style="margin:6px 20px 0;font-size:14px">Sun on the walls is not measured here yet. The crag faces ${c.face} as a whole.</p></div>`}
+    <div class="sec"><h2>Routes</h2><div class="stats">${[['Routes',k.routes]].concat(k.walls?[['Walls',k.walls]]:[]).concat(k.types).slice(0,6).map(([l,n])=>`<div class="stat"><b>${n.toLocaleString('en-US')}</b><span class="lbl">${l}</span></div>`).join('')}</div>
+      ${k.types.length>1?'<p class="lbl" style="margin-top:12px">Some routes have more than one type.</p>':''}</div>
+    <div class="sec"><h2>Grades</h2><div class="lbl">tap a grade</div>
+      <div class="vb" id="gvb">${k.grades.map((n,i)=>`<div class="col gcol${i===2?' on':''}" style="--c:${GRAMP[i]}"><span class="v">${n}</span><div class="bar" data-h="${Math.max(8,Math.round(110*n/gmax))}" style="height:0"></div><span class="d">${GRN[i]}</span><button type="button" data-bar="${i}" aria-label="${GRN[i]}: ${n} routes"></button></div>`).join('')}</div></div>
+    <div class="rk"><h2>The rock</h2><div class="tl">${k.rock}</div><dl>${rl.map(([t,d])=>`<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl></div>
+    <div class="foot" style="margin:34px 20px 0">Routes and walls: OpenBeta (sample)${ws?' · Sun on the walls: terrain model (sample)':''}</div><div class="end"></div></div>`;
+  wireHead();
+  scr.querySelectorAll('.wrow').forEach(b=>b.onclick=()=>{const o=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',o);$(b.getAttribute('aria-controls')).classList.toggle('open',o)});
+  const gv=$('gvb');gv.querySelectorAll('[data-bar]').forEach(b=>b.onclick=()=>gv.querySelectorAll('.col').forEach((c,i)=>c.classList.toggle('on',i===+b.dataset.bar)));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>gv.querySelectorAll('.bar[data-h]').forEach((b,i)=>{b.style.transitionDelay=(RM?0:i*45)+'ms';b.style.height=b.dataset.h+'px'})));
+  tickDial()}
+// Tick dial (Construct library): sunrise to sunset as an arc of 61 ticks; the lit wedge rests on now. Drag to look at another
+// time and the now-marks on the walls follow. It never wanders by itself: a reading that moves on its own claims a time nobody chose.
+function tickDial(){const T=61,SPAN=200,MIN=RISE*60,MAX=SET*60,NOW=NOWH*60,root=$('tkd'),face=$('tkdFace'),dial=$('tkdDial'),hub=$('tkdHub');
+  const left=m=>{const d=Math.max(0,Math.round(MAX-m));return Math.floor(d/60)+' h '+String(d%60).padStart(2,'0')+' min of light left'};
+  const toAt=v=>(v-MIN)/(MAX-MIN)*(T-1),toV=a=>MIN+a/(T-1)*(MAX-MIN),nowAt=toAt(NOW);
+  dial.innerHTML=Array.from({length:T},(_,n)=>'<i'+(n===Math.round(nowAt)?' class="now"':'')+' style="--a:'+(-SPAN/2+SPAN*n/(T-1)).toFixed(2)+'deg"></i>').join('');
+  const K=(i,at)=>{const k=Math.max(0,1-Math.abs(i-at)/3.4);return k*k*(3-2*k)};
+  const paint=at=>{const l=dial.children;for(let i=0;i<l.length;i++){l[i].style.setProperty('--k',K(i,at).toFixed(3));l[i].style.setProperty('--p',i<=at?1:0)}};
+  const st={at:nowAt,goal:nowAt,drag:false,raf:0};
+  const show=a=>{const v=toV(a);$('tkdVal').textContent=ck(v);$('tkdNote').textContent=left(v);face.setAttribute('aria-valuenow',Math.round(v));face.setAttribute('aria-valuetext',ck(v)+', '+left(v));
+    root.classList.toggle('away',Math.abs(a-nowAt)>.6);const x=pc(v);scr.querySelectorAll('.nowm').forEach(m=>m.style.left=x)};
+  const run=()=>{cancelAnimationFrame(st.raf);if(RM){st.at=st.goal;paint(st.at);return}let last=performance.now();
+    const fr=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;st.at+=(st.goal-st.at)*Math.min(1,dt*(st.drag?22:9));paint(st.at);
+      if(Math.abs(st.goal-st.at)>.005||st.drag)st.raf=requestAnimationFrame(fr);else{st.at=st.goal;paint(st.at)}};st.raf=requestAnimationFrame(fr)};
+  const move=a=>{a=Math.min(T-1,Math.max(0,a));st.goal=a;show(a);run()};
+  const atFrom=e=>{const r=hub.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;let d=Math.atan2(dx,-dy)*180/Math.PI;if(Math.abs(d)>SPAN/2)d=(dx<0?-1:1)*SPAN/2;return (d+SPAN/2)/SPAN*(T-1)};
+  root.onpointerdown=e=>{if(e.target.closest('.back'))return;if(e.button!==0&&e.pointerType==='mouse')return;root.setPointerCapture(e.pointerId);st.drag=true;root.classList.add('held');move(atFrom(e))};
+  root.onpointermove=e=>{if(st.drag)move(atFrom(e))};
+  const up=()=>{if(!st.drag)return;st.drag=false;root.classList.remove('held');run()};root.onpointerup=up;root.onpointercancel=up;
+  face.onkeydown=e=>{const a=st.goal,to=e.key==='ArrowRight'||e.key==='ArrowUp'?a+1:e.key==='ArrowLeft'||e.key==='ArrowDown'?a-1:e.key==='PageUp'?a+5:e.key==='PageDown'?a-5:e.key==='Home'?0:e.key==='End'?T-1:null;if(to===null)return;e.preventDefault();move(Math.round(to))};
+  $('tkdBack').onclick=()=>move(nowAt);
+  face.setAttribute('aria-valuemin',Math.round(MIN));face.setAttribute('aria-valuemax',Math.round(MAX));show(nowAt);paint(nowAt)}
 
 // Month of dots (Construct "Margin"): forecast confidence as a shape. Filled = the 7-day forecast,
 // ring = rough (8 to 16 days, with a range), grey = not forecast yet. Trips are outlined round their days.
@@ -979,7 +1117,7 @@ function renderTrips(){const TD=[4,5],TC=[0,1];
   const tl=el('text',{x:x(7),y:y(v[7])-10,'text-anchor':'middle',fill:'var(--i)','font-weight':'600'},sv);tl.textContent=v[7]+' h';
   [['21 Nov',0],['25 Nov',4],['Today',7]].forEach(([l,k])=>{const t=el('text',{x:x(k),y:H-4,'text-anchor':'middle'},sv);t.textContent=l});
   $('trend').appendChild(sv);
-  scr.querySelectorAll('[data-tv]').forEach(b=>b.onclick=()=>{tView=b.dataset.tv;const st=scr.scrollTop;renderTrips();scr.scrollTop=st})}
+  scr.querySelectorAll('[data-tv]').forEach(b=>b.onclick=()=>{tView=b.dataset.tv;const st=SC.top;renderTrips();SC.top=st})}
 
 function renderMap(){scr.className='scr map';
   scr.innerHTML=`<svg class="msvg" id="msvg" viewBox="0 0 390 760" preserveAspectRatio="xMidYMid slice" role="group" aria-label="Map of your crags"></svg>
@@ -1058,7 +1196,7 @@ $('repSend').onclick=()=>{closeRep();$('repSend').disabled=true;$('repSeg').quer
 /* ---------- Router ---------- */
 const R={list:renderList,ov:renderOv,daily:renderDaily,hourly:renderHourly,precip:renderPrecip,crag:renderCrag,trips:renderTrips,map:renderMap,me:renderMe};
 const TAB={list:'list',ov:'list',daily:'list',hourly:'list',precip:'list',crag:'list',trips:'trips',map:'map',me:'me'};
-function go(v){const same=v===view;view=v;scr.className='scr';R[v]();if(!same||v==='list')scr.scrollTop=0;
+function go(v){const same=v===view;view=v;scr.className='scr';R[v]();if(!same||v==='list')SC.top=0;
   document.querySelectorAll('[data-go]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===v)));
   document.querySelectorAll('.tab').forEach(t=>t.toggleAttribute('aria-current',t.dataset.tab===TAB[v]));
   document.querySelectorAll('.tab').forEach(t=>{if(t.dataset.tab===TAB[v])t.setAttribute('aria-current','page')})}
