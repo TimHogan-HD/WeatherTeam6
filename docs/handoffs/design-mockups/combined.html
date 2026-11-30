@@ -239,6 +239,68 @@ details.guide summary::-webkit-details-marker{display:none}
 .tab{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:500;color:var(--i3);min-height:48px}
 .tab[aria-current="page"]{color:var(--i)}
 
+/* Readings from the current app, in this look */
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.fg{border-top:1px solid var(--hair);padding-top:8px;min-width:0}
+.fg span{display:block;font-size:12.5px;color:var(--i3)}
+.fg b{display:block;font-size:17px;font-weight:600;line-height:1.2;margin-top:1px;overflow-wrap:anywhere}
+.fg small{display:block;font-size:12px;color:var(--i3);line-height:1.3;margin-top:2px}
+.chip2{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-top:10px;font-size:13px;color:var(--i2);min-height:22px}
+.chip2 b{font-weight:600;color:var(--i)}
+.chip2 .fig{font-size:16px}
+.chip2 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.pill{grid-column:1/3;display:inline-flex;align-items:center;gap:6px;justify-self:start;margin-top:8px;padding:3px 10px 3px 6px;border-radius:999px;background:var(--well);font-size:12.5px;color:var(--i2)}
+.crow .n .sky{display:inline-block;vertical-align:-3px;margin-right:6px}
+.lfig{grid-column:1/3;display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:8px;font-size:13px;color:var(--i2)}
+.lfig b{font-weight:500;color:var(--i3)}
+.lfig em{font-style:normal;font-size:15px}
+.chd .fb{margin-left:auto;border:1px solid var(--hair);background:none;border-radius:999px;padding:0 12px;min-height:32px;font-size:13px;color:var(--i2)}
+.rn{display:grid;grid-template-columns:96px minmax(0,1fr) auto;grid-template-rows:auto auto;gap:0 10px;align-items:center;width:100%;border:0;border-top:1px solid var(--hair);background:none;padding:10px 0;text-align:left}
+.rn:first-child{border-top:0}
+.rn span{grid-row:1/3;font-size:13.5px;color:var(--i3)}
+.rn b{font-size:16px;font-weight:600}
+.rn small{grid-column:2;font-size:12.5px;color:var(--i3)}
+.rn svg{grid-row:1/3;grid-column:3;color:var(--i3)}
+.hbar{display:flex;gap:8px;align-items:center}
+.hbar .seg:first-child{flex:1}
+.seg.sm{flex:0 0 auto}
+.seg.sm button{flex:0 0 40px;display:flex;align-items:center;justify-content:center}
+.seg button small{display:block;font-size:11.5px;font-weight:400;color:var(--i3)}
+.hrow{grid-template-columns:40px 20px 34px minmax(0,1fr) 92px;gap:10px;cursor:pointer}
+.hrow.all{grid-template-columns:40px 20px 34px repeat(4,minmax(0,1fr))}
+.hrow span{display:flex;align-items:center}
+.hrow .v{justify-content:flex-end}
+.hrow .sc2{font-size:18px;justify-content:flex-end}
+.hrow.hh{min-height:28px;font-size:12px;color:var(--i3);cursor:default}
+.hrow.hh .v{font-weight:400}
+.hrow.hh span:nth-child(3){justify-content:flex-end}
+.hrow.sel{background:var(--well);border-radius:8px;border-top-color:transparent}
+.hrow.sel+.hrow{border-top-color:transparent}
+.hc{margin-top:14px}
+.hc svg{display:block;margin-top:4px}
+.hct{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;color:var(--i3)}
+.hct b{font-size:14.5px;font-weight:600;color:var(--i)}
+.ptop{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:12px;align-items:center;margin-top:16px}
+.ramp{display:flex;align-items:center;gap:4px;margin-top:6px;font-size:12px;color:var(--i3)}
+.ramp u{width:14px;height:10px;border-radius:2px;background:var(--water)}
+.ramp span{margin:0 4px}
+.bd{display:grid;grid-template-columns:50px minmax(0,1fr) 40px 96px;gap:10px;align-items:center;min-height:36px;border-top:1px solid var(--hair);font-size:13.5px}
+.bd:first-child{border-top:0}
+.bd b{font-weight:600}
+.bd .bar{height:8px;border-radius:3px;background:var(--well);position:relative;overflow:hidden}
+.bd .bar i{position:absolute;inset:0 auto 0 0;border-radius:3px}
+.bd em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.bd small{text-align:right;color:var(--i3);font-size:12.5px;font-variant-numeric:tabular-nums}
+.tgrid{display:grid;grid-template-columns:96px repeat(2,minmax(0,1fr));gap:6px;margin-top:10px;align-items:center}
+.tgrid .mh{font-size:12.5px;color:var(--i3);text-align:center}
+.tgrid .mn{font-size:14px;font-weight:600}
+.tile{border:1px solid var(--hair);background:none;border-radius:12px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:12.5px;color:var(--i2)}
+.tile b{font-size:24px;line-height:1.05}
+.tile[aria-pressed="true"]{border-color:var(--i);box-shadow:inset 0 0 0 1px var(--i)}
+.tday{margin-top:14px;border-top:1px solid var(--hair);padding-top:12px}
+.tday svg{display:block;width:100%;margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+
 /* Report sheet */
 .scrim{position:absolute;inset:0;background:var(--scrim);z-index:40;opacity:0;pointer-events:none;transition:opacity .25s ease}
 .sheet{position:absolute;left:0;right:0;bottom:0;z-index:41;background:var(--paper);border-radius:24px 24px 0 0;padding:10px 22px 34px;transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);border-top:1px solid var(--hair)}
@@ -320,6 +382,19 @@ details.guide summary::-webkit-details-marker{display:none}
       <li><b>The app's own fonts</b> (you asked for these on v5): Barlow for words, Barlow Condensed only for figures.</li>
     </ul>
 
+    <h3>New in this round: the app's own charts and figures</h3>
+    <p>Everything below is something the current app already shows, redrawn in this look. Nothing new is invented.</p>
+    <ul>
+      <li><b>Conditions</b>: a sky icon per crag, the Dryness word, and a line of Good hours, today's score, Air and Wind under each strip; the rain pill when it's raining.</li>
+      <li><b>Overview</b>: the hero's Dryness, Rock and Air (with dew point) figures; the Today chart (air coloured by each hour's score, dew point dashed, rain-chance capsules, sky every 3 hours) with its readout; Next days with rain chance and high/low; Right now (last rain, next rain, wind and gusts) linking to Precip and Hourly; the sources line.</li>
+      <li><b>Hourly</b>: hour, sky and score on every row, then All/Air/Rain/Wind/Sun; the List/Chart switch gives the four charts (Air and humidity, Sun, Rain, Wind). Drag across any chart to read an hour.</li>
+      <li><b>Precip</b>: Last rain beside the drying clock; Today, This week and Dry again tiles; the every-hour grid for the past week (tap a cell); Next 48 hours (drag to read); By day; and the Rain, River and Ground gauges with your visit marked.</li>
+      <li><b>Crag</b>: Rock now as figures, Walls grouped by sun, and the Condensation chart.</li>
+      <li><b>Trips</b>: the crag × day grid (score, Dryness, rain), the day's detail, rain over the trip, and How the forecast has moved (By day / Whole trip).</li>
+      <li><b>Profile</b>: Temperature range and Climbing hours sliders, Open a crag on, Everyone's feedback, and your thermometer.</li>
+    </ul>
+    <p>Sample data change: Wednesday's rain now starts at 6 AM, so Next 48 hours has rain in it.</p>
+
     <h3>Daily as hour strips</h3>
     <p>Each day is its hours as small columns in the same language as the hero, then the four stats the app keeps (Score, Good, Rock, Sun). The day's Score is the app's rule: the worst hour of the best three-hour run inside your climbing hours. Tap a day to open it in Hourly.</p>
 
@@ -363,7 +438,7 @@ const DS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const DN=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const DATE=['30 Nov','1 Dec','2 Dec','3 Dec','4 Dec','5 Dec','6 Dec'];
 const WX=[{lo:16,hi:36,cloud:.3,wind:9,dew:14},{lo:19,hi:40,cloud:.2,wind:7,dew:22},{lo:31,hi:43,cloud:.9,wind:14,dew:33},{lo:33,hi:42,cloud:.85,wind:12,dew:34},{lo:22,hi:44,cloud:.4,wind:8,dew:24},{lo:26,hi:49,cloud:.1,wind:5,dew:26},{lo:30,hi:52,cloud:.15,wind:6,dew:30}];
-const RAIN=[[-40,-18],[62,80]]; // hours from Monday midnight: Sat 8 AM to Sun 6 AM, Wed 2 PM to Thu 8 AM
+const RAIN=[[-40,-18],[54,80]]; // hours from Monday midnight: Sat 8 AM to Sun 6 AM, Wed 6 AM to Thu 8 AM
 const RAINAMT={62:.04,63:.06,64:.05,65:.04,66:.03,67:.03,68:.02};
 const CR=[
  {id:'rw',n:'Red Wing',rock:'Limestone',face:'SE',dT:1,dryH:40,wf:.8,lidar:true,x:150,y:330},
@@ -444,9 +519,42 @@ function sunPath(c,d,h){const H=128,hz=104,amp=84;const sv=el('svg',{viewBox:`0 
   return sv}
 
 /* ---------- State ---------- */
-let view='list',ci=0,day=0,hr=NOWH,reading='score',sortBy='score',layer='tot';
+let view='list',ci=0,day=0,hr=NOWH,reading='all',hAs='list',gTab='rain',tView='day',tSel=[0,5],sortBy='score',layer='tot';
 const C=()=>CR[ci];
 const whenText=(d,h)=>`${d===NOWD?'Today':DN[d]}, ${DATE[d]} · ${hl(h)}`;
+
+/* ---------- Screens ---------- */
+/* ---------- More readings the app shows (sample) ---------- */
+const dewAt=(d,h)=>Math.round(WX[d].dew+2*Math.sin(h/4));
+const gust=(c,d,h)=>Math.round(wind(c,d,h)*1.7);
+const humid=(c,d,h)=>{const T=temp(c,d,h),D=dewAt(d,h);return Math.round(100*Math.pow(10,(7.5*((D-32)/1.8))/(237.3+(D-32)/1.8)-(7.5*((T-32)/1.8))/(237.3+(T-32)/1.8)))};
+const amtAt=t=>{if(t>=-40&&t<-18)return .021*(1+.7*Math.sin((t+40)/22*Math.PI));if(t>=54&&t<80)return .006+.03*Math.exp(-Math.pow((t-60)/4,2));if(t>=-78&&t<-74)return .01;return 0};
+const chanceAt=t=>{if(raining(t))return 90;for(const [a] of RAIN){if(t<a&&a-t<=4)return 40}const d=clamp(Math.floor(t/24),0,6);return WX[d].cloud>.6?20:5};
+const skyAt=(d,h)=>night(h)?'night':raining(d*24+h)?'rain':WX[d].cloud>.6?'grey':WX[d].cloud>.25?'part':'clear';
+const sunG=(cx,cy,r)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--sun)"/>`+[0,45,90,135,180,225,270,315].map(a=>{const q=a*Math.PI/180;return `<line x1="${(cx+(r+1.6)*Math.cos(q)).toFixed(1)}" y1="${(cy+(r+1.6)*Math.sin(q)).toFixed(1)}" x2="${(cx+(r+3)*Math.cos(q)).toFixed(1)}" y2="${(cy+(r+3)*Math.sin(q)).toFixed(1)}" stroke="var(--sun)" stroke-width="1.3" stroke-linecap="round"/>`}).join('');
+const cloudG=(dx,dy)=>`<path transform="translate(${dx} ${dy})" d="M5.5 15h8a3 3 0 0 0 .3-6 4 4 0 0 0-7.6-.8A3.4 3.4 0 0 0 5.5 15z" fill="var(--paper)" stroke="var(--i2)" stroke-width="1.2" stroke-linejoin="round"/>`;
+function skyIcon(k,s){s=s||18;const b={clear:sunG(9,9,3.6),part:sunG(7,6,2.8)+cloudG(1,1),grey:cloudG(0,-2),rain:cloudG(0,-4)+'<path d="M7 14.5l-1 2.5M11 14.5l-1 2.5" stroke="var(--water)" stroke-width="1.4" stroke-linecap="round"/>',night:'<path d="M6 9h6" stroke="var(--i3)" stroke-width="1.4" stroke-linecap="round"/>'}[k];
+  return `<svg width="${s}" height="${s}" viewBox="0 0 18 18" aria-hidden="true">${b}</svg>`}
+const SKYW={clear:'Clear',part:'Partly cloudy',grey:'Overcast',rain:'Rain',night:'After dark'};
+const inch=v=>v<.005?'0.00 in':v.toFixed(2)+' in';
+const ROCKNOTE={Limestone:'holds up when wet',Basalt:'holds up when wet',Quartzite:'holds up when wet',Sandstone:'weak when wet'};
+// A labelled figure, the app's StatTiles shape
+const fig=(l,v,n,col)=>`<div class="fg"><span>${l}</span><b${col?` style="color:${col}"`:''}>${v}</b>${n?`<small>${n}</small>`:''}</div>`;
+
+/* The Today chart: air coloured by each hour's score, dew point dashed, rain chance as capsules, sky along the top */
+function airChart(c,d,sel){const H=168,sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,'aria-hidden':'true'});
+  const T=HRS.map(h=>temp(c,d,h)),D=HRS.map(h=>dewAt(d,h));const lo=Math.floor((Math.min(...D)-3)/5)*5,hi=Math.ceil((Math.max(...T)+3)/5)*5;
+  const y=v=>116-(v-lo)/(hi-lo)*86;
+  for(let v=lo;v<=hi;v+=10){el('line',{x1:0,x2:W-24,y1:y(v),y2:y(v),stroke:'var(--hair)'},sv);const t=el('text',{x:W,y:y(v)+4,'text-anchor':'end'},sv);t.textContent=v+'°'}
+  [7,10,13,16].forEach(h=>{const g=el('g',{transform:`translate(${xOf(h)-8} 0) scale(.9)`},sv);g.innerHTML=skyIcon(skyAt(d,h)).replace(/^<svg[^>]*>|<\/svg>$/g,'')});
+  let dp='';HRS.forEach((h,k)=>{dp+=(k?'L':'M')+xOf(h).toFixed(1)+' '+y(D[k]).toFixed(1)});el('path',{d:dp,fill:'none',stroke:'var(--i2)','stroke-width':1.4,'stroke-dasharray':'3 3'},sv);
+  HRS.forEach((h,k)=>{if(k===HRS.length-1)return;const s=score(c,d,h);el('line',{x1:xOf(h),y1:y(T[k]),x2:xOf(h+1),y2:y(T[k+1]),stroke:s===null?'var(--i3)':raining(d*24+h)?'var(--water)':col(s),'stroke-width':2.6,'stroke-linecap':'round'},sv)});
+  HRS.forEach(h=>{const ch=chanceAt(d*24+h),hh=Math.max(2,ch/100*24);el('rect',{x:xOf(h)-CW*.3,y:150-hh,width:CW*.6,height:hh,rx:Math.min(4,CW*.3),fill:'var(--water)',opacity:h===sel?.95:.45},sv)});
+  el('line',{x1:0,x2:W,y1:150.5,y2:150.5,stroke:'var(--hair)'},sv);
+  [7,10,13,16,19].forEach(h=>{const t=el('text',{x:xOf(h),y:H-3,'text-anchor':'middle'},sv);t.textContent=hs(h);if(h===sel)t.setAttribute('fill','var(--i)')});
+  const k=sel-H0;el('line',{x1:xOf(sel),x2:xOf(sel),y1:22,y2:150,stroke:'var(--i)','stroke-width':1,opacity:.3},sv);
+  el('circle',{cx:xOf(sel),cy:y(T[k]),r:4.5,fill:'var(--paper)',stroke:'var(--i)','stroke-width':2},sv);el('circle',{cx:xOf(sel),cy:y(D[k]),r:3,fill:'var(--i2)'},sv);
+  return sv}
 
 /* ---------- Screens ---------- */
 const scr=$('scr');
@@ -455,6 +563,7 @@ function dayPicker(onPick){const w=document.createElement('div');w.className='da
     const any=CR.some(c=>goodRun(c,d));b.innerHTML=`<b>${d===0?'Today':DS[d]}</b><span>${DATE[d].split(' ')[0]}</span><i style="background:${any?'var(--good)':'transparent'}"></i>`;
     b.setAttribute('aria-label',`${DN[d]} ${DATE[d]}${any?', good hours somewhere':''}`);b.onclick=()=>{day=d;if(d!==NOWD&&hr===NOWH)hr=13;if(d===NOWD)hr=NOWH;onPick()};w.appendChild(b)}
   return w}
+const pill=(c,d,h)=>raining(d*24+h)?`<span class="pill">${skyIcon('rain',14)}Raining · radar 9:55 AM</span>`:'';
 
 function renderList(){
   scr.innerHTML=`<div class="lhd"><div><h1 class="h1">Conditions</h1><div class="meta">4 crags · updated 9:12 AM</div></div>
@@ -466,12 +575,12 @@ function renderList(){
   let order=CR.map((c,i)=>i);
   if(sortBy==='score')order.sort((a,b)=>(score(CR[b],day,hr)??-1)-(score(CR[a],day,hr)??-1)||runLen(goodRun(CR[b],day))-runLen(goodRun(CR[a],day)));
   if(sortBy==='name')order.sort((a,b)=>CR[a].n.localeCompare(CR[b].n));
-  order.forEach(i=>{const c=CR[i],s=score(c,day,hr),r=goodRun(c,day);
+  order.forEach(i=>{const c=CR[i],s=score(c,day,hr),r=goodRun(c,day),ds=dayScore(c,day);
     const b=document.createElement('button');b.type='button';b.className='crow';
-    b.innerHTML=`<div class="n">${c.n}<small>${c.rock} · Good hours ${runText(r)}</small></div>
-      <div class="sc fig" style="color:${s===null?'var(--i3)':col(s)}" ${i===0?'data-g="band colour on the number"':''}>${s===null?'–':s}<small>${hl(hr)}</small></div>`;
+    b.innerHTML=`<div class="n"><span class="sky">${skyIcon(skyAt(day,13),18)}</span>${c.n}<small>${c.rock} · ${dryWord(c,day,hr)}</small></div>
+      <div class="sc fig" style="color:${s===null?'var(--i3)':col(s)}" ${i===0?'data-g="band colour on the number"':''}>${s===null?'–':s}<small>${day===NOWD&&hr===NOWH?'now':hl(hr)}</small></div>`;
     b.appendChild(cols(c,day,{H:34,sel:hr}));
-    b.insertAdjacentHTML('beforeend',`<div class="rd">${rdHtml(c,day,hr)}</div>${warnHtml(c,day)}`);
+    b.insertAdjacentHTML('beforeend',`<div class="lfig"><span><b>Good</b> ${runShort(r)}</span><span><b>${day===NOWD?'Today':DS[day]}</b> <em class="fig" style="color:${ds===null?'var(--i3)':col(ds)}">${ds===null?'–':ds}</em></span><span><b>Air</b> ${Math.round(temp(c,day,hr))}°</span><span><b>Wind</b> ${wind(c,day,hr)} mph</span></div>${pill(c,day,hr)}${warnHtml(c,day)}`);
     b.onclick=()=>{ci=i;go('ov')};list.appendChild(b)});
   const sec=document.createElement('section');sec.className='pad';
   sec.innerHTML=`<div class="sect"><h2>Your crags this week</h2><span>Tap a day</span></div><div class="mx" id="mx"></div>
@@ -485,49 +594,65 @@ function renderList(){
 
 function cragHead(tab){const c=C();
   return `<div class="chd"><div class="row1"><button class="back" type="button" data-back aria-label="Back to Conditions"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2L2 8l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <button class="cname" type="button" data-next aria-label="${c.n}, switch crag">${c.n}${CHEV}</button></div>
+    <button class="cname" type="button" data-next aria-label="${c.n}, switch crag">${c.n}${CHEV}</button><button class="fb" type="button">Feedback</button></div>
     <div class="sub">${c.rock} · faces ${c.face} · updated 9:12 AM</div>
     <div data-g="tabs at the top, not a dock"><nav class="ctabs" aria-label="${c.n}">${[['ov','Overview'],['daily','Daily'],['hourly','Hourly'],['precip','Precip'],['crag','Crag']].map(([k,l])=>`<button type="button" data-ct="${k}" ${k===tab?'aria-current="page"':''}>${l}</button>`).join('')}</nav></div></div>`}
 function wireHead(){scr.querySelector('[data-back]').onclick=()=>go('list');
   scr.querySelector('[data-next]').onclick=()=>{ci=(ci+1)%CR.length;go(view)};
   scr.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>go(b.dataset.ct))}
+// Drag or tap across any element to pick the hour under the finger
+function scrubber(node,ref,onHour){node.style.touchAction='none';node.style.cursor='ew-resize';
+  const pick=e=>{const rc=ref().getBoundingClientRect();const h=clamp(H0+Math.floor((e.clientX-rc.left)/rc.width*HRS.length),H0,H1);if(h!==hr){hr=h;onHour()}};
+  node.onpointerdown=e=>{node.setPointerCapture(e.pointerId);pick(e)};node.onpointermove=e=>{if(e.buttons)pick(e)}}
 
-function hero(){const c=C(),s=score(c,day,hr),sp=spreadOf(c,day,hr),r=goodRun(c,day);
+function hero(){const c=C(),s=score(c,day,hr),sp=spreadOf(c,day,hr),r=goodRun(c,day),t=day*24+hr;
   $('when').textContent=whenText(day,hr);
   const sk=$('sunW');sk.innerHTML='';sk.appendChild(sunPath(c,day,hr));
   const cw=$('colW');cw.innerHTML='';cw.appendChild(cols(c,day,{H:118,sel:hr,labels:true,spread:true}));
   $('goodl').innerHTML=`Good hours ${runText(r)}<small>${r?runLen(r)+' hours at 64 or more':'No hour reaches 64'}</small>`;
-  $('warnW').innerHTML=warnHtml(c,day);
+  $('warnW').innerHTML=warnHtml(c,day)+pill(c,day,hr);
   $('scoreW').innerHTML=s===null?`<b class="fig" style="color:var(--i3)">–</b><span>After dark, no score<br>Sunset 4:35 PM</span>`
-    :`<b class="fig" style="color:${raining(day*24+hr)?'var(--water)':col(s)}" data-g="band colour on the number">${s}</b><span><em>Score at ${hl(hr)}</em> · 100 is prime<br>Runs put it ${sp[0]}–${sp[1]}</span>`;
-  $('rdW').innerHTML=rdHtml(c,day,hr);
-  $('brkW').innerHTML=breakdown(c,day,hr)}
+    :`<b class="fig" style="color:${raining(t)?'var(--water)':col(s)}" data-g="band colour on the number">${s}</b><span><em>Score at ${hl(hr)}</em> · 100 is prime<br>Runs put it ${sp[0]}–${sp[1]}</span>`;
+  const sr=since(t);
+  $('figW').innerHTML=fig('Dryness',dryWord(c,day,hr),raining(t)?'raining now':sr===Infinity?'no rain in 7 days':`${Math.round(sr)} h since real rain`)+fig('Rock',c.rock,ROCKNOTE[c.rock])+fig('Air',Math.round(temp(c,day,hr))+'°',`dew point ${dewAt(day,hr)}°`);
+  $('brkW').innerHTML=breakdown(c,day,hr);
+  const aw=$('airW');aw.innerHTML='';aw.appendChild(airChart(c,day,hr));
+  $('airChip').innerHTML=`<b>${hl(hr)}</b>${s===null?'':`<span class="fig" style="color:${col(s)}">${s}</span>`}<span><i class="dot" style="background:var(--i)"></i>Air ${Math.round(temp(c,day,hr))}°</span><span><i class="dot" style="background:var(--i2)"></i>Dew ${dewAt(day,hr)}°</span><span><i class="dot" style="background:var(--water)"></i>Rain ${chanceAt(t)}%</span>`;
+  $('when2').textContent=r?`Good ${runShort(r)}`:'No good hours'}
 function breakdown(c,d,h){const s=score(c,d,h);if(s===null||s>=100)return '';
   const rows=[];const dr=dryness(c,d,h),T=Math.round(temp(c,d,h));
   if(dr<1){let e=h;while(e<=H1&&dryness(c,d,e)<1)e++;
-    rows.push(`<div class="cause"><b>Rock still drying</b><div>${Math.round(since(d*24+h))} h since rain · ${c.rock.toLowerCase()} here needs about ${c.dryH} h · ${e<=16?'eases ≈ '+hl(e):'not dry before sunset'}</div></div>`)}
+    rows.push(`<div class="cause"><b>Rock still drying</b><div>${raining(d*24+h)?'Raining now':Math.round(since(d*24+h))+' h since rain'} · ${c.rock.toLowerCase()} here needs about ${c.dryH} h · ${e<=16?'eases ≈ '+hl(e):'not dry before sunset'}</div></div>`)}
   if(T<30){let e=h;while(e<=16&&temp(c,d,e)<30)e++;
     rows.push(`<div class="cause"><b>Cold</b><div>Air ${T}° · your range starts at 30° · ${e<=16?'eases ≈ '+hl(e):'stays cold today'}</div></div>`)}
   if(!rows.length)return '';
   return `<details class="brk" data-g="breakdown copy"><summary>Score breakdown<span>${rows.length===1?'1 thing':'2 things'} cost points<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span></summary>${rows.join('')}</details>`}
-function dayRow(c,d,onClick){const b=document.createElement('button');b.type='button';b.className='drow';const ds=dayScore(c,d),r=goodRun(c,d),sd=sunDay(d);
+function dayRow(c,d,onClick,extra){const b=document.createElement('button');b.type='button';b.className='drow';const ds=dayScore(c,d),r=goodRun(c,d),sd=sunDay(d);
+  let rain='';if(extra){let mx=0;for(let h=0;h<24;h++)mx=Math.max(mx,chanceAt(d*24+h));rain=` · <b>Rain</b> <span style="color:var(--water)">${mx}%</span> · ${Math.round(WX[d].hi+c.dT)}°/${Math.round(WX[d].lo+c.dT)}°`}
   b.innerHTML=`<div class="dn">${d===NOWD?'Today':DS[d]}<small>${DATE[d]}</small></div><div class="sv"></div><div class="sc fig" style="color:${ds===null?'var(--i3)':col(ds)}">${ds===null?'–':ds}</div>
-    <div class="st"><b>Good</b> ${runShort(r)} · <b>Rock</b> ${dryWord(c,d,12)} · <b>Sun</b> ${Math.floor(sd)}–${Math.ceil(sd+.4)} h</div>`;
+    <div class="st"><b>Good</b> ${runShort(r)} · <b>Rock</b> ${dryWord(c,d,12)}${extra?rain:` · <b>Sun</b> ${Math.floor(sd)}–${Math.ceil(sd+.4)} h`}</div>`;
   b.querySelector('.sv').appendChild(cols(c,d,{H:30}));b.setAttribute('aria-label',`${DN[d]}: score ${ds}, good hours ${runText(r)}`);b.onclick=onClick;return b}
 
 function renderOv(){const c=C();
   scr.innerHTML=cragHead('ov')+`<div class="pad">
     <div class="when" id="when"></div>
-    <div class="scrub" id="scrub" role="slider" tabindex="0" aria-label="Hour" aria-valuemin="${H0}" aria-valuemax="${H1}">
+    <div id="scrub" role="slider" tabindex="0" aria-label="Hour" aria-valuemin="${H0}" aria-valuemax="${H1}">
       <div id="sunW" data-g="flat sky tint, sun disc by cloud"></div>
       <div class="goodl" id="goodl"></div><div id="warnW"></div>
       <div id="colW" style="margin-top:10px"></div>
     </div>
     <div class="score" id="scoreW"></div>
-    <div class="rd" id="rdW"></div>
+    <div class="figs" id="figW"></div>
     <div id="brkW"></div>
+    <div class="sect"><h2>Today</h2><span id="when2"></span></div>
+    <div class="chip2" id="airChip"></div>
+    <div id="airW"></div>
+    <p class="cap">The line is the air, coloured by each hour's score; dashed is the dew point; blue capsules are the chance of rain.</p>
     <div class="sect"><h2>Next days</h2><button type="button" id="toDaily">All 7 days</button></div>
     <div id="nextW"></div>
+    <div class="sect"><h2>Right now</h2><span></span></div>
+    <div id="rnW"></div>
+    <p class="cap">Air: HRRR · rain: median of GFS, ECMWF, ICON and GEM, checked against NOAA radar (sample)</p>
     <div class="sect"><h2>Your checks here</h2><span>Days like this one</span></div>
     <p class="cap">Past reports where the forecast looked like this: drying after rain, air 30–40°, light wind.</p>
     <div id="checks" style="margin-top:4px"></div>
@@ -536,105 +661,200 @@ function renderOv(){const c=C();
     <div class="foot">Forecast: Open-Meteo ensembles, read 9:12 AM (sample)<button type="button">How the score works</button><button type="button">Remove ${c.n}</button></div>
     <div class="end"></div></div>`;
   wireHead();hero();
-  const nx=$('nextW');for(let d=1;d<=3;d++)nx.appendChild(dayRow(c,d,()=>{day=d;hr=13;go('hourly')}));
+  const nx=$('nextW');for(let d=1;d<=3;d++)nx.appendChild(dayRow(c,d,()=>{day=d;hr=13;go('hourly')},true));
   $('toDaily').onclick=()=>go('daily');
+  let tot=0;for(let t=-40;t<-18;t++)tot+=amtAt(t);
+  const rn=[['Last rain','Sunday',`${inch(tot)} · ${Math.round(since(NOWD*24+NOWH))} h ago`,'precip'],['Next rain','Wednesday','90% · from 6 AM','precip'],['Wind',wind(c,NOWD,NOWH)+' mph','gusts '+gust(c,NOWD,NOWH),'hourly']];
+  $('rnW').innerHTML=rn.map(([l,v,n,tab])=>`<button class="rn" type="button" data-tab2="${tab}"><span>${l}</span><b>${v}</b><small>${n}</small>${CHEV.replace('M3 4.5l3 3 3-3','M4.5 3l3 3-3 3')}</button>`).join('');
+  $('rnW').querySelectorAll('[data-tab2]').forEach(b=>b.onclick=()=>{day=NOWD;hr=NOWH;go(b.dataset.tab2)});
   $('checks').innerHTML=[['14 Nov','Score 71','Dry','good'],['3 Nov','Score 58','Damp','fair']].map(([d,s,y,b])=>`<div class="ev"><b>${d}</b><em style="display:flex;gap:7px;align-items:center"><i style="width:9px;height:9px;border-radius:50%;background:var(--${b})"></i>${y}</em><span>${s} at 11 AM · your report</span></div>`).join('');
   $('repBtn').onclick=openRep;
-  const sb=$('scrub');sb.setAttribute('aria-valuenow',hr);sb.setAttribute('aria-valuetext',hl(hr));
-  const pick=e=>{const sv=$('colW').querySelector('svg'),rc=sv.getBoundingClientRect();const h=clamp(H0+Math.floor((e.clientX-rc.left)/rc.width*HRS.length),H0,H1);if(h!==hr){hr=h;hero();sb.setAttribute('aria-valuenow',hr);sb.setAttribute('aria-valuetext',hl(hr))}};
-  sb.onpointerdown=e=>{sb.setPointerCapture(e.pointerId);pick(e)};sb.onpointermove=e=>{if(e.buttons)pick(e)};
-  sb.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){hr=clamp(hr+(e.key==='ArrowRight'?1:-1),H0,H1);hero();e.preventDefault()}}}
+  const sb=$('scrub');const upd=()=>{hero();sb.setAttribute('aria-valuenow',hr);sb.setAttribute('aria-valuetext',hl(hr))};upd();
+  scrubber(sb,()=>$('colW').querySelector('svg'),upd);scrubber($('airW'),()=>$('airW').querySelector('svg'),upd);
+  sb.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){hr=clamp(hr+(e.key==='ArrowRight'?1:-1),H0,H1);upd();e.preventDefault()}}}
 
 function renderDaily(){const c=C();
   scr.innerHTML=cragHead('daily')+`<div class="pad"><div class="when">Seven days · tap one for its hours</div><div id="dl" style="margin-top:6px" data-g="strip runs 7 AM to 7 PM"></div>
     <p class="cap">Each strip is the day's hours, 7 AM to 7 PM: tall is good, short is poor, blue is rain, and after sunset is a flat stub. A day's score is the worst hour of its best three-hour run inside your climbing hours.</p><div class="end"></div></div>`;
   wireHead();const dl=$('dl');for(let d=0;d<7;d++)dl.appendChild(dayRow(c,d,()=>{day=d;hr=d===NOWD?NOWH:13;go('hourly')}))}
 
-function renderHourly(){const c=C();
+/* Hourly: rows (hour, sky, score, then the chosen reading) or the same rows as four charts */
+function hourCharts(c,d){const wrap=document.createElement('div');
+  const mk=(title,H,draw,note)=>{const s=document.createElement('div');s.className='hc';s.innerHTML=`<div class="hct"><b>${title}</b><span>${note}</span></div>`;const sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,'aria-hidden':'true'},s);draw(sv,H);
+    el('line',{x1:xOf(hr),x2:xOf(hr),y1:0,y2:H-14,stroke:'var(--i)','stroke-width':1,opacity:.3},sv);
+    [7,10,13,16,19].forEach(h=>{const t=el('text',{x:xOf(h),y:H-2,'text-anchor':'middle'},sv);t.textContent=hs(h)});wrap.appendChild(s)};
+  const T=HRS.map(h=>temp(c,d,h)),Dw=HRS.map(h=>dewAt(d,h)),Hu=HRS.map(h=>humid(c,d,h));
+  mk('Air and humidity',112,(sv,H)=>{const lo=Math.floor((Math.min(...Dw)-3)/5)*5,hi=Math.ceil((Math.max(...T)+3)/5)*5,y=v=>H-20-(v-lo)/(hi-lo)*(H-30);
+    HRS.forEach((h,k)=>el('rect',{x:xOf(h)-CW/2+2,y:H-20-Hu[k]/100*(H-30),width:CW-4,height:Hu[k]/100*(H-30),fill:'var(--i)',opacity:.06},sv));
+    const t1=el('text',{x:0,y:10},sv);t1.textContent=hi+'°';const t2=el('text',{x:0,y:H-22},sv);t2.textContent=lo+'°';
+    el('path',{d:'M'+HRS.map((h,k)=>`${xOf(h)} ${y(Dw[k])}`).join('L'),fill:'none',stroke:'var(--i2)','stroke-width':1.4,'stroke-dasharray':'3 3'},sv);
+    el('path',{d:'M'+HRS.map((h,k)=>`${xOf(h)} ${y(T[k])}`).join('L'),fill:'none',stroke:'var(--i)','stroke-width':2},sv);
+    el('circle',{cx:xOf(hr),cy:y(T[hr-H0]),r:4,fill:'var(--paper)',stroke:'var(--i)','stroke-width':2},sv)},`Air ${Math.round(T[hr-H0])}° · dew ${Dw[hr-H0]}° · humidity ${Hu[hr-H0]}%`);
+  mk('Sun',70,(sv,H)=>{HRS.forEach(h=>{const m=sunMin(d,h);if(night(h)){el('line',{x1:xOf(h)-CW/2+3,x2:xOf(h)+CW/2-3,y1:H-21,y2:H-21,stroke:'var(--i3)','stroke-dasharray':'2 2'},sv);return}
+    const hh=Math.max(1,m/60*(H-24));el('rect',{x:xOf(h)-CW/2+2,y:H-20-hh,width:CW-4,height:hh,rx:2,fill:'var(--sun)',opacity:h===hr?1:.6},sv)})},night(hr)?'Sun –':`${sunMin(d,hr)} min of bright sun`);
+  mk('Rain',84,(sv,H)=>{HRS.forEach(h=>{const t=d*24+h,ch=chanceAt(t),a=amtAt(t);el('rect',{x:xOf(h)-CW/2+2,y:2,width:CW-4,height:14,rx:3,fill:'var(--water)',opacity:.08+ch/100*.8},sv);
+    if(a>0){const hh=Math.max(2,a/.04*(H-44));el('rect',{x:xOf(h)-CW/2+4,y:H-20-hh,width:CW-8,height:hh,rx:2,fill:'var(--water)'},sv)}else el('rect',{x:xOf(h)-CW/2+4,y:H-21,width:CW-8,height:1,fill:'var(--i3)'},sv)})},`${chanceAt(d*24+hr)}% · ${inch(amtAt(d*24+hr))}`);
+  mk('Wind',84,(sv,H)=>{const y=v=>H-20-v/30*(H-30);const t=el('text',{x:0,y:10},sv);t.textContent='30 mph';
+    el('path',{d:'M'+HRS.map(h=>`${xOf(h)} ${y(wind(c,d,h))}`).join('L'),fill:'none',stroke:'var(--i)','stroke-width':2},sv);
+    HRS.forEach(h=>el('circle',{cx:xOf(h),cy:y(gust(c,d,h)),r:2,fill:'var(--i3)'},sv))},`${wind(c,d,hr)} mph · gusts ${gust(c,d,hr)}`);
+  return wrap}
+function renderHourly(){const c=C(),st=scr.scrollTop;
   scr.innerHTML=cragHead('hourly');scr.appendChild(dayPicker(renderHourly));
   const p=document.createElement('div');p.className='pad';scr.appendChild(p);
-  p.innerHTML=`<div class="seg" role="group" aria-label="Reading">${[['score','Score'],['air','Air'],['wind','Wind'],['rain','Rain'],['sun','Sun']].map(([k,l])=>`<button type="button" data-r="${k}" aria-pressed="${k===reading}">${l}</button>`).join('')}</div><div id="hl" style="margin-top:8px"></div>
-    <p class="cap" id="hcap"></p><div class="end"></div>`;
+  p.innerHTML=`<div class="hbar"><div class="seg" role="group" aria-label="Show">${[['all','All'],['air','Air'],['rain','Rain'],['wind','Wind'],['sun','Sun']].map(([k,l])=>`<button type="button" data-r="${k}" aria-pressed="${k===reading}">${l}</button>`).join('')}</div>
+    <div class="seg sm" role="group" aria-label="Show as"><button type="button" data-as="list" aria-pressed="${hAs==='list'}" aria-label="List"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><button type="button" data-as="chart" aria-pressed="${hAs==='chart'}" aria-label="Chart"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 13l4-5 3 3 5-7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
+    <div id="hl" style="margin-top:8px"></div><p class="cap" id="hcap"></p><div class="end"></div>`;
   p.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{reading=b.dataset.r;renderHourly()});
+  p.querySelectorAll('[data-as]').forEach(b=>b.onclick=()=>{hAs=b.dataset.as;renderHourly()});
   const hlw=$('hl');
-  HRS.forEach(h=>{const nt=night(h),t=day*24+h,s=score(c,day,h);let v,w,f;
-    if(reading==='score'){v=s===null?'–':s;w=s===null?0:s;f=s===null?'none':raining(t)?'var(--water)':col(s)}
-    else if(reading==='air'){const T=Math.round(temp(c,day,h));v=T+'°';w=clamp(T/60*100,4,100);f='var(--i2)'}
-    else if(reading==='wind'){const x=wind(c,day,h);v=x+' mph';w=clamp(x/25*100,4,100);f='var(--i2)'}
-    else if(reading==='rain'){const ch=raining(t)?'70' : (t>=58&&t<62?'30':t>=80&&t<84?'20':'5');const a=RAINAMT[t];v=ch+'%'+(a?` · ${a.toFixed(2)}"`:'');w=+ch;f='var(--water)'}
-    else{const m=sunMin(day,h);v=nt?'–':m+' min';w=nt?0:m/60*100;f='var(--sun)'}
-    const r=document.createElement('div');r.className='hrow'+(nt&&reading!=='air'&&reading!=='wind'&&reading!=='rain'?' night':'')+(day===NOWD&&h===NOWH?' now':'');
-    r.innerHTML=`<span class="t">${hs(h)}</span><span class="bar"><i style="width:${w}%;background:${f}"></i></span><span class="v">${v}</span>`;hlw.appendChild(r)});
-  $('hcap').textContent={score:'Score for each hour. 100 is prime. After sunset there is no score.',air:'Air temperature, middle forecast.',wind:'Wind isn\'t in the score; it\'s here as a reading.',rain:'Chance of rain in the hour, and the amount where some is expected.',sun:'Minutes of bright sun in the hour, on flat ground.'}[reading]}
+  if(hAs==='chart'){const ch=hourCharts(c,day);if(reading!=='all'){const keep={air:0,sun:1,rain:2,wind:3}[reading];[...ch.children].forEach((n,k)=>{if(k!==keep)n.remove()})}hlw.appendChild(ch);
+    scrubber(hlw,()=>hlw.querySelector('svg'),()=>renderHourly());$('hcap').textContent='Drag across any chart to read an hour. The line in each chart is the same hour.';scr.scrollTop=st;return}
+  const heads={all:['Air','Rain','Wind','Sun'],air:['Air · dew'],rain:['Chance · amount'],wind:['Wind · gusts'],sun:['Bright sun']}[reading];
+  hlw.innerHTML=`<div class="hrow hh${reading==='all'?' all':''}"><span>Hour</span><span></span><span>Score</span>${reading==='all'?heads.map(x=>`<span class="v">${x}</span>`).join(''):`<span class="v" style="grid-column:4/-1">${heads[0]}</span>`}</div>`;
+  HRS.forEach(h=>{const nt=night(h),t=day*24+h,s=score(c,day,h);const r=document.createElement('div');
+    r.className='hrow'+(reading==='all'?' all':'')+(nt?' night':'')+(day===NOWD&&h===NOWH?' now':'')+(h===hr?' sel':'');
+    let tail;
+    if(reading==='all')tail=`<span class="v">${Math.round(temp(c,day,h))}°</span><span class="v" style="color:var(--water)">${chanceAt(t)}%</span><span class="v">${wind(c,day,h)}</span><span class="v">${nt?'–':sunMin(day,h)+'m'}</span>`;
+    else{let w,f,v;if(reading==='air'){const T=Math.round(temp(c,day,h));v=`${T}° · ${dewAt(day,h)}°`;w=clamp(T/60*100,4,100);f='var(--i2)'}
+      else if(reading==='rain'){const ch=chanceAt(t),a=amtAt(t);v=`${ch}%${a?' · '+a.toFixed(2):''}`;w=ch;f='var(--water)'}
+      else if(reading==='wind'){v=`${wind(c,day,h)} · ${gust(c,day,h)}`;w=clamp(wind(c,day,h)/30*100,4,100);f='var(--i2)'}
+      else{const m=sunMin(day,h);v=nt?'–':m+' min';w=nt?0:m/60*100;f='var(--sun)'}
+      tail=`<span class="bar"><i style="width:${w}%;background:${f}"></i></span><span class="v">${v}</span>`}
+    r.innerHTML=`<span class="t">${hs(h)}</span><span title="${SKYW[skyAt(day,h)]}">${skyIcon(skyAt(day,h),18)}</span><span class="fig sc2" style="color:${s===null?'var(--i3)':raining(t)?'var(--water)':col(s)}">${s===null?'–':s}</span>${tail}`;
+    r.onclick=()=>{hr=h;renderHourly()};hlw.appendChild(r)});
+  $('hcap').textContent={all:'Air in °F, chance of rain, wind in mph, and minutes of bright sun in the hour. Tap an hour to make it the one the crag reads.',air:'Air and dew point, middle forecast.',wind:'Wind and gusts in mph. Wind isn\'t in the score.',rain:'Chance of rain in the hour, and the amount in inches where some is expected.',sun:'Minutes of bright sun in the hour, on flat ground.'}[reading];
+  scr.scrollTop=st}
 
-function renderPrecip(){const c=C();const past=[0,0,.04,0,.52,.19,0],pl=['Tue','Wed','Thu','Fri','Sat','Sun','Today'];const nx=[5,5,80,60,10,5,10],na=[0,0,.32,.1,0,0,0];
+/* Precip: last rain beside the drying clock, the tiles, every hour of the past week, the next 48 hours, by day, gauges */
+function dryClock(hrs,min,max){const S=112,cx=56,cy=56,R=44,sv=el('svg',{viewBox:`0 0 ${S} ${S}`,width:S,height:S,role:'img','aria-label':`${hrs} hours since real rain`});
+  const ring=(frac)=>{let d='';const n=Math.max(2,Math.round(120*frac));for(let i=0;i<=n;i++){const a=-Math.PI/2+2*Math.PI*frac*i/n,r=R+1.6*Math.sin(a*14);d+=(i?'L':'M')+(cx+r*Math.cos(a)).toFixed(1)+' '+(cy+r*Math.sin(a)).toFixed(1)}return d};
+  el('path',{d:ring(1)+'Z',fill:'none',stroke:'var(--hair)','stroke-width':6},sv);
+  el('path',{d:ring(clamp(hrs/max,0,1)),fill:'none',stroke:hrs>=max?'var(--good)':'var(--fair)','stroke-width':6,'stroke-linecap':'round'},sv);
+  const a=-Math.PI/2+2*Math.PI*min/max;el('line',{x1:cx+(R-7)*Math.cos(a),y1:cy+(R-7)*Math.sin(a),x2:cx+(R+7)*Math.cos(a),y2:cy+(R+7)*Math.sin(a),stroke:'var(--i)','stroke-width':1.5},sv);
+  const t=el('text',{x:cx,y:cy+6,'text-anchor':'middle','font-size':22,'font-weight':600,fill:'var(--i)','font-family':'Barlow Condensed'},sv);t.textContent=hrs+' h';
+  const t2=el('text',{x:cx,y:cy+20,'text-anchor':'middle','font-size':10},sv);t2.textContent='since rain';return sv}
+const STEP=[0,.005,.02,.04,.08];const stepOf=a=>a<=0?-1:STEP.filter(v=>a>=v).length-1;
+function renderPrecip(){const c=C(),now=NOWD*24+NOWH;
+  let week=0,wet=0;for(let t=-144;t<now;t++){const a=amtAt(t);week+=a;if(a>0)wet++}
+  let today=0;for(let t=0;t<now;t++)today+=amtAt(t);
+  let sat=0;for(let t=-40;t<-18;t++)sat+=amtAt(t);
+  const dryAt=-18+c.dryH,dryTxt=dryAt<=now?['Now','rock is dry']:dryAt<24?['Tonight','about '+hl(dryAt)]:[DS[Math.floor(dryAt/24)],'about '+hl(dryAt%24)];
   scr.innerHTML=cragHead('precip')+`<div class="pad">
-    <div class="when">Last 7 days</div>
-    <div class="big fig" style="margin-top:4px">0.75 in<small>rain and melted snow</small></div>
-    <div id="pastW" style="margin-top:12px"></div>
-    <div class="sect"><h2>Rain events</h2><span>Since 23 Nov</span></div>
-    <div class="ev"><b>Sat 28 to Sun 29 Nov</b><em>0.71 in</em><span>Ended Sunday 6 AM · 28 h ago</span></div>
-    <div class="ev"><b>Thu 26 Nov</b><em>0.04 in</em><span>Drizzle in the evening</span></div>
-    <div class="sect"><h2>Next 7 days</h2><span>Chance · amount</span></div>
-    <div id="nextR" style="margin-top:8px"></div>
-    <div class="sect"><h2>Gauges near ${c.n}</h2><span data-g="gauge names">2 within 10 mi</span></div>
-    <div class="ev"><b>Red Wing 2 NE</b><em>0.68 in</em><span>Last 7 days · read at 7 AM</span></div>
-    <div class="ev"><b>Lake City</b><em>0.81 in</em><span>Last 7 days · read at 8 AM</span></div>
+    <div class="ptop"><div><div class="meta">Last rain</div><div class="big fig">Sunday</div><div class="meta">${inch(sat)} · ended 6 AM · ${Math.round(since(now))} h ago</div><div class="meta" style="margin-top:6px">Real rain, heavy enough to re-wet the rock. The drying clock runs from it.</div></div><div id="clk"></div></div>
+    <p class="cap" style="margin-top:2px">${c.rock} dries in ${Math.round(c.dryH*.6)}–${c.dryH} h after real rain (the tick is the quickest). Shown for reference; the score uses its own drying.</p>
+    <div class="figs" style="margin-top:16px">${fig('Today',inch(today),'dry so far')}${fig('This week',inch(week),wet+' wet hours')}${fig('Dry again',dryTxt[0],dryTxt[1],dryAt<=now?'var(--good)':null)}</div>
+    <div class="sect"><h2>Every hour</h2><span>Past week · to 10 AM</span></div>
+    <div class="chip2" id="pChip"></div><div id="grid"></div>
+    <div class="ramp"><span>Less</span>${[1,2,3,4].map(k=>`<u style="opacity:${[.25,.45,.7,1][k-1]}"></u>`).join('')}<span>More</span><span style="margin-left:auto">Ring: snow or mix</span></div>
+    <div class="sect"><h2>Next 48 hours</h2><span>in · ensemble mean · drag to read</span></div>
+    <div class="chip2" id="nChip"></div><div id="n48"></div>
+    <div class="sect"><h2>By day</h2><span>Chance of rain · wettest hour</span></div><div id="byday"></div>
+    <div class="sect"><h2>Gauges</h2><span>Readings beside the score, never part of it</span></div>
+    <div class="seg" role="group" aria-label="Gauges" id="gTabs" style="margin-top:10px">${[['rain','Rain','Wet Sat'],['river','River','Normal'],['ground','Ground','Damp']].map(([k,l,w])=>`<button type="button" data-gt="${k}" aria-pressed="${k===gTab}">${l}<small>${w}</small></button>`).join('')}</div>
+    <div id="gBody" data-g="gauge names and figures"></div>
+    <p class="cap">Past week: median of four models, checked against NOAA radar. Next 48 hours: ensemble mean (sample).</p>
     <div class="end"></div></div>`;
-  wireHead();
-  const mk=(vals,labels,max,id,fmt)=>{const H=108,sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,'aria-hidden':'true'}),cw=W/vals.length;
-    vals.forEach((v,k)=>{const h=v>0?Math.max(3,v/max*62):0;if(h)el('rect',{x:k*cw+8,y:84-h,width:cw-16,height:h,rx:3,fill:'var(--water)'},sv);else el('rect',{x:k*cw+8,y:83,width:cw-16,height:1,fill:'var(--i3)'},sv);
-      const t=el('text',{x:(k+.5)*cw,y:100,'text-anchor':'middle'},sv);t.textContent=labels[k];
-      const tv=el('text',{x:(k+.5)*cw,y:78-h,'text-anchor':'middle',fill:'var(--i2)'},sv);tv.textContent=fmt(v,k)});$(id).appendChild(sv)};
-  mk(past,pl,.55,'pastW',v=>v?v.toFixed(2):'');
-  mk(nx,DS.map((x,d)=>d===0?'Today':x),100,'nextR',(v,k)=>v+'%'+(na[k]?'':''));
-  $('nextR').insertAdjacentHTML('beforeend','<p class="cap">Wednesday afternoon into Thursday morning: 0.32 in, then 0.10 in.</p>')}
+  wireHead();$('clk').appendChild(dryClock(Math.round(since(now)),Math.round(c.dryH*.6),c.dryH));
+  // Every hour: a row per day, today on top, hours across, each day's total at the end
+  const G=$('grid'),gw=W,rowH=22,lab=38,tw=40,cw=(gw-lab-tw)/24;const sv=el('svg',{viewBox:`0 0 ${gw} ${7*rowH+16}`,width:'100%',height:7*rowH+16,'aria-hidden':'true'},G);
+  const setChip=(t)=>{const d=Math.floor(t/24),h=((t%24)+24)%24,a=amtAt(t),dd=new Date(Date.UTC(2026,10,30+d));$('pChip').innerHTML=`<b>${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dd.getUTCDay()]} ${dd.getUTCDate()} ${dd.getUTCMonth()===10?'Nov':'Dec'} · ${hl(h)}</b><span>${a>0?inch(a)+' rain':'Dry'}</span>`};
+  let pSel=-30;
+  const drawGrid=()=>{sv.innerHTML='';for(let r=0;r<7;r++){const d=-r,y=r*rowH;const dd=new Date(Date.UTC(2026,10,30+d));const t0=d*24;const tl=el('text',{x:0,y:y+15},sv);tl.textContent=r===0?'Today':['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dd.getUTCDay()];
+    let tot=0;for(let h=0;h<24;h++){const t=t0+h,a=amtAt(t);tot+=a;const fut=t>=now;const st=stepOf(a);
+      el('rect',{x:lab+h*cw+.5,y:y+2,width:cw-1,height:rowH-5,rx:2,fill:st<0?'var(--well)':'var(--water)',opacity:fut?.3:st<0?1:[.25,.45,.7,1][st]||1,stroke:t===pSel?'var(--i)':'none','stroke-width':1.5},sv)}
+    const tt=el('text',{x:gw,y:y+15,'text-anchor':'end',fill:tot>0?'var(--i)':'var(--i3)'},sv);tt.textContent=tot>0?tot.toFixed(2):'0'}
+    [0,6,12,18].forEach(h=>{const t=el('text',{x:lab+(h+.5)*cw,y:7*rowH+12,'text-anchor':'middle'},sv);t.textContent=h===0?'12a':hs(h)})};
+  drawGrid();setChip(pSel);
+  G.style.touchAction='none';G.onpointerdown=G.onpointermove=e=>{if(e.type==='pointermove'&&!e.buttons)return;const rc=sv.getBoundingClientRect(),sx=(e.clientX-rc.left)/rc.width*gw,sy=(e.clientY-rc.top)/rc.height*(7*rowH+16);const h=Math.floor((sx-lab)/cw),r=Math.floor(sy/rowH);if(h<0||h>23||r<0||r>6)return;const t=-r*24+h;if(t>=now)return;pSel=t;drawGrid();setChip(t)};
+  // Next 48 hours
+  const N=$('n48'),H=96,nv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,'aria-hidden':'true'},N),bw=W/48;let nSel=54;
+  const drawN=()=>{nv.innerHTML='';for(let k=0;k<48;k++){const t=now+k,a=amtAt(t),ch=chanceAt(t);el('rect',{x:k*bw+.4,y:4,width:bw-.8,height:8,fill:'var(--water)',opacity:.06+ch/100*.8},nv);
+      const hh=a>0?Math.max(2,a/.04*58):0;if(hh)el('rect',{x:k*bw+.6,y:78-hh,width:bw-1.2,height:hh,fill:'var(--water)',opacity:t===nSel?1:.75},nv);
+      if((t%24)===0){el('line',{x1:k*bw,x2:k*bw,y1:0,y2:80,stroke:'var(--hair)'},nv);const tx=el('text',{x:k*bw+3,y:92},nv);tx.textContent=DS[t/24]}}
+    el('line',{x1:0,x2:W,y1:78.5,y2:78.5,stroke:'var(--hair)'},nv);const sx=(nSel-now+.5)*bw;el('line',{x1:sx,x2:sx,y1:0,y2:80,stroke:'var(--i)',opacity:.35},nv);
+    const d=Math.floor(nSel/24),h=nSel%24;$('nChip').innerHTML=`<b>${DS[d]} · ${hl(h)}</b><span style="color:var(--water)">${chanceAt(nSel)}%</span><span>${inch(amtAt(nSel))}</span>`};
+  drawN();N.style.touchAction='none';N.onpointerdown=N.onpointermove=e=>{if(e.type==='pointermove'&&!e.buttons)return;const rc=nv.getBoundingClientRect();nSel=now+clamp(Math.floor((e.clientX-rc.left)/rc.width*48),0,47);drawN()};
+  // By day
+  $('byday').innerHTML=DS.map((x,d)=>{let mx=0,wh=-1,wa=0;for(let h=0;h<24;h++){const t=d*24+h;mx=Math.max(mx,chanceAt(t));if(amtAt(t)>wa){wa=amtAt(t);wh=h}}
+    return `<div class="bd"><b>${d===0?'Today':x}</b><span class="bar"><i style="width:${mx}%;background:var(--water)"></i></span><em>${mx}%</em><small>${wh<0?'–':hl(wh)+' · '+wa.toFixed(2)}</small></div>`}).join('');
+  // Gauges
+  const gb=$('gBody');const gv=el('svg',{viewBox:`0 0 ${W} 96`,width:'100%',height:96,'aria-hidden':'true'});
+  if(gTab==='rain'){const vals=[0,0,.03,0,.55,.1,0];vals.forEach((v,k)=>{const hh=v?Math.max(2,v/.6*56):1;el('rect',{x:k*W/7+10,y:70-hh,width:W/7-20,height:hh,rx:2,fill:v?'var(--water)':'var(--i3)'},gv);const t=el('text',{x:(k+.5)*W/7,y:88,'text-anchor':'middle'},gv);t.textContent=['Tue','Wed','Thu','Fri','Sat','Sun','Today'][k]});
+    gb.innerHTML=`<div class="ev"><b>Red Wing 2 NE</b><em>0.68 in</em><span>Rain gauge, 3 mi · last 7 days · read 7 AM</span></div>`}
+  else if(gTab==='river'){const y=v=>80-(v-4)/4*70;let d='';for(let k=0;k<=30;k++){const v=5.6+.8*Math.exp(-Math.pow((k-20)/4,2))+.1*Math.sin(k);d+=(k?'L':'M')+(k/30*W).toFixed(1)+' '+y(v).toFixed(1)}
+    el('line',{x1:0,x2:W,y1:y(7.5),y2:y(7.5),stroke:'var(--fair)','stroke-dasharray':'4 3'},gv);const tl=el('text',{x:0,y:y(7.5)-4},gv);tl.textContent="Spot's line 7.5 ft";el('path',{d,fill:'none',stroke:'var(--water)','stroke-width':2},gv);
+    el('path',{d:`M${12/30*W} 84l-4 7h8z`,fill:'var(--i)'},gv);const tv=el('text',{x:12/30*W+8,y:94},gv);tv.textContent='your visit';
+    gb.innerHTML=`<div class="ev"><b>Mississippi at Red Wing</b><em>6.1 ft</em><span>USGS river gauge · below the spot's line · 30 days</span></div>`}
+  else{const y=v=>80-v*180;let d='';for(let k=0;k<=30;k++){const v=.22+.1*Math.exp(-Math.pow((k-27)/3,2))+.02*Math.sin(k/2);d+=(k?'L':'M')+(k/30*W).toFixed(1)+' '+y(v).toFixed(1)}el('path',{d,fill:'none',stroke:'var(--i)','stroke-width':2},gv);
+    gb.innerHTML=`<div class="ev"><b>Soil moisture, 5 cm</b><em>0.31</em><span>Ground station, 9 mi · wetter than its 30-day usual</span></div>`}
+  gb.prepend(gv);
+  $('gTabs').querySelectorAll('[data-gt]').forEach(b=>b.onclick=()=>{gTab=b.dataset.gt;const st=scr.scrollTop;renderPrecip();scr.scrollTop=st})}
 
 function renderCrag(){const c=C();const lid=c.lidar;
-  const walls=lid?[['In sun today',[['Main wall','Faces SE · vertical','Sun 8 AM to 1 PM'],['Sunny side','Faces S · slab','Sun 10 AM to 3 PM']]],['In shade today',[['Hidden valley','Faces N · overhung','Damp watch on']]]]
+  const walls=lid?[['In sun today',[['Main wall','Faces SE · vertical','Sun 8 AM to 1 PM'],['Sunny side','Faces S · slab','Sun 10 AM to 3 PM']]],['In shade today',[['Hidden valley','Faces N · overhung','Damp']]]]
     :[['Sun not measured',[['Main area','Faces '+c.face,'Sun not measured']]]];
   scr.innerHTML=cragHead('crag')+`<div class="pad">
     <div class="sect" style="margin-top:16px;border-top:0;padding-top:0"><h2>Rock now</h2><span>${c.rock}</span></div>
-    <div class="rd">${rdHtml(c,NOWD,NOWH)}</div>
+    <div class="figs">${fig('Dryness',dryWord(c,NOWD,NOWH),Math.round(since(NOWD*24+NOWH))+' h since real rain')}${fig('Air',Math.round(temp(c,NOWD,NOWH))+'°','dew point '+dewAt(NOWD,NOWH)+'°')}${fig('Sun today',Math.floor(sunDay(NOWD))+'–'+Math.ceil(sunDay(NOWD)+.4)+' h','flat ground')}</div>
     <div class="gauges"><div class="gauge"><span>Drying pace</span><b>${c.dryH>36?'Slow':c.dryH>18?'Medium':'Quick'}</b><i>${[1,2,3].map(k=>`<u class="${k<=(c.dryH>36?3:c.dryH>18?2:1)?'on':''}"></u>`).join('')}</i></div>
       <div class="gauge"><span>Wet strength</span><b>${c.rock==='Sandstone'?'Weak':'Holds up'}</b><i>${[1,2,3].map(k=>`<u class="${k<=(c.rock==='Sandstone'?1:3)?'on':''}"></u>`).join('')}</i></div></div>
     <p class="cap">The drying clock is shown for reference; the score uses its own drying.</p>
     <div class="sect"><h2>Walls</h2><span>${lid?'Sun from terrain only':''}</span></div>
-    ${walls.map(([g,ws])=>`<div class="grp">${g}</div>`+ws.map(([n,s,e])=>`<button class="wall" type="button"><b>${n}</b><span>${s}</span><em>${e}</em></button>`).join('')).join('')}
-    <div class="sect"><h2>Air and dew point</h2><span>Next 42 hours</span></div>
+    ${walls.map(([g,ws])=>`<div class="grp">${g}</div>`+ws.map(([n,s,e])=>`<button class="wall" type="button"><b>${n}</b><span>${s}</span><em${e==='Damp'?' style="color:var(--fair);font-weight:600"':''}>${e}</em></button>`).join('')).join('')}
+    ${lid?'<p class="cap">Damp watch on for Hidden valley: it says Damp while the shaded rock sits near its dew point.</p>':''}
+    <div class="sect"><h2>Condensation</h2><span>Next 42 hours</span></div>
     <div id="cond"></div>
-    <p class="cap">The gap between the two lines is how far the air is above its dew point. It's two forecast values, not the rock.</p>
+    <p class="cap">Air and dew point; where the lines meet, the air is saturated. It's two forecast values, not the rock.</p>
     <details class="guide"><summary>About ${c.rock.toLowerCase()}${CHEV}</summary><p class="cap" style="margin:0 0 12px">A field guide for the rock type, not a reading of this crag.</p></details>
     <div class="foot">${c.n} · 44.56° N, 92.53° W · added 12 Sep</div><div class="end"></div></div>`;
   wireHead();
-  const H=110,sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,'aria-hidden':'true'});const N=42,x=k=>k/(N-1)*W,y=v=>90-(v-10)/40*80;
-  let a='',dpath='';for(let k=0;k<N;k++){const t=NOWH+k,d=Math.floor(t/24),h=t%24;const T=temp(c,d,h),D=WX[d].dew+2*Math.sin(k/6);a+=(k?'L':'M')+x(k).toFixed(1)+' '+y(T).toFixed(1);dpath+=(k?'L':'M')+x(k).toFixed(1)+' '+y(D).toFixed(1)}
-  el('path',{d:a,fill:'none',stroke:'var(--i)','stroke-width':1.8},sv);el('path',{d:dpath,fill:'none',stroke:'var(--water)','stroke-width':1.8,'stroke-dasharray':'4 3'},sv);
+  const H=110,sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,'aria-hidden':'true'});const N=42,x=k=>k/(N-1)*W,y=v=>90-(v-5)/45*80;
+  let a='',dpath='';for(let k=0;k<N;k++){const t=NOWH+k,d=Math.floor(t/24),h=t%24;const T=temp(c,d,h),D=dewAt(d,h);a+=(k?'L':'M')+x(k).toFixed(1)+' '+y(T).toFixed(1);dpath+=(k?'L':'M')+x(k).toFixed(1)+' '+y(D).toFixed(1)}
+  el('path',{d:a,fill:'none',stroke:'var(--i)','stroke-width':1.8},sv);el('path',{d:dpath,fill:'none',stroke:'var(--i2)','stroke-width':1.6,'stroke-dasharray':'4 3'},sv);
   [['Now',0],['Tue',14],['Wed',38]].forEach(([l,k])=>{const t=el('text',{x:x(k)+(k?0:2),y:H-4,'text-anchor':k?'middle':'start'},sv);t.textContent=l});
-  const la=el('text',{x:W,y:y(temp(c,1,23))-14,'text-anchor':'end',fill:'var(--i)'},sv);la.textContent='Air';const ld=el('text',{x:W,y:y(WX[1].dew)+16,'text-anchor':'end',fill:'var(--water)'},sv);ld.textContent='Dew point';
+  const la=el('text',{x:W,y:y(temp(c,1,23))-14,'text-anchor':'end',fill:'var(--i)'},sv);la.textContent='Air';const ld=el('text',{x:W,y:y(WX[1].dew)+16,'text-anchor':'end'},sv);ld.textContent='Dew point';
   $('cond').appendChild(sv)}
 
-function renderTrips(){
-  scr.innerHTML=`<div class="pad"><div class="meta" style="margin-top:14px">Next trip · in 4 days</div><h1 class="h1">Red Wing weekend</h1><div class="meta">Fri 4 to Sat 5 Dec · Red Wing, Taylors Falls</div><div id="tdays"></div>
-    <div class="sect"><h2>How the outlook has moved</h2><span>Saturday · Red Wing</span></div>
+function renderTrips(){const TD=[4,5],TC=[0,1];
+  scr.innerHTML=`<div class="pad"><div class="meta" style="margin-top:14px">Next trip · in 4 days</div><h1 class="h1">Red Wing weekend</h1><div class="meta">Fri 4 to Sat 5 Dec · Red Wing, Taylors Falls</div>
+    <div class="sect"><h2>Days</h2><span>Tap a day</span></div><div class="tgrid" id="tgrid"></div>
+    <div id="tdet"></div>
+    <div class="sect"><h2>Rain over the trip</h2><span>Chance · amount</span></div><div id="train"></div>
+    <div class="sect"><h2>How the forecast has moved</h2><span></span></div>
+    <div class="seg" role="group" aria-label="Trend view" style="margin-top:10px"><button type="button" data-tv="day" aria-pressed="${tView==='day'}">By day</button><button type="button" data-tv="total" aria-pressed="${tView==='total'}">Whole trip</button></div>
     <div id="trend" data-g="needs good hours stored per trend"></div>
-    <p class="cap">Recorded each morning since you planned the trip. The line is the good hours expected; the band is where the forecasts fell. It narrows as the day comes closer.</p>
+    <p class="cap" id="tcap"></p>
     <div class="sect"><h2>Later</h2><span></span></div>
     <button class="lrow" type="button"><b>Devil's Lake</b><em>Forecast from 10 Dec</em><span>Sat 26 to Mon 28 Dec · in 4 weeks</span></button>
     <p class="cap">Too far out for a forecast. The outlook starts 16 days before, when the forecast reaches it.</p>
+    <div class="sect"><h2>Past trips</h2><span>1</span></div>
+    <button class="lrow" type="button"><b>Taylors Falls</b><em>Turned out: 2 of 2 days dry</em><span>Sat 14 to Sun 15 Nov</span></button>
     <button class="ghost" type="button">Plan a trip</button><div class="end"></div></div>`;
-  const td=$('tdays');[4,5].forEach(d=>{const h=document.createElement('div');h.innerHTML=`<div class="sect" style="margin-top:22px"><h2>${DN[d]} ${DATE[d]}</h2><span></span></div>`;td.appendChild(h);
-    [0,1].forEach(i=>{const c=CR[i],b=document.createElement('button');b.type='button';b.className='trow';b.innerHTML=`<span class="tn">${c.n}</span><span class="sv"></span><span class="tg">${runShort(goodRun(c,d))}</span>`;
-      b.querySelector('.sv').appendChild(cols(c,d,{H:22,W:160,gap:1}));b.onclick=()=>{ci=i;day=d;hr=13;go('ov')};td.appendChild(b)})});
-  const H=140,sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,role:'img','aria-label':'Good hours expected on Saturday at Red Wing, recorded each morning since 21 November'});
-  const v=[3,2.5,4,4.5,5.5,6,6.5,7],lo=[0,0,.5,1.5,2.5,3.5,4.5,6],hi=[7,7,7.5,8,8,8,8,8],x=k=>12+k/(v.length-1)*(W-60),y=h=>116-h/9*100;
-  [0,3,6,9].forEach(h=>{el('line',{x1:0,x2:W-40,y1:y(h),y2:y(h),stroke:'var(--hair)'},sv);const t=el('text',{x:W,y:y(h)+4,'text-anchor':'end'},sv);t.textContent=h+' h'});
-  let band='M'+v.map((_,k)=>`${x(k)} ${y(hi[k])}`).join('L')+'L'+v.map((_,k)=>`${x(v.length-1-k)} ${y(lo[v.length-1-k])}`).join('L')+'Z';el('path',{d:band,fill:'var(--i)',opacity:.08},sv);
+  // The grid: a row per crag, a column per day; a tile is the score, Dryness and the day's rain
+  const g=$('tgrid');g.innerHTML='<div></div>'+TD.map(d=>`<div class="mh">${DS[d]} ${DATE[d].split(' ')[0]}</div>`).join('');
+  TC.forEach(i=>{const c=CR[i];g.insertAdjacentHTML('beforeend',`<div class="mn">${c.n}</div>`);TD.forEach(d=>{const ds=dayScore(c,d);let mx=0;for(let h=0;h<24;h++)mx=Math.max(mx,chanceAt(d*24+h));
+    const b=document.createElement('button');b.type='button';b.className='tile';b.setAttribute('aria-pressed',String(tSel[0]===i&&tSel[1]===d));
+    b.innerHTML=`<b class="fig" style="color:${col(ds)}">${ds}</b><span>${dryWord(c,d,12)}</span><span style="color:var(--water)">${mx}%</span>`;b.onclick=()=>{tSel=[i,d];renderTrips()};g.appendChild(b)})});
+  const [ti,td]=tSel,c=CR[ti];const det=$('tdet');const dayCh=d=>{let m=0;for(let h=0;h<24;h++)m=Math.max(m,chanceAt(d*24+h));return m},dayAmt=d=>{let a=0;for(let h=0;h<24;h++)a+=amtAt(d*24+h);return a};
+  det.innerHTML=`<div class="tday"><div class="hct"><b>${c.n} · ${DN[td]}</b><span>Good ${runShort(goodRun(c,td))}</span></div><div id="tcols"></div>
+    <div class="figs" style="margin-top:10px">${fig('High · low',Math.round(WX[td].hi+c.dT)+'° · '+Math.round(WX[td].lo+c.dT)+'°')}${fig('Chance',dayCh(td)+'%',null,'var(--water)')}${fig('Amount',inch(dayAmt(td)))}</div>
+    <button class="ghost" type="button" id="topen" style="margin-top:12px">Open ${c.n} on ${DS[td]}</button></div>`;
+  $('tcols').appendChild(cols(c,td,{H:60,labels:true}));$('topen').onclick=()=>{ci=ti;day=td;hr=13;go('ov')};
+  const rv=el('svg',{viewBox:`0 0 ${W} 90`,width:'100%',height:90,'aria-hidden':'true'});[[3,'Thu'],[4,'Fri'],[5,'Sat'],[6,'Sun']].forEach(([d,l],k)=>{const ch=dayCh(d),a=dayAmt(d);const x=k*W/4;
+    el('rect',{x:x+10,y:4,width:W/4-20,height:10,rx:3,fill:'var(--water)',opacity:.06+ch/100*.8},rv);const hh=a?a/.4*48:1;el('rect',{x:x+18,y:68-hh,width:W/4-36,height:hh,rx:2,fill:a?'var(--water)':'var(--i3)'},rv);
+    const t=el('text',{x:x+W/8,y:84,'text-anchor':'middle',fill:d===4||d===5?'var(--i)':'var(--i3)'},rv);t.textContent=l+(d===3?' (before)':'');const tv=el('text',{x:x+W/8,y:28,'text-anchor':'middle'},rv);tv.textContent=ch+'%'});
+  $('train').appendChild(rv);
+  $('tcap').textContent=tView==='day'?'Saturday at Red Wing, recorded each morning since you planned the trip. The line is the good hours expected; the band is where the forecasts fell. It narrows as the day comes closer.':'Both days and both crags together: the good hours the whole trip is expected to have, recorded each morning.';
+  const H=140,sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,role:'img','aria-label':'How the forecast has moved since 21 November'});
+  const v=tView==='day'?[3,2.5,4,4.5,5.5,6,6.5,7]:[12,11,14,16,20,22,24,26],lo=tView==='day'?[0,0,.5,1.5,2.5,3.5,4.5,6]:[2,2,4,7,12,15,19,23],hi=tView==='day'?[7,7,7.5,8,8,8,8,8]:[26,27,28,29,30,30,30,30],mx=tView==='day'?9:36,x=k=>12+k/(v.length-1)*(W-60),y=h=>116-h/mx*100;
+  const ticks=tView==='day'?[0,3,6,9]:[0,12,24,36];ticks.forEach(h=>{el('line',{x1:0,x2:W-40,y1:y(h),y2:y(h),stroke:'var(--hair)'},sv);const t=el('text',{x:W,y:y(h)+4,'text-anchor':'end'},sv);t.textContent=h+' h'});
+  el('path',{d:'M'+v.map((_,k)=>`${x(k)} ${y(hi[k])}`).join('L')+'L'+v.map((_,k)=>`${x(v.length-1-k)} ${y(lo[v.length-1-k])}`).join('L')+'Z',fill:'var(--i)',opacity:.08},sv);
   el('path',{d:'M'+v.map((h,k)=>`${x(k)} ${y(h)}`).join('L'),fill:'none',stroke:'var(--i)','stroke-width':1.8},sv);
   v.forEach((h,k)=>el('circle',{cx:x(k),cy:y(h),r:k===v.length-1?5:2.6,fill:k===v.length-1?'var(--paper)':'var(--i)',stroke:'var(--i)','stroke-width':1.6},sv));
-  const tl=el('text',{x:x(7),y:y(7)-10,'text-anchor':'middle',fill:'var(--i)','font-weight':'600'},sv);tl.textContent='7 h';
+  const tl=el('text',{x:x(7),y:y(v[7])-10,'text-anchor':'middle',fill:'var(--i)','font-weight':'600'},sv);tl.textContent=v[7]+' h';
   [['21 Nov',0],['25 Nov',4],['Today',7]].forEach(([l,k])=>{const t=el('text',{x:x(k),y:H-4,'text-anchor':'middle'},sv);t.textContent=l});
-  $('trend').appendChild(sv)}
+  $('trend').appendChild(sv);
+  scr.querySelectorAll('[data-tv]').forEach(b=>b.onclick=()=>{tView=b.dataset.tv;const st=scr.scrollTop;renderTrips();scr.scrollTop=st})}
 
 function renderMap(){scr.className='scr map';
   scr.innerHTML=`<svg class="msvg" id="msvg" viewBox="0 0 390 760" preserveAspectRatio="xMidYMid slice" role="group" aria-label="Map of your crags"></svg>
@@ -650,13 +870,12 @@ function renderMap(){scr.className='scr map';
   el('path',{d:'M128 0C130 120 132 200 134 240 140 300 170 340 230 395 250 420 262 470 268 520L268 760',fill:'none',stroke:'var(--i3)','stroke-width':1,'stroke-dasharray':'5 5',opacity:.6},sv);
   [['MINNESOTA',40,430],['WISCONSIN',300,250],['IOWA',50,700]].forEach(([n,x,y])=>{const t=el('text',{x,y,class:'state'},sv);t.textContent=n});
   [['Minneapolis',78,276],['Eau Claire',250,286],['La Crosse',262,560],['Rochester',150,470]].forEach(([n,x,y])=>{el('circle',{cx:x,cy:y,r:2.6,fill:'var(--i3)'},sv);const t=el('text',{x:x+6,y:y+4,class:'city'},sv);t.textContent=n});
-  // Rain: stepped contours, like the radar's own bands
   const blob=(cx,cy,rx,ry,rot)=>[1,.66,.36].forEach((k,j)=>el('ellipse',{cx,cy,rx:rx*k,ry:ry*k,transform:`rotate(${rot} ${cx} ${cy})`,fill:'var(--water)',opacity:[.14,.22,.34][j]},sv));
-  if(layer==='tot'){blob(230,380,150,40,-38);blob(330,170,60,22,-30)}else if(day===2&&hr>=14||day===3&&hr<8){blob(200,350,110,46,-30);blob(80,520,90,30,-20)}
+  if(layer==='tot'){blob(230,380,150,40,-38);blob(330,170,60,22,-30)}else if(raining(day*24+hr)){blob(200,350,110,46,-30);blob(80,520,90,30,-20)}
   CR.forEach((c,i)=>{const s=score(c,day,hr),g=el('g',{class:'pin',tabindex:0,role:'button','aria-label':`${c.n}, score ${s===null?'none':s}`},sv);
     const w=s===null?30:s===100?46:40;el('rect',{x:c.x-w/2,y:c.y-30,width:w,height:24,rx:12,fill:'var(--paper)',stroke:'var(--hair)'},g);
     if(s!==null)el('circle',{cx:c.x-w/2+11,cy:c.y-18,r:4,fill:raining(day*24+hr)?'var(--water)':col(s)},g);
-    const t=el('text',{x:c.x+(s===null?0:5),y:c.y-13.5,'text-anchor':'middle','font-size':13,'font-weight':600,fill:'var(--i)','font-family':'Barlow Condensed'},g);t.textContent=s===null?'–':s;
+    const t=el('text',{x:c.x+(s===null?0:5),y:c.y-13,'text-anchor':'middle','font-size':14,'font-weight':600,fill:'var(--i)','font-family':'Barlow Condensed'},g);t.textContent=s===null?'–':s;
     el('circle',{cx:c.x,cy:c.y,r:3,fill:'var(--i)'},g);const n=el('text',{x:c.x,y:c.y+16,'text-anchor':'middle',class:'pn'},g);n.textContent=c.n;
     g.onclick=()=>{ci=i;go('ov')}});
   $('mWhen').textContent=whenText(day,hr);
@@ -672,20 +891,36 @@ function renderMap(){scr.className='scr map';
 function renderMe(){
   scr.innerHTML=`<div class="pad"><div class="meta" style="margin-top:14px">Signed in</div><h1 class="h1">tim</h1><div class="meta">4 crags · 11 forecast checks · since Sep 2026</div>
     <div class="sect"><h2>Your crags</h2><span>4</span></div><div>${CR.map(c=>`<div class="prow">${c.n}<span>${c.rock}</span></div>`).join('')}</div>
-    <div class="sect"><h2>Your score</h2><span></span></div>
-    <div><div class="prow">Prime range<span>30° to 60°F</span></div><div class="prow">Climbing hours<span>8 AM to 6 PM</span></div><button class="prow" type="button">How the score works<span>100 is prime</span></button></div>
-    <p class="cap">Inside your range, on dry rock, the score is 100. A dry 70° day scores in the 60s.</p>
+    <div class="sect"><h2>Temperature range</h2><span>30° to 60°F</span></div>
+    <div id="rng1"></div><p class="cap">Inside your range, on dry rock, the score is 100: prime. A dry 70° day scores in the 60s.</p>
+    <div class="sect"><h2>Climbing hours</h2><span>8 AM to 6 PM</span></div>
+    <div id="rng2"></div><p class="cap">A day's score looks only inside these hours.</p>
+    <div class="sect"><h2>Open a crag on</h2><span></span></div>
+    <div class="chips">${['Overview','Daily','Hourly','Precip','Crag'].map((l,k)=>`<button class="chip" type="button" aria-pressed="${k===0}">${l}</button>`).join('')}</div>
+    <button class="prow" type="button" style="margin-top:12px">How the score works<span>100 is prime</span></button>
     <div class="sect"><h2>Your checks</h2><span>All crags · 11</span></div>
     <div id="cal"></div>
     <p class="cap">Each block is one check, filed under the score the forecast gave. This is the only test the score has had.</p>
+    <div class="sect"><h2>Everyone's feedback</h2><span>3 open</span></div>
+    <div class="ev"><b>Map pins hard to tap</b><em>Sam</em><span>2 days ago · app</span></div>
+    <div class="ev"><b>Devil's Lake said dry, was damp</b><em>Jo</em><span>Forecast check · 21 Nov</span></div>
+    <div class="sect"><h2>Thermometer</h2><span>Yours only</span></div>
+    <div class="figs">${fig('Last reading','34.2°','12 min ago')}${fig('Humidity','61%')}${fig('Readings','2,184','since 20 Nov')}</div>
+    <p class="cap">Collected for building data. Nothing here is a score or a crag reading.</p>
     <div class="sect"><h2>Partners</h2><span>2</span></div><div><div class="prow">Sam<span>3 crags</span></div><div class="prow">Jo<span>5 crags</span></div></div>
-    <button class="ghost" type="button">Invite a partner</button>
+    <button class="ghost" type="button">Invite a partner</button><p class="cap">Only you can make an invite link. Each partner keeps their own list.</p>
     <div class="sect"><h2>App</h2><span></span></div><div><div class="prow">Units<span>°F · mph</span></div><button class="prow" type="button" id="meTh">Appearance<span id="meThV"></span></button><button class="prow" type="button">Sign out<span></span></button></div>
     <div class="end"></div></div>`;
   $('meThV').textContent={auto:'Match the phone',light:'Light',dark:'Dark'}[theme];$('meTh').onclick=()=>setTheme(theme==='auto'?'light':theme==='light'?'dark':'auto');
+  const range=(id,a,b,lo,hi,ticks,fmt)=>{const sv=el('svg',{viewBox:`0 0 ${W} 44`,width:'100%',height:44,role:'img','aria-label':`${fmt(a)} to ${fmt(b)}`});const x=v=>12+(v-lo)/(hi-lo)*(W-24);
+    el('line',{x1:x(lo),x2:x(hi),y1:16,y2:16,stroke:'var(--hair)','stroke-width':4,'stroke-linecap':'round'},sv);el('line',{x1:x(a),x2:x(b),y1:16,y2:16,stroke:'var(--i)','stroke-width':4,'stroke-linecap':'round'},sv);
+    [a,b].forEach(v=>el('circle',{cx:x(v),cy:16,r:9,fill:'var(--paper)',stroke:'var(--i)','stroke-width':2},sv));
+    ticks.forEach(v=>{const t=el('text',{x:x(v),y:42,'text-anchor':'middle'},sv);t.textContent=fmt(v)});$(id).appendChild(sv)};
+  range('rng1',30,60,0,90,[0,30,60,90],v=>v+'°');range('rng2',8,18,4,22,[4,8,12,18,22],v=>hs(v%24));
   const H=104,sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,'aria-hidden':'true'});const bins=[['Under 40',[['Wet','poor']]],['40–63',[['Damp','fair'],['Dry','good']]],['64–89',[['Dry','good'],['Dry','good'],['Damp','fair']]],['90–100',[['Dry','good'],['Dry','good'],['Dry','good'],['Dry','good'],['Damp','fair']]]];
   const bw=W/4;bins.forEach(([l,ks],k)=>{ks.forEach(([_,b],j)=>el('rect',{x:k*bw+bw/2-14,y:78-(j+1)*14,width:28,height:12,rx:2.5,fill:`var(--${b})`},sv));const t=el('text',{x:k*bw+bw/2,y:96,'text-anchor':'middle'},sv);t.textContent=l});
   $('cal').appendChild(sv)}
+
 
 /* ---------- Report sheet ---------- */
 const ph=$('ph'),rep=$('rep');
@@ -709,7 +944,7 @@ function setTheme(t){theme=t;if(t==='auto')document.documentElement.removeAttrib
   document.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.th===t)));if(view==='me')renderMe()}
 document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>setTheme(b.dataset.th));
 $('gBtn').onclick=()=>{const on=!ph.classList.contains('showg');ph.classList.toggle('showg',on);$('gBtn').setAttribute('aria-pressed',String(on))};
-window.WT={go,set:(o)=>{if('ci'in o)ci=o.ci;if('day'in o)day=o.day;if('hr'in o)hr=o.hr;if('reading'in o)reading=o.reading;if('layer'in o)layer=o.layer;go(o.view||view)},setTheme};
+window.WT={go,set:(o)=>{if('ci'in o)ci=o.ci;if('day'in o)day=o.day;if('hr'in o)hr=o.hr;if('reading'in o)reading=o.reading;if('layer'in o)layer=o.layer;if('hAs'in o)hAs=o.hAs;if('gTab'in o)gTab=o.gTab;if('tView'in o)tView=o.tView;go(o.view||view)},setTheme};
 go('list');
 })();
 </script>
