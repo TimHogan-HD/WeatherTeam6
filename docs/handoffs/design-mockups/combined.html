@@ -46,7 +46,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ctl>span{font-size:13px;color:var(--pink2);margin-right:4px;min-width:52px}
 .ctl button{border:1px solid var(--pline);background:var(--btn);border-radius:999px;padding:0 13px;min-height:38px;font-size:14px}
 .ctl button[aria-pressed="true"]{background:var(--pink);color:var(--page);border-color:var(--pink)}
-.wrap{max-width:1120px;margin:0 auto;padding:16px 16px 64px;display:grid;grid-template-columns:410px minmax(0,1fr);gap:36px;align-items:start}
+.wrap{margin:0 auto;padding:20px 16px 40px;display:grid;grid-template-columns:minmax(0,410px);justify-content:center}
 @media (max-width:880px){.wrap{grid-template-columns:minmax(0,1fr)}}
 .notes{background:var(--panel);border:1px solid var(--pline);border-radius:14px;padding:20px 22px;max-width:72ch;min-width:0}
 .notes h2{font-weight:600;font-size:21px;margin:0 0 6px}
@@ -302,6 +302,49 @@ svg text.halo{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-lin
 .rd{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:15px}
 .rd i,.ro i{font-style:normal;color:var(--i3);font-size:13px;margin-right:3px}
 .sline{margin:6px 0 0;font-size:13.5px;color:var(--i3)}
+/* Hour tape (Construct "Weather"): the day slides under a fixed needle, with momentum */
+.mini{margin-top:10px;cursor:pointer}
+.mini svg{display:block}
+.tape{position:relative;height:206px;margin:4px -22px 0;overflow:hidden;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent);mask:linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent)}
+.tape:focus-visible{outline:2px solid var(--i);outline-offset:-2px}
+.tape.held{cursor:grabbing}
+.strip{position:absolute;left:0;top:0;height:100%;will-change:transform}
+.strip .b{position:absolute;bottom:40px;width:32px;margin-left:-16px;border-radius:5px;opacity:.34;transition:opacity .2s}
+.strip .b.on{opacity:1}
+.strip .t{position:absolute;bottom:30px;width:1px;background:var(--i3)}
+.strip .hl{position:absolute;bottom:10px;width:44px;margin-left:-22px;text-align:center;font-size:13px;color:var(--i3)}
+.strip .hl.on{color:var(--i);font-weight:600}
+.strip .sun{position:absolute;bottom:30px;top:58px;width:0;border-left:1.5px dashed var(--sun)}
+.strip .sl{position:absolute;top:44px;font-size:12px;color:var(--i2);white-space:nowrap;transform:translateX(-50%)}
+.needle{position:absolute;left:50%;top:50px;bottom:36px;width:2px;margin-left:-1px;background:var(--i);pointer-events:none}
+.needle::after{content:"";position:absolute;left:50%;bottom:-5px;width:8px;height:8px;margin-left:-6px;border-radius:50%;background:var(--paper);border:2px solid var(--i)}
+.tsc{position:absolute;left:0;right:0;top:4px;text-align:center;font:600 38px/1 var(--fig);pointer-events:none}
+.roll{position:relative;display:inline-block;overflow:hidden;vertical-align:top;padding:0 .04em}
+.roll span{display:block;transition:transform .5s cubic-bezier(.3,.86,.3,1)}
+.roll span.out{position:absolute;left:.04em;top:0}
+.twhy{display:flex;justify-content:space-between;font-size:12.5px;color:var(--i3);margin-top:2px}
+/* Month of dots (Construct "Margin"): planning weeks out, confidence as a shape */
+.mo{margin-top:12px}
+.mo .wk,.mo .dg{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.mo .wk span{text-align:center;font-size:12px;color:var(--i3)}
+.mo .dg{margin-top:8px;position:relative}
+.dot{aspect-ratio:1;min-width:0;border:0;border-radius:50%;display:grid;place-items:center;font:600 14px/1 var(--fig);color:var(--i);background:none;transition:transform .5s cubic-bezier(.3,1.25,.4,1)}
+.dot.f{background:var(--c);color:var(--paper)}
+.dot.r{box-shadow:inset 0 0 0 2px var(--c)}
+.dot.g{background:var(--well);color:var(--i3)}
+.dot[aria-pressed="true"]{outline:2px solid var(--i);outline-offset:2px}
+.dot.dip{transform:scale(.82)}
+.mo .trip{position:absolute;border:1.5px solid var(--i);border-radius:28px;pointer-events:none}
+.mo .trip span{position:absolute;top:-9px;left:12px;padding:0 5px;background:var(--paper);font-size:12px;font-weight:600;line-height:1.2;white-space:nowrap}
+.mo .leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--i3)}
+.mo .leg span{display:flex;align-items:center;gap:6px}
+.mo .leg i{width:11px;height:11px;border-radius:50%}
+.mo .dcard{margin-top:12px;padding-top:12px;border-top:1px solid var(--hair);min-height:70px}
+.mo .dcard .row{display:flex;justify-content:space-between;align-items:baseline;font-weight:600}
+.mo .dcard .row b{font:600 28px/1 var(--fig)}
+.mo .dcard p{margin:6px 0 0;font-size:14px;line-height:1.45;color:var(--i2)}
+@media (prefers-reduced-motion:reduce){.roll span,.dot,.strip .b{transition:none}}
 .sline em{font-style:normal;color:var(--i2)}
 .ro{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;margin-top:10px;font-size:14.5px;min-height:44px;align-content:flex-start}
 .ro b{font-weight:600;min-width:52px}
@@ -341,18 +384,6 @@ svg text.halo{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-lin
 </style>
 </head>
 <body>
-<div class="top">
-  <h1>WeatherTeam6, combined</h1>
-  <p>One mockup from the best of light.html, whole-app v7 and the AI-look research. Light's paper, sun path and hour columns; v7's real screens and crag tabs; the app's own Barlow; and the tells the review found taken out. Sample data, Monday 30 November at 10 AM.</p>
-  <div class="ctl" role="group" aria-label="Screen"><span>Screen</span>
-    <button data-go="list" aria-pressed="true">Conditions</button><button data-go="ov" aria-pressed="false">Overview</button><button data-go="daily" aria-pressed="false">Daily</button><button data-go="hourly" aria-pressed="false">Hourly</button><button data-go="precip" aria-pressed="false">Precip</button><button data-go="crag" aria-pressed="false">Crag</button><button data-go="trips" aria-pressed="false">Trips</button><button data-go="map" aria-pressed="false">Map</button><button data-go="me" aria-pressed="false">Profile</button>
-  </div>
-  <div class="ctl" role="group" aria-label="Theme"><span>Theme</span>
-    <button data-th="auto" aria-pressed="true">Auto</button><button data-th="light" aria-pressed="false">Light</button><button data-th="dark" aria-pressed="false">Dark</button>
-    <span style="min-width:0;margin-left:10px">Guesses</span><button id="gBtn" aria-pressed="false">Show my guesses</button>
-  </div>
-</div>
-
 <div class="wrap">
   <div>
   <div class="phone" id="ph">
@@ -380,68 +411,6 @@ svg text.halo{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-lin
   </div>
   </div>
 
-  <aside class="notes">
-    <h2>What's combined, and why</h2>
-    <p>Use the screen buttons above the phone, or tap through it: a crag row opens its Overview, and the crag's tabs sit under its name. Drag across the sun's path or the columns to move the hour.</p>
-
-    <h3>From light.html (what you liked)</h3>
-    <ul>
-      <li><b>The sun's path is the hero, not a big time.</b> It now shares its hour axis with the columns under it, so the sun sits over the hour you're reading, and the good hours are drawn on the arc itself.</li>
-      <li><b>One sliding chart for the score</b> (#708): a column per hour, height is the score, colour is its band, dashed edges at 40 and 64. The chosen hour is lit; a faint span behind it shows where the separate forecast runs put it.</li>
-      <li><b>The score a bit more present</b>: 46 px beside the chart instead of 52 px under it, but in its band colour and repeated at 30 px on every list row. Nothing larger anywhere.</li>
-      <li>Paper and ink, lichen, ochre and iron for the bands, one blue for water, Dry/Damp/Wet report sheet, trip outlook chart.</li>
-    </ul>
-
-    <h3>From whole-app v7 (the real app)</h3>
-    <ul>
-      <li><b>Every real screen</b>: Conditions with sort and Add, and a crag's own tabs: Overview, Daily, Hourly, Precip, Crag (Rock now lives in Crag, #715).</li>
-      <li><b>The Overview's real order</b>: hero, Score breakdown, Today (the columns), Next days, then checks and sources.</li>
-      <li><b>The app's own fonts</b> (you asked for these on v5): Barlow for words, Barlow Condensed only for figures.</li>
-    </ul>
-
-    <h3>This round (v3): the same data, not the same dashboard</h3>
-    <p>v2 dropped the app's charts in as they are: stat tiles, four separate chart cards, a drying ring. That is the dashboard look the research (#699) calls out. v3 keeps every number the app shows and redraws it in light.html's language, using Construct's component rules.</p>
-    <ul>
-      <li><b>One day, one chart.</b> Air, rain, wind and sun are lanes of one drawing on one hour axis, under one cursor, lined up with the score columns above. Drag anywhere and every lane, the readout and the score read the same hour. (light.html's linked cursor; the research's small-multiples plate.)</li>
-      <li><b>Air shows the spread, not a single line.</b> Grey lines are separate forecast runs, the band is where most fall, the dark line is the middle, dashed is dew point. This is light.html's Air plate, and the app already has the runs.</li>
-      <li><b>The score rides its column.</b> No big hero number: the selected column carries its score and a knob, like Construct's Scrub bars handle. 30 px, in the band colour.</li>
-      <li><b>Readings are a label and a value in a line</b>, never a row of three equal tiles (Construct's slop test). The readout under the scrubber is one line: Air 30° 28–31, Dew 15°, Rain 5%, Wind 8 gusts 14, Sun 42 min.</li>
-      <li><b>Progress is a filled bar.</b> The drying clock and the rock's state are one filled shape with the quickest drying time as a tick, not a ring or a meter.</li>
-      <li><b>Rain uses three named steps.</b> The past-week grid is Dry, Light, Steady, Heavy with a legend (Construct's heatmap rule), not a continuous blue ramp.</li>
-      <li><b>Trips</b>: each crag × day cell is that day's hour columns with its score, so the trip grid reads like the hero.</li>
-    </ul>
-    <p>Taken out: the stat tiles on Overview, Precip and Crag; the separate Air, Sun, Rain and Wind chart cards; the drying ring; the segmented gauges in Crag. Hourly opens on the chart; the table is still under List.</p>
-    <p>Sample data: Wednesday's rain starts at 6 AM.</p>
-
-    <h3>Daily as hour strips</h3>
-    <p>Each day is its hours as small columns in the same language as the hero, then the four stats the app keeps (Score, Good, Rock, Sun). The day's Score is the app's rule: the worst hour of the best three-hour run inside your climbing hours. Tap a day to open it in Hourly.</p>
-
-    <h3>AI tells taken out</h3>
-    <ul>
-      <li><b>Inter Tight</b> is gone; so is Geist Mono.</li>
-      <li><b>All-caps mono labels</b> are now sentence-case section headings ("Your crags this week", "Sunrise 7:21 AM").</li>
-      <li><b>The grainy gradient sky</b> is gone. The sky is a flat tint under the arc: warm when clear, grey when overcast, blue in rain. No grain, no glow, no blur.</li>
-      <li>No lime, no near-black (dark mode is warm charcoal), no glass dock, no lit-rim cards, no hero number over 46 px.</li>
-    </ul>
-
-    <h3>Score: 100 is prime</h3>
-    <p>Per #690 option A: 100 means prime sending weather, so a dry 70° day scores in the 60s. The hero says "100 is prime" once, beside the number. Wind isn't in the score, so it's only a reading.</p>
-
-    <h3>My guesses <span class="tag">Guess</span></h3>
-    <p>Turn on <b>Show my guesses</b> to see each one outlined in the phone. In short: the crag tabs at the top rather than a dock; the sky tint and the sun disc changing with cloud; the band colour on the number; the breakdown's copy; the dark palette; the map's stepped rain; Daily's strip range (7 AM to 7 PM); and the cold edge's falloff in the sample scores.</p>
-
-    <h3>Rules kept</h3>
-    <ul>
-      <li>One score per hour, named with its hour; after dark it's withheld, not drawn.</li>
-      <li>Words come from readings, never the number; a reading is a label and a value.</li>
-      <li>Score breakdown never states a penalty's size: today's figure, the rule, and when it eases.</li>
-      <li>Sun on a wall only where lidar confirms it (Red Wing); elsewhere "Sun not measured".</li>
-      <li>A crag's warning sits beside its score (Taylors Falls, Wednesday), never on a map pin.</li>
-    </ul>
-
-    <h3>What it would cost to build</h3>
-    <p>Buildable now: hour columns, the p10 to p90 span, the sun path, Daily strips, the week grid, Precip. Needs API work: the trip chart needs good hours stored with each recorded trend. Your call: the fonts and the dark palette, which replace variant C.</p>
-  </aside>
 </div>
 
 <script>
@@ -518,27 +487,36 @@ function cols(c,d,o){o=o||{};const H=o.H||110,top=o.handle?34:o.labels?6:2,base=
     const t=el('text',{x:tx,y:yt,'text-anchor':'middle',style:`font:600 ${s===null?20:30}px var(--fig)`,fill:s===null?'var(--i3)':raining(d*24+o.sel)?'var(--water)':col(s)},sv);t.textContent=s===null?'–':s}
   if(o.labels){[7,10,13,16,19].forEach(h=>{const t=el('text',{x:(h-H0+.5)*cw,y:H-3,'text-anchor':'middle'},sv);t.textContent=hs(h);if(h===o.sel){t.setAttribute('fill','var(--i)')}})}
   return sv}
-// The sun's path on the same hour axis. Good hours are drawn on the arc.
-function sunPath(c,d,h){const H=128,hz=104,amp=84;const sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,role:'img','aria-label':`Sun's path, sunrise 7:21 AM, sunset 4:35 PM, at ${hl(h)}`});
-  const pt=t=>{const p=clamp((t-RISE)/(SET-RISE),0,1);return [xOf(t-.5),hz-amp*Math.sin(Math.PI*p)]};
-  let d1='',area='';for(let i=0;i<=60;i++){const t=RISE+(SET-RISE)*i/60,[x,y]=pt(t);d1+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}
-  area=d1+`L${xOf(SET-.5).toFixed(1)} ${hz}L${xOf(RISE-.5).toFixed(1)} ${hz}Z`;
-  const k=skyKind(d,h);
-  const tint=el('path',{d:area,fill:`var(--sky-${k})`},sv);tint.setAttribute('data-sky',k);
-  el('path',{d:d1,fill:'none',stroke:'var(--i3)','stroke-width':1.2,'stroke-dasharray':'1.5 4','stroke-linecap':'round'},sv);
-  const r=goodRun(c,d);if(r){const a=Math.max(RISE,r.a),b=Math.min(SET,r.b+1);let g='';for(let i=0;i<=30;i++){const t=a+(b-a)*i/30,[x,y]=pt(t);g+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}
-    el('path',{d:g,fill:'none',stroke:'var(--good)','stroke-width':3.2,'stroke-linecap':'round'},sv)}
-  el('line',{x1:0,x2:W,y1:hz,y2:hz,stroke:'var(--i)','stroke-width':1,opacity:.35},sv);
-  const t1=el('text',{x:0,y:hz+17,'text-anchor':'start'},sv);t1.innerHTML='Sunrise <tspan fill="var(--i)" font-weight="600">7:21 AM</tspan>';
-  const t2=el('text',{x:W,y:hz+17,'text-anchor':'end'},sv);t2.innerHTML='Sunset <tspan fill="var(--i)" font-weight="600">4:35 PM</tspan>';
-  const tc=h+.5;let [sx,sy]=pt(tc);if(tc>SET){sx=xOf(h);sy=hz+10+Math.min(8,(tc-SET)*4)}
-  const g=el('g',{},sv);
-  if(tc>SET){el('circle',{cx:sx,cy:sy,r:7,fill:'none',stroke:'var(--i3)','stroke-width':1.4,'stroke-dasharray':'2 2'},g)}
-  else if(k==='rain'){el('path',{d:`M${sx} ${sy-10}C${sx+6} ${sy-2} ${sx+7} ${sy+2} ${sx+7} ${sy+4}a7 7 0 0 1 -14 0c0-2 1-6 7-14z`,fill:'var(--water)'},g)}
-  else if(k==='grey'){el('circle',{cx:sx,cy:sy,r:8.5,fill:'var(--paper)',stroke:'var(--sun)','stroke-width':2},g)}
-  else{el('circle',{cx:sx,cy:sy,r:9,fill:'var(--sun)'},g)}
-  el('line',{x1:sx,x2:sx,y1:sy+12,y2:hz,stroke:'var(--i)','stroke-width':1,opacity:tc>SET?0:.18},sv);
-  return sv}
+// A rolling figure: the old value leaves upward as the new one comes up from below (Construct "Margin")
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function roll(node,v,color){node.style.color=color;const cur=node.querySelector('span:not(.out)');if(cur&&cur.textContent===String(v))return;
+  if(!cur||RM){node.innerHTML=`<span>${v}</span>`;return}
+  node.querySelectorAll('.out').forEach(o=>o.remove());const nu=document.createElement('span');nu.textContent=v;nu.style.transform='translateY(104%)';
+  cur.classList.add('out');node.appendChild(nu);requestAnimationFrame(()=>requestAnimationFrame(()=>{cur.style.transform='translateY(-104%)';nu.style.transform='none'}));setTimeout(()=>cur.remove(),560)}
+// The hour tape (Construct "Weather"): the day's hour columns slide under one fixed needle.
+// Drag or flick; it settles on an hour. Sunrise and sunset are dashed lines on the tape itself.
+function hourTape(host,c,d,onHour){const PX=58;
+  host.innerHTML=`<div class="tape" tabindex="0" role="slider" aria-label="Hour" aria-valuemin="${H0}" aria-valuemax="${H1}"><div class="strip"></div><span class="needle" aria-hidden="true"></span><div class="tsc"><span class="roll"></span></div></div>`;
+  const tape=host.firstChild,strip=tape.querySelector('.strip'),big=tape.querySelector('.roll');let Wd=tape.clientWidth||390,v=hr,vel=0,raf=0,held=false,lx=0,lt=0,shown=-1;
+  const x=k=>(k-H0)*PX;let s='';
+  HRS.forEach(k=>{const sc=score(c,d,k),rn=raining(d*24+k),hh=sc===null?4:rn?10:18+sc*1.05;
+    s+=`<i class="b" data-k="${k}" style="left:${x(k)}px;height:${hh}px;background:${sc===null?'var(--i3)':rn?'var(--water)':col(sc)}"></i><span class="hl" data-k="${k}" style="left:${x(k)}px">${hs(k)}</span><i class="t" style="left:${x(k)}px;height:7px"></i><i class="t" style="left:${x(k)+PX/2}px;height:4px"></i>`});
+  [[RISE,'Sunrise 7:21'],[SET,'Sunset 4:35']].forEach(([t,l])=>{const px=x(t-.5);s+=`<i class="sun" style="left:${px}px"></i><span class="sl" style="left:${px}px">${l}</span>`});
+  strip.innerHTML=s;strip.style.width=(HRS.length*PX)+'px';const bars=[...strip.querySelectorAll('.b')],labs=[...strip.querySelectorAll('.hl')];
+  const show=k=>{if(k===shown)return;shown=k;bars.forEach(b=>b.classList.toggle('on',+b.dataset.k===k));labs.forEach(b=>b.classList.toggle('on',+b.dataset.k===k));
+    const sc=score(c,d,k);roll(big,sc===null?'–':sc,sc===null?'var(--i3)':raining(d*24+k)?'var(--water)':col(sc));
+    tape.setAttribute('aria-valuenow',k);tape.setAttribute('aria-valuetext',`${hl(k)}, ${sc===null?'no score after dark':'score '+sc}`);if(k!==hr){hr=k;onHour()}};
+  const place=()=>{strip.style.transform=`translateX(${Wd/2-x(v)}px)`;show(clamp(Math.round(v),H0,H1))};
+  const settle=to=>{cancelAnimationFrame(raf);to=to===undefined?clamp(Math.round(v),H0,H1):to;if(RM){v=to;place();return}
+    const step=()=>{v+=(to-v)*.22;if(Math.abs(to-v)<.003){v=to;place();return}place();raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)};
+  const fling=()=>{cancelAnimationFrame(raf);let t0=performance.now();const step=t=>{const dt=Math.min(.05,(t-t0)/1000);t0=t;v+=vel*dt;vel*=Math.exp(-4*dt);
+    if(v<H0||v>H1){v=clamp(v,H0,H1);vel=0}place();if(Math.abs(vel)>.6)raf=requestAnimationFrame(step);else settle()};raf=requestAnimationFrame(step)};
+  tape.onpointerdown=e=>{held=true;tape.classList.add('held');tape.setPointerCapture(e.pointerId);cancelAnimationFrame(raf);lx=e.clientX;lt=performance.now();vel=0};
+  tape.onpointermove=e=>{if(!held)return;const t=performance.now(),dx=e.clientX-lx;v=clamp(v-dx/PX,H0-.4,H1+.4);vel=-dx/PX/Math.max(.008,(t-lt)/1000);lx=e.clientX;lt=t;place()};
+  const up=()=>{if(!held)return;held=false;tape.classList.remove('held');if(RM||Math.abs(vel)<1)settle();else fling()};tape.onpointerup=up;tape.onpointercancel=up;
+  tape.onkeydown=e=>{const to={ArrowRight:shown+1,ArrowLeft:shown-1,Home:H0,End:H1}[e.key];if(to===undefined)return;e.preventDefault();settle(clamp(to,H0,H1))};
+  new ResizeObserver(()=>{Wd=tape.clientWidth;place()}).observe(tape);place();
+  return {to:h=>{if(h!==shown)settle(h)}}}
 
 /* ---------- State ---------- */
 let view='list',ci=0,day=0,hr=NOWH,reading='all',hAs='chart',gTab='rain',tView='day',tSel=[0,5],sortBy='score',layer='tot';
@@ -652,8 +630,7 @@ function scrubber(node,ref,onHour){node.style.touchAction='none';node.style.curs
 
 function hero(){const c=C(),s=score(c,day,hr),sp=spreadOf(c,day,hr),r=goodRun(c,day),t=day*24+hr;
   $('when').textContent=whenText(day,hr);
-  const sk=$('sunW');sk.innerHTML='';sk.appendChild(sunPath(c,day,hr));
-  const cw=$('colW');cw.innerHTML='';cw.appendChild(cols(c,day,{H:150,sel:hr,labels:true,spread:true,handle:true}));
+  const mw=$('miniW');mw.innerHTML='';mw.appendChild(cols(c,day,{H:24,sel:hr}));
   $('goodl').innerHTML=`Good hours ${runText(r)}<small>${r?runLen(r)+' hours at 64 or more':'No hour reaches 64'}</small>`;
   $('warnW').innerHTML=warnHtml(c,day)+pill(c,day,hr);
   $('scoreW').innerHTML=s===null?`After dark, no score · sunset 4:35 PM`:`<em>Score at ${hl(hr)}</em> · 100 is prime · runs put it ${sp[0]}–${sp[1]}`;
@@ -681,11 +658,10 @@ function renderOv(){const c=C(),now=NOWD*24+NOWH,sr=Math.round(since(now));
   let tot=0;for(let t=-40;t<-18;t++)tot+=amtAt(t);
   scr.innerHTML=cragHead('ov')+`<div class="pad">
     <div class="when" id="when"></div>
-    <div id="scrub" role="slider" tabindex="0" aria-label="Hour" aria-valuemin="${H0}" aria-valuemax="${H1}">
-      <div id="sunW" data-g="flat sky tint, sun disc by cloud"></div>
-      <div class="goodl" id="goodl"></div><div id="warnW"></div>
-      <div id="colW" style="margin-top:6px" data-g="score rides its column"></div>
-    </div>
+    <div class="goodl" id="goodl"></div><div id="warnW"></div>
+    <div class="mini" id="miniW" aria-hidden="true"></div>
+    <div id="tapeW" data-g="score rolls above the needle"></div>
+    <div class="twhy"><span>Drag the day under the line</span><span>Whole day above · tap to jump</span></div>
     <p class="sline" id="scoreW"></p>
     <div class="rd" id="rdW"></div>
     <div id="brkW"></div>
@@ -714,9 +690,8 @@ function renderOv(){const c=C(),now=NOWD*24+NOWH,sr=Math.round(since(now));
   $('toDaily').onclick=()=>go('daily');$('toPrecip').onclick=()=>go('precip');
   $('checks').innerHTML=[['14 Nov','Score 71','Dry','good'],['3 Nov','Score 58','Damp','fair']].map(([d,s,y,b])=>`<div class="ev"><b>${d}</b><em style="display:flex;gap:7px;align-items:center"><i style="width:9px;height:9px;border-radius:50%;background:var(--${b})"></i>${y}</em><span>${s} at 11 AM · your report</span></div>`).join('');
   $('repBtn').onclick=openRep;
-  const sb=$('scrub');const upd=()=>{hero();sb.setAttribute('aria-valuenow',hr);sb.setAttribute('aria-valuetext',hl(hr))};upd();
-  scrubber(sb,()=>$('colW').querySelector('svg'),upd);scrubber($('stW'),()=>$('stW').querySelector('svg'),upd);
-  sb.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){hr=clamp(hr+(e.key==='ArrowRight'?1:-1),H0,H1);upd();e.preventDefault()}}}
+  hero();const tp=hourTape($('tapeW'),c,day,hero);const jump=()=>{hero();tp.to(hr)};
+  scrubber($('miniW'),()=>$('miniW').querySelector('svg'),jump);scrubber($('stW'),()=>$('stW').querySelector('svg'),jump)}
 
 function renderDaily(){const c=C();
   scr.innerHTML=cragHead('daily')+`<div class="pad"><div class="when">Seven days · tap one for its hours</div><div id="dl" style="margin-top:6px" data-g="strip runs 7 AM to 7 PM"></div>
@@ -844,8 +819,37 @@ function renderCrag(){const c=C();const lid=c.lidar;
   const la=el('text',{x:W,y:y(temp(c,1,23))-14,'text-anchor':'end',fill:'var(--i)'},sv);la.textContent='Air';const ld=el('text',{x:W,y:y(WX[1].dew)+16,'text-anchor':'end'},sv);ld.textContent='Dew point';
   $('cond').appendChild(sv)}
 
+// Month of dots (Construct "Margin"): forecast confidence as a shape. Filled = the 7-day forecast,
+// ring = rough (8 to 16 days, with a range), grey = not forecast yet. Trips are outlined round their days.
+const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ROUGH=[[70,48,84],[62,40,80],[55,34,76],[66,45,82],[58,36,78],[50,30,74],[61,39,80],[57,35,78],[64,42,82]];
+let moSel=5;
+function monthDots(host){const base=Date.UTC(2026,10,30),days=[];
+  for(let i=0;i<35;i++){const t=new Date(base+i*864e5);let k,s=null,lo=null,hi=null,who=null;
+    if(i<7){k='f';CR.forEach(c=>{const v=dayScore(c,i);if(v!==null&&(s===null||v>s)){s=v;who=c.n}})}else if(i<16){k='r';[s,lo,hi]=ROUGH[i-7]}else k='g';
+    days.push({i,t,k,s,lo,hi,who})}
+  const TRIPS=[[4,5,'Red Wing weekend'],[26,28,"Devil's Lake"]];
+  host.innerHTML='<div class="wk" aria-hidden="true">'+['M','T','W','T','F','S','S'].map(x=>'<span>'+x+'</span>').join('')+'</div><div class="dg" role="group" aria-label="Days, 30 November to 3 January"></div><div class="leg"><span><i style="background:var(--good)"></i>Forecast</span><span><i style="box-shadow:inset 0 0 0 2px var(--good)"></i>Rough, 8–16 days</span><span><i style="background:var(--well)"></i>Not yet</span></div><div class="dcard" aria-live="polite"></div>';
+  const g=host.querySelector('.dg'),card=host.querySelector('.dcard');
+  g.innerHTML=days.map(d=>`<button type="button" class="dot ${d.k}" style="--c:${d.s===null?'var(--i3)':col(d.s)}" aria-pressed="false" aria-label="${d.t.getUTCDate()} ${MO[d.t.getUTCMonth()]}${d.s!==null?', score '+d.s:''}">${d.t.getUTCDate()}</button>`).join('');
+  const dots=[...g.querySelectorAll('.dot')];
+  const boxes=()=>{g.querySelectorAll('.trip').forEach(x=>x.remove());const r=g.getBoundingClientRect();if(!r.width)return;
+    TRIPS.forEach(([a,b,l])=>{let s0=a;while(s0<=b){const e=Math.min(b,Math.floor(s0/7)*7+6),ra=dots[s0].getBoundingClientRect(),rb=dots[e].getBoundingClientRect(),bx=document.createElement('span');bx.className='trip';
+      Object.assign(bx.style,{left:(ra.left-r.left-4)+'px',top:(ra.top-r.top-4)+'px',width:(rb.right-ra.left+8)+'px',height:(ra.height+8)+'px'});if(s0===a)bx.innerHTML='<span>'+l+'</span>';g.appendChild(bx);s0=e+1}})};
+  const pick=(i,ripple)=>{moSel=i;const d=days[i],wd=DN[(i)%7],dt=d.t.getUTCDate()+' '+MO[d.t.getUTCMonth()],away=i===0?'today':i===1?'tomorrow':'in '+i+' days';
+    dots.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+    const op=new Date(d.t.getTime()-15*864e5);
+    card.innerHTML=d.k==='f'?`<div class="row"><span>${wd} ${dt} · ${away}</span><b style="color:${col(d.s)}">${d.s}</b></div><p>Best is ${d.who}. Within a week, so this is the forecast to plan on.</p>`
+      :d.k==='r'?`<div class="row"><span>${wd} ${dt} · ${away}</span><b style="color:${col(d.s)}">${d.lo}–${d.hi}</b></div><p>Rough: the forecasts still disagree, so it could land anywhere in that range. It firms up as the day gets closer.</p>`
+      :`<div class="row"><span>${wd} ${dt} · ${away}</span><b style="color:var(--i3)">–</b></div><p>Not forecast yet. The outlook opens ${op.getUTCDate()} ${MO[op.getUTCMonth()]}, 16 days before.</p>`;
+    if(ripple&&!RM){const r0=Math.floor(i/7),c0=i%7;dots.forEach((b,j)=>{const dd=Math.hypot(Math.floor(j/7)-r0,j%7-c0);setTimeout(()=>{b.classList.add('dip');setTimeout(()=>b.classList.remove('dip'),150)},dd*40)})}};
+  dots.forEach((b,i)=>b.onclick=()=>pick(i,true));
+  g.onkeydown=e=>{const dd={ArrowRight:1,ArrowLeft:-1,ArrowDown:7,ArrowUp:-7}[e.key];if(!dd)return;e.preventDefault();const n=clamp(moSel+dd,0,34);pick(n,false);dots[n].focus()};
+  new ResizeObserver(boxes).observe(g);pick(moSel,false)}
 function renderTrips(){const TD=[4,5],TC=[0,1];
   scr.innerHTML=`<div class="pad"><div class="meta" style="margin-top:14px">Next trip · in 4 days</div><h1 class="h1">Red Wing weekend</h1><div class="meta">Fri 4 to Sat 5 Dec · Red Wing, Taylors Falls</div>
+    <div class="sect"><h2>Five weeks</h2><span>Best of your crags · tap a day</span></div>
+    <div class="mo" id="moW" data-g="best crag per day; ring colour is the middle of the range"></div>
     <div class="sect"><h2>Days</h2><span>Tap a day</span></div><div class="tgrid" id="tgrid"></div>
     <div id="tdet"></div>
     <div class="sect"><h2>Rain over the trip</h2><span>Chance · amount</span></div><div id="train"></div>
@@ -859,6 +863,7 @@ function renderTrips(){const TD=[4,5],TC=[0,1];
     <div class="sect"><h2>Past trips</h2><span>1</span></div>
     <button class="lrow" type="button"><b>Taylors Falls</b><em>Turned out: 2 of 2 days dry</em><span>Sat 14 to Sun 15 Nov</span></button>
     <button class="ghost" type="button">Plan a trip</button><div class="end"></div></div>`;
+  monthDots($('moW'));
   // The grid: a row per crag, a column per day; a tile is the score, Dryness and the day's rain
   const g=$('tgrid');g.innerHTML='<div></div>'+TD.map(d=>`<div class="mh">${DS[d]} ${DATE[d].split(' ')[0]}</div>`).join('');
   TC.forEach(i=>{const c=CR[i];g.insertAdjacentHTML('beforeend',`<div class="mn">${c.n}</div>`);TD.forEach(d=>{const ds=dayScore(c,d);let mx=0;for(let h=0;h<24;h++)mx=Math.max(mx,chanceAt(d*24+h));
@@ -972,7 +977,6 @@ let theme='auto';
 function setTheme(t){theme=t;if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);
   document.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.th===t)));if(view==='me')renderMe()}
 document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>setTheme(b.dataset.th));
-$('gBtn').onclick=()=>{const on=!ph.classList.contains('showg');ph.classList.toggle('showg',on);$('gBtn').setAttribute('aria-pressed',String(on))};
 window.WT={go,set:(o)=>{if('ci'in o)ci=o.ci;if('day'in o)day=o.day;if('hr'in o)hr=o.hr;if('reading'in o)reading=o.reading;if('layer'in o)layer=o.layer;if('hAs'in o)hAs=o.hAs;if('gTab'in o)gTab=o.gTab;if('tView'in o)tView=o.tView;go(o.view||view)},setTheme};
 go('list');
 })();
