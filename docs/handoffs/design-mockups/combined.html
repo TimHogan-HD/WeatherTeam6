@@ -97,7 +97,7 @@ svg text:not([fill]){fill:var(--i3)}
 
 /* Overview hero: the sun's path over the hour columns, one shared hour axis */
 .when{font-size:14px;color:var(--i2);margin-top:16px}
-.scrub{touch-action:none;cursor:ew-resize;margin-top:6px;user-select:none}
+.scrub{touch-action:pan-y;cursor:ew-resize;margin-top:6px;user-select:none}
 .goodl{font-size:19px;font-weight:600;letter-spacing:-.01em;margin-top:12px}
 .goodl small{display:block;font-size:13.5px;font-weight:400;color:var(--i3);letter-spacing:0}
 .score{display:flex;align-items:flex-end;gap:12px;margin-top:8px}
@@ -388,7 +388,7 @@ svg text.halo{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-lin
 .ro{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;margin-top:10px;font-size:14.5px;min-height:44px;align-content:flex-start}
 .ro b{font-weight:600;min-width:52px}
 .ro small{font-size:12.5px;color:var(--i3)}
-.stack{margin-top:6px;touch-action:none;cursor:ew-resize}
+.stack{margin-top:6px;touch-action:pan-y;cursor:ew-resize}
 .stack svg{display:block}
 .legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:6px;font-size:12.5px;color:var(--i3)}
 .legend span{display:flex;align-items:center;gap:5px}
@@ -419,7 +419,9 @@ svg text.halo{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-lin
 .showg [data-g]::after{content:"Guess: " attr(data-g);position:absolute;left:0;top:-10px;font:600 10.5px/1.5 var(--body);background:var(--fair);color:var(--paper);padding:0 6px;border-radius:4px;z-index:6;white-space:nowrap;pointer-events:none}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-@media (max-width:440px){.phone{border-radius:0;box-shadow:none;margin:0 -16px;width:calc(100% + 32px);max-width:none}.wrap{padding-top:8px}}
+@media (max-width:440px){.wrap{padding:0;display:block}.phone{border-radius:0;box-shadow:none;margin:0;width:100%;max-width:none;height:100vh;height:100dvh}html,body{height:100%;overflow:hidden;overscroll-behavior:none}}
+button{touch-action:manipulation}
+.scr{overscroll-behavior:contain}
 </style>
 </head>
 <body>
@@ -663,9 +665,9 @@ function wireHead(){scr.querySelector('[data-back]').onclick=()=>go('list');
   scr.querySelector('[data-next]').onclick=()=>{ci=(ci+1)%CR.length;go(view)};
   scr.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>go(b.dataset.ct))}
 // Drag or tap across any element to pick the hour under the finger
-function scrubber(node,ref,onHour){node.style.touchAction='none';node.style.cursor='ew-resize';
+function scrubber(node,ref,onHour){node.style.touchAction='pan-y';node.style.cursor='ew-resize';
   const pick=e=>{const rc=ref().getBoundingClientRect();const h=clamp(H0+Math.floor((e.clientX-rc.left)/rc.width*HRS.length),H0,H1);if(h!==hr){hr=h;onHour()}};
-  node.onpointerdown=e=>{node.setPointerCapture(e.pointerId);pick(e)};node.onpointermove=e=>{if(e.buttons)pick(e)}}
+  node.onpointerdown=e=>{if(e.pointerType==='mouse'){node.setPointerCapture(e.pointerId);pick(e)}};node.onpointermove=e=>{if(e.buttons)pick(e)};node.onpointerup=pick}
 
 function hero(){const c=C(),s=score(c,day,hr),sp=spreadOf(c,day,hr),r=goodRun(c,day),t=day*24+hr;
   $('when').textContent=whenText(day,hr);
@@ -821,7 +823,7 @@ function renderPrecip(){const c=C(),now=NOWD*24+NOWH,sr=Math.round(since(now)),q
     el('circle',{cx,cy,r:11,fill:'var(--water)',opacity:.25,style:'filter:blur(3px)'},nv);el('circle',{cx,cy,r:4.5,fill:'var(--i)'},nv);
     [[0,'Now'],[24-(now%24),DS[Math.floor(now/24)+1]+' 12 AM'],[47,'']].forEach(([kk,l])=>{if(!l)return;const t=el('text',{x:clamp(xk(kk),0,W-60),y:H-1,'text-anchor':kk?'middle':'start'},nv);t.textContent=l});
     $('nChip').innerHTML=`<b>${DS[Math.floor(nSel/24)]} ${hl(nSel%24)}</b><span><i>Chance</i> ${chanceAt(nSel)}%</span><span><i>Amount</i> ${inch(amtAt(nSel))}</span>`};
-  drawN();N.style.touchAction='none';N.onpointerdown=N.onpointermove=e=>{if(e.type==='pointermove'&&!e.buttons)return;const rc=nv.getBoundingClientRect();nSel=now+clamp(Math.round((e.clientX-rc.left)/rc.width*W/(W-34)*47),0,47);drawN()};
+  drawN();N.style.touchAction='pan-y';N.onpointerdown=N.onpointermove=e=>{if(e.type==='pointermove'&&!e.buttons)return;const rc=nv.getBoundingClientRect();nSel=now+clamp(Math.round((e.clientX-rc.left)/rc.width*W/(W-34)*47),0,47);drawN()};
   // Gauges
   const gb=$('gBody');const gv=el('svg',{viewBox:`0 0 ${W} 96`,width:'100%',height:96,'aria-hidden':'true'});
   if(gTab==='rain'){const vals=[0,0,.03,0,.55,.1,0];vals.forEach((v,k)=>{const hh=v?Math.max(2,v/.6*56):1;el('rect',{x:k*W/7+10,y:70-hh,width:W/7-20,height:hh,rx:2,fill:v?'var(--water)':'var(--i3)'},gv);const t=el('text',{x:(k+.5)*W/7,y:88,'text-anchor':'middle'},gv);t.textContent=['Tue','Wed','Thu','Fri','Sat','Sun','Today'][k]});
@@ -934,7 +936,7 @@ function renderTrips(){const TD=[4,5],TC=[0,1];
 function renderMap(){scr.className='scr map';
   scr.innerHTML=`<svg class="msvg" id="msvg" viewBox="0 0 390 760" preserveAspectRatio="xMidYMid slice" role="group" aria-label="Map of your crags"></svg>
     <div class="mtop" role="group" aria-label="Rain layer"><button class="chip" type="button" data-ly="tot">Rain, last 24 h</button><button class="chip" type="button" data-ly="radar">Radar</button></div>
-    <div class="mpanel"><div class="mhead"><b id="mWhen"></b><span>Pins: score this hour</span></div><div id="mDays"></div><div id="mRule" style="margin-top:6px;touch-action:none;cursor:ew-resize"></div>
+    <div class="mpanel"><div class="mhead"><b id="mWhen"></b><span>Pins: score this hour</span></div><div id="mDays"></div><div id="mRule" style="margin-top:6px;touch-action:pan-y;cursor:ew-resize"></div>
     <div class="mnote"><i data-g="stepped rain, no blur"><u style="opacity:.25"></u><u style="opacity:.5"></u><u></u></i><span id="mNote"></span></div></div>`;
   scr.querySelectorAll('[data-ly]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.ly===layer));b.onclick=()=>{layer=b.dataset.ly;renderMap()}});
   const sv=$('msvg');
