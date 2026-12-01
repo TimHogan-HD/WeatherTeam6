@@ -1100,7 +1100,11 @@ function ridgeF(c,d,sel){const H=262,T0=58,B=210,Y=v=>B-v/100*(B-T0),sv=el('svg'
 // G · Sky meteogram, after meteoblue's meteogram and spraying window, Flowx and yr.no: a traffic-light strip of the
 // score on top, then one panel whose background is each hour's sky (lit by day, dark after sunset), the air temperature
 // as one line that turns from cold blue to warm as it climbs, the 30° line, rain as bars in their own lane, and wind as figures.
-function meteoG(c,d,sel){const H=318,S0=0,S1=24,P0=48,P1=188,R0=200,R1=244,WY=270,sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,'aria-hidden':'true'});
+// Sunlight on flat ground, W/m² (sample: clear-sky sun at Red Wing in December, cut by cloud and rain), like the app's shortwave_wm2
+const swAt=(d,h)=>{if(night(h))return 0;const r=Math.PI/180,t=h+.5,el=Math.asin(Math.sin(44.6*r)*Math.sin(-21.8*r)+Math.cos(44.6*r)*Math.cos(-21.8*r)*Math.cos((t-11.97)*15*r));
+  return Math.round(Math.max(0,910*Math.sin(el)-30)*(1-.75*Math.pow(WX[d].cloud,3.4))*(raining(d*24+h)?.25:1))};
+const SW_MAX=800,swWord=v=>v<=0?null:v>=700?'strong':v<300?'weak':'moderate';
+function meteoG(c,d,sel){const H=332,S0=0,S1=24,P0=48,P1=188,R0=214,R1=258,WY=284,sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,'aria-hidden':'true'});
   const df=el('defs',{},sv),gt=uid('gt');
   // traffic-light strip
   HRS.forEach(h=>{const s=score(c,d,h),x=xOf(h)-CW/2+1.5,w=CW-3,rn=raining(d*24+h);
@@ -1109,7 +1113,9 @@ function meteoG(c,d,sel){const H=318,S0=0,S1=24,P0=48,P1=188,R0=200,R1=244,WY=27
     const t=el('text',{x:xOf(h),y:S0+16.5,'text-anchor':'middle','font-size':12.5,'font-weight':700,'font-family':'var(--fig)',fill:'#0b0f14'},sv);t.textContent=s});
   const r=goodRun(c,d),rt=el('text',{x:0,y:S1+16,'font-size':12,'font-weight':600,fill:r?'var(--good)':'var(--i3)'},sv);rt.textContent=r?'Good '+runShort(r):'No hour reaches 64';
   // sky panel
-  HRS.forEach(h=>{const k=skyAt(d,h),x=xOf(h)-CW/2;el('rect',{x,y:P0,width:CW+.5,height:P1-P0,fill:k==='clear'||k==='part'?'var(--sun)':SKYC[k],opacity:{clear:.26,part:.15,grey:.3,rain:.34,night:.6}[k]},sv);
+  HRS.forEach(h=>{const k=skyAt(d,h),x=xOf(h)-CW/2;el('rect',{x,y:P0,width:CW+.5,height:P1-P0,fill:k==='clear'||k==='part'?'var(--sun)':SKYC[k],opacity:{clear:0,part:0,grey:.22,rain:.32,night:.6}[k]},sv);
+    // the sun bar: its height is how strong the sun is, on one fixed scale for every day
+    const sw=swAt(d,h);if(sw>0){const bh=Math.max(2,sw/SW_MAX*(P1-P0-26));el('rect',{x:x+2,y:P1-bh,width:CW-3.5,height:bh,rx:3,fill:'var(--sun)',opacity:.92},sv)}
     const g=el('g',{},sv);sIcon(g,k,xOf(h),P0+5,15)});
   // temperature line, coloured by value
   const T=HRS.map(h=>temp(c,d,h)),lo=Math.floor((Math.min(...T,30)-4)/5)*5,hi=Math.ceil((Math.max(...T,30)+4)/5)*5,Y=v=>P1-8-(v-lo)/(hi-lo)*(P1-P0-34);
@@ -1121,6 +1127,9 @@ function meteoG(c,d,sel){const H=318,S0=0,S1=24,P0=48,P1=188,R0=200,R1=244,WY=27
   el('path',{d:smooth(P),fill:'none',stroke:`url(#${gt})`,'stroke-width':3,'stroke-linecap':'round'},sv);
   const iMin=T.indexOf(Math.min(...T)),iMax=T.indexOf(Math.max(...T)),k=sel-H0;
   [iMin,iMax].forEach(i=>{if(Math.abs(i-k)<2)return;const t=el('text',{x:clamp(xOf(HRS[i]),10,W-10),y:Y(T[i])+(i===iMax?-9:17),'text-anchor':'middle','font-size':12.5,'font-weight':600,fill:'var(--i2)'},sv);t.textContent=Math.round(T[i])+'°'});
+  // sun: peak strength in words, as the app says it
+  {const SW=HRS.map(h=>swAt(d,h)),pk=Math.max(...SW),t=el('text',{x:0,y:P1+15,'font-size':11,fill:'var(--i3)'},sv);t.textContent=pk>0?`Sun · peak ${pk} W/m², ${swWord(pk)} · flat ground`:'Sun · none expected';
+    const k2=sel-H0,v=SW[k2];if(v>0){const bh=Math.max(2,v/SW_MAX*(P1-P0-26)),tv=el('text',{x:xOf(sel),y:P1-bh-4,'text-anchor':'middle','font-size':11,'font-weight':600,fill:'var(--sun)'},sv);tv.textContent=v}}
   // rain lane: amount as bars; nothing drawn where none is expected
   el('line',{x1:0,x2:W,y1:R1,y2:R1,stroke:'var(--hair)'},sv);const rl=el('text',{x:0,y:R0+10,'font-size':11,fill:'var(--i3)'},sv);
   const A=HRS.map(h=>amtAt(d*24+h)),aMax=Math.max(...A);
