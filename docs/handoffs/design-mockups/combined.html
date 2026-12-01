@@ -201,11 +201,28 @@ details.brk[open] summary svg{transform:rotate(180deg)}
 .cgx{--t1:var(--i);--t2:var(--i2);--t3:var(--i3);--font:var(--body);--slide:cubic-bezier(.2,.8,.2,1);--land:cubic-bezier(.2,.8,.2,1)}
 /* Richer grounds (2026-12-01, round 2): sky and dusk tint the top of the crag screens with the selected hour's sky (smooth, no grain, no glow); field puts the header on the score's own colour; cobalt is one hot accent on a cool pale ground */
 :root[data-pal="sky"],:root[data-pal="field"],:root[data-pal="cobalt"]{--sky1:#cfe3ff;--sky2:#e6f0ff}
-:root[data-pal="sky"] .status,:root[data-pal="sky"] .chd,:root[data-pal="dusk"] .status,:root[data-pal="dusk"] .chd{background:var(--sky1);transition:background-color .5s}
-:root[data-pal="sky"] .scr,:root[data-pal="dusk"] .scr{background:linear-gradient(180deg,var(--sky1) 0,var(--sky2) 230px,var(--paper) 520px)}
-:root[data-pal="sky"] .ctabs,:root[data-pal="dusk"] .ctabs{border-bottom-color:transparent}
+:root[data-pal="sky"] .status,:root[data-pal="sky"] .chd {background:var(--sky1);transition:background-color .5s}
+:root[data-pal="sky"] .scr {background:linear-gradient(180deg,var(--sky1) 0,var(--sky2) 230px,var(--paper) 520px)}
+:root[data-pal="sky"] .ctabs {border-bottom-color:transparent}
 :root[data-pal="sky"]{--bar:rgba(255,255,255,.72);--hair:rgba(11,15,20,.1);--good:#0f9f55;--fair:#e08600;--poor:#e0364a;--water:#0b74d1}
-:root[data-pal="dusk"]{--paper:#0a0d16;--panel:#111626;--bar:rgba(255,255,255,.1);--good:#3ee08f;--fair:#ffc233;--poor:#ff5d6c;--water:#4cb2ff}
+/* Dark gradient grounds (2026-12-01, round 3): the ground is a hue, not flat grey. Each holds its top colour under the header (150px) so the sticky header matches, then shifts. No grain, no glow. */
+:root[data-grad]{--bar:rgba(255,255,255,.11);--hair:rgba(255,255,255,.13);--well:rgba(255,255,255,.06);--panel:rgba(255,255,255,.06);--btn:rgba(255,255,255,.08);--pline:rgba(255,255,255,.14);--good:#3ee08f;--fair:#ffc233;--poor:#ff5d6c;--water:#4cb2ff;--sun:#ffd84d;--paper:var(--gM)}
+:root[data-grad] .phone{background:var(--grad)}
+:root[data-grad] .status,:root[data-grad] .chd{background:var(--gT);transition:background-color .5s}
+:root[data-grad] .ctabs{border-bottom-color:rgba(255,255,255,.1)}
+:root[data-grad] .tabs{background:var(--gB)}
+:root[data-grad] .sheet,:root[data-grad] .mpanel{background:var(--gS,var(--gM))}
+@media (max-width:440px){:root[data-grad] .phone{background:none}:root[data-grad] .phone::before{content:"";position:fixed;inset:0;background:var(--grad);z-index:-1;pointer-events:none}}
+:root[data-pal="dusk"]{--gT:var(--sky1);--gM:#101631;--gB:#080a14;--grad:linear-gradient(180deg,var(--sky1) 0 150px,var(--sky2) 55%,#080a14)}
+:root[data-pal="tide"]{--gT:#042631;--gM:#08283f;--gB:#0f0f33;--grad:linear-gradient(180deg,#042631 0 150px,#06304a 38%,#101c4c 75%,#0f0f33)}
+:root[data-pal="aurora"]{--gT:#050b16;--gM:#0a1426;--gB:#070a16;--grad:radial-gradient(120% 42% at 10% 42%,rgba(20,214,160,.26),transparent 70%),radial-gradient(110% 40% at 95% 72%,rgba(150,100,255,.30),transparent 70%),radial-gradient(90% 30% at 60% 100%,rgba(40,120,255,.22),transparent 70%),linear-gradient(180deg,#050b16 0 150px,#07101e)}
+:root[data-pal="ember"]{--gT:#1c0816;--gM:#2a0b22;--gB:#0d0716;--grad:linear-gradient(180deg,#1c0816 0 150px,#330c26 38%,#250d34 72%,#0d0716)}
+:root[data-pal="violet"]{--gT:#100c2a;--gM:#1c1450;--gB:#0d0922;--grad:linear-gradient(180deg,#100c2a 0 150px,#1e1552 42%,#2c1559 78%,#120a2c)}
+:root[data-pal="fieldd"]{--gT:#042631;--gM:#08283f;--gB:#0f0f33;--grad:linear-gradient(180deg,#042631 0 150px,#06304a 38%,#101c4c 75%,#0f0f33)}
+:root[data-pal="fieldd"] .status,:root[data-pal="fieldd"] .chd{background:var(--fld,var(--gT));color:var(--fldInk,var(--i))}
+:root[data-pal="fieldd"] .chd .sub,:root[data-pal="fieldd"] .chd .ctabs button{color:inherit;opacity:.8}
+:root[data-pal="fieldd"] .chd .ctabs button[aria-current="page"]{opacity:1;border-bottom-color:currentColor}
+:root[data-pal="fieldd"] .chd .fb,:root[data-pal="fieldd"] .chd .back{color:inherit;border-color:currentColor}
 :root[data-pal="field"] .status,:root[data-pal="field"] .chd{background:var(--fld,var(--paper));color:var(--fldInk,var(--i));transition:background-color .35s}
 :root[data-pal="field"] .chd .sub,:root[data-pal="field"] .chd .ctabs button{color:inherit;opacity:.78}
 :root[data-pal="field"] .chd .ctabs button[aria-current="page"]{opacity:1;border-bottom-color:currentColor}
@@ -1179,14 +1196,14 @@ function go(v){const same=v===view;view=v;scr.className='scr';R[v]();if(!same||v
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='list'){day=NOWD;hr=NOWH}go(b.dataset.go)});
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{if(t.dataset.tab==='list'){day=NOWD;hr=NOWH}go(t.dataset.tab)});
 let theme='dark';
-const PALS={graphite:'Graphite',night:'Night',day:'Daylight',sky:'Sky',dusk:'Dusk',field:'Score field',cobalt:'Cobalt'};const LIGHTP=['day','sky','field','cobalt'];let pal='graphite';
-function setPal(p){pal=p;document.documentElement.setAttribute('data-pal',p);const L=LIGHTP.includes(p);if(L&&theme!=='light')setTheme('light');else if(!L&&theme==='light')setTheme('dark');else if(view==='me')renderMe();paint()}
+const PALS={graphite:'Graphite',night:'Night',day:'Daylight',sky:'Sky',dusk:'Dusk',field:'Score field',cobalt:'Cobalt',tide:'Tide',aurora:'Aurora',ember:'Ember',violet:'Violet',fieldd:'Field (dark)'};const GRADS=['dusk','tide','aurora','ember','violet','fieldd'];const LIGHTP=['day','sky','field','cobalt'];let pal='graphite';
+function setPal(p){pal=p;document.documentElement.setAttribute('data-pal',p);document.documentElement.toggleAttribute('data-grad',GRADS.includes(p));const L=LIGHTP.includes(p);if(L&&theme!=='light')setTheme('light');else if(!L&&theme==='light')setTheme('dark');else if(view==='me')renderMe();paint()}
 // Sky, dusk and field read the selected hour, so they repaint as it changes
-const SKY={light:{dawn:['#ffd7b5','#e3ecff'],clear:['#a8d4ff','#dcecff'],dusk:['#ffc08f','#eadcff'],grey:['#cbd4e0','#e4e9f0'],rain:['#9fb4cf','#d5dfeb']},dark:{dawn:['#3a2540','#141a2e'],clear:['#0f3460','#0d1a33'],dusk:['#4a2142','#1a1533'],grey:['#232c3b','#141a26'],rain:['#14304f','#0f1828']}};
-let pk='';function paint(){const R=document.documentElement;if(!['sky','dusk','field'].includes(pal))return;const k=pal+ci+view+day+hr;if(k===pk)return;pk=k;
-  if(pal==='field'){const sc=score(C(),day,hr);const b=sc===null?null:band(sc);R.style.setProperty('--fld',b?'var(--'+b+')':'var(--paper)');R.style.setProperty('--fldInk',b==='fair'?'#0b0f14':b?'#fff':'var(--i)');return}
+const SKY={light:{dawn:['#ffd7b5','#e3ecff'],clear:['#a8d4ff','#dcecff'],dusk:['#ffc08f','#eadcff'],grey:['#cbd4e0','#e4e9f0'],rain:['#9fb4cf','#d5dfeb']},dark:{dawn:['#3b1f4f','#1a1a3d'],clear:['#0b3a72','#0e1f4a'],dusk:['#55204e','#24164a'],grey:['#1f2b40','#121a2e'],rain:['#0f3358','#0c1a33']}};
+let pk='';function paint(){const R=document.documentElement;if(!['sky','dusk','field','fieldd'].includes(pal))return;const k=pal+ci+view+day+hr;if(k===pk)return;pk=k;
+  if(pal==='field'||pal==='fieldd'){const sc=score(C(),day,hr);const b=sc===null?null:band(sc);R.style.setProperty('--fld',b?'var(--'+b+')':'var(--paper)');R.style.setProperty('--fldInk',b==='fair'?'#0b0f14':b?'#fff':'var(--i)');return}
   const t=(hr-RISE)/(SET-RISE),sk=skyKind(day,hr),ph=sk==='rain'?'rain':sk==='grey'?'grey':night(hr)||t>.8?'dusk':t<.18?'dawn':'clear';const c=SKY[pal==='dusk'?'dark':'light'][ph];R.style.setProperty('--sky1',c[0]);R.style.setProperty('--sky2',c[1])}
-setInterval(()=>{if(['sky','dusk','field'].includes(pal))paint()},120);
+setInterval(()=>{if(['sky','dusk','field','fieldd'].includes(pal))paint()},120);
 function setTheme(t){theme=t;if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);
   document.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.th===t)));if(view==='me')renderMe()}
 document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>setTheme(b.dataset.th));

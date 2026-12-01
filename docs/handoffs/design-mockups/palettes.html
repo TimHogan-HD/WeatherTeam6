@@ -12,8 +12,8 @@
 :root[data-theme="dark"]{--bg:#0a0b0d;--ink:#f5f7fa;--sub:rgba(245,247,250,.6);--on:#f5f7fa;--onT:#0a0b0d}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Barlow",system-ui,sans-serif}
-.pick{position:sticky;top:0;z-index:2;display:flex;gap:6px;padding:12px 16px;background:var(--bg)}
-.pick button{flex:1;min-width:0;padding:0 4px;min-height:40px;border-radius:999px;border:1px solid var(--sub);background:none;color:var(--ink);font:600 14px/1 "Barlow",sans-serif;touch-action:manipulation}
+.pick{position:sticky;top:0;z-index:2;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:12px 16px;background:var(--bg)}
+.pick button{flex:0 0 auto;padding:0 14px;min-height:40px;border-radius:999px;border:1px solid var(--sub);background:none;color:var(--ink);font:600 14px/1 "Barlow",sans-serif;touch-action:manipulation}
 .pick button[aria-pressed="true"]{background:var(--on);color:var(--onT);border-color:var(--on)}
 .row{display:flex;gap:20px;justify-content:flex-start;overflow-x:auto;padding:4px 16px 24px}
 .ph{flex:0 0 390px}
@@ -25,17 +25,21 @@ iframe{display:block;width:390px;height:844px;border:0;border-radius:28px;backgr
 <body>
 <div class="pick" role="group" aria-label="Palette">
   <button type="button" data-p="graphite" aria-pressed="true">Graphite</button>
-  <button type="button" data-p="sky" aria-pressed="false">Sky</button>
   <button type="button" data-p="dusk" aria-pressed="false">Dusk</button>
-  <button type="button" data-p="field" aria-pressed="false">Field</button>
-  <button type="button" data-p="cobalt" aria-pressed="false">Cobalt</button>
+  <button type="button" data-p="tide" aria-pressed="false">Tide</button>
+  <button type="button" data-p="aurora" aria-pressed="false">Aurora</button>
+  <button type="button" data-p="ember" aria-pressed="false">Ember</button>
+  <button type="button" data-p="violet" aria-pressed="false">Violet</button>
+  <button type="button" data-p="fieldd" aria-pressed="false">Field</button>
 </div>
 <div class="row">
-  <div class="ph on" data-p="graphite"><span>Graphite (current)</span><iframe title="Graphite palette" src="combined.html?pal=graphite&view=ov"></iframe></div>
-  <div class="ph" data-p="sky"><span>Sky: the selected hour tints the top</span><iframe title="Sky palette" src="combined.html?pal=sky&view=ov" loading="lazy"></iframe></div>
-  <div class="ph" data-p="dusk"><span>Dusk: the same, dark</span><iframe title="Dusk palette" src="combined.html?pal=dusk&view=ov" loading="lazy"></iframe></div>
-  <div class="ph" data-p="field"><span>Score field: header in the score colour</span><iframe title="Field palette" src="combined.html?pal=field&view=ov" loading="lazy"></iframe></div>
-  <div class="ph" data-p="cobalt"><span>Cobalt: one hot accent</span><iframe title="Cobalt palette" src="combined.html?pal=cobalt&view=ov" loading="lazy"></iframe></div>
+  <div class="ph on" data-p="graphite"><span>Graphite (current, flat)</span><iframe title="Graphite palette" src="combined.html?pal=graphite&view=ov"></iframe></div>
+  <div class="ph" data-p="dusk"><span>Dusk: the sky at the selected hour</span><iframe title="Dusk palette" src="combined.html?pal=dusk&view=ov" loading="lazy"></iframe></div>
+  <div class="ph" data-p="tide"><span>Tide: deep teal into indigo</span><iframe title="Tide palette" src="combined.html?pal=tide&view=ov" loading="lazy"></iframe></div>
+  <div class="ph" data-p="aurora"><span>Aurora: green and violet hues</span><iframe title="Aurora palette" src="combined.html?pal=aurora&view=ov" loading="lazy"></iframe></div>
+  <div class="ph" data-p="ember"><span>Ember: plum into crimson</span><iframe title="Ember palette" src="combined.html?pal=ember&view=ov" loading="lazy"></iframe></div>
+  <div class="ph" data-p="violet"><span>Violet: indigo into violet</span><iframe title="Violet palette" src="combined.html?pal=violet&view=ov" loading="lazy"></iframe></div>
+  <div class="ph" data-p="fieldd"><span>Field: header in the score colour, over Tide</span><iframe title="Field palette" src="combined.html?pal=fieldd&view=ov" loading="lazy"></iframe></div>
 </div>
 <script>
 document.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{
