@@ -557,6 +557,27 @@ svg text.halo{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-lin
 .showg [data-g]{outline:1.5px dashed var(--fair);outline-offset:3px;position:relative}
 .showg [data-g]::after{content:"Guess: " attr(data-g);position:absolute;left:0;top:-10px;font:600 10.5px/1.5 var(--body);background:var(--fair);color:var(--paper);padding:0 6px;border-radius:4px;z-index:6;white-space:nowrap;pointer-events:none}
 
+/* Hourly chart variants */
+.verd{margin-top:10px}.verd b{display:block;font-size:19px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
+.verd span{display:block;margin-top:3px;font-size:14px;line-height:1.4;color:var(--i2)}
+.hrw{display:grid;grid-template-columns:repeat(13,1fr);margin:12px 0 2px;border-bottom:1.5px solid var(--hair)}
+.hrw button{display:grid;justify-items:center;gap:5px;border:0;background:none;padding:8px 0 8px;color:var(--i3);transition:transform .38s cubic-bezier(.3,1.5,.5,1),color .25s;min-width:0}
+.hrw button b{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}.hrw button span{font-size:11px}
+.hrw button[data-on="true"]{color:var(--i);transform:translateY(-6px)}
+.hgc{margin-top:12px;font-variant-numeric:tabular-nums;touch-action:pan-y}
+.hgr{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;margin-top:3px}
+.hgr>span{font-size:11.5px;color:var(--i3)}
+.hc{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:2px}
+.hc i{font-style:normal;display:flex;align-items:center;justify-content:center;height:26px;border-radius:6px;font-size:11px;font-weight:500;color:var(--i2);background:var(--well);white-space:nowrap;overflow:hidden;--a:.42}
+.hh .hc i{background:none;height:18px;color:var(--i3)}.hh .hc i.on{color:var(--i);font-weight:600}
+.hc i.on{box-shadow:inset 0 0 0 1.5px var(--i);color:var(--i)}
+.hc .k-gd{background:color-mix(in srgb,var(--good) calc(var(--a)*100%),transparent);color:var(--i)}
+.hc .k-fa{background:color-mix(in srgb,var(--fair) calc(var(--a)*100%),transparent);color:var(--i)}
+.hc .k-po{background:color-mix(in srgb,var(--poor) calc(var(--a)*100%),transparent);color:var(--i)}
+.hc .k-wa{background:color-mix(in srgb,var(--water) calc(var(--a)*100%),transparent);color:var(--i)}
+.hc .k-sn{background:color-mix(in srgb,var(--sun) calc(var(--a)*100%),transparent);color:var(--i)}
+.hc .k-dk{background:none;box-shadow:inset 0 0 0 1px var(--hair)}
+.hgr:first-of-type+.hgr .hc i{font:600 13px var(--fig);height:30px}
 /* States: loading, failed, offline, empty. A missing forecast is a gap and a dash, never a number. */
 .sk{display:block;background:var(--bar);border-radius:7px;animation:skp 1.4s ease-in-out infinite alternate}
 @keyframes skp{from{opacity:1}to{opacity:.45}}
@@ -886,6 +907,78 @@ function renderDaily(){const c=C();
   wireHead();const dl=$('dl');for(let d=0;d<7;d++)dl.appendChild(dayRow(c,d,()=>{day=d;hr=d===NOWD?NOWH:13;go('hourly')}))}
 
 /* Hourly: the same stacked chart, taller, with humidity; or the hours as a list */
+/* ---------- Hourly chart variants (2026-12-01): ?hv=a|b|c ---------- */
+// What holds an hour back, in the score's own terms: rain, wet rock, cold. Dark has no score.
+const limitOf=(c,d,h)=>{if(night(h))return 'dark';if(raining(d*24+h))return 'rain';const l=[];if(dryness(c,d,h)<1)l.push('rock');if(temp(c,d,h)<30)l.push('cold');return l.length?l.join('+'):null};
+const LIMW={rain:'it is raining',rock:'the rock is still drying',cold:'the air is below your 30° range','rock+cold':'the rock is still drying and the air is below 30°',dark:'it is dark'};
+function verdict(c,d){const r=goodRun(c,d);let lead,why=[];
+  if(r){lead=`Climb ${runText(r)}`;const b=r.a>H0?limitOf(c,d,r.a-1):null,a=r.b<16?limitOf(c,d,r.b+1):null;
+    if(b&&b!=='dark')why.push(`Before ${hl(r.a)}, ${LIMW[b]}`);if(a&&a!=='dark')why.push(`after ${hl(r.b+1)}, ${LIMW[a]}`)}
+  else{lead='No good hours';const m={};HRS.forEach(h=>{const l=limitOf(c,d,h);if(l&&l!=='dark')m[l]=(m[l]||0)+1});const top=Object.keys(m).sort((x,y)=>m[y]-m[x])[0];if(top)why.push(`Most of the day ${LIMW[top]}`)}
+  const w=why.join('; ');return `<div class="verd"><b>${lead}</b>${w?`<span>${w.charAt(0).toUpperCase()+w.slice(1)}.</span>`:''}</div>`}
+const runsOf2=arr=>{const o=[];arr.forEach((v,i)=>{const l=o[o.length-1];if(l&&l.v===v)l.b=i;else o.push({v,a:i,b:i})});return o};
+
+// A · Why lanes: the score's columns over one lane per thing that sets it. A lane is quiet where that
+// thing is fine and filled where it costs points, so the reason for every short column sits under it.
+function whyLanes(c,d,sel){const LN=[
+    ['Rock',h=>night(h)?null:raining(d*24+h)?['Rain','water']:dryness(c,d,h)>=1?['Dry','ok']:dryness(c,d,h)<.35?['Wet','poor']:['Drying','fair']],
+    ['Air',h=>{if(night(h))return null;const T=temp(c,d,h);return T>=30?['In range','ok']:[`Cold`,cold(T)>=.5?'fair':'poor']}],
+    ['Rain',h=>{const ch=chanceAt(d*24+h);return ch>=40?[ch+'%','water']:['Dry','ok']}],
+    ['Light',h=>night(h)?['Dark','dark']:['Day','ok']]];
+  const LH=24,GAP=22,top0=6,H=top0+LN.length*(LH+GAP)+12;
+  const sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,'aria-hidden':'true'});
+  const FILL={ok:'var(--well)',fair:'color-mix(in srgb,var(--fair) 30%,transparent)',poor:'color-mix(in srgb,var(--poor) 30%,transparent)',water:'color-mix(in srgb,var(--water) 30%,transparent)',dark:'none'};
+  const STROKE={ok:'none',fair:'var(--fair)',poor:'var(--poor)',water:'var(--water)',dark:'var(--hair)'};
+  LN.forEach(([name,f],li)=>{const y=top0+li*(LH+GAP)+16;const t=el('text',{x:0,y:y-6,fill:'var(--i3)','font-size':11.5},sv);t.textContent=name;
+    runsOf2(HRS.map(h=>{const v=f(h);return v?v[0]+'|'+v[1]:'none'})).forEach(r=>{if(r.v==='none')return;const [lab,k]=r.v.split('|');const x0=r.a*CW+1.5,w=(r.b-r.a+1)*CW-3;
+      el('rect',{x:x0,y,width:w,height:LH,rx:7,fill:FILL[k],stroke:STROKE[k],'stroke-width':1.3,'stroke-dasharray':k==='dark'?'3 3':'none'},sv);
+      let lb=lab;if(name==='Rock'&&lab==='Drying'){const p0=Math.round(dryness(c,d,HRS[r.a])*100),p1=Math.round(dryness(c,d,HRS[r.b])*100);lb=p0===p1?`Drying, ${p0}% dry`:`Drying, ${p0}% → ${p1}% dry`}
+      if(w<lb.length*6.4+8)lb=lab;if(w>=lb.length*6.4+8){const tx=el('text',{x:x0+w/2,y:y+16,'text-anchor':'middle','font-size':12,'font-weight':k==='ok'||k==='dark'?400:600,fill:k==='ok'||k==='dark'?'var(--i3)':'var(--i)'},sv);tx.textContent=lb}})});
+  sv.insertBefore(el('line',{x1:xOf(sel),x2:xOf(sel),y1:0,y2:H-8,stroke:'var(--i)','stroke-width':1.2,opacity:.55}),sv.firstChild);
+  return sv}
+
+// B · One curve: the air temperature through the day, filled with the score's colour hour by hour, rain hanging
+// from the top, the 30° floor of your range drawn across, and the score written under every hour.
+// Hour row on top after Construct "Hour row" (temperature, thin glyph, time; the chosen hour lifts to ink).
+function hourRowB(c,d,sel){return `<div class="hrw">${HRS.map(h=>`<button type="button" data-h="${h}" ${h===sel?'data-on="true"':''} aria-label="${hl(h)}"><b>${Math.round(temp(c,d,h))}°</b>${skyIcon(skyAt(d,h),16)}<span>${hs(h)}</span></button>`).join('')}</div>`}
+function curveB(c,d,sel){const H=236,T0=34,T1=150,AQ=airQ(c,d),M=AQ.med,all=AQ.p10.concat(AQ.p90,[30]);
+  const lo=Math.floor((Math.min(...all)-2)/5)*5,hi=Math.ceil((Math.max(...all)+2)/5)*5,Y=t=>T0+(hi-t)/(hi-lo)*(T1-T0);
+  const sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,'aria-hidden':'true'});const id='cg'+Math.random().toString(36).slice(2,7);
+  const g=el('linearGradient',{id,x1:0,x2:W,y1:0,y2:0,gradientUnits:'userSpaceOnUse'},el('defs',{},sv));
+  HRS.forEach(h=>{const s=score(c,d,h),cc=s===null?'var(--i3)':raining(d*24+h)?'var(--water)':col(s);[0.06,.94].forEach(f=>el('stop',{offset:((h-H0+f)/HRS.length),'stop-color':cc},g))});
+  // rain hangs from the top
+  HRS.forEach(h=>{const ch=chanceAt(d*24+h);if(ch<15)return;el('rect',{x:xOf(h)-CW/2+3,y:0,width:CW-6,height:ch/100*26,rx:3,fill:'var(--water)',opacity:.25+ch/100*.6},sv)});
+  // smooth line through hour centres
+  const P=HRS.map((h,i)=>[xOf(h),Y(M[i])]);let p=`M${P[0][0]} ${P[0][1]}`;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],m=(b[0]-a[0])/2;p+=`C${a[0]+m} ${a[1]} ${b[0]-m} ${b[1]} ${b[0]} ${b[1]}`}
+  el('path',{d:`M0 ${P[0][1]}L${P[0][0]} ${P[0][1]}`+p.slice(p.indexOf("C"))+`L${W} ${P[P.length-1][1]}L${W} ${T1+8}L0 ${T1+8}Z`,fill:`url(#${id})`,opacity:.3},sv);
+  let band='';AQ.p90.forEach((t,i)=>band+=(i?'L':'M')+xOf(HRS[i])+' '+Y(t));for(let i=AQ.p10.length-1;i>=0;i--)band+='L'+xOf(HRS[i])+' '+Y(AQ.p10[i]);el('path',{d:band+'Z',fill:'var(--i)',opacity:.07},sv);
+  el('line',{x1:0,x2:W,y1:Y(30),y2:Y(30),stroke:'var(--i2)','stroke-width':1,'stroke-dasharray':'4 4'},sv);const ft=el('text',{x:W-2,y:Y(30)+15,'text-anchor':'end','font-size':11.5,fill:'var(--i)'},sv);ft.textContent='30°';
+  el('path',{d:p,fill:'none',stroke:`url(#${id})`,'stroke-width':3,'stroke-linecap':'round'},sv);
+  const k=sel-H0;el('line',{x1:xOf(sel),x2:xOf(sel),y1:T0-6,y2:T1+8,stroke:'var(--i)','stroke-width':1.2},sv);
+  el('circle',{cx:xOf(sel),cy:Y(M[k]),r:5,fill:'var(--paper)',stroke:'var(--i)','stroke-width':2.2},sv);
+  // the score under every hour, and the good run as a bracket
+  HRS.forEach(h=>{const s=score(c,d,h),t=el('text',{x:xOf(h),y:T1+30,'text-anchor':'middle','font-size':h===sel?15:12.5,'font-weight':600,'font-family':'var(--fig)',fill:s===null?'var(--i3)':raining(d*24+h)?'var(--water)':col(s)},sv);t.textContent=s===null?'–':s});
+  const r=goodRun(c,d);if(r){const x0=(r.a-H0)*CW+3,x1=(r.b-H0+1)*CW-3,y=T1+44;el('path',{d:`M${x0} ${y-5}V${y}H${x1}V${y-5}`,fill:'none',stroke:'var(--good)','stroke-width':1.6},sv);
+    const t=el('text',{x:(x0+x1)/2,y:y+17,'text-anchor':'middle','font-size':12.5,'font-weight':600,fill:'var(--good)'},sv);t.textContent='Good '+runShort(r)}
+  const sc=el('text',{x:0,y:T1+62,'font-size':11.5,fill:'var(--i3)'},sv);sc.textContent=r?'':'No hour reaches 64';
+  return sv}
+
+// C · Grid: every reading for every hour as a coloured cell with its value written in. Colour says what the
+// value means for climbing (good, costs points, rain, sun), so a column you can climb reads down as one colour.
+function gridC(c,d,sel){const cell=(v,k,str)=>`<i class="k-${k||'n'}"${str!==undefined?` style="--a:${str}"`:''}>${v}</i>`;
+  const R=[
+    ['Score',h=>{const s=score(c,d,h);return s===null?cell('–','dk'):raining(d*24+h)?cell(s,'wa'):cell(s,band(s)==='good'?'gd':band(s)==='fair'?'fa':'po')}],
+    ['Dry %',h=>{if(night(h))return cell('','dk');if(raining(d*24+h))return cell('Wet','wa');const x=dryness(c,d,h);return x>=1?cell('Dry','gd',.35):cell(Math.round(x*100),x<.35?'po':'fa')}],
+    ['Air',h=>{const T=Math.round(temp(c,d,h));return cell(T+'°',night(h)?'n':T>=30?'gd':cold(T)>=.5?'fa':'po',T>=30?.35:undefined)}],
+    ['Dew',h=>{const D=dewAt(d,h),T=temp(c,d,h);return cell(D+'°',T-D<4?'fa':'n')}],
+    ['Humid',h=>{const v=humid(c,d,h);return cell(v,v>=85?'fa':'n')}],
+    ['Rain',h=>{const ch=chanceAt(d*24+h);return cell(ch,'wa',Math.max(.05,ch/100*.8))}],
+    ['Wind',h=>{const v=wind(c,d,h);return cell(v,v>=20?'fa':'n')}],
+    ['Gust',h=>{const v=gust(c,d,h);return cell(v,v>=30?'fa':'n')}],
+    ['Sun',h=>{const m=sunMin(d,h);return night(h)?cell('','dk'):cell(m,'sn',Math.max(.04,m/60*.6))}]];
+  return `<div class="hgc" role="grid" aria-label="Hours"><div class="hgr hh"><span></span><div class="hc">${HRS.map(h=>`<i${h===sel?' class="on"':''}>${hs(h)}</i>`).join('')}</div></div>
+    ${R.map(([n,f])=>`<div class="hgr"><span>${n}</span><div class="hc">${HRS.map(h=>f(h).replace('<i class="',`<i data-h="${h}" class="${h===sel?'on ':''}`)).join('')}</div></div>`).join('')}</div>`}
+let hv='now';
 function renderHourly(){const c=C(),st=SC.top;
   scr.innerHTML=cragHead('hourly');wireHead();{const dp=dayPicker(renderHourly);dp.classList.add('tight');scr.appendChild(dp)}
   const p=document.createElement('div');p.className='pad';scr.appendChild(p);
@@ -893,6 +986,15 @@ function renderHourly(){const c=C(),st=SC.top;
     <div id="hl" style="margin-top:6px"></div><p class="cap" id="hcap"></p><div class="end"></div>`;
   p.querySelectorAll('[data-as]').forEach(b=>b.onclick=()=>{hAs=b.dataset.as;renderHourly()});
   const hlw=$('hl');
+  if(hAs==='chart'&&hv!=='now'){const draw=()=>{let ref;
+      if(hv==='a'){hlw.innerHTML=verdict(c,day)+`<div id="hcol"></div><div class="stack" id="hwhy"></div><div class="ro tight">${readout(c,day,hr)}</div><div class="stack" id="hst"></div>`;
+        $('hcol').appendChild(cols(c,day,{H:84,sel:hr,labels:true}));$('hwhy').appendChild(whyLanes(c,day,hr));$('hst').appendChild(dayStack(c,day,hr,{lanes:['air','wind','sun']}));ref=()=>$('hcol').querySelector('svg')}
+      if(hv==='b'){hlw.innerHTML=verdict(c,day)+hourRowB(c,day,hr)+`<div class="stack" id="hcv"></div><div class="ro tight">${readout(c,day,hr)}</div><div class="stack" id="hst"></div>`;
+        $('hcv').appendChild(curveB(c,day,hr));$('hst').appendChild(dayStack(c,day,hr,{lanes:['hum','wind','sun']}));hlw.querySelectorAll('.hrw [data-h]').forEach(b=>b.onclick=()=>{hr=+b.dataset.h;draw()});ref=()=>$('hcv').querySelector('svg')}
+      if(hv==='c'){hlw.innerHTML=verdict(c,day)+gridC(c,day,hr)+`<div class="ro tight">${readout(c,day,hr)}</div>`;ref=()=>hlw.querySelector('.hgr:not(.hh) .hc')}
+      return ref};
+    let ref=draw();scrubber(hlw,()=>ref(),()=>{ref=draw()});
+    $('hcap').textContent='';SC.top=st;return}
   if(hAs==='chart'){const draw=()=>{hlw.innerHTML=`<div id="hcol"></div>${score(c,day,hr)===null?'<p class="sline">After dark, no score</p>':''}<div class="ro tight">${readout(c,day,hr)}</div><div class="stack" id="hst"></div>`;
       $('hcol').appendChild(cols(c,day,{H:96,sel:hr,labels:true,spread:true,handle:true}));$('hst').appendChild(dayStack(c,day,hr,{tall:true,lanes:['air','hum','rain','wind','sun']}))};
     draw();scrubber(hlw,()=>$('hcol').querySelector('svg'),draw);
@@ -1252,7 +1354,7 @@ function setTheme(t){theme=t;if(t==='auto')document.documentElement.removeAttrib
   document.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.th===t)));if(view==='me')renderMe()}
 document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>setTheme(b.dataset.th));
 window.WT={go,set:(o)=>{if('ci'in o)ci=o.ci;if('day'in o)day=o.day;if('hr'in o)hr=o.hr;if('reading'in o)reading=o.reading;if('layer'in o)layer=o.layer;if('hAs'in o)hAs=o.hAs;if('gTab'in o)gTab=o.gTab;if('tView'in o)tView=o.tView;go(o.view||view)},setTheme};
-{const q=new URLSearchParams(location.search);if(q.get('state')in STATES)st=q.get('state');if(q.get('pal')in PALS)setPal(q.get('pal'));if(q.get('view')){ci=+(q.get('ci')||0);go(q.get('view'))}else go('list')}
+{const q=new URLSearchParams(location.search);if(q.get('state')in STATES)st=q.get('state');if(['a','b','c'].includes(q.get('hv')))hv=q.get('hv');if(q.get('pal')in PALS)setPal(q.get('pal'));if(q.get('view')){ci=+(q.get('ci')||0);go(q.get('view'))}else go('list')}
 })();
 </script>
 </body>

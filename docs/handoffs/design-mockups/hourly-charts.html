@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>WT6 Hourly Charts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9edf2;--ink:#0b0f14;--sub:rgba(11,15,20,.6);--on:#0b0f14;--onT:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0b0d;--ink:#f5f7fa;--sub:rgba(245,247,250,.6);--on:#f5f7fa;--onT:#0a0b0d}}
+:root[data-theme="dark"]{--bg:#0a0b0d;--ink:#f5f7fa;--sub:rgba(245,247,250,.6);--on:#f5f7fa;--onT:#0a0b0d}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Barlow",system-ui,sans-serif}
+.pick{position:sticky;top:0;z-index:2;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:12px 16px;background:var(--bg)}
+.pick button{flex:0 0 auto;padding:0 14px;min-height:40px;border-radius:999px;border:1px solid var(--sub);background:none;color:var(--ink);font:600 14px/1 "Barlow",sans-serif;touch-action:manipulation}
+.pick button[aria-pressed="true"]{background:var(--on);color:var(--onT);border-color:var(--on)}
+.row{display:flex;gap:20px;justify-content:flex-start;overflow-x:auto;padding:4px 16px 24px}
+.ph{flex:0 0 390px}
+.ph span{display:block;font-size:13px;color:var(--sub);margin:0 0 6px 4px}
+iframe{display:block;width:390px;height:844px;border:0;border-radius:28px;background:#000}
+@media (max-width:1000px){.ph{display:none}.ph.on{display:block;flex:1 1 auto;max-width:390px}.ph span{display:none}iframe{width:100%;height:calc(100dvh - 84px);border-radius:20px}}
+</style>
+</head>
+<body>
+<div class="pick" role="group" aria-label="Chart">
+  <button type="button" data-p="now" aria-pressed="true">Current</button>
+  <button type="button" data-p="a" aria-pressed="false">Why lanes</button>
+  <button type="button" data-p="b" aria-pressed="false">One curve</button>
+  <button type="button" data-p="c" aria-pressed="false">Grid</button>
+</div>
+<div class="row">
+  <div class="ph on" data-p="now"><span>Current</span><iframe title="Current" src="combined.html?view=hourly&hv=now"></iframe></div>
+  <div class="ph" data-p="a"><span>Why lanes</span><iframe title="Why lanes" src="combined.html?view=hourly&hv=a" loading="lazy"></iframe></div>
+  <div class="ph" data-p="b"><span>One curve</span><iframe title="One curve" src="combined.html?view=hourly&hv=b" loading="lazy"></iframe></div>
+  <div class="ph" data-p="c"><span>Grid</span><iframe title="Grid" src="combined.html?view=hourly&hv=c" loading="lazy"></iframe></div>
+</div>
+<script>
+document.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.pick button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+  document.querySelectorAll('.ph').forEach(p=>p.classList.toggle('on',p.dataset.p===b.dataset.p));
+});
+</script>
+</body>
+</html>
