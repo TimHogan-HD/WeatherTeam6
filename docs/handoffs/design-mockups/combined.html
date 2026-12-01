@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-grad>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -210,12 +210,9 @@ details.brk[open] summary svg{transform:rotate(180deg)}
 :root[data-grad] .tabs{background:color-mix(in srgb,var(--hue) 16%,var(--gB))}
 :root[data-grad] .sheet,:root[data-grad] .mpanel{background:var(--gS,var(--gM))}
 @media (max-width:440px){:root[data-grad] .phone{background:none}:root[data-grad] .phone::before{content:"";position:fixed;inset:0;background:var(--floor),var(--grad);z-index:-1;pointer-events:none}}
-:root[data-pal="lit"]{--hue:var(--litc)}
-:root[data-pal="temp"]{--hue:var(--tc)}
-/* Round 4 (2026-12-01), from research. ridge: Apple Weather's conditions-driven sky (time-of-day base plus a condition layer) with Construct's world-as-metaphor depth: the sky at the selected hour over two bluff silhouettes. lit: Construct Passo, one colour of light per page on near-black (cool hues and alpenglow pink only: a warm hue at low strength on black turns brown). temp: Mercury Weather, the top section backed by a gradient that is the conditions (air temperature). */
-:root[data-pal="ridge"]{--gT:var(--sky1);--gM:#0b0f1c;--gB:#070a12;--grad:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20390%20120%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M0%2092%20L38%2086%20L62%2074%20L70%2058%20L118%2054%20L132%2060%20L150%2058%20L158%2070%20L196%2078%20L240%2072%20L262%2050%20L268%2040%20L330%2038%20L338%2048%20L352%2052%20L362%2068%20L390%2074%20V120%20H0Z%22%20fill%3D%22%23070a12%22%2F%3E%3C%2Fsvg%3E") 0 47%/100% 20% no-repeat,url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20390%20120%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M0%2070%20C40%2052%2070%2058%20105%2046%20S170%2030%20205%2044%20S265%2062%20300%2050%20S360%2036%20390%2048%20V120%20H0Z%22%20fill%3D%22rgba(6%2C9%2C20%2C.42)%22%2F%3E%3C%2Fsvg%3E") 0 41%/100% 20% no-repeat,linear-gradient(180deg,var(--sky1) 0 150px,var(--sky2) 42%,#070a12 58%)}
-:root[data-pal="lit"]{--litc:#22b8cf;--gT:color-mix(in srgb,var(--litc) 24%,#0c0d10);--gM:#111318;--gB:#0c0d10;--grad:linear-gradient(180deg,var(--gT) 0 150px,transparent 150px),radial-gradient(120% 42% at 50% 150px,color-mix(in srgb,var(--litc) 24%,transparent),transparent 72%),#0c0d10}
-:root[data-pal="temp"]{--tc:#2f7bff;--gT:color-mix(in srgb,var(--tc) 46%,#090b12);--gM:#0e111a;--gB:#090b12;--grad:linear-gradient(180deg,var(--gT) 0 150px,color-mix(in srgb,var(--tc) 30%,#090b12) 30%,color-mix(in srgb,var(--tc) 10%,#090b12) 52%,#090b12 70%)}
+:root{--hue:var(--tc)}
+/* Temperature palette (owner pick 2026-12-01), after Mercury Weather: the top section is backed by a gradient whose hue is the air temperature at the selected hour. */
+:root{--tc:#2f7bff;--gT:color-mix(in srgb,var(--tc) 46%,#090b12);--gM:#0e111a;--gB:#090b12;--grad:linear-gradient(180deg,var(--gT) 0 150px,color-mix(in srgb,var(--tc) 30%,#090b12) 30%,color-mix(in srgb,var(--tc) 10%,#090b12) 52%,#090b12 70%)}
 :root{--g0:#6c7079;--g1:#8a8e96;--g2:#a9acb3;--g3:#c9cbd0;--g4:#eceef2}
 :root:not([data-theme="dark"]){--g0:#c3c8cf;--g1:#9aa1ab;--g2:#727a86;--g3:#4b5360;--g4:#232a35}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--g0:#6c7079;--g1:#8a8e96;--g2:#a9acb3;--g3:#c9cbd0;--g4:#eceef2}}
@@ -1204,7 +1201,6 @@ function renderMap(){scr.className='scr map';
   const pick=e=>{const rc=rs.getBoundingClientRect(),h=clamp(H0+Math.floor((e.clientX-rc.left)/rc.width*HRS.length),H0,H1);if(h!==hr){hr=h;renderMap()}};
   rw.onpointerdown=e=>{pick(e)};
   $('mNote').textContent=layer==='tot'?'Rain, last 24 h · up to 0.6 in':'Radar: past 2 h and next 18 h (HRRR). Past that, none is drawn.'}
-
 function renderMe(){
   scr.innerHTML=`<div class="pad"><div class="meta" style="margin-top:14px">Signed in</div><h1 class="h1">tim</h1><div class="meta">4 crags · 11 forecast checks · since Sep 2026</div>
     <div class="sect"><h2>Your crags</h2><span>4</span></div><div>${CR.map(c=>`<div class="prow">${c.n}<span>${c.rock}</span></div>`).join('')}</div>
@@ -1226,9 +1222,9 @@ function renderMe(){
     <p class="cap">Collected for building data. Nothing here is a score or a crag reading.</p>
     <div class="sect"><h2>Partners</h2><span>2</span></div><div><div class="prow">Sam<span>3 crags</span></div><div class="prow">Jo<span>5 crags</span></div></div>
     <button class="ghost" type="button">Invite a partner</button><p class="cap">Only you can make an invite link. Each partner keeps their own list.</p>
-    <div class="sect"><h2>App</h2><span></span></div><div><div class="prow">Units<span>°F · mph</span></div><button class="prow" type="button" id="mePal">Palette<span id="mePalV"></span></button><button class="prow" type="button" id="meSt">Preview state<span id="meStV"></span></button><button class="prow" type="button" id="meTh">Appearance<span id="meThV"></span></button><button class="prow" type="button">Sign out<span></span></button></div>
+    <div class="sect"><h2>App</h2><span></span></div><div><div class="prow">Units<span>°F · mph</span></div><button class="prow" type="button" id="meSt">Preview state<span id="meStV"></span></button><button class="prow" type="button" id="meTh">Appearance<span id="meThV"></span></button><button class="prow" type="button">Sign out<span></span></button></div>
     <div class="end"></div></div>`;
-  $('meStV').textContent=STATES[st];$('meSt').onclick=()=>{const k=Object.keys(STATES);st=k[(k.indexOf(st)+1)%k.length];renderMe()};$('mePalV').textContent=PALS[pal];$('mePal').onclick=()=>{const k=Object.keys(PALS);setPal(k[(k.indexOf(pal)+1)%k.length])};$('meThV').textContent={auto:'Match the phone',light:'Light',dark:'Dark'}[theme];$('meTh').onclick=()=>setTheme(theme==='auto'?'light':theme==='light'?'dark':'auto');
+  $('meStV').textContent=STATES[st];$('meSt').onclick=()=>{const k=Object.keys(STATES);st=k[(k.indexOf(st)+1)%k.length];renderMe()};$('meThV').textContent={auto:'Match the phone',light:'Light',dark:'Dark'}[theme];$('meTh').onclick=()=>setTheme(theme==='auto'?'light':theme==='light'?'dark':'auto');
   const range=(id,a,b,lo,hi,ticks,fmt)=>{const sv=el('svg',{viewBox:`0 0 ${W} 44`,width:'100%',height:44,role:'img','aria-label':`${fmt(a)} to ${fmt(b)}`});const x=v=>12+(v-lo)/(hi-lo)*(W-24);
     el('line',{x1:x(lo),x2:x(hi),y1:16,y2:16,stroke:'var(--hair)','stroke-width':4,'stroke-linecap':'round'},sv);el('line',{x1:x(a),x2:x(b),y1:16,y2:16,stroke:'var(--i)','stroke-width':4,'stroke-linecap':'round'},sv);
     [a,b].forEach(v=>el('circle',{cx:x(v),cy:16,r:9,fill:'var(--paper)',stroke:'var(--i)','stroke-width':2},sv));
@@ -1237,8 +1233,6 @@ function renderMe(){
   const H=104,sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,'aria-hidden':'true'});const bins=[['Under 40',[['Wet','poor']]],['40–63',[['Damp','fair'],['Dry','good']]],['64–89',[['Dry','good'],['Dry','good'],['Damp','fair']]],['90–100',[['Dry','good'],['Dry','good'],['Dry','good'],['Dry','good'],['Damp','fair']]]];
   const bw=W/4;bins.forEach(([l,ks],k)=>{ks.forEach(([_,b],j)=>el('rect',{x:k*bw+bw/2-14,y:78-(j+1)*14,width:28,height:12,rx:2.5,fill:`var(--${b})`},sv));const t=el('text',{x:k*bw+bw/2,y:96,'text-anchor':'middle'},sv);t.textContent=l});
   $('cal').appendChild(sv)}
-
-
 /* ---------- Report sheet ---------- */
 const ph=$('ph'),rep=$('rep');
 function openRep(){$('repSub').textContent=`${C().n}, ${DATE[day]}. Saved beside the forecast you had.`;ph.classList.add('open');rep.classList.add('on')}
@@ -1246,7 +1240,6 @@ function closeRep(){ph.classList.remove('open');rep.classList.remove('on')}
 $('scrim').onclick=closeRep;
 $('repSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('repSeg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',String(x===b)));$('repSend').disabled=false});
 $('repSend').onclick=()=>{closeRep();$('repSend').disabled=true;$('repSeg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked','false'))};
-
 /* ---------- Router ---------- */
 /* ---------- States (preview from Profile > Preview state, or ?state=) ---------- */
 let st='live';const STATES={live:'Live',loading:'Loading',failed:'Failed',offline:'Offline',empty:'No crags'};
@@ -1274,20 +1267,15 @@ function go(v){const same=v===view;view=v;scr.className='scr';render(v);if(!same
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='list'){day=NOWD;hr=NOWH}go(b.dataset.go)});
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{if(t.dataset.tab==='list'){day=NOWD;hr=NOWH}go(t.dataset.tab)});
 let theme='dark';
-const PALS={graphite:'Graphite',ridge:'Ridge',lit:'Lit',temp:'Temperature'};const GRADS=['ridge','lit','temp'];const LIVE=['ridge','lit','temp'];let pal='graphite';
-function setPal(p){pal=p;document.documentElement.setAttribute('data-pal',p);document.documentElement.toggleAttribute('data-grad',GRADS.includes(p));if(view==='me')renderMe();paint()}
-// Sky, dusk and field read the selected hour, so they repaint as it changes
-const SKY={light:{dawn:['#ffd7b5','#e3ecff'],clear:['#a8d4ff','#dcecff'],dusk:['#ffc08f','#eadcff'],grey:['#cbd4e0','#e4e9f0'],rain:['#9fb4cf','#d5dfeb']},dark:{dawn:['#3b1f4f','#1a1a3d'],clear:['#0b3a72','#0e1f4a'],dusk:['#55204e','#24164a'],grey:['#1f2b40','#121a2e'],rain:['#0f3358','#0c1a33']}};
-let pk='';function paint(){const R=document.documentElement;if(!LIVE.includes(pal))return;const k=pal+ci+view+day+hr;if(k===pk)return;pk=k;
-  if(pal==='lit'){const sc=score(C(),day,hr);const m={daily:'var(--good)',hourly:'#3b82f6',precip:'var(--water)',crag:'#ff4f7b'};R.style.setProperty('--litc',m[view]||'#22b8cf');return}
-  if(pal==='temp'){const T=temp(C(),day,hr);const st=[[15,'#5b5cff'],[28,'#2f7bff'],[38,'#14b8c4'],[55,'#f0508c'],[75,'#ff4d6d']];let c=st[0][1];for(const [v,h] of st)if(T>=v)c=h;R.style.setProperty('--tc',c);return}
-  const t=(hr-RISE)/(SET-RISE),sk=skyKind(day,hr),ph=sk==='rain'?'rain':sk==='grey'?'grey':night(hr)||t>.8?'dusk':t<.18?'dawn':'clear';const c=SKY.dark[ph];R.style.setProperty('--sky1',c[0]);R.style.setProperty('--sky2',c[1])}
-setInterval(()=>{if(LIVE.includes(pal))paint()},120);
+// The ground takes its hue from the air temperature at the selected hour, so it repaints as that changes
+let pk='';function paint(){const R=document.documentElement;const k=ci+view+day+hr;if(k===pk)return;pk=k;
+  const T=temp(C(),day,hr);const st=[[15,'#5b5cff'],[28,'#2f7bff'],[38,'#14b8c4'],[55,'#f0508c'],[75,'#ff4d6d']];let c=st[0][1];for(const [v,h] of st)if(T>=v)c=h;R.style.setProperty('--tc',c)}
+setInterval(paint,120);
 function setTheme(t){theme=t;if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);
   document.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.th===t)));if(view==='me')renderMe()}
 document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>setTheme(b.dataset.th));
 window.WT={go,set:(o)=>{if('ci'in o)ci=o.ci;if('day'in o)day=o.day;if('hr'in o)hr=o.hr;if('reading'in o)reading=o.reading;if('layer'in o)layer=o.layer;if('hAs'in o)hAs=o.hAs;if('gTab'in o)gTab=o.gTab;if('tView'in o)tView=o.tView;go(o.view||view)},setTheme};
-{const q=new URLSearchParams(location.search);if(q.get('state')in STATES)st=q.get('state');if(q.get('as')==='list')hAs='list';if(q.get('pal')in PALS)setPal(q.get('pal'));if(q.get('view')){ci=+(q.get('ci')||0);go(q.get('view'))}else go('list')}
+{const q=new URLSearchParams(location.search);if(q.get('state')in STATES)st=q.get('state');if(q.get('as')==='list')hAs='list';if(q.get('view')){ci=+(q.get('ci')||0);go(q.get('view'))}else go('list')}
 })();
 </script>
 </body>
