@@ -25,21 +25,15 @@ iframe{display:block;width:390px;height:844px;border:0;border-radius:28px;backgr
 <body>
 <div class="pick" role="group" aria-label="Palette">
   <button type="button" data-p="graphite" aria-pressed="true">Graphite</button>
-  <button type="button" data-p="dusk" aria-pressed="false">Dusk</button>
-  <button type="button" data-p="tide" aria-pressed="false">Tide</button>
-  <button type="button" data-p="aurora" aria-pressed="false">Aurora</button>
-  <button type="button" data-p="ember" aria-pressed="false">Ember</button>
-  <button type="button" data-p="violet" aria-pressed="false">Violet</button>
-  <button type="button" data-p="fieldd" aria-pressed="false">Field</button>
+  <button type="button" data-p="ridge" aria-pressed="false">Ridge</button>
+  <button type="button" data-p="lit" aria-pressed="false">Lit</button>
+  <button type="button" data-p="temp" aria-pressed="false">Temperature</button>
 </div>
 <div class="row">
   <div class="ph on" data-p="graphite"><span>Graphite (current, flat)</span><iframe title="Graphite palette" src="combined.html?pal=graphite&view=ov"></iframe></div>
-  <div class="ph" data-p="dusk"><span>Dusk: the sky at the selected hour</span><iframe title="Dusk palette" src="combined.html?pal=dusk&view=ov" loading="lazy"></iframe></div>
-  <div class="ph" data-p="tide"><span>Tide: deep teal into indigo</span><iframe title="Tide palette" src="combined.html?pal=tide&view=ov" loading="lazy"></iframe></div>
-  <div class="ph" data-p="aurora"><span>Aurora: green and violet hues</span><iframe title="Aurora palette" src="combined.html?pal=aurora&view=ov" loading="lazy"></iframe></div>
-  <div class="ph" data-p="ember"><span>Ember: plum into crimson</span><iframe title="Ember palette" src="combined.html?pal=ember&view=ov" loading="lazy"></iframe></div>
-  <div class="ph" data-p="violet"><span>Violet: indigo into violet</span><iframe title="Violet palette" src="combined.html?pal=violet&view=ov" loading="lazy"></iframe></div>
-  <div class="ph" data-p="fieldd"><span>Field: header in the score colour, over Tide</span><iframe title="Field palette" src="combined.html?pal=fieldd&view=ov" loading="lazy"></iframe></div>
+  <div class="ph" data-p="ridge"><span>Ridge: Apple Weather sky over the bluffs</span><iframe title="Ridge palette" src="combined.html?pal=ridge&view=ov" loading="lazy"></iframe></div>
+  <div class="ph" data-p="lit"><span>Lit: Construct Passo, one light per tab</span><iframe title="Lit palette" src="combined.html?pal=lit&view=ov" loading="lazy"></iframe></div>
+  <div class="ph" data-p="temp"><span>Temperature: Mercury, the top is the air temperature</span><iframe title="Temperature palette" src="combined.html?pal=temp&view=ov" loading="lazy"></iframe></div>
 </div>
 <script>
 document.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{
