@@ -581,6 +581,12 @@ svg text.halo{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-lin
 .cleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:12.5px;color:var(--i2)}.cleg span{display:flex;align-items:center;gap:6px}
 .cleg i{width:12px;height:12px;border-radius:3px}.cleg i.hz{background:repeating-linear-gradient(45deg,var(--c) 0 2px,transparent 2px 5px);box-shadow:inset 0 0 0 1px var(--c)}
 .cline{margin:10px 0 0;font-size:14.5px;line-height:1.45;color:var(--i2)}.cline b{color:var(--i);font-weight:600;margin-right:6px}
+.mg{margin-top:14px;padding:16px 14px 10px;border-radius:22px;border:1px solid var(--hair);background:linear-gradient(180deg,color-mix(in srgb,var(--i) 6%,transparent),color-mix(in srgb,var(--i) 2%,transparent) 60%);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--i) 7%,transparent)}
+.mgh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:0 2px}
+.mgt span{display:block;font-size:13.5px;color:var(--i2);margin-bottom:2px}.mgt b{display:block;font-size:64px;line-height:.86;font-weight:500;letter-spacing:-.02em}
+.mgs{text-align:right;padding-bottom:3px}.mgs b{display:block;font-size:38px;line-height:.9;font-weight:600}.mgs span{display:block;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--i2);margin-top:4px}
+.mgk{display:grid;grid-template-columns:repeat(4,1fr);margin:14px 0 16px;padding:10px 0 0;border-top:1px solid var(--hair)}
+.mgk div{padding:0 2px}.mgk div+div{border-left:1px solid var(--hair);padding-left:10px}.mgk i{display:block;font-style:normal;font-size:11.5px;color:var(--i3)}.mgk b{display:block;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:1px}.mgk small{font-size:11.5px;font-weight:400;color:var(--i2)}
 .sbh{display:flex;align-items:flex-end;gap:12px;margin-top:12px}.sbh b{font-size:76px;line-height:.82;font-weight:600;letter-spacing:-.02em}.sbh div{padding-bottom:4px}.sbh em{display:block;font-style:normal;font-size:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.sbh span{display:block;font-size:14px;color:var(--i2);margin-top:2px}.sbh i{font-style:normal;color:var(--fair);font-weight:600}
 .fch{display:flex;gap:6px;margin-top:12px;overflow-x:auto;scrollbar-width:none}
 .fch button{flex:0 0 auto;min-height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--hair);background:none;color:var(--i2);font-size:13.5px;font-weight:600}
@@ -1104,51 +1110,58 @@ const SW_MAX=800,swWord=v=>v<=0?null:v>=700?'strong':v<300?'weak':'moderate';
 // G · Meteogram, after meteoblue's meteogram and yr.no: thin lanes on one hour axis. Score per hour with a thin band
 // line under it, cloud cover as a grey band, air on a gridded panel with the 30° line, sunlight on flat ground in W/m²,
 // rain amount, and wind. Hairlines and figures only; colour marks the score band, cold, sun and rain.
-// Weight presets for the meteogram (?mw=1|2|3): how heavy the marks are, nothing else changes.
-let mw=2;
-const MW={1:{fs:14,fsOn:17,band:5,cloud:9,cloudOp:.42,line:2.4,area:.12,bar:11,lane:36,lab:11,wind:13},
-  2:{fs:16,fsOn:20,band:6,cloud:11,cloudOp:.5,line:3,area:.18,bar:14,lane:42,lab:11.5,wind:14},
-  3:{fs:18,fsOn:23,band:8,cloud:13,cloudOp:.58,line:3.6,area:.26,bar:17,lane:48,lab:12,wind:15}};
-function meteoG(c,d,sel){const M=MW[mw],FIG={'font-family':'var(--fig)','text-anchor':'middle'},sx=(SET-H0)*CW;
-  const yS=M.fsOn+4,yB=yS+5,yRun=yB+M.band+16,yC=yRun+20,P0=yC+M.cloud+32,P1=P0+104,S0=P1+36,S1=S0+M.lane,R0=S1+34,R1=R0+M.lane-8,WL=R1+24,WY=WL+18,H=WY+24;
+// G · Meteogram card, after meteoblue's meteogram and yr.no, finished per Construct's Tide scrubber (one picture that
+// carries the hour, the numbers confirm it). Hero readout for the chosen hour; the air as the primary chart, its fill
+// coloured by temperature; score, sunlight, rain and wind as quieter lanes on the same hours.
+const TSTOPS=[[10,'#3b82f6'],[24,'#60a5fa'],[30,'#93c5fd'],[36,'#e2e8f0'],[48,'#fde68a'],[62,'#fbbf24'],[80,'#fb923c']];
+function tColor(v){for(let i=1;i<TSTOPS.length;i++)if(v<=TSTOPS[i][0])return TSTOPS[i][1];return TSTOPS[TSTOPS.length-1][1]}
+function meteoHero(c,d,h){const s=score(c,d,h),T=Math.round(temp(c,d,h)),t=d*24+h,sw=swAt(d,h),rn=raining(t),cc=s===null?'var(--i3)':rn?'var(--water)':col(s);
+  const st=[['Wind',`${wind(c,d,h)}<small> mph</small>`],['Dew',dewAt(d,h)+'°'],['Rain',chanceAt(t)+'<small>%</small>'],['Sun',sw>0?`${sw}<small> W/m²</small>`:'–']];
+  return `<div class="mgh"><div class="mgt"><span>${hl(h).replace(/^./,m=>m.toUpperCase())} · ${SKYW[skyAt(d,h)]}</span><b class="fig" style="color:${tColor(T)}">${T}°</b></div>
+    <div class="mgs"><b class="fig" style="color:${cc}">${s===null?'–':s}</b><span>${s===null?'After dark':rn?'Rain':bandW(s)}</span></div></div>
+    <div class="mgk">${st.map(([a,b])=>`<div><i>${a}</i><b>${b}</b></div>`).join('')}</div>`}
+function meteoG(c,d,sel){const FIG={'font-family':'var(--fig)','text-anchor':'middle'},sx=(SET-H0)*CW,k=sel-H0;
+  const yS=13,yB=19,T0=50,T1=152,S0=176,S1=204,R0=226,R1=244,WY=272,H=294;
   const sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,'aria-hidden':'true'});
-  const df=el('defs',{},sv),cp=uid('mc'),L=(y,t)=>{const e=el('text',{x:0,y,'font-size':M.lab,'font-weight':500,fill:'var(--i2)'},sv);e.textContent=t;return e};
-  el('rect',{x:sx,y:0,width:W-sx,height:H-18,fill:'var(--well)'},sv);
-  el('line',{x1:xOf(sel),x2:xOf(sel),y1:0,y2:H-18,stroke:'var(--i)','stroke-width':1.2,opacity:.6},sv);
-  // score: figure in its band colour, then a band segment
-  HRS.forEach(h=>{const s=score(c,d,h),on=h===sel,rn=raining(d*24+h),cc=s===null?'var(--i3)':rn?'var(--water)':col(s);
-    const t=el('text',Object.assign({x:xOf(h),y:yS,'font-size':on?M.fsOn:M.fs,'font-weight':600,fill:on?'var(--i)':cc},FIG),sv);t.textContent=s===null?'–':s;
-    if(s!==null)el('rect',{x:xOf(h)-CW/2+1.5,y:yB,width:CW-3,height:M.band,rx:M.band/2,fill:cc},sv)});
-  const r=goodRun(c,d),rt=el('text',{x:0,y:yRun,'font-size':M.lab+1,'font-weight':600,fill:r?'var(--good)':'var(--i2)'},sv);rt.textContent=r?'Good '+runShort(r):'No hour reaches 64';
-  // cloud cover
-  L(yC,'Cloud');HRS.forEach(h=>{const cl=raining(d*24+h)?1:WX[d].cloud;el('rect',{x:xOf(h)-CW/2,y:yC+5,width:CW,height:M.cloud,fill:'var(--i)',opacity:.08+cl*M.cloudOp},sv)});
-  // air: gridded panel with a soft fill under the line, 30° line, the line cool below 30
-  const T=HRS.map(h=>temp(c,d,h)),lo=Math.floor((Math.min(...T,30)-3)/10)*10,hi=Math.ceil((Math.max(...T,30)+3)/10)*10,Y=v=>P1-(v-lo)/(hi-lo)*(P1-P0);
-  L(P0-12,'Air °F');const TK=[];
-  for(let v=lo;v<=hi;v+=10){el('line',{x1:0,x2:W,y1:Y(v),y2:Y(v),stroke:'var(--hair)'},sv);if(v>lo)TK.push(v)}
-  [10,13,16].forEach(h=>el('line',{x1:(h-H0)*CW,x2:(h-H0)*CW,y1:P0,y2:P1,stroke:'var(--hair)'},sv));
-  const P=[[0,Y(T[0])]].concat(HRS.map((h,i)=>[xOf(h),Y(T[i])]),[[W,Y(T[T.length-1])]]),path=smooth(P);
-  const ca=el('clipPath',{id:cp+'a'},df);el('rect',{x:0,y:0,width:W,height:Y(30)},ca);const cb=el('clipPath',{id:cp+'b'},df);el('rect',{x:0,y:Y(30),width:W,height:H},cb);
-  const ag=el('linearGradient',{id:cp+'g',x1:0,x2:0,y1:P0,y2:P1,gradientUnits:'userSpaceOnUse'},df);el('stop',{offset:0,'stop-color':'var(--i)','stop-opacity':M.area},ag);el('stop',{offset:1,'stop-color':'var(--i)','stop-opacity':M.area*.15},ag);
-  const area=path+`L${W} ${P1}L0 ${P1}Z`;el('path',{d:area,fill:`url(#${cp}g)`},sv);
-  el('line',{x1:0,x2:W,y1:Y(30),y2:Y(30),stroke:'var(--i)','stroke-width':1.2,'stroke-dasharray':'4 4',opacity:.7},sv);
-  el('path',{d:path,fill:'none',stroke:'var(--i)','stroke-width':M.line,'stroke-linecap':'round','clip-path':`url(#${cp}a)`},sv);
-  el('path',{d:path,fill:'none',stroke:'#7dd3fc','stroke-width':M.line,'stroke-linecap':'round','clip-path':`url(#${cp}b)`},sv);
-  TK.forEach(v=>{const t=el('text',{x:W,y:Y(v)-4,'text-anchor':'end','font-size':M.lab-.5,fill:'var(--i2)',stroke:'var(--paper)','stroke-width':3,'paint-order':'stroke'},sv);t.textContent=v+'°'});
-  const k=sel-H0;el('circle',{cx:xOf(sel),cy:Y(T[k]),r:M.line+2.5,fill:'var(--paper)',stroke:'var(--i)','stroke-width':M.line*.8},sv);
-  const tv=el('text',Object.assign({x:clamp(xOf(sel),16,W-34),y:Y(T[k])-M.line-9,'font-size':M.fs,'font-weight':600,fill:'var(--i)',stroke:'var(--paper)','stroke-width':3,'paint-order':'stroke'},FIG),sv);tv.textContent=Math.round(T[k])+'°';
-  // sunlight, W/m², one fixed scale for every day
-  const SW=HRS.map(h=>swAt(d,h)),pk=Math.max(...SW);
-  L(S0-10,pk>0?`Sun W/m² · peak ${pk}, ${swWord(pk)}`:'Sun W/m² · none');el('line',{x1:0,x2:W,y1:S1,y2:S1,stroke:'var(--hair)'},sv);
-  HRS.forEach((h,i)=>{const v=SW[i];if(!(v>0))return;const bh=Math.max(2,v/SW_MAX*(S1-S0));el('rect',{x:xOf(h)-M.bar/2,y:S1-bh,width:M.bar,height:bh,rx:2,fill:'var(--sun)'},sv)});
-  if(SW[k]>0){const t=el('text',Object.assign({x:clamp(xOf(sel),14,W-14),y:S1-Math.max(2,SW[k]/SW_MAX*(S1-S0))-5,'font-size':M.lab+.5,'font-weight':600,fill:'var(--i)'},FIG),sv);t.textContent=SW[k]}
+  const df=el('defs',{},sv),id=uid('mg'),lab=(x,y,t,a)=>{const e=el('text',{x,y,'font-size':11,fill:'var(--i3)','text-anchor':a||'start'},sv);e.textContent=t;return e};
+  // after sunset: the chart dims toward night
+  const ng=el('linearGradient',{id:id+'n',x1:0,x2:1,y1:0,y2:0},df);el('stop',{offset:0,'stop-color':'#020617','stop-opacity':0},ng);el('stop',{offset:.35,'stop-color':'#020617','stop-opacity':.38},ng);
+  el('rect',{x:sx-14,y:T0-14,width:W-sx+14,height:T1-T0+14,fill:`url(#${id}n)`},sv);
+  el('line',{x1:sx,x2:sx,y1:T0-10,y2:T1,stroke:'var(--i3)','stroke-width':1,'stroke-dasharray':'2 3'},sv);lab(sx+5,T0-2,'Sunset 4:35');
+  // score ribbon
+  HRS.forEach(h=>{const s=score(c,d,h),rn=raining(d*24+h),cc=s===null?'var(--i3)':rn?'var(--water)':col(s),on=h===sel;
+    const t=el('text',Object.assign({x:xOf(h),y:yS,'font-size':on?14:12.5,'font-weight':600,fill:s===null?'var(--i3)':on?'var(--i)':cc,opacity:s===null?.6:1},FIG),sv);t.textContent=s===null?'·':s;
+    if(s!==null)el('rect',{x:xOf(h)-CW/2+1.5,y:yB,width:CW-3,height:4,rx:2,fill:cc,opacity:on?1:.85},sv)});
+  // air: scale, fill coloured by temperature, line
+  const TT=HRS.map(h=>temp(c,d,h)),lo=Math.min(...TT,30)-4,hi=Math.max(...TT,30)+4,Y=v=>T1-(v-lo)/(hi-lo)*(T1-T0);
+  const tg=el('linearGradient',{id:id+'t',x1:0,x2:0,y1:Y(lo),y2:Y(hi),gradientUnits:'userSpaceOnUse'},df);
+  TSTOPS.forEach(([v,cc])=>el('stop',{offset:clamp((v-lo)/(hi-lo),0,1),'stop-color':cc},tg));
+  const fm=el('linearGradient',{id:id+'f',x1:0,x2:0,y1:T0,y2:T1,gradientUnits:'userSpaceOnUse'},df);el('stop',{offset:0,'stop-color':'#fff','stop-opacity':.5},fm);el('stop',{offset:1,'stop-color':'#fff','stop-opacity':0},fm);
+  const mk=el('mask',{id:id+'m'},df);el('rect',{x:0,y:0,width:W,height:H,fill:`url(#${id}f)`},mk);
+  const P=[[0,Y(TT[0])]].concat(HRS.map((h,i)=>[xOf(h),Y(TT[i])]),[[W,Y(TT[TT.length-1])]]),path=smooth(P);
+  el('path',{d:path+`L${W} ${T1}L0 ${T1}Z`,fill:`url(#${id}t)`,mask:`url(#${id}m)`},sv);
+  el('line',{x1:0,x2:W,y1:T1,y2:T1,stroke:'var(--hair)'},sv);
+  el('line',{x1:0,x2:W,y1:Y(30),y2:Y(30),stroke:'var(--i2)','stroke-width':1,'stroke-dasharray':'1 4','stroke-linecap':'round',opacity:.9},sv);
+  const rt=Math.abs(TT[TT.length-1]-30)>Math.abs(TT[0]-30),l30=el('text',{x:rt?W-4:4,y:Y(30)-6,'text-anchor':rt?'end':'start','font-size':11,fill:'var(--i2)',stroke:'var(--paper)','stroke-width':3,'paint-order':'stroke'},sv);l30.textContent='30° your range';
+  el('path',{d:path,fill:'none',stroke:`url(#${id}t)`,'stroke-width':2.75,'stroke-linecap':'round'},sv);
+  // high and low, unless the chosen hour sits on them
+  const iMax=TT.indexOf(Math.max(...TT)),iMin=TT.indexOf(Math.min(...TT));
+  [[iMax,-9],[iMin,Y(TT[iMin])+16>Y(30)-8?-9:16]].forEach(([i,dy])=>{if(Math.abs(i-k)<2)return;const t=el('text',Object.assign({x:clamp(xOf(HRS[i]),12,W-12),y:Y(TT[i])+dy,'font-size':12.5,'font-weight':600,fill:'var(--i2)',stroke:'var(--paper)','stroke-width':3,'paint-order':'stroke'},FIG),sv);t.textContent=Math.round(TT[i])+'°'});
+  // sunlight on flat ground, W/m²: capsules on one fixed scale
+  const SW=HRS.map(h=>swAt(d,h)),pk=Math.max(...SW);lab(0,S0-6,'Sun');lab(W,S0-6,pk>0?`peak ${pk} W/m² · ${swWord(pk)}`:'none','end');
+  HRS.forEach((h,i)=>{const v=SW[i];if(!(v>0))return;const bh=Math.max(4,v/SW_MAX*(S1-S0+6));el('rect',{x:xOf(h)-4,y:S1-bh,width:8,height:bh,rx:4,fill:'var(--sun)',opacity:h===sel?1:.9},sv)});
   // rain amount
-  const A=HRS.map(h=>amtAt(d*24+h)),aMax=Math.max(...A);el('line',{x1:0,x2:W,y1:R1,y2:R1,stroke:'var(--hair)'},sv);
-  L(R0-10,aMax<.005?'Rain in · none expected':`Rain in · up to ${aMax.toFixed(2)} an hour`);
-  if(aMax>=.005){const sc=Math.max(.04,aMax);HRS.forEach((h,i)=>{if(A[i]<.005)return;const bh=Math.max(2,A[i]/sc*(R1-R0));el('rect',{x:xOf(h)-M.bar/2,y:R1-bh,width:M.bar,height:bh,rx:2,fill:'var(--water)'},sv)})}
+  const A=HRS.map(h=>amtAt(d*24+h)),aMax=Math.max(...A);lab(0,R0-6,'Rain');lab(W,R0-6,aMax<.005?'none expected':`up to ${aMax.toFixed(2)} in an hour`,'end');
+  if(aMax>=.005){const scl=Math.max(.04,aMax);HRS.forEach((h,i)=>{if(A[i]<.005)return;const bh=Math.max(4,A[i]/scl*(R1-R0+4));el('rect',{x:xOf(h)-4,y:R1-bh,width:8,height:bh,rx:4,fill:'var(--water)'},sv)})}
+  else el('line',{x1:0,x2:W,y1:R1-2,y2:R1-2,stroke:'var(--hair)','stroke-dasharray':'1 4','stroke-linecap':'round'},sv);
   // wind
-  L(WL,'Wind mph');HRS.forEach(h=>{const v=wind(c,d,h),on=h===sel,t=el('text',Object.assign({x:xOf(h),y:WY,'font-size':on?M.wind+2:M.wind,'font-weight':v>=20||on?600:500,fill:v>=20?'var(--fair)':on?'var(--i)':'var(--i2)'},FIG),sv);t.textContent=v});
-  HRS.forEach(h=>{const t=el('text',{x:xOf(h),y:H-4,'text-anchor':'middle','font-size':M.lab,fill:h===sel?'var(--i)':'var(--i2)','font-weight':h===sel?600:400},sv);t.textContent=hs(h)});
+  lab(0,WY-17,'Wind mph');HRS.forEach(h=>{const v=wind(c,d,h),on=h===sel,t=el('text',Object.assign({x:xOf(h),y:WY,'font-size':on?14:12.5,'font-weight':on||v>=20?600:500,fill:v>=20?'var(--fair)':on?'var(--i)':'var(--i2)'},FIG),sv);t.textContent=v});
+  // the chosen hour: a line through every lane, a ringed dot on the air
+  const sg=el('linearGradient',{id:id+'s',x1:0,x2:0,y1:0,y2:1},df);[[0,0],[.12,.7],[.88,.7],[1,0]].forEach(([o,a])=>el('stop',{offset:o,'stop-color':'var(--i)','stop-opacity':a},sg));
+  sv.insertBefore(el('rect',{x:xOf(sel)-.6,y:yB+8,width:1.2,height:H-yB-26,fill:`url(#${id}s)`}),sv.children[1]);
+  el('circle',{cx:xOf(sel),cy:Y(TT[k]),r:6,fill:tColor(TT[k]),stroke:'var(--paper)','stroke-width':3},sv);
+  // hours
+  HRS.forEach(h=>{if((h-H0)%3&&h!==sel)return;if(h!==sel&&Math.abs(h-sel)<2)return;const on=h===sel,t=el('text',{x:clamp(xOf(h),12,W-12),y:H-4,'text-anchor':'middle','font-size':11.5,fill:on?'var(--i)':'var(--i3)','font-weight':on?600:400},sv);t.textContent=hs(h)});
   return sv}
 
 // H · Score bars, after Construct "Scrub bars" and Surfline's ratings: the chosen hour's score as a big figure with its
@@ -1200,7 +1213,7 @@ function renderHourly(){const c=C(),st=SC.top;
         $('hfo').appendChild(focusE(c,day,hr));hlw.querySelectorAll('[data-fs]').forEach(b=>b.onclick=e=>{e.stopPropagation();hfs=b.dataset.fs;ref=draw()});ref=()=>$('hfo').querySelector('svg')}
       if(mode==="f"){hlw.innerHTML=verdict(c,day)+`<div class="stack" id="hrg"></div><div class="ro tight">${readout(c,day,hr)}</div><div class="stack" id="hst"></div>`;
         $("hrg").appendChild(ridgeF(c,day,hr));$("hst").appendChild(dayStack(c,day,hr,{lanes:["air","wind","sun"]}));ref=()=>$("hrg").querySelector("svg")}
-      if(mode==="g"){hlw.innerHTML=verdict(c,day)+`<div class="stack" id="hmg" style="margin-top:14px"></div><div class="ro tight">${readout(c,day,hr)}</div>`;
+      if(mode==="g"){hlw.innerHTML=verdict(c,day)+`<div class="mg">${meteoHero(c,day,hr)}<div class="stack" id="hmg"></div></div>`;
         $("hmg").appendChild(meteoG(c,day,hr));ref=()=>$("hmg").querySelector("svg")}
       if(mode==="h"){hlw.innerHTML=verdict(c,day)+sbHead(c,day,hr)+`<div class="stack" id="hbr"></div><div class="ro tight">${readout(c,day,hr)}</div><div class="stack" id="hst"></div>`;
         $("hbr").appendChild(barsH(c,day,hr));$("hst").appendChild(dayStack(c,day,hr,{lanes:["air","rain","wind"]}));ref=()=>$("hbr").querySelector("svg")}
@@ -1567,7 +1580,7 @@ function setTheme(t){theme=t;if(t==='auto')document.documentElement.removeAttrib
   document.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.th===t)));if(view==='me')renderMe()}
 document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>setTheme(b.dataset.th));
 window.WT={go,set:(o)=>{if('ci'in o)ci=o.ci;if('day'in o)day=o.day;if('hr'in o)hr=o.hr;if('reading'in o)reading=o.reading;if('layer'in o)layer=o.layer;if('hAs'in o)hAs=o.hAs;if('gTab'in o)gTab=o.gTab;if('tView'in o)tView=o.tView;go(o.view||view)},setTheme};
-{const q=new URLSearchParams(location.search);if(q.get('state')in STATES)st=q.get('state');if(['a','b','d','e','f','g','h'].includes(q.get('hv')))hv=q.get('hv');if(q.get('as')==='list')hAs='list';if(['1','2','3'].includes(q.get('mw')))mw=+q.get('mw');if(q.get('pal')in PALS)setPal(q.get('pal'));if(q.get('view')){ci=+(q.get('ci')||0);go(q.get('view'))}else go('list')}
+{const q=new URLSearchParams(location.search);if(q.get('state')in STATES)st=q.get('state');if(['a','b','d','e','f','g','h'].includes(q.get('hv')))hv=q.get('hv');if(q.get('as')==='list')hAs='list';if(q.get('pal')in PALS)setPal(q.get('pal'));if(q.get('view')){ci=+(q.get('ci')||0);go(q.get('view'))}else go('list')}
 })();
 </script>
 </body>

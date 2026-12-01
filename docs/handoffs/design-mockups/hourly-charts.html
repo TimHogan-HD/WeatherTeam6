@@ -25,15 +25,11 @@ iframe{display:block;width:390px;height:844px;border:0;border-radius:28px;backgr
 <body>
 <div class="pick" role="group" aria-label="Chart">
   <button type="button" data-p="now" aria-pressed="false">Current</button>
-  <button type="button" data-p="m1" aria-pressed="false">Meteogram · lighter</button>
-  <button type="button" data-p="m2" aria-pressed="true">Meteogram · medium</button>
-  <button type="button" data-p="m3" aria-pressed="false">Meteogram · heavier</button>
+  <button type="button" data-p="m2" aria-pressed="true">Meteogram</button>
 </div>
 <div class="row">
   <div class="ph" data-p="now"><span>Current</span><iframe title="Current" src="combined.html?view=hourly&hv=now"></iframe></div>
-  <div class="ph" data-p="m1"><span>Meteogram · lighter</span><iframe title="Meteogram · lighter" src="combined.html?view=hourly&hv=g&mw=1"></iframe></div>
-  <div class="ph on" data-p="m2"><span>Meteogram · medium</span><iframe title="Meteogram · medium" src="combined.html?view=hourly&hv=g&mw=2"></iframe></div>
-  <div class="ph" data-p="m3"><span>Meteogram · heavier</span><iframe title="Meteogram · heavier" src="combined.html?view=hourly&hv=g&mw=3"></iframe></div>
+  <div class="ph on" data-p="m2"><span>Meteogram</span><iframe title="Meteogram" src="combined.html?view=hourly&hv=g"></iframe></div>
 </div>
 <script>
 document.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{
