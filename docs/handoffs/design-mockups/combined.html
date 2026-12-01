@@ -437,7 +437,7 @@ svg text.halo{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-lin
 .tape:focus-visible{outline:2px solid var(--i);outline-offset:-2px}
 .tape.held{cursor:grabbing}
 .strip{position:absolute;left:0;top:0;height:100%;will-change:transform}
-.strip .b{position:absolute;bottom:40px;width:32px;margin-left:-16px;border-radius:5px;background:color-mix(in srgb,var(--i) 16%,transparent)!important;box-shadow:inset 0 3px 0 var(--c);transition:background-color .2s}
+.strip .b{position:absolute;bottom:40px;width:14px;margin-left:-7px;border-radius:3px 3px 1px 1px;background:color-mix(in srgb,var(--i) 16%,transparent)!important;box-shadow:inset 0 3px 0 var(--c);transition:background-color .2s}
 .strip .b.on{background:var(--c)!important;box-shadow:none}
 .strip .t{position:absolute;bottom:30px;width:1px;background:var(--i3)}
 .strip .hl{position:absolute;bottom:10px;width:44px;margin-left:-22px;text-align:center;font-size:13px;color:var(--i3)}
@@ -645,7 +645,8 @@ const CHEV='<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><
 const W=338,CW=W/HRS.length,xOf=h=>(h-H0+.5)*CW;
 // Hour columns: height is the score, colour is the band. Rain hours are a blue stub; after dark a grey stub.
 function cols(c,d,o){o=o||{};const H=o.H||110,top=o.handle?34:o.labels?6:2,base=H-(o.labels?(o.handle?24:18):0),ph=base-top;
-  const sv=el('svg',{viewBox:`0 0 ${o.W||W} ${H}`,width:'100%',height:H,'aria-hidden':'true',preserveAspectRatio:'none'});const cw=(o.W||W)/HRS.length,gap=o.gap!==undefined?o.gap:Math.max(1,cw*.14);
+  const sv=el('svg',{viewBox:`0 0 ${o.W||W} ${H}`,width:'100%',height:H,'aria-hidden':'true',preserveAspectRatio:'none'});const cw=(o.W||W)/HRS.length,gap=o.gap!==undefined?o.gap:Math.max(1,cw*.56);
+  el("line",{x1:0,x2:(o.W||W),y1:base+.5,y2:base+.5,stroke:"var(--hair)","stroke-width":1},sv);
   const yS=s=>base-s/100*ph;
   if(o.labels){[40,64].forEach(v=>{el('line',{x1:0,x2:(o.W||W),y1:yS(v),y2:yS(v),stroke:'var(--i3)','stroke-dasharray':'2 4','stroke-width':1,opacity:.7},sv);
       const t=el('text',{x:(o.W||W),y:v===40?yS(v)+11:yS(v)-3,'text-anchor':'end'},sv);t.textContent=v});}
@@ -653,8 +654,8 @@ function cols(c,d,o){o=o||{};const H=o.H||110,top=o.handle?34:o.labels?6:2,base=
   HRS.forEach((h,k)=>{const s=score(c,d,h),x=k*cw+gap/2,w=cw-gap,lit=o.sel===undefined||o.sel===h,op=lit?1:.36;
     if(s===null){el('rect',{x,y:base-3,width:w,height:3,rx:1.5,fill:'var(--i3)',opacity:.35},sv);return}
     if(raining(d*24+h)){el('rect',{x,y:base-6,width:w,height:6,rx:2,fill:'var(--water)'},sv);return}
-    const hh=Math.max(3,s/100*ph);if(lit){el('rect',{x,y:base-hh,width:w,height:hh,rx:Math.min(3,w/4),fill:col(s)},sv);return}
-    el('rect',{x,y:base-hh,width:w,height:hh,rx:Math.min(3,w/4),fill:'var(--bar)'},sv);el('rect',{x,y:base-hh,width:w,height:Math.min(hh,2.5),rx:1,fill:col(s)},sv)});
+    const hh=Math.max(3,s/100*ph);if(lit){el('rect',{x,y:base-hh,width:w,height:hh,rx:Math.min(2,w/4),fill:col(s)},sv);return}
+    el('rect',{x,y:base-hh,width:w,height:hh,rx:Math.min(2,w/4),fill:'var(--bar)'},sv);el('rect',{x,y:base-hh,width:w,height:Math.min(hh,2.5),rx:1,fill:col(s)},sv)});
   if(o.sel!==undefined&&o.spread){const sp=spreadOf(c,d,o.sel);if(sp){const cx=(o.sel-H0+.5)*cw;[sp[0],sp[1]].forEach(v=>el('line',{x1:cx-cw*.32,x2:cx+cw*.32,y1:yS(v),y2:yS(v),stroke:'var(--i)','stroke-width':1.4},sv));
     el('line',{x1:cx,x2:cx,y1:yS(sp[1]),y2:yS(sp[0]),stroke:'var(--i)','stroke-width':1,opacity:.5},sv)}}
   if(o.handle&&o.sel!==undefined){const s=score(c,d,o.sel),cx=(o.sel-H0+.5)*cw,sp=spreadOf(c,d,o.sel);
