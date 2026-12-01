@@ -924,7 +924,7 @@ function renderDaily(){const c=C();
 /* ---------- Hourly chart variants (2026-12-01): ?hv=a|b|c ---------- */
 // What holds an hour back, in the score's own terms: rain, wet rock, cold. Dark has no score.
 const limitOf=(c,d,h)=>{if(night(h))return 'dark';if(raining(d*24+h))return 'rain';const l=[];if(dryness(c,d,h)<1)l.push('rock');if(temp(c,d,h)<30)l.push('cold');return l.length?l.join('+'):null};
-const LIMW={rain:'it is raining',rock:'the rock is still drying',cold:'the air is below your 30° range','rock+cold':'the rock is drying and the air is under 30°',dark:'it is dark'};
+const LIMW={rain:'it is raining',rock:'the rock is still drying',cold:'the air is below your 30° range','rock+cold':'rock drying and air under 30°',dark:'it is dark'};
 function verdict(c,d){const r=goodRun(c,d);let lead,why=[];
   if(r){lead=`Climb ${runText(r)}`;const b=r.a>H0?limitOf(c,d,r.a-1):null,a=r.b<16?limitOf(c,d,r.b+1):null;
     if(b&&b!=='dark')why.push(`Before ${hl(r.a)}, ${LIMW[b]}`);if(a&&a!=='dark')why.push(`after ${hl(r.b+1)}, ${LIMW[a]}`)}
