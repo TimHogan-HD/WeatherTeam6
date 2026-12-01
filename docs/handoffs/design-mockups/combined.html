@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark" data-grad>
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -19,17 +19,17 @@
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --page:#0a0b0d;--pink:#f5f7fa;--pink2:#a9b0ba;--pline:#262a30;--panel:#14171b;--btn:#1d2126;
-  --paper:#111418;--i:#f5f7fa;--i2:rgba(245,247,250,.8);--i3:rgba(245,247,250,.6);--hair:rgba(245,247,250,.11);--well:rgba(245,247,250,.05);--bar:#252a31;
-  --good:#34d399;--fair:#fbbf24;--poor:#f87171;--water:#60a5fa;--sun:#fcd34d;--gx:0;
-  --sky-clear:rgba(96,165,250,.07);--sky-grey:rgba(245,247,250,.04);--sky-rain:rgba(96,165,250,.12);
-  --land:#181c21;--mwater:#1f3350;--scrim:rgba(0,0,0,.55);--frame:#000;color-scheme:dark}}
+  --page:#0b0c0d;--pink:#f4f7fa;--pink2:#bccad0;--pline:#26292c;--panel:#1a1d1f;--btn:#1d2022;
+  --paper:#121416;--i:#f4f7fa;--i2:#d3e1e4;--i3:#959ca3;--hair:#26292c;--well:rgba(244,247,250,.04);--bar:#26292c;
+  --good:#b8f542;--fair:#f6ad55;--poor:#fc8181;--water:#a5b4fc;--sun:#f6d860;--gx:0;
+  --sky-clear:rgba(165,180,252,.06);--sky-grey:rgba(244,247,250,.04);--sky-rain:rgba(165,180,252,.11);
+  --land:#1a1d1f;--mwater:#262b3d;--scrim:rgba(0,0,0,.55);--frame:#000;color-scheme:dark}}
 :root[data-theme="dark"]{
-  --page:#0a0b0d;--pink:#f5f7fa;--pink2:#a9b0ba;--pline:#262a30;--panel:#14171b;--btn:#1d2126;
-  --paper:#111418;--i:#f5f7fa;--i2:rgba(245,247,250,.8);--i3:rgba(245,247,250,.6);--hair:rgba(245,247,250,.11);--well:rgba(245,247,250,.05);--bar:#252a31;
-  --good:#34d399;--fair:#fbbf24;--poor:#f87171;--water:#60a5fa;--sun:#fcd34d;--gx:0;
-  --sky-clear:rgba(96,165,250,.07);--sky-grey:rgba(245,247,250,.04);--sky-rain:rgba(96,165,250,.12);
-  --land:#181c21;--mwater:#1f3350;--scrim:rgba(0,0,0,.55);--frame:#000;color-scheme:dark}
+  --page:#0b0c0d;--pink:#f4f7fa;--pink2:#bccad0;--pline:#26292c;--panel:#1a1d1f;--btn:#1d2022;
+  --paper:#121416;--i:#f4f7fa;--i2:#d3e1e4;--i3:#959ca3;--hair:#26292c;--well:rgba(244,247,250,.04);--bar:#26292c;
+  --good:#b8f542;--fair:#f6ad55;--poor:#fc8181;--water:#a5b4fc;--sun:#f6d860;--gx:0;
+  --sky-clear:rgba(165,180,252,.06);--sky-grey:rgba(244,247,250,.04);--sky-rain:rgba(165,180,252,.11);
+  --land:#1a1d1f;--mwater:#262b3d;--scrim:rgba(0,0,0,.55);--frame:#000;color-scheme:dark}
 
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -202,18 +202,11 @@ details.brk[open] summary svg{transform:rotate(180deg)}
 .wall em{grid-row:1/3;grid-column:2;font-style:normal;font-size:13px;color:var(--i2);text-align:right}
 .grp{font-size:13px;font-weight:600;color:var(--i2);margin:14px 0 2px}
 /* ===== Crag tab: ported from the Construct mockup (whole-app.html, Rock and sun + Crag pages) ===== */
+.h1,.cname,.goodl,.verd b{font-family:var(--fig);letter-spacing:0}
+.goodl{font-size:24px;line-height:1.1}.goodl small{font-family:var(--body);margin-top:3px}.h1{font-size:30px}.cname{font-size:24px}
+.sect h2,.brk .bh{font-family:var(--fig);text-transform:uppercase;letter-spacing:.08em;font-size:13.5px;color:var(--i3)}
 .cgx{--t1:var(--i);--t2:var(--i2);--t3:var(--i3);--font:var(--body);--slide:cubic-bezier(.2,.8,.2,1);--land:cubic-bezier(.2,.8,.2,1)}
-/* Dark gradient grounds (2026-12-01, round 3): the ground is a hue, not flat grey. Each holds its top colour under the header (150px) so the sticky header matches, then shifts. No grain, no glow. */
-:root[data-grad]{--hue:#6f9bd8;--bar:color-mix(in srgb,var(--hue) 20%,rgba(255,255,255,.08));--hair:color-mix(in srgb,var(--hue) 22%,rgba(255,255,255,.1));--well:color-mix(in srgb,var(--hue) 12%,rgba(255,255,255,.04));--panel:color-mix(in srgb,var(--hue) 12%,rgba(255,255,255,.04));--btn:color-mix(in srgb,var(--hue) 16%,rgba(255,255,255,.06));--pline:color-mix(in srgb,var(--hue) 22%,rgba(255,255,255,.1));--floor:radial-gradient(150% 36% at 50% 104%,color-mix(in srgb,var(--hue) 22%,transparent),transparent 72%);--good:#3ee08f;--fair:#ffc233;--poor:#ff5d6c;--water:#4cb2ff;--sun:#ffd84d;--paper:var(--gM)}
-:root[data-grad] .phone{background:var(--floor),var(--grad)}
-:root[data-grad] .status,:root[data-grad] .chd{background:var(--gT);transition:background-color .5s}
-:root[data-grad] .ctabs{border-bottom-color:rgba(255,255,255,.1)}
-:root[data-grad] .tabs{background:color-mix(in srgb,var(--hue) 16%,var(--gB))}
-:root[data-grad] .sheet,:root[data-grad] .mpanel{background:var(--gS,var(--gM))}
-@media (max-width:440px){:root[data-grad] .phone{background:none}:root[data-grad] .phone::before{content:"";position:fixed;inset:0;background:var(--floor),var(--grad);z-index:-1;pointer-events:none}}
-:root{--hue:var(--tc)}
-/* Temperature palette (owner pick 2026-12-01), after Mercury Weather: the top section is backed by a gradient whose hue is the air temperature at the selected hour. */
-:root{--tc:#2f7bff;--gT:color-mix(in srgb,var(--tc) 46%,#090b12);--gM:#0e111a;--gB:#090b12;--grad:linear-gradient(180deg,var(--gT) 0 150px,color-mix(in srgb,var(--tc) 30%,#090b12) 30%,color-mix(in srgb,var(--tc) 10%,#090b12) 52%,#090b12 70%)}
+/* Production look (owner pick B, 2026-12-01): colorsV2 tokens on a flat #121416 ground, Barlow Condensed for headings and figures */
 :root{--g0:#6c7079;--g1:#8a8e96;--g2:#a9acb3;--g3:#c9cbd0;--g4:#eceef2}
 :root:not([data-theme="dark"]){--g0:#c3c8cf;--g1:#9aa1ab;--g2:#727a86;--g3:#4b5360;--g4:#232a35}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--g0:#6c7079;--g1:#8a8e96;--g2:#a9acb3;--g3:#c9cbd0;--g4:#eceef2}}
@@ -1220,9 +1213,9 @@ function renderMe(){
     <p class="cap">Collected for building data. Nothing here is a score or a crag reading.</p>
     <div class="sect"><h2>Partners</h2><span>2</span></div><div><div class="prow">Sam<span>3 crags</span></div><div class="prow">Jo<span>5 crags</span></div></div>
     <button class="ghost" type="button">Invite a partner</button><p class="cap">Only you can make an invite link. Each partner keeps their own list.</p>
-    <div class="sect"><h2>App</h2><span></span></div><div><div class="prow">Units<span>°F · mph</span></div><button class="prow" type="button" id="meSt">Preview state<span id="meStV"></span></button><button class="prow" type="button" id="meTh">Appearance<span id="meThV"></span></button><button class="prow" type="button">Sign out<span></span></button></div>
+    <div class="sect"><h2>App</h2><span></span></div><div><div class="prow">Units<span>°F · mph</span></div><button class="prow" type="button" id="meSt">Preview state<span id="meStV"></span></button><button class="prow" type="button">Sign out<span></span></button></div>
     <div class="end"></div></div>`;
-  $('meStV').textContent=STATES[st];$('meSt').onclick=()=>{const k=Object.keys(STATES);st=k[(k.indexOf(st)+1)%k.length];renderMe()};$('meThV').textContent={auto:'Match the phone',light:'Light',dark:'Dark'}[theme];$('meTh').onclick=()=>setTheme(theme==='auto'?'light':theme==='light'?'dark':'auto');
+  $('meStV').textContent=STATES[st];$('meSt').onclick=()=>{const k=Object.keys(STATES);st=k[(k.indexOf(st)+1)%k.length];renderMe()};
   const range=(id,a,b,lo,hi,ticks,fmt)=>{const sv=el('svg',{viewBox:`0 0 ${W} 44`,width:'100%',height:44,role:'img','aria-label':`${fmt(a)} to ${fmt(b)}`});const x=v=>12+(v-lo)/(hi-lo)*(W-24);
     el('line',{x1:x(lo),x2:x(hi),y1:16,y2:16,stroke:'var(--hair)','stroke-width':4,'stroke-linecap':'round'},sv);el('line',{x1:x(a),x2:x(b),y1:16,y2:16,stroke:'var(--i)','stroke-width':4,'stroke-linecap':'round'},sv);
     [a,b].forEach(v=>el('circle',{cx:x(v),cy:16,r:9,fill:'var(--paper)',stroke:'var(--i)','stroke-width':2},sv));
@@ -1265,10 +1258,6 @@ function go(v){const same=v===view;view=v;scr.className='scr';render(v);if(!same
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='list'){day=NOWD;hr=NOWH}go(b.dataset.go)});
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{if(t.dataset.tab==='list'){day=NOWD;hr=NOWH}go(t.dataset.tab)});
 let theme='dark';
-// The ground takes its hue from the air temperature at the selected hour, so it repaints as that changes
-let pk='';function paint(){const R=document.documentElement;const k=ci+view+day+hr;if(k===pk)return;pk=k;
-  const T=temp(C(),day,hr);const st=[[15,'#5b5cff'],[28,'#2f7bff'],[38,'#14b8c4'],[55,'#f0508c'],[75,'#ff4d6d']];let c=st[0][1];for(const [v,h] of st)if(T>=v)c=h;R.style.setProperty('--tc',c)}
-setInterval(paint,120);
 function setTheme(t){theme=t;if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);
   document.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.th===t)));if(view==='me')renderMe()}
 document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>setTheme(b.dataset.th));
