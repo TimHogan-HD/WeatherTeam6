@@ -106,11 +106,12 @@ svg text:not([fill]){fill:var(--i3)}
 .score span em{font-style:normal;color:var(--i2)}
 
 /* Disclosure */
-details.brk{border-top:1px solid var(--hair);margin-top:22px}
+.brk{border-top:1px solid var(--hair);margin-top:22px}
 details.brk summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:48px;cursor:pointer;font-size:15px;font-weight:600}
 details.brk summary::-webkit-details-marker{display:none}
 details.brk summary span{font-size:13.5px;font-weight:400;color:var(--i3);display:flex;gap:6px;align-items:center}
 details.brk[open] summary svg{transform:rotate(180deg)}
+.brk .bh{display:flex;justify-content:space-between;align-items:baseline;padding:14px 0 6px;font-size:15px;font-weight:600}.brk .bh span{font-size:13.5px;font-weight:400;color:var(--i3)}
 .cause{padding:4px 0 12px;font-size:14px}
 .cause b{font-weight:600}
 .cause div{color:var(--i3);font-size:13.5px}
@@ -443,7 +444,7 @@ svg text.halo{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-lin
 .tape:focus-visible{outline:2px solid var(--i);outline-offset:-2px}
 .tape.held{cursor:grabbing}
 .strip{position:absolute;left:0;top:0;height:100%;will-change:transform}
-.strip .b{position:absolute;bottom:40px;width:32px;margin-left:-16px;border-radius:5px;background:var(--bar)!important;box-shadow:inset 0 3px 0 var(--c);transition:background-color .2s}
+.strip .b{position:absolute;bottom:40px;width:32px;margin-left:-16px;border-radius:5px;background:color-mix(in srgb,var(--i) 16%,transparent)!important;box-shadow:inset 0 3px 0 var(--c);transition:background-color .2s}
 .strip .b.on{background:var(--c)!important;box-shadow:none}
 .strip .t{position:absolute;bottom:30px;width:1px;background:var(--i3)}
 .strip .hl{position:absolute;bottom:10px;width:44px;margin-left:-22px;text-align:center;font-size:13px;color:var(--i3)}
@@ -688,7 +689,8 @@ function hourTape(host,c,d,onHour){const PX=56;
   const show=k=>{if(k===shown)return;shown=k;bars.forEach(b=>b.classList.toggle('on',+b.dataset.k===k));labs.forEach(b=>b.classList.toggle('on',+b.dataset.k===k));
     const sc=score(c,d,k),bc=sc===null?'transparent':raining(d*24+k)?'var(--water)':col(sc);host.style.setProperty('--bc',bc);roll(big,sc===null?'–':sc,sc===null?'var(--i3)':bc);
     tape.setAttribute('aria-valuenow',k);tape.setAttribute('aria-valuetext',`${hl(k)}, ${sc===null?'no score after dark':'score '+sc}`);if(k!==hr){hr=k;onHour()}};
-  const place=()=>{strip.style.transform=`translateX(${Wd/2-x(v)}px)`;show(clamp(Math.round(v),H0,H1))};
+  const sls=[...strip.querySelectorAll('.sl')];
+  const place=()=>{const o=Wd/2-x(v);strip.style.transform=`translateX(${o}px)`;sls.forEach(l=>{const p=o+parseFloat(l.style.left);l.style.visibility=p>14&&p<Wd-14?'':'hidden'});show(clamp(Math.round(v),H0,H1))};
   const settle=to=>{cancelAnimationFrame(raf);to=to===undefined?clamp(Math.round(v),H0,H1):to;if(RM){v=to;place();return}
     const step=()=>{v+=(to-v)*.22;if(Math.abs(to-v)<.003){v=to;place();return}place();raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)};
   const fling=()=>{cancelAnimationFrame(raf);let t0=performance.now();const step=t=>{const dt=Math.min(.05,(t-t0)/1000);t0=t;v+=vel*dt;vel*=Math.exp(-4*dt);
@@ -788,12 +790,9 @@ function scrubber(node,ref,onHour){node.style.touchAction='pan-y';node.style.cur
 
 function hero(){const c=C(),s=score(c,day,hr),sp=spreadOf(c,day,hr),r=goodRun(c,day),t=day*24+hr;
   $('when').textContent=whenText(day,hr);
-  const mw=$('miniW');mw.innerHTML='';mw.appendChild(cols(c,day,{H:24,sel:hr}));
-  $('goodl').innerHTML=`Good hours ${runText(r)}<small>${r?runLen(r)+' hours at 64 or more':'No hour reaches 64'}</small>`;
+  $('goodl').innerHTML=`${r?'Good hours '+runText(r):'No good hours '+(day===NOWD?'today':DN[day])}<small>${r?runLen(r)+' hours at 64 or more':'No hour reaches 64'}</small>`;
   $('warnW').innerHTML=warnHtml(c,day)+pill(c,day,hr);
   $('scoreW').innerHTML=s===null?`After dark, no score · sunset 4:35 PM`:`<em>Score at ${hl(hr)}</em> · runs put it ${sp[0]}–${sp[1]}`;
-  const sr=since(t);
-  $('rdW').innerHTML=`<span><i>Air</i> ${Math.round(temp(c,day,hr))}°</span><span><i>Wind</i> ${wind(c,day,hr)} mph</span><span><i>Rain</i> ${chanceAt(t)}%</span>`;
   $('brkW').innerHTML=breakdown(c,day,hr);
 }
 
@@ -804,6 +803,8 @@ function breakdown(c,d,h){const s=score(c,d,h);if(s===null||s>=100)return '';
   if(T<30){let e=h;while(e<=16&&temp(c,d,e)<30)e++;
     rows.push(`<div class="cause"><b>Cold</b><div>Air ${T}° · your range starts at 30° · ${e<=16?'eases ≈ '+hl(e):'stays cold today'}</div></div>`)}
   if(!rows.length)return '';
+  const n=rows.length===1?'1 thing':rows.length+' things';
+  if(rows.length<3)return `<div class="brk"><div class="bh">Why it is ${s}<span>${n} cost points</span></div>${rows.join('')}</div>`;
   return `<details class="brk" data-g="breakdown copy"><summary>Score breakdown<span>${rows.length===1?'1 thing':'2 things'} cost points<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span></summary>${rows.join('')}</details>`}
 function dayRow(c,d,onClick,extra){const b=document.createElement('button');b.type='button';b.className='drow';const ds=dayScore(c,d),r=goodRun(c,d),sd=sunDay(d);
   let rain='';if(extra){let mx=0;for(let h=0;h<24;h++)mx=Math.max(mx,chanceAt(d*24+h));rain=` · <b>Rain</b> <span style="color:var(--water)">${mx}%</span> · ${Math.round(WX[d].hi+c.dT)}°/${Math.round(WX[d].lo+c.dT)}°`}
@@ -816,10 +817,8 @@ function renderOv(){const c=C(),now=NOWD*24+NOWH,sr=Math.round(since(now));
   scr.innerHTML=cragHead('ov')+`<div class="pad">
     <div class="when" id="when"></div>
     <div class="goodl" id="goodl"></div><div id="warnW"></div>
-    <div class="mini" id="miniW" aria-hidden="true"></div>
     <div id="tapeW" data-g="score rolls above the needle"></div>
     <p class="sline" id="scoreW"></p>
-    <div class="rd" id="rdW"></div>
     <div id="brkW"></div>
     <div class="sect"><h2>Checks on days like this</h2><span>Too few to test</span></div>
     <div id="checks" style="margin-top:4px"></div>
@@ -829,8 +828,7 @@ function renderOv(){const c=C(),now=NOWD*24+NOWH,sr=Math.round(since(now));
   wireHead();hero();
   $('checks').innerHTML=[['14 Nov','Score 71','Dry','good'],['3 Nov','Score 58','Damp','fair']].map(([d,s,y,b])=>`<div class="ev"><b>${d}</b><em style="display:flex;gap:7px;align-items:center"><i style="width:9px;height:9px;border-radius:50%;background:var(--${b})"></i>${y}</em><span>${s} at 11 AM · your report</span></div>`).join('');
   $('repBtn').onclick=openRep;
-  hero();const tp=hourTape($('tapeW'),c,day,hero);const jump=()=>{hero();tp.to(hr)};
-  scrubber($('miniW'),()=>$('miniW').querySelector('svg'),jump)}
+  hero();hourTape($('tapeW'),c,day,hero)}
 
 // Daily, ported from the Construct mockup's Days page: a week of pill bars (the chosen day lit in its band colour),
 // the chosen day's figures, then seven rows with the low–high temperature on a hatched ruler.
