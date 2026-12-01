@@ -135,14 +135,17 @@ details.brk[open] summary svg{transform:rotate(180deg)}
 .dy{flex:1;min-width:0;border:0;background:none;padding:6px 0 5px;display:flex;flex-direction:column;align-items:center;gap:0;min-height:52px;border-radius:12px;color:var(--i)}
 .dy b{font-size:13.5px;font-weight:600}
 .dy span{font-size:11.5px;color:var(--i3);font-variant-numeric:tabular-nums}
-.dy i{width:5px;height:5px;border-radius:50%;margin-top:3px}
+.dy i{width:5px;height:5px;border-radius:50%;margin-top:3px;background:var(--good)}
+.dy i.n{width:8px;height:2px;border-radius:1px;margin-top:5px;background:var(--i3);opacity:.7}
 .dy[aria-pressed="true"]{background:var(--i);color:var(--paper)}
 .dy[aria-pressed="true"] span{color:inherit;opacity:.72}
+.dy[aria-pressed="true"] i.n{background:currentColor}
 .days.tight{padding-top:8px}
 .days.tight .dy{min-height:34px;padding:0 0 4px;position:relative;justify-content:center}
 .days.tight .dy b{font-size:13px}
 .days.tight .dy span{display:none}
 .days.tight .dy i{position:absolute;bottom:3px;left:50%;margin:0 0 0 -2px;width:4px;height:4px}
+.days.tight .dy i.n{width:8px;height:2px;margin-left:-4px;bottom:4px}
 .seg.mini{margin:8px 0 0 auto;max-width:180px;border-radius:10px;padding:2px}
 .seg.mini button{min-height:28px;font-size:12.5px;border-radius:8px}
 .ro.tight{margin-top:4px;min-height:0}
@@ -206,21 +209,24 @@ details.brk[open] summary svg{transform:rotate(180deg)}
 :root[data-pal="sky"] .ctabs {border-bottom-color:transparent}
 :root[data-pal="sky"]{--bar:rgba(255,255,255,.72);--hair:rgba(11,15,20,.1);--good:#0f9f55;--fair:#e08600;--poor:#e0364a;--water:#0b74d1}
 /* Dark gradient grounds (2026-12-01, round 3): the ground is a hue, not flat grey. Each holds its top colour under the header (150px) so the sticky header matches, then shifts. No grain, no glow. */
-:root[data-grad]{--bar:rgba(255,255,255,.11);--hair:rgba(255,255,255,.13);--well:rgba(255,255,255,.06);--panel:rgba(255,255,255,.06);--btn:rgba(255,255,255,.08);--pline:rgba(255,255,255,.14);--good:#3ee08f;--fair:#ffc233;--poor:#ff5d6c;--water:#4cb2ff;--sun:#ffd84d;--paper:var(--gM)}
-:root[data-grad] .phone{background:var(--grad)}
+:root[data-grad]{--hue:#6f9bd8;--bar:color-mix(in srgb,var(--hue) 20%,rgba(255,255,255,.08));--hair:color-mix(in srgb,var(--hue) 22%,rgba(255,255,255,.1));--well:color-mix(in srgb,var(--hue) 12%,rgba(255,255,255,.04));--panel:color-mix(in srgb,var(--hue) 12%,rgba(255,255,255,.04));--btn:color-mix(in srgb,var(--hue) 16%,rgba(255,255,255,.06));--pline:color-mix(in srgb,var(--hue) 22%,rgba(255,255,255,.1));--floor:radial-gradient(150% 36% at 50% 104%,color-mix(in srgb,var(--hue) 22%,transparent),transparent 72%);--good:#3ee08f;--fair:#ffc233;--poor:#ff5d6c;--water:#4cb2ff;--sun:#ffd84d;--paper:var(--gM)}
+:root[data-grad] .phone{background:var(--floor),var(--grad)}
 :root[data-grad] .status,:root[data-grad] .chd{background:var(--gT);transition:background-color .5s}
 :root[data-grad] .ctabs{border-bottom-color:rgba(255,255,255,.1)}
-:root[data-grad] .tabs{background:var(--gB)}
+:root[data-grad] .tabs{background:color-mix(in srgb,var(--hue) 16%,var(--gB))}
 :root[data-grad] .sheet,:root[data-grad] .mpanel{background:var(--gS,var(--gM))}
-@media (max-width:440px){:root[data-grad] .phone{background:none}:root[data-grad] .phone::before{content:"";position:fixed;inset:0;background:var(--grad);z-index:-1;pointer-events:none}}
+@media (max-width:440px){:root[data-grad] .phone{background:none}:root[data-grad] .phone::before{content:"";position:fixed;inset:0;background:var(--floor),var(--grad);z-index:-1;pointer-events:none}}
+:root[data-pal="dusk"],:root[data-pal="ridge"]{--hue:oklch(from var(--sky1) .72 calc(c + .05) h)}
+:root[data-pal="tide"],:root[data-pal="fieldd"]{--hue:#3aa6c9}
+:root[data-pal="ember"]{--hue:#e0559a}
+:root[data-pal="lit"]{--hue:var(--litc)}
+:root[data-pal="temp"]{--hue:var(--tc)}
 :root[data-pal="dusk"]{--gT:var(--sky1);--gM:#101631;--gB:#080a14;--grad:linear-gradient(180deg,var(--sky1) 0 150px,var(--sky2) 55%,#080a14)}
 :root[data-pal="tide"]{--gT:#042631;--gM:#08283f;--gB:#0f0f33;--grad:linear-gradient(180deg,#042631 0 150px,#06304a 38%,#101c4c 75%,#0f0f33)}
-:root[data-pal="aurora"]{--gT:#050b16;--gM:#0a1426;--gB:#070a16;--grad:radial-gradient(120% 42% at 10% 42%,rgba(20,214,160,.26),transparent 70%),radial-gradient(110% 40% at 95% 72%,rgba(150,100,255,.30),transparent 70%),radial-gradient(90% 30% at 60% 100%,rgba(40,120,255,.22),transparent 70%),linear-gradient(180deg,#050b16 0 150px,#07101e)}
 :root[data-pal="ember"]{--gT:#1c0816;--gM:#2a0b22;--gB:#0d0716;--grad:linear-gradient(180deg,#1c0816 0 150px,#330c26 38%,#250d34 72%,#0d0716)}
-:root[data-pal="violet"]{--gT:#100c2a;--gM:#1c1450;--gB:#0d0922;--grad:linear-gradient(180deg,#100c2a 0 150px,#1e1552 42%,#2c1559 78%,#120a2c)}
 /* Round 4 (2026-12-01), from research. ridge: Apple Weather's conditions-driven sky (time-of-day base plus a condition layer) with Construct's world-as-metaphor depth: the sky at the selected hour over two bluff silhouettes. lit: Construct Passo, one colour of light per page on near-black (cool hues and alpenglow pink only: a warm hue at low strength on black turns brown). temp: Mercury Weather, the top section backed by a gradient that is the conditions (air temperature). */
 :root[data-pal="ridge"]{--gT:var(--sky1);--gM:#0b0f1c;--gB:#070a12;--grad:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20390%20120%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M0%2092%20L38%2086%20L62%2074%20L70%2058%20L118%2054%20L132%2060%20L150%2058%20L158%2070%20L196%2078%20L240%2072%20L262%2050%20L268%2040%20L330%2038%20L338%2048%20L352%2052%20L362%2068%20L390%2074%20V120%20H0Z%22%20fill%3D%22%23070a12%22%2F%3E%3C%2Fsvg%3E") 0 47%/100% 20% no-repeat,url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20390%20120%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M0%2070%20C40%2052%2070%2058%20105%2046%20S170%2030%20205%2044%20S265%2062%20300%2050%20S360%2036%20390%2048%20V120%20H0Z%22%20fill%3D%22rgba(6%2C9%2C20%2C.42)%22%2F%3E%3C%2Fsvg%3E") 0 41%/100% 20% no-repeat,linear-gradient(180deg,var(--sky1) 0 150px,var(--sky2) 42%,#070a12 58%)}
-:root[data-pal="lit"]{--litc:#6d5dfc;--gT:color-mix(in srgb,var(--litc) 24%,#0c0d10);--gM:#111318;--gB:#0c0d10;--grad:linear-gradient(180deg,var(--gT) 0 150px,transparent 150px),radial-gradient(120% 42% at 50% 150px,color-mix(in srgb,var(--litc) 24%,transparent),transparent 72%),#0c0d10}
+:root[data-pal="lit"]{--litc:#22b8cf;--gT:color-mix(in srgb,var(--litc) 24%,#0c0d10);--gM:#111318;--gB:#0c0d10;--grad:linear-gradient(180deg,var(--gT) 0 150px,transparent 150px),radial-gradient(120% 42% at 50% 150px,color-mix(in srgb,var(--litc) 24%,transparent),transparent 72%),#0c0d10}
 :root[data-pal="temp"]{--tc:#2f7bff;--gT:color-mix(in srgb,var(--tc) 46%,#090b12);--gM:#0e111a;--gB:#090b12;--grad:linear-gradient(180deg,var(--gT) 0 150px,color-mix(in srgb,var(--tc) 30%,#090b12) 30%,color-mix(in srgb,var(--tc) 10%,#090b12) 52%,#090b12 70%)}
 :root[data-pal="fieldd"]{--gT:#042631;--gM:#08283f;--gB:#0f0f33;--grad:linear-gradient(180deg,#042631 0 150px,#06304a 38%,#101c4c 75%,#0f0f33)}
 :root[data-pal="fieldd"] .status,:root[data-pal="fieldd"] .chd{background:var(--fld,var(--gT));color:var(--fldInk,var(--i))}
@@ -475,7 +481,7 @@ svg text.halo{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-lin
 .mini{margin-top:10px;cursor:pointer}
 .mini svg{display:block}
 .tape{position:relative;height:206px;margin:4px -22px 0;overflow:hidden;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;
-  -webkit-mask:linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent);mask:linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent)}
+  -webkit-mask:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 10px),transparent);mask:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 10px),transparent)}
 .tape:focus-visible{outline:2px solid var(--i);outline-offset:-2px}
 .tape.held{cursor:grabbing}
 .strip{position:absolute;left:0;top:0;height:100%;will-change:transform}
@@ -485,7 +491,8 @@ svg text.halo{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-lin
 .strip .hl{position:absolute;bottom:10px;width:44px;margin-left:-22px;text-align:center;font-size:13px;color:var(--i3)}
 .strip .hl.on{color:var(--i);font-weight:600}
 .strip .sun{position:absolute;bottom:30px;top:58px;width:0;border-left:1.5px dashed var(--sun)}
-.strip .sl{position:absolute;top:44px;font-size:12px;color:var(--i2);white-space:nowrap;transform:translateX(-50%)}
+.strip .sl{position:absolute;top:44px;font-size:12px;color:var(--i2);white-space:nowrap;padding:0 5px}
+.strip .sl.r{transform:translateX(-100%)}
 .needle{position:absolute;left:50%;top:50px;bottom:36px;width:2px;margin-left:-1px;background:var(--i);pointer-events:none}
 .needle::after{content:"";position:absolute;left:50%;bottom:-5px;width:8px;height:8px;margin-left:-6px;border-radius:50%;background:var(--paper);border:2px solid var(--i)}
 .tsc{position:absolute;left:0;right:0;top:4px;text-align:center;font:600 38px/1 var(--fig);pointer-events:none}
@@ -550,7 +557,21 @@ svg text.halo{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-lin
 .showg [data-g]{outline:1.5px dashed var(--fair);outline-offset:3px;position:relative}
 .showg [data-g]::after{content:"Guess: " attr(data-g);position:absolute;left:0;top:-10px;font:600 10.5px/1.5 var(--body);background:var(--fair);color:var(--paper);padding:0 6px;border-radius:4px;z-index:6;white-space:nowrap;pointer-events:none}
 
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* States: loading, failed, offline, empty. A missing forecast is a gap and a dash, never a number. */
+.sk{display:block;background:var(--bar);border-radius:7px;animation:skp 1.4s ease-in-out infinite alternate}
+@keyframes skp{from{opacity:1}to{opacity:.45}}
+.skrow{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:10px 12px;border-top:1px solid var(--hair);padding:14px 0 16px}
+.skrow .n{font-size:18px;font-weight:600;line-height:1.2}.skrow .n small{display:block;font-size:13px;font-weight:400;color:var(--i3)}
+.skrow .s1{height:30px}.skrow .s2{grid-column:1/3;height:34px}.skrow .s3{grid-column:1/3;height:12px;width:72%}
+.stbar{display:flex;gap:9px;align-items:flex-start;margin:12px 22px 0;padding:10px 12px;border-radius:12px;background:var(--well);border:1px solid var(--hair);font-size:13.5px;line-height:1.4;color:var(--i2)}
+.stbar svg{flex:0 0 auto;margin-top:1px;color:var(--i)}.stbar b{color:var(--i);font-weight:600}
+.stmsg{padding:26px 0 6px}.stmsg h2{font-size:21px;font-weight:600;margin:0;letter-spacing:-.01em}
+.stmsg p{margin:8px 0 0;font-size:15px;line-height:1.5;color:var(--i2);max-width:34ch}
+.stmsg .btn{margin-top:20px}.stmsg .lnk{display:block;margin:12px auto 0;border:0;background:none;color:var(--i2);font-size:14.5px;min-height:40px;text-decoration:underline;text-underline-offset:4px}
+.deadrow{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--hair);padding:13px 0;font-size:16.5px;font-weight:600}
+.deadrow small{display:block;font-size:13px;font-weight:400;color:var(--i3)}.deadrow b{font:600 26px/1 var(--fig);color:var(--i3)}
+.sktape{height:150px;margin-top:14px}
+@media (prefers-reduced-motion:reduce){.sk{animation:none;opacity:.7}*{transition:none!important}}
 /* On a phone the page itself scrolls (native momentum, no box inside a box); the tab bar is fixed to the screen */
 @media (max-width:440px){.wrap{padding:0;display:block}
   .phone{border-radius:0;box-shadow:none;margin:0;width:100%;max-width:none;height:auto;min-height:100vh;min-height:100dvh;overflow:visible}
@@ -675,13 +696,13 @@ function roll(node,v,color){node.style.color=color;const cur=node.querySelector(
   cur.classList.add('out');node.appendChild(nu);requestAnimationFrame(()=>requestAnimationFrame(()=>{cur.style.transform='translateY(-170%)';nu.style.transform='none'}));setTimeout(()=>cur.remove(),560)}
 // The hour tape (Construct "Weather"): the day's hour columns slide under one fixed needle.
 // Drag or flick; it settles on an hour. Sunrise and sunset are dashed lines on the tape itself.
-function hourTape(host,c,d,onHour){const PX=58;
+function hourTape(host,c,d,onHour){const PX=56;
   host.style.position='relative';host.innerHTML=`<span class="tglow" aria-hidden="true"></span><div class="tape" tabindex="0" role="slider" aria-label="Hour" aria-valuemin="${H0}" aria-valuemax="${H1}"><div class="strip"></div><span class="needle" aria-hidden="true"></span><div class="tsc"><span class="roll"></span></div></div>`;
   const tape=host.querySelector('.tape'),strip=tape.querySelector('.strip'),big=tape.querySelector('.roll');let Wd=tape.clientWidth||390,v=hr,vel=0,raf=0,held=false,lx=0,lt=0,shown=-1;
   const x=k=>(k-H0)*PX;let s='';
   HRS.forEach(k=>{const sc=score(c,d,k),rn=raining(d*24+k),hh=sc===null?4:rn?10:18+sc*1.05;
     s+=`<i class="b" data-k="${k}" style="left:${x(k)}px;height:${hh}px;--c:${sc===null?'var(--i3)':rn?'var(--water)':col(sc)}"></i><span class="hl" data-k="${k}" style="left:${x(k)}px">${hs(k)}</span><i class="t" style="left:${x(k)}px;height:7px"></i><i class="t" style="left:${x(k)+PX/2}px;height:4px"></i>`});
-  [[RISE,'Sunrise 7:21'],[SET,'Sunset 4:35']].forEach(([t,l])=>{const px=x(t-.5);s+=`<i class="sun" style="left:${px}px"></i><span class="sl" style="left:${px}px">${l}</span>`});
+  [[RISE,'Sunrise 7:21'],[SET,'Sunset 4:35']].forEach(([t,l])=>{const px=x(t-.5);s+=`<i class="sun" style="left:${px}px"></i><span class="sl${t===SET?' r':''}" style="left:${px}px">${l}</span>`});
   strip.innerHTML=s;strip.style.width=(HRS.length*PX)+'px';const bars=[...strip.querySelectorAll('.b')],labs=[...strip.querySelectorAll('.hl')];
   const show=k=>{if(k===shown)return;shown=k;bars.forEach(b=>b.classList.toggle('on',+b.dataset.k===k));labs.forEach(b=>b.classList.toggle('on',+b.dataset.k===k));
     const sc=score(c,d,k),bc=sc===null?'transparent':raining(d*24+k)?'var(--water)':col(sc);host.style.setProperty('--bc',bc);roll(big,sc===null?'–':sc,sc===null?'var(--i3)':bc);
@@ -766,7 +787,7 @@ const NAT=matchMedia('(max-width:440px)');
 const SC={get top(){return NAT.matches?scrollY:scr.scrollTop},set top(v){if(NAT.matches)scrollTo(0,v);else scr.scrollTop=v}};
 function dayPicker(onPick){const w=document.createElement('div');w.className='days';w.setAttribute('role','group');w.setAttribute('aria-label','Day');
   for(let d=0;d<7;d++){const b=document.createElement('button');b.type='button';b.className='dy';b.setAttribute('aria-pressed',String(d===day));
-    const any=CR.some(c=>goodRun(c,d));b.innerHTML=`<b>${d===0?'Today':DS[d]}</b><span>${DATE[d].split(' ')[0]}</span><i style="background:${any?'var(--good)':'transparent'}"></i>`;
+    const any=CR.some(c=>goodRun(c,d));b.innerHTML=`<b>${d===0?'Today':DS[d]}</b><span>${DATE[d].split(' ')[0]}</span><i class="${any?'g':'n'}"></i>`;
     b.setAttribute('aria-label',`${DN[d]} ${DATE[d]}${any?', good hours somewhere':''}`);b.onclick=()=>{day=d;if(d!==NOWD&&hr===NOWH)hr=13;if(d===NOWD)hr=NOWH;onPick()};w.appendChild(b)}
   return w}
 const pill=(c,d,h)=>raining(d*24+h)?`<span class="pill">${skyIcon('rain',14)}Raining · radar 9:55 AM</span>`:'';
@@ -1165,13 +1186,13 @@ function renderMe(){
     <div class="ev"><b>Map pins hard to tap</b><em>Sam</em><span>2 days ago · app</span></div>
     <div class="ev"><b>Devil's Lake said dry, was damp</b><em>Jo</em><span>Forecast check · 21 Nov</span></div>
     <div class="sect"><h2>Thermometer</h2><span>Yours only</span></div>
-    <div class="rd" style="margin-top:12px"><span><i>Last</i> 34.2° · 12 min ago</span><span><i>Humidity</i> 61%</span><span><i>Readings</i> 2,184 since 20 Nov</span></div>
+    <div class="rd" style="margin-top:12px"><span><i>Last</i> 34.2° · 12 min ago (sample)</span><span><i>Humidity</i> 61%</span><span><i>Readings</i> 2,184 since 20 Nov</span></div>
     <p class="cap">Collected for building data. Nothing here is a score or a crag reading.</p>
     <div class="sect"><h2>Partners</h2><span>2</span></div><div><div class="prow">Sam<span>3 crags</span></div><div class="prow">Jo<span>5 crags</span></div></div>
     <button class="ghost" type="button">Invite a partner</button><p class="cap">Only you can make an invite link. Each partner keeps their own list.</p>
-    <div class="sect"><h2>App</h2><span></span></div><div><div class="prow">Units<span>°F · mph</span></div><button class="prow" type="button" id="mePal">Palette<span id="mePalV"></span></button><button class="prow" type="button" id="meTh">Appearance<span id="meThV"></span></button><button class="prow" type="button">Sign out<span></span></button></div>
+    <div class="sect"><h2>App</h2><span></span></div><div><div class="prow">Units<span>°F · mph</span></div><button class="prow" type="button" id="mePal">Palette<span id="mePalV"></span></button><button class="prow" type="button" id="meSt">Preview state<span id="meStV"></span></button><button class="prow" type="button" id="meTh">Appearance<span id="meThV"></span></button><button class="prow" type="button">Sign out<span></span></button></div>
     <div class="end"></div></div>`;
-  $('mePalV').textContent=PALS[pal];$('mePal').onclick=()=>{const k=Object.keys(PALS);setPal(k[(k.indexOf(pal)+1)%k.length])};$('meThV').textContent={auto:'Match the phone',light:'Light',dark:'Dark'}[theme];$('meTh').onclick=()=>setTheme(theme==='auto'?'light':theme==='light'?'dark':'auto');
+  $('meStV').textContent=STATES[st];$('meSt').onclick=()=>{const k=Object.keys(STATES);st=k[(k.indexOf(st)+1)%k.length];renderMe()};$('mePalV').textContent=PALS[pal];$('mePal').onclick=()=>{const k=Object.keys(PALS);setPal(k[(k.indexOf(pal)+1)%k.length])};$('meThV').textContent={auto:'Match the phone',light:'Light',dark:'Dark'}[theme];$('meTh').onclick=()=>setTheme(theme==='auto'?'light':theme==='light'?'dark':'auto');
   const range=(id,a,b,lo,hi,ticks,fmt)=>{const sv=el('svg',{viewBox:`0 0 ${W} 44`,width:'100%',height:44,role:'img','aria-label':`${fmt(a)} to ${fmt(b)}`});const x=v=>12+(v-lo)/(hi-lo)*(W-24);
     el('line',{x1:x(lo),x2:x(hi),y1:16,y2:16,stroke:'var(--hair)','stroke-width':4,'stroke-linecap':'round'},sv);el('line',{x1:x(a),x2:x(b),y1:16,y2:16,stroke:'var(--i)','stroke-width':4,'stroke-linecap':'round'},sv);
     [a,b].forEach(v=>el('circle',{cx:x(v),cy:16,r:9,fill:'var(--paper)',stroke:'var(--i)','stroke-width':2},sv));
@@ -1191,22 +1212,39 @@ $('repSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('repSeg').que
 $('repSend').onclick=()=>{closeRep();$('repSend').disabled=true;$('repSeg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked','false'))};
 
 /* ---------- Router ---------- */
+/* ---------- States (preview from Profile > Preview state, or ?state=) ---------- */
+let st='live';const STATES={live:'Live',loading:'Loading',failed:'Failed',offline:'Offline',empty:'No crags'};
+const CLOUDX='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6.2 9.2 4.4 4.4 0 0 0 7 18z"/><path d="M4 3l16 18"/></svg>';
+const offBar=()=>`<div class="stbar" role="status">${CLOUDX}<span><b>Offline.</b> Showing the forecast read at 9:12 AM, 50 min ago. Scores update when you're back online.</span></div>`;
+const lhd=m=>`<div class="lhd"><div><h1 class="h1">Conditions</h1><div class="meta">${m}</div></div></div>`;
+const retry=()=>{st='loading';go(view);setTimeout(()=>{st='live';go(view)},1100)};
+const SV={
+  list:{
+    loading(){scr.innerHTML=lhd('Reading the forecast…')+`<div class="pad" aria-busy="true" style="margin-top:10px">${CR.map(c=>`<div class="skrow"><div class="n">${c.n}<small>${c.rock}</small></div><span class="sk s1" aria-hidden="true"></span><span class="sk s2" aria-hidden="true"></span><span class="sk s3" aria-hidden="true"></span></div>`).join('')}</div>`},
+    failed(){scr.innerHTML=lhd('Not updated')+`<div class="pad"><div class="stmsg" role="alert"><h2>The forecast didn't load</h2><p>Open-Meteo didn't answer after 3 tries. Scores stay blank until it does, so nothing here is a guess.</p><button class="btn" type="button" id="rt">Try again</button></div>
+      ${CR.map(c=>`<div class="deadrow"><span>${c.n}<small>${c.rock} · no forecast</small></span><b aria-label="no score">–</b></div>`).join('')}</div>`;$('rt').onclick=retry},
+    empty(){scr.innerHTML=lhd('No crags yet')+`<div class="pad"><div class="stmsg"><h2>Add your first crag</h2><p>Each crag you add gets a score for now and the next 7 days, from its rock and the forecast.</p><button class="btn" type="button">Add a crag</button><button class="lnk" type="button" id="toMap">Find one on the map</button></div></div>`;$('toMap').onclick=()=>go('map')}},
+  ov:{
+    loading(){scr.innerHTML=cragHead('ov')+`<div class="pad" aria-busy="true"><div class="meta" style="margin-top:14px">Reading the forecast for ${C().n}…</div><span class="sk" style="height:22px;width:62%;margin-top:12px" aria-hidden="true"></span><span class="sk sktape" aria-hidden="true"></span><span class="sk" style="height:14px;width:80%;margin-top:14px" aria-hidden="true"></span><span class="sk" style="height:14px;width:55%;margin-top:10px" aria-hidden="true"></span></div>`;wireHead()},
+    failed(){scr.innerHTML=cragHead('ov')+`<div class="pad"><div class="stmsg" role="alert"><h2>No score for ${C().n} right now</h2><p>The forecast didn't load: Open-Meteo didn't answer after 3 tries. The score is withheld rather than guessed.</p><button class="btn" type="button" id="rt">Try again</button></div></div>`;wireHead();$('rt').onclick=retry}}};
+function render(v){const f=SV[v]&&SV[v][st];if(f){f();return}if(st==='empty'&&v!=='list'&&TAB[v]==='list'){view='list';SV.list.empty();return}R[v]();
+  if(st==='offline'&&TAB[v]==='list'){const h=scr.querySelector('.chd,.lhd');if(h)h.insertAdjacentHTML('afterend',offBar())}}
 const R={list:renderList,ov:renderOv,daily:renderDaily,hourly:renderHourly,precip:renderPrecip,crag:renderCrag,trips:renderTrips,map:renderMap,me:renderMe};
 const TAB={list:'list',ov:'list',daily:'list',hourly:'list',precip:'list',crag:'list',trips:'trips',map:'map',me:'me'};
-function go(v){const same=v===view;view=v;scr.className='scr';R[v]();if(!same||v==='list')SC.top=0;
+function go(v){const same=v===view;view=v;scr.className='scr';render(v);if(!same||v==='list')SC.top=0;
   document.querySelectorAll('[data-go]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===v)));
   document.querySelectorAll('.tab').forEach(t=>t.toggleAttribute('aria-current',t.dataset.tab===TAB[v]));
   document.querySelectorAll('.tab').forEach(t=>{if(t.dataset.tab===TAB[v])t.setAttribute('aria-current','page')})}
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='list'){day=NOWD;hr=NOWH}go(b.dataset.go)});
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{if(t.dataset.tab==='list'){day=NOWD;hr=NOWH}go(t.dataset.tab)});
 let theme='dark';
-const PALS={graphite:'Graphite',night:'Night',day:'Daylight',sky:'Sky',dusk:'Dusk',field:'Score field',cobalt:'Cobalt',tide:'Tide',aurora:'Aurora',ember:'Ember',violet:'Violet',fieldd:'Field (dark)',ridge:'Ridge',lit:'Lit',temp:'Temperature'};const GRADS=['dusk','tide','aurora','ember','violet','fieldd','ridge','lit','temp'];const LIVE=['sky','dusk','field','fieldd','ridge','lit','temp'];const LIGHTP=['day','sky','field','cobalt'];let pal='graphite';
+const PALS={graphite:'Graphite',night:'Night',day:'Daylight',sky:'Sky',dusk:'Dusk',field:'Score field',cobalt:'Cobalt',tide:'Tide',ember:'Ember',fieldd:'Field (dark)',ridge:'Ridge',lit:'Lit',temp:'Temperature'};const GRADS=['dusk','tide','ember','fieldd','ridge','lit','temp'];const LIVE=['sky','dusk','field','fieldd','ridge','lit','temp'];const LIGHTP=['day','sky','field','cobalt'];let pal='graphite';
 function setPal(p){pal=p;document.documentElement.setAttribute('data-pal',p);document.documentElement.toggleAttribute('data-grad',GRADS.includes(p));const L=LIGHTP.includes(p);if(L&&theme!=='light')setTheme('light');else if(!L&&theme==='light')setTheme('dark');else if(view==='me')renderMe();paint()}
 // Sky, dusk and field read the selected hour, so they repaint as it changes
 const SKY={light:{dawn:['#ffd7b5','#e3ecff'],clear:['#a8d4ff','#dcecff'],dusk:['#ffc08f','#eadcff'],grey:['#cbd4e0','#e4e9f0'],rain:['#9fb4cf','#d5dfeb']},dark:{dawn:['#3b1f4f','#1a1a3d'],clear:['#0b3a72','#0e1f4a'],dusk:['#55204e','#24164a'],grey:['#1f2b40','#121a2e'],rain:['#0f3358','#0c1a33']}};
 let pk='';function paint(){const R=document.documentElement;if(!LIVE.includes(pal))return;const k=pal+ci+view+day+hr;if(k===pk)return;pk=k;
-  if(pal==='lit'){const sc=score(C(),day,hr);const m={daily:'var(--good)',hourly:'#3b82f6',precip:'var(--water)',crag:'#ff4f7b'};R.style.setProperty('--litc',m[view]||'#6d5dfc');return}
-  if(pal==='temp'){const T=temp(C(),day,hr);const st=[[15,'#5b5cff'],[28,'#2f7bff'],[38,'#14b8c4'],[55,'#ff8a3d'],[75,'#ff4d6d']];let c=st[0][1];for(const [v,h] of st)if(T>=v)c=h;R.style.setProperty('--tc',c);return}
+  if(pal==='lit'){const sc=score(C(),day,hr);const m={daily:'var(--good)',hourly:'#3b82f6',precip:'var(--water)',crag:'#ff4f7b'};R.style.setProperty('--litc',m[view]||'#22b8cf');return}
+  if(pal==='temp'){const T=temp(C(),day,hr);const st=[[15,'#5b5cff'],[28,'#2f7bff'],[38,'#14b8c4'],[55,'#f0508c'],[75,'#ff4d6d']];let c=st[0][1];for(const [v,h] of st)if(T>=v)c=h;R.style.setProperty('--tc',c);return}
   if(pal==='field'||pal==='fieldd'){const sc=score(C(),day,hr);const b=sc===null?null:band(sc);R.style.setProperty('--fld',b?'var(--'+b+')':'var(--paper)');R.style.setProperty('--fldInk',b==='fair'?'#0b0f14':b?'#fff':'var(--i)');return}
   const t=(hr-RISE)/(SET-RISE),sk=skyKind(day,hr),ph=sk==='rain'?'rain':sk==='grey'?'grey':night(hr)||t>.8?'dusk':t<.18?'dawn':'clear';const c=SKY[pal==='dusk'||pal==='ridge'?'dark':'light'][ph];R.style.setProperty('--sky1',c[0]);R.style.setProperty('--sky2',c[1])}
 setInterval(()=>{if(LIVE.includes(pal))paint()},120);
@@ -1214,7 +1252,7 @@ function setTheme(t){theme=t;if(t==='auto')document.documentElement.removeAttrib
   document.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.th===t)));if(view==='me')renderMe()}
 document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>setTheme(b.dataset.th));
 window.WT={go,set:(o)=>{if('ci'in o)ci=o.ci;if('day'in o)day=o.day;if('hr'in o)hr=o.hr;if('reading'in o)reading=o.reading;if('layer'in o)layer=o.layer;if('hAs'in o)hAs=o.hAs;if('gTab'in o)gTab=o.gTab;if('tView'in o)tView=o.tView;go(o.view||view)},setTheme};
-{const q=new URLSearchParams(location.search);if(q.get('pal')in PALS)setPal(q.get('pal'));if(q.get('view')){ci=+(q.get('ci')||0);go(q.get('view'))}else go('list')}
+{const q=new URLSearchParams(location.search);if(q.get('state')in STATES)st=q.get('state');if(q.get('pal')in PALS)setPal(q.get('pal'));if(q.get('view')){ci=+(q.get('ci')||0);go(q.get('view'))}else go('list')}
 })();
 </script>
 </body>
