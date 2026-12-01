@@ -25,19 +25,17 @@ iframe{display:block;width:390px;height:844px;border:0;border-radius:28px;backgr
 <body>
 <div class="pick" role="group" aria-label="Chart">
   <button type="button" data-p="now" aria-pressed="true">Current</button>
-  <button type="button" data-p="a" aria-pressed="false">Why lanes</button>
-  <button type="button" data-p="b" aria-pressed="false">One curve</button>
-  <button type="button" data-p="d" aria-pressed="false">Cost stack</button>
-  <button type="button" data-p="e" aria-pressed="false">Focus</button>
+  <button type="button" data-p="f" aria-pressed="false">Ridge</button>
+  <button type="button" data-p="g" aria-pressed="false">Sky meteogram</button>
+  <button type="button" data-p="h" aria-pressed="false">Score bars</button>
   <button type="button" data-p="list" aria-pressed="false">List: grid</button>
 </div>
 <div class="row">
   <div class="ph on" data-p="now"><span>Current</span><iframe title="Current" src="combined.html?view=hourly&hv=now"></iframe></div>
-  <div class="ph" data-p="a"><span>Why lanes</span><iframe title="Why lanes" src="combined.html?view=hourly&hv=a" loading="lazy"></iframe></div>
-  <div class="ph" data-p="b"><span>One curve</span><iframe title="One curve" src="combined.html?view=hourly&hv=b" loading="lazy"></iframe></div>
-  <div class="ph" data-p="d"><span>Cost stack</span><iframe title="Cost stack" src="combined.html?view=hourly&hv=d" loading="lazy"></iframe></div>
-  <div class="ph" data-p="e"><span>Focus</span><iframe title="Focus" src="combined.html?view=hourly&hv=e" loading="lazy"></iframe></div>
-  <div class="ph" data-p="list"><span>List: grid</span><iframe title="List: grid" src="combined.html?view=hourly&hv=d&as=list" loading="lazy"></iframe></div>
+  <div class="ph" data-p="f"><span>Ridge</span><iframe title="Ridge" src="combined.html?view=hourly&hv=f" loading="lazy"></iframe></div>
+  <div class="ph" data-p="g"><span>Sky meteogram</span><iframe title="Sky meteogram" src="combined.html?view=hourly&hv=g" loading="lazy"></iframe></div>
+  <div class="ph" data-p="h"><span>Score bars</span><iframe title="Score bars" src="combined.html?view=hourly&hv=h" loading="lazy"></iframe></div>
+  <div class="ph" data-p="list"><span>List: grid</span><iframe title="List: grid" src="combined.html?view=hourly&hv=h&as=list" loading="lazy"></iframe></div>
 </div>
 <script>
 document.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{
