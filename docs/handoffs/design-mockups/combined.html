@@ -189,42 +189,6 @@ details.brk[open] summary svg{transform:rotate(180deg)}
 .wall span{font-size:13px;color:var(--i3);grid-column:1/2}
 .wall em{grid-row:1/3;grid-column:2;font-style:normal;font-size:13px;color:var(--i2);text-align:right}
 .grp{font-size:13px;font-weight:600;color:var(--i2);margin:14px 0 2px}
-/* ===== Daily: ported from the Construct mockup's Days page ===== */
-.dx{--t1:var(--i);--t2:var(--i2);--t3:var(--i3);--font:var(--body)}
-.dx .lbl{font:500 12px/1.25 var(--font);color:var(--t3)}
-.wkb{position:relative;height:230px;margin:22px 20px 0 46px;display:grid;grid-template-columns:repeat(7,1fr);align-items:end}
-.wkb .scale{position:absolute;left:-30px;top:0;bottom:24px}
-.wkb .scale span{position:absolute;left:0;transform:translateY(-50%);font:500 12px/1 var(--font);color:var(--t3)}
-.wkb .col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:8px;position:relative}
-.wkb .bar{width:31px;border-radius:99px;background:var(--bar);transition:height .7s cubic-bezier(.2,.8,.2,1),background-color .3s}
-.wkb .col.on .bar{background:var(--c)}
-.wkb .d{font:500 12px/1 var(--font);color:var(--t3);height:16px}
-.wkb .col.on .d{color:var(--t1);font-weight:600}
-.wkb .col button{position:absolute;inset:0;border:0;background:none}
-.dcard{margin:30px 20px 0}
-.dbig{font-size:76px;font-weight:600;line-height:.9;padding-bottom:12px;border-bottom:2px solid var(--i)}
-.dwhen{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font:500 17px/1.2 var(--font)}
-.dwhen button{border:0;background:var(--well);box-shadow:inset 0 0 0 1px var(--hair);border-radius:99px;height:34px;padding:0 14px;font:500 14px/1 var(--font);color:var(--i)}
-.dx .stats{margin-top:20px}
-.dx .stat b small{font-size:14px;font-weight:500;margin-left:2px;color:var(--t2)}
-.dx .sec{margin:34px 20px 0}
-.dx .sec .hd{display:flex;justify-content:space-between;align-items:baseline}
-.dx .sec h2{margin:0;font:600 17px/1.2 var(--font)}
-#rows{margin-top:12px}
-.row{display:grid;grid-template-columns:62px 1fr 44px;align-items:center;gap:12px 12px;width:100%;padding:14px 0 12px;border:0;border-top:1px solid var(--hair);background:none;color:inherit;text-align:left;font:inherit;cursor:pointer}
-.row:first-child{border-top:0}
-.row .dn b{display:block;font:600 15px/1.1 var(--font)}
-.row .dn .lbl{display:block;margin-top:3px}
-.range{position:relative;height:6px;border-radius:9px;margin-top:14px}
-.range i{position:absolute;top:0;bottom:0;border-radius:9px;background:var(--i)}
-.range em{position:absolute;top:-19px;font:500 12px/1 var(--font);font-style:normal;color:var(--t2)}
-.row .rc{text-align:right;font:600 15px/1 var(--fig)}
-.row .rc small{font-size:12px;color:var(--t2)}
-.row .st{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:2px}
-.row .st b{display:block;font:600 15px/1.1 var(--fig);font-size:16px}
-.row .st .lbl{display:block;margin-top:3px}
-.row.sel{background:var(--well);margin:0 -12px;padding-left:12px;padding-right:12px;width:calc(100% + 24px);border-radius:18px;border-color:transparent}
-.row.sel+.row{border-color:transparent}
 /* ===== Crag tab: ported from the Construct mockup (whole-app.html, Rock and sun + Crag pages) ===== */
 .cgx{--t1:var(--i);--t2:var(--i2);--t3:var(--i3);--font:var(--body);--slide:cubic-bezier(.2,.8,.2,1);--land:cubic-bezier(.2,.8,.2,1)}
 :root{--g0:#6c7079;--g1:#8a8e96;--g2:#a9acb3;--g3:#c9cbd0;--g4:#eceef2}
@@ -840,32 +804,10 @@ function renderOv(){const c=C(),now=NOWD*24+NOWH,sr=Math.round(since(now));
 
 // Daily, ported from the Construct mockup's Days page: a week of pill bars (the chosen day lit in its band colour),
 // the chosen day's figures, then seven rows with the low–high temperature on a hatched ruler.
-function renderDaily(){const c=C(),d0=day;
-  const lo=d=>Math.round(WX[d].lo+c.dT),hi=d=>Math.round(WX[d].hi+c.dT),rmax=d=>{let m=0;for(let h=0;h<24;h++)m=Math.max(m,chanceAt(d*24+h));return m};
-  const LO=Math.min(...[0,1,2,3,4,5,6].map(lo)),HI=Math.max(...[0,1,2,3,4,5,6].map(hi));
-  const ds=dayScore(c,d0),r=goodRun(c,d0),sd=sunDay(d0);
-  scr.innerHTML=cragHead('daily')+`<div class="dx">
-    <div class="wkb" id="wkb"><div class="scale">${[100,80,60,40,20].map((v,i)=>`<span style="top:${i*19.3}%">${v}</span>`).join('')}</div>
-      ${[0,1,2,3,4,5,6].map(d=>{const s=dayScore(c,d);return `<div class="col${d===d0?' on':''}" style="--c:${s===null?'var(--i3)':col(s)}"><div class="bar" data-h="${s===null?4:Math.max(10,Math.round(s/100*206))}" style="height:0"></div><span class="d">${d===NOWD?'Today':DS[d]}</span><button type="button" data-d="${d}" aria-pressed="${d===d0}" aria-label="${DN[d]}, score ${s??'none'}"></button></div>`}).join('')}</div>
-    <div class="dcard">
-      <div class="dbig fig" style="color:${ds===null?'var(--i3)':col(ds)}">${ds===null?'–':ds}</div>
-      <div class="dwhen"><span>${d0===NOWD?'Today':DN[d0]}, ${DATE[d0]}</span><button type="button" id="toHrs">Hours ›</button></div>
-      <div class="stats"><div class="stat"><b>${runShort(r)}</b><span class="lbl">Good</span></div><div class="stat"><b>${dryWord(c,d0,12)}</b><span class="lbl">Rock</span></div><div class="stat"><b>${Math.round(sd)}<small>h</small></b><span class="lbl">Sun</span></div></div>
-    </div>
-    <div class="sec"><div class="hd"><h2>Seven days</h2><span class="lbl">low–high · chance of rain</span></div>
-      <div id="rows">${[0,1,2,3,4,5,6].map(d=>{const L=(lo(d)-LO)/(HI-LO)*100,R=(hi(d)-LO)/(HI-LO)*100,s=dayScore(c,d),g=goodRun(c,d);
-        return `<button type="button" class="row${d===d0?' sel':''}" data-d="${d}" aria-label="${DN[d]}, score ${s??'none'}">
-        <span class="dn"><b>${d===NOWD?'Today':DS[d]}</b><span class="lbl">${DATE[d]}</span></span>
-        <span class="range hatch"><i style="left:${L}%;right:${100-R}%"></i><em style="left:calc(${L}% - 6px)">${lo(d)}°</em><em style="left:calc(${R}% - 12px)">${hi(d)}°</em></span>
-        <span class="rc" style="color:${rmax(d)>=50?'var(--water)':'inherit'}">${rmax(d)}<small>%</small></span>
-        <span class="st"><span><b style="color:${s===null?'var(--i3)':col(s)}">${s??'–'}</b><span class="lbl">Score</span></span><span><b>${runShort(g)}</b><span class="lbl">Good</span></span><span><b>${dryWord(c,d,12)}</b><span class="lbl">Rock</span></span><span><b>${Math.round(sunDay(d))} h</b><span class="lbl">Sun</span></span></span></button>`}).join('')}</div>
-      <p class="lbl" style="margin-top:12px">A day's score is the worst hour of its best three hours in a row inside your climbing hours.</p></div>
-    <div class="end"></div></div>`;
-  wireHead();
-  const pick=d=>{day=d;hr=d===NOWD?NOWH:13;const st=SC.top;renderDaily();SC.top=st};
-  scr.querySelectorAll('#wkb [data-d],#rows [data-d]').forEach(b=>b.onclick=()=>pick(+b.dataset.d));
-  $('toHrs').onclick=()=>go('hourly');
-  requestAnimationFrame(()=>requestAnimationFrame(()=>scr.querySelectorAll('#wkb .bar[data-h]').forEach((b,i)=>{b.style.transitionDelay=(RM?0:i*45)+'ms';b.style.height=b.dataset.h+'px'})))}
+function renderDaily(){const c=C();
+  scr.innerHTML=cragHead('daily')+`<div class="pad"><div class="when">Seven days · tap one for its hours</div><div id="dl" style="margin-top:6px" data-g="strip runs 7 AM to 7 PM"></div>
+    <p class="cap">Each strip is the day's hours, 7 AM to 7 PM: tall is good, short is poor, blue is rain, and after sunset is a flat stub. A day's score is the worst hour of its best three-hour run inside your climbing hours.</p><div class="end"></div></div>`;
+  wireHead();const dl=$('dl');for(let d=0;d<7;d++)dl.appendChild(dayRow(c,d,()=>{day=d;hr=d===NOWD?NOWH:13;go('hourly')}))}
 
 /* Hourly: the same stacked chart, taller, with humidity; or the hours as a list */
 function renderHourly(){const c=C(),st=SC.top;
