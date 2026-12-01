@@ -581,12 +581,12 @@ svg text.halo{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-lin
 .cleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:12.5px;color:var(--i2)}.cleg span{display:flex;align-items:center;gap:6px}
 .cleg i{width:12px;height:12px;border-radius:3px}.cleg i.hz{background:repeating-linear-gradient(45deg,var(--c) 0 2px,transparent 2px 5px);box-shadow:inset 0 0 0 1px var(--c)}
 .cline{margin:10px 0 0;font-size:14.5px;line-height:1.45;color:var(--i2)}.cline b{color:var(--i);font-weight:600;margin-right:6px}
-.mg{margin-top:14px;padding:16px 14px 10px;border-radius:22px;border:1px solid var(--hair);background:linear-gradient(180deg,color-mix(in srgb,var(--i) 6%,transparent),color-mix(in srgb,var(--i) 2%,transparent) 60%);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--i) 7%,transparent)}
+.mg{margin-top:12px;padding:14px 14px 8px;border-radius:22px;border:1px solid var(--hair);background:linear-gradient(180deg,color-mix(in srgb,var(--i) 6%,transparent),color-mix(in srgb,var(--i) 2%,transparent) 60%);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--i) 7%,transparent)}
 .mgh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:0 2px}
-.mgt span{display:block;font-size:13.5px;color:var(--i2);margin-bottom:2px}.mgt b{display:block;font-size:64px;line-height:.86;font-weight:500;letter-spacing:-.02em}
-.mgs{text-align:right;padding-bottom:3px}.mgs b{display:block;font-size:38px;line-height:.9;font-weight:600}.mgs span{display:block;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--i2);margin-top:4px}
-.mgk{display:grid;grid-template-columns:repeat(4,1fr);margin:14px 0 16px;padding:10px 0 0;border-top:1px solid var(--hair)}
-.mgk div{padding:0 2px}.mgk div+div{border-left:1px solid var(--hair);padding-left:10px}.mgk i{display:block;font-style:normal;font-size:11.5px;color:var(--i3)}.mgk b{display:block;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:1px}.mgk small{font-size:11.5px;font-weight:400;color:var(--i2)}
+.mgt span{display:block;font-size:13.5px;color:var(--i2);margin-bottom:2px}.mgt b{display:block;font-size:54px;line-height:.86;font-weight:500;letter-spacing:-.02em}
+.mgs{text-align:right;padding-bottom:3px}.mgs b{display:block;font-size:32px;line-height:.9;font-weight:600}.mgs span{display:block;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--i2);margin-top:4px}
+.mgk{display:grid;grid-template-columns:repeat(4,1fr);margin:12px 0 12px;padding:9px 0 0;border-top:1px solid var(--hair)}
+.mgk div{padding:0 2px}.mgk div+div{border-left:1px solid var(--hair);padding-left:10px}.mgk i{display:block;font-style:normal;font-size:11.5px;color:var(--i3)}.mgk b{display:block;font-size:15.5px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:1px}.mgk small{font-size:11.5px;font-weight:400;color:var(--i2)}
 .sbh{display:flex;align-items:flex-end;gap:12px;margin-top:12px}.sbh b{font-size:76px;line-height:.82;font-weight:600;letter-spacing:-.02em}.sbh div{padding-bottom:4px}.sbh em{display:block;font-style:normal;font-size:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.sbh span{display:block;font-size:14px;color:var(--i2);margin-top:2px}.sbh i{font-style:normal;color:var(--fair);font-weight:600}
 .fch{display:flex;gap:6px;margin-top:12px;overflow-x:auto;scrollbar-width:none}
 .fch button{flex:0 0 auto;min-height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--hair);background:none;color:var(--i2);font-size:13.5px;font-weight:600}
@@ -924,7 +924,7 @@ function renderDaily(){const c=C();
 /* ---------- Hourly chart variants (2026-12-01): ?hv=a|b|c ---------- */
 // What holds an hour back, in the score's own terms: rain, wet rock, cold. Dark has no score.
 const limitOf=(c,d,h)=>{if(night(h))return 'dark';if(raining(d*24+h))return 'rain';const l=[];if(dryness(c,d,h)<1)l.push('rock');if(temp(c,d,h)<30)l.push('cold');return l.length?l.join('+'):null};
-const LIMW={rain:'it is raining',rock:'the rock is still drying',cold:'the air is below your 30° range','rock+cold':'the rock is still drying and the air is below 30°',dark:'it is dark'};
+const LIMW={rain:'it is raining',rock:'the rock is still drying',cold:'the air is below your 30° range','rock+cold':'the rock is drying and the air is under 30°',dark:'it is dark'};
 function verdict(c,d){const r=goodRun(c,d);let lead,why=[];
   if(r){lead=`Climb ${runText(r)}`;const b=r.a>H0?limitOf(c,d,r.a-1):null,a=r.b<16?limitOf(c,d,r.b+1):null;
     if(b&&b!=='dark')why.push(`Before ${hl(r.a)}, ${LIMW[b]}`);if(a&&a!=='dark')why.push(`after ${hl(r.b+1)}, ${LIMW[a]}`)}
