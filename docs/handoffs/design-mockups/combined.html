@@ -202,12 +202,6 @@ details.brk[open] summary svg{transform:rotate(180deg)}
 .grp{font-size:13px;font-weight:600;color:var(--i2);margin:14px 0 2px}
 /* ===== Crag tab: ported from the Construct mockup (whole-app.html, Rock and sun + Crag pages) ===== */
 .cgx{--t1:var(--i);--t2:var(--i2);--t3:var(--i3);--font:var(--body);--slide:cubic-bezier(.2,.8,.2,1);--land:cubic-bezier(.2,.8,.2,1)}
-/* Richer grounds (2026-12-01, round 2): sky and dusk tint the top of the crag screens with the selected hour's sky (smooth, no grain, no glow); field puts the header on the score's own colour; cobalt is one hot accent on a cool pale ground */
-:root[data-pal="sky"],:root[data-pal="field"],:root[data-pal="cobalt"]{--sky1:#cfe3ff;--sky2:#e6f0ff}
-:root[data-pal="sky"] .status,:root[data-pal="sky"] .chd {background:var(--sky1);transition:background-color .5s}
-:root[data-pal="sky"] .scr {background:linear-gradient(180deg,var(--sky1) 0,var(--sky2) 230px,var(--paper) 520px)}
-:root[data-pal="sky"] .ctabs {border-bottom-color:transparent}
-:root[data-pal="sky"]{--bar:rgba(255,255,255,.72);--hair:rgba(11,15,20,.1);--good:#0f9f55;--fair:#e08600;--poor:#e0364a;--water:#0b74d1}
 /* Dark gradient grounds (2026-12-01, round 3): the ground is a hue, not flat grey. Each holds its top colour under the header (150px) so the sticky header matches, then shifts. No grain, no glow. */
 :root[data-grad]{--hue:#6f9bd8;--bar:color-mix(in srgb,var(--hue) 20%,rgba(255,255,255,.08));--hair:color-mix(in srgb,var(--hue) 22%,rgba(255,255,255,.1));--well:color-mix(in srgb,var(--hue) 12%,rgba(255,255,255,.04));--panel:color-mix(in srgb,var(--hue) 12%,rgba(255,255,255,.04));--btn:color-mix(in srgb,var(--hue) 16%,rgba(255,255,255,.06));--pline:color-mix(in srgb,var(--hue) 22%,rgba(255,255,255,.1));--floor:radial-gradient(150% 36% at 50% 104%,color-mix(in srgb,var(--hue) 22%,transparent),transparent 72%);--good:#3ee08f;--fair:#ffc233;--poor:#ff5d6c;--water:#4cb2ff;--sun:#ffd84d;--paper:var(--gM)}
 :root[data-grad] .phone{background:var(--floor),var(--grad)}
@@ -216,45 +210,12 @@ details.brk[open] summary svg{transform:rotate(180deg)}
 :root[data-grad] .tabs{background:color-mix(in srgb,var(--hue) 16%,var(--gB))}
 :root[data-grad] .sheet,:root[data-grad] .mpanel{background:var(--gS,var(--gM))}
 @media (max-width:440px){:root[data-grad] .phone{background:none}:root[data-grad] .phone::before{content:"";position:fixed;inset:0;background:var(--floor),var(--grad);z-index:-1;pointer-events:none}}
-:root[data-pal="dusk"],:root[data-pal="ridge"]{--hue:oklch(from var(--sky1) .72 calc(c + .05) h)}
-:root[data-pal="tide"],:root[data-pal="fieldd"]{--hue:#3aa6c9}
-:root[data-pal="ember"]{--hue:#e0559a}
 :root[data-pal="lit"]{--hue:var(--litc)}
 :root[data-pal="temp"]{--hue:var(--tc)}
-:root[data-pal="dusk"]{--gT:var(--sky1);--gM:#101631;--gB:#080a14;--grad:linear-gradient(180deg,var(--sky1) 0 150px,var(--sky2) 55%,#080a14)}
-:root[data-pal="tide"]{--gT:#042631;--gM:#08283f;--gB:#0f0f33;--grad:linear-gradient(180deg,#042631 0 150px,#06304a 38%,#101c4c 75%,#0f0f33)}
-:root[data-pal="ember"]{--gT:#1c0816;--gM:#2a0b22;--gB:#0d0716;--grad:linear-gradient(180deg,#1c0816 0 150px,#330c26 38%,#250d34 72%,#0d0716)}
 /* Round 4 (2026-12-01), from research. ridge: Apple Weather's conditions-driven sky (time-of-day base plus a condition layer) with Construct's world-as-metaphor depth: the sky at the selected hour over two bluff silhouettes. lit: Construct Passo, one colour of light per page on near-black (cool hues and alpenglow pink only: a warm hue at low strength on black turns brown). temp: Mercury Weather, the top section backed by a gradient that is the conditions (air temperature). */
 :root[data-pal="ridge"]{--gT:var(--sky1);--gM:#0b0f1c;--gB:#070a12;--grad:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20390%20120%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M0%2092%20L38%2086%20L62%2074%20L70%2058%20L118%2054%20L132%2060%20L150%2058%20L158%2070%20L196%2078%20L240%2072%20L262%2050%20L268%2040%20L330%2038%20L338%2048%20L352%2052%20L362%2068%20L390%2074%20V120%20H0Z%22%20fill%3D%22%23070a12%22%2F%3E%3C%2Fsvg%3E") 0 47%/100% 20% no-repeat,url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20390%20120%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M0%2070%20C40%2052%2070%2058%20105%2046%20S170%2030%20205%2044%20S265%2062%20300%2050%20S360%2036%20390%2048%20V120%20H0Z%22%20fill%3D%22rgba(6%2C9%2C20%2C.42)%22%2F%3E%3C%2Fsvg%3E") 0 41%/100% 20% no-repeat,linear-gradient(180deg,var(--sky1) 0 150px,var(--sky2) 42%,#070a12 58%)}
 :root[data-pal="lit"]{--litc:#22b8cf;--gT:color-mix(in srgb,var(--litc) 24%,#0c0d10);--gM:#111318;--gB:#0c0d10;--grad:linear-gradient(180deg,var(--gT) 0 150px,transparent 150px),radial-gradient(120% 42% at 50% 150px,color-mix(in srgb,var(--litc) 24%,transparent),transparent 72%),#0c0d10}
 :root[data-pal="temp"]{--tc:#2f7bff;--gT:color-mix(in srgb,var(--tc) 46%,#090b12);--gM:#0e111a;--gB:#090b12;--grad:linear-gradient(180deg,var(--gT) 0 150px,color-mix(in srgb,var(--tc) 30%,#090b12) 30%,color-mix(in srgb,var(--tc) 10%,#090b12) 52%,#090b12 70%)}
-:root[data-pal="fieldd"]{--gT:#042631;--gM:#08283f;--gB:#0f0f33;--grad:linear-gradient(180deg,#042631 0 150px,#06304a 38%,#101c4c 75%,#0f0f33)}
-:root[data-pal="fieldd"] .status,:root[data-pal="fieldd"] .chd{background:var(--fld,var(--gT));color:var(--fldInk,var(--i))}
-:root[data-pal="fieldd"] .chd .sub,:root[data-pal="fieldd"] .chd .ctabs button{color:inherit;opacity:.8}
-:root[data-pal="fieldd"] .chd .ctabs button[aria-current="page"]{opacity:1;border-bottom-color:currentColor}
-:root[data-pal="fieldd"] .chd .fb,:root[data-pal="fieldd"] .chd .back{color:inherit;border-color:currentColor}
-:root[data-pal="field"] .status,:root[data-pal="field"] .chd{background:var(--fld,var(--paper));color:var(--fldInk,var(--i));transition:background-color .35s}
-:root[data-pal="field"] .chd .sub,:root[data-pal="field"] .chd .ctabs button{color:inherit;opacity:.78}
-:root[data-pal="field"] .chd .ctabs button[aria-current="page"]{opacity:1;border-bottom-color:currentColor}
-:root[data-pal="field"] .chd .ctabs{border-bottom-color:transparent}
-:root[data-pal="field"] .chd .fb,:root[data-pal="field"] .chd .back{color:inherit;border-color:currentColor}
-:root[data-pal="field"]{--good:#0e9f57;--fair:#f2a900;--poor:#e5484d}
-:root[data-pal="cobalt"]{--page:#e6e9ef;--paper:#f2f4f8;--bar:#dfe4ec;--acc:#2347ff;--good:#0f9f55;--fair:#e08600;--poor:#e0364a;--water:#2347ff}
-:root[data-pal="cobalt"] .ctabs button[aria-current="page"]{color:var(--acc);border-bottom-color:var(--acc)}
-:root[data-pal="cobalt"] .dy[aria-pressed="true"],:root[data-pal="cobalt"] .btn,:root[data-pal="cobalt"] .seg button[aria-pressed="true"]{background:var(--acc);color:#fff;box-shadow:none}
-:root[data-pal="cobalt"] .tab[aria-current]{color:var(--acc)}
-:root[data-pal="cobalt"] .chd,:root[data-pal="cobalt"] .status,:root[data-pal="cobalt"] .tabs{background:#fff}
-/* Palette options (2026-12-01): graphite is the default; night and day are alternatives to compare */
-:root[data-pal="night"]:not([data-theme="light"]){
-  --page:#060a12;--pink:#f1f5f9;--pink2:#94a3b8;--pline:#1e293b;--panel:#0f172a;--btn:#1a2438;
-  --paper:#0b1220;--i:#f1f5f9;--i2:rgba(241,245,249,.82);--i3:rgba(241,245,249,.6);--hair:rgba(148,163,184,.16);--well:rgba(148,163,184,.08);--bar:#1c2840;
-  --good:#4ade80;--fair:#facc15;--poor:#fb7185;--water:#38bdf8;--sun:#fde047;
-  --sky-clear:rgba(56,189,248,.08);--sky-grey:rgba(148,163,184,.06);--sky-rain:rgba(56,189,248,.14);
-  --land:#0e1626;--mwater:#123257;--scrim:rgba(0,0,0,.6);--frame:#000}
-:root[data-pal="day"]{
-  --page:#e9edf2;--paper:#ffffff;--panel:#f4f6f9;--i:#0b0f14;--i2:rgba(11,15,20,.76);--i3:rgba(11,15,20,.58);--hair:rgba(11,15,20,.1);--well:rgba(11,15,20,.04);--bar:#e4e8ee;
-  --good:#12a150;--fair:#e58a00;--poor:#e11d48;--water:#0284c7;--sun:#f59e0b;
-  --sky-clear:rgba(2,132,199,.07);--sky-rain:rgba(2,132,199,.12)}
 :root{--g0:#6c7079;--g1:#8a8e96;--g2:#a9acb3;--g3:#c9cbd0;--g4:#eceef2}
 :root:not([data-theme="dark"]){--g0:#c3c8cf;--g1:#9aa1ab;--g2:#727a86;--g3:#4b5360;--g4:#232a35}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--g0:#6c7079;--g1:#8a8e96;--g2:#a9acb3;--g3:#c9cbd0;--g4:#eceef2}}
@@ -560,10 +521,6 @@ svg text.halo{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-lin
 /* Hourly chart variants */
 .verd{margin-top:10px}.verd b{display:block;font-size:19px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
 .verd span{display:block;margin-top:3px;font-size:14px;line-height:1.4;color:var(--i2)}
-.hrw{display:grid;grid-template-columns:repeat(13,1fr);margin:12px 0 2px;border-bottom:1.5px solid var(--hair)}
-.hrw button{display:grid;justify-items:center;gap:5px;border:0;background:none;padding:8px 0 8px;color:var(--i3);transition:transform .38s cubic-bezier(.3,1.5,.5,1),color .25s;min-width:0}
-.hrw button b{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}.hrw button span{font-size:11px}
-.hrw button[data-on="true"]{color:var(--i);transform:translateY(-6px)}
 .hgc{margin-top:12px;font-variant-numeric:tabular-nums;touch-action:pan-y}
 .hgr{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;margin-top:3px}
 .hgr>span{font-size:11.5px;color:var(--i3)}
@@ -578,20 +535,12 @@ svg text.halo{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-lin
 .hc .k-sn{background:color-mix(in srgb,var(--sun) calc(var(--a)*100%),transparent);color:var(--i)}
 .hc .k-dk{background:none;box-shadow:inset 0 0 0 1px var(--hair)}
 .hgr:first-of-type+.hgr .hc i{font:600 13px var(--fig);height:30px}
-.cleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:12.5px;color:var(--i2)}.cleg span{display:flex;align-items:center;gap:6px}
-.cleg i{width:12px;height:12px;border-radius:3px}.cleg i.hz{background:repeating-linear-gradient(45deg,var(--c) 0 2px,transparent 2px 5px);box-shadow:inset 0 0 0 1px var(--c)}
-.cline{margin:10px 0 0;font-size:14.5px;line-height:1.45;color:var(--i2)}.cline b{color:var(--i);font-weight:600;margin-right:6px}
 .mg{margin-top:12px;padding:14px 14px 8px;border-radius:22px;border:1px solid var(--hair);background:linear-gradient(180deg,color-mix(in srgb,var(--i) 6%,transparent),color-mix(in srgb,var(--i) 2%,transparent) 60%);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--i) 7%,transparent)}
 .mgh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:0 2px}
 .mgt span{display:block;font-size:13.5px;color:var(--i2);margin-bottom:2px}.mgt b{display:block;font-size:54px;line-height:.86;font-weight:500;letter-spacing:-.02em}
 .mgs{text-align:right;padding-bottom:3px}.mgs b{display:block;font-size:32px;line-height:.9;font-weight:600}.mgs span{display:block;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--i2);margin-top:4px}
 .mgk{display:grid;grid-template-columns:repeat(4,1fr);margin:12px 0 12px;padding:9px 0 0;border-top:1px solid var(--hair)}
 .mgk div{padding:0 2px}.mgk div+div{border-left:1px solid var(--hair);padding-left:10px}.mgk i{display:block;font-style:normal;font-size:11.5px;color:var(--i3)}.mgk b{display:block;font-size:15.5px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:1px}.mgk small{font-size:11.5px;font-weight:400;color:var(--i2)}
-.sbh{display:flex;align-items:flex-end;gap:12px;margin-top:12px}.sbh b{font-size:76px;line-height:.82;font-weight:600;letter-spacing:-.02em}.sbh div{padding-bottom:4px}.sbh em{display:block;font-style:normal;font-size:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.sbh span{display:block;font-size:14px;color:var(--i2);margin-top:2px}.sbh i{font-style:normal;color:var(--fair);font-weight:600}
-.fch{display:flex;gap:6px;margin-top:12px;overflow-x:auto;scrollbar-width:none}
-.fch button{flex:0 0 auto;min-height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--hair);background:none;color:var(--i2);font-size:13.5px;font-weight:600}
-.fch button[aria-pressed="true"]{background:var(--i);color:var(--paper);border-color:var(--i)}
-.fsay{margin:12px 0 0;font-size:16px}.fsay b{font-weight:600;margin-right:6px}.fsay span{display:block;font-size:13px;color:var(--i3);margin-top:2px}
 /* States: loading, failed, offline, empty. A missing forecast is a gap and a dash, never a number. */
 .sk{display:block;background:var(--bar);border-radius:7px;animation:skp 1.4s ease-in-out infinite alternate}
 @keyframes skp{from{opacity:1}to{opacity:.45}}
@@ -781,33 +730,6 @@ const tSpread=d=>2.2+d*.9;
 function runsOf(c,d){return Z10.map((z,m)=>HRS.map(h=>temp(c,d,h)+z*tSpread(d)/1.28*(.7+.3*Math.sin(m*1.7+h*.45))))}
 function q(arr,p){const s=[...arr].sort((a,b)=>a-b);const i=(s.length-1)*p,lo=Math.floor(i);return s[lo]+(s[Math.ceil(i)]-s[lo])*(i-lo)}
 function airQ(c,d){const R=runsOf(c,d);return {R,med:HRS.map((h,i)=>q(R.map(r=>r[i]),.5)),p10:HRS.map((h,i)=>q(R.map(r=>r[i]),.1)),p90:HRS.map((h,i)=>q(R.map(r=>r[i]),.9))}}
-function dayStack(c,d,sel,o){o=o||{};const lanes=o.lanes||['air','rain','wind','sun'];
-  const LH={air:o.tall?132:112,hum:40,rain:50,wind:40,sun:16},GAP=16;let H=0;const top={};lanes.forEach(l=>{top[l]=H;H+=LH[l]+GAP});H+=4;
-  const sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,'aria-hidden':'true'});
-  const sx=(SET-H0)*CW;el('rect',{x:sx,y:0,width:W-sx,height:H-18,fill:'var(--i)',opacity:.035},sv);
-  const lab=(l,t,y)=>{const x=el('text',{x:0,y:y+9,fill:'var(--i2)','font-weight':500},sv);x.textContent=t};
-  const k=sel-H0,AQ=airQ(c,d);
-  lanes.forEach(l=>{const y0=top[l],h=LH[l];
-    if(l==='air'){const D=HRS.map(x=>dewAt(d,x)),all=AQ.R.flat().concat(D),lo=Math.floor((Math.min(...all)-1)/5)*5,hi=Math.ceil((Math.max(...all)+1)/5)*5,Y=t=>y0+14+(hi-t)*((h-16)/(hi-lo));
-      for(let t=lo;t<=hi;t+=hi-lo>20?10:5){el('line',{x1:0,x2:W,y1:Y(t),y2:Y(t),stroke:'var(--hair)'},sv);const tx=el('text',{x:W,y:Y(t)-3,'text-anchor':'end',class:'halo'},sv);tx.textContent=t+'°'}
-      let p='';AQ.p90.forEach((t,i)=>p+=(i?'L':'M')+xOf(HRS[i])+' '+Y(t));for(let i=AQ.p10.length-1;i>=0;i--)p+='L'+xOf(HRS[i])+' '+Y(AQ.p10[i]);el('path',{d:p+'Z',fill:'var(--i)',opacity:.08},sv);
-      AQ.R.forEach(r=>el('polyline',{points:r.map((t,i)=>xOf(HRS[i])+','+Y(t)).join(' '),fill:'none',stroke:'var(--i)','stroke-width':.8,opacity:.2},sv));
-      el('polyline',{points:D.map((t,i)=>xOf(HRS[i])+','+Y(t)).join(' '),fill:'none',stroke:'var(--i2)','stroke-width':1.4,'stroke-dasharray':'3 3'},sv);
-      el('polyline',{points:AQ.med.map((t,i)=>xOf(HRS[i])+','+Y(t)).join(' '),fill:'none',stroke:'var(--i)','stroke-width':2.2,'stroke-linejoin':'round','stroke-linecap':'round'},sv);
-      el('circle',{cx:xOf(sel),cy:Y(AQ.med[k]),r:4.5,fill:'var(--paper)',stroke:'var(--i)','stroke-width':2.2},sv);el('circle',{cx:xOf(sel),cy:Y(D[k]),r:2.8,fill:'var(--i2)'},sv);
-      sv.querySelectorAll('text.halo').forEach(t=>sv.appendChild(t));lab(l,'Air',y0);const dl=el('text',{x:xOf(H0+1),y:Y(D[1])+14},sv);dl.textContent='dew point'}
-    if(l==='hum'){HRS.forEach(x=>{const v=humid(c,d,x),hh=v/100*(h-14);el('rect',{x:xOf(x)-CW/2+2,y:y0+h-hh,width:CW-4,height:hh,rx:2,fill:'var(--i)',opacity:x===sel?.3:.1},sv)});lab(l,'Humidity',y0)}
-    if(l==='rain'){HRS.forEach(x=>{const t=d*24+x,ch=chanceAt(t),a=amtAt(t);el('rect',{x:xOf(x)-CW/2+1.5,y:y0+14,width:CW-3,height:7,rx:2,fill:'var(--water)',opacity:.06+ch/100*.85},sv);
-        if(a>0){const hh=Math.max(2,Math.min(1,a/.04)*(h-26));el('rect',{x:xOf(x)-CW/2+4,y:y0+h-hh,width:CW-8,height:hh,rx:2,fill:'var(--water)'},sv)}});
-      el('line',{x1:0,x2:W,y1:y0+h+.5,y2:y0+h+.5,stroke:'var(--hair)'},sv);lab(l,'Rain',y0)}
-    if(l==='wind'){const Y=v=>y0+h-v/30*(h-12);el('line',{x1:0,x2:W,y1:Y(20),y2:Y(20),stroke:'var(--hair)'},sv);const tx=el('text',{x:W,y:Y(20)-3,'text-anchor':'end'},sv);tx.textContent='20 mph';
-      HRS.forEach(x=>el('circle',{cx:xOf(x),cy:Y(gust(c,d,x)),r:1.8,fill:'var(--i3)'},sv));
-      el('polyline',{points:HRS.map(x=>xOf(x)+','+Y(wind(c,d,x))).join(' '),fill:'none',stroke:'var(--i)','stroke-width':1.8,'stroke-linejoin':'round'},sv);
-      el('line',{x1:0,x2:W,y1:y0+h+.5,y2:y0+h+.5,stroke:'var(--hair)'},sv);lab(l,'Wind',y0)}
-    if(l==='sun'){HRS.forEach(x=>{const m=sunMin(d,x);el('rect',{x:xOf(x)-CW/2+1.5,y:y0+4,width:CW-3,height:h-4,rx:3,fill:night(x)||m<45?'none':'var(--sun)',stroke:night(x)||m===0?'var(--hair)':'var(--sun)','stroke-width':1.5},sv)});lab(l,'',y0)}});
-  el('line',{x1:xOf(sel),x2:xOf(sel),y1:0,y2:H-18,stroke:'var(--i)','stroke-width':1.2},sv);
-  [7,10,13,16,19].forEach(h=>{const t=el('text',{x:xOf(h),y:H-3,'text-anchor':'middle'},sv);t.textContent=hs(h);if(h===sel)t.setAttribute('fill','var(--i)')});
-  return sv}
 // The hour's readout: a reading is a label and a value
 function readout(c,d,h){const t=d*24+h,AQ=airQ(c,d),k=h-H0,n=night(h);
   const it=[['Air',`${Math.round(AQ.med[k])}° <small>${Math.round(AQ.p10[k])}–${Math.round(AQ.p90[k])}</small>`],['Dew',dewAt(d,h)+'°'],['Rain',`${chanceAt(t)}%${amtAt(t)?' · '+amtAt(t).toFixed(2)+' in':''}`],['Wind',`${wind(c,d,h)} <small>gusts ${gust(c,d,h)}</small>`],['Sun',n?'–':sunMin(d,h)+' min']];
@@ -921,7 +843,7 @@ function renderDaily(){const c=C();
   wireHead();const dl=$('dl');for(let d=0;d<7;d++)dl.appendChild(dayRow(c,d,()=>{day=d;hr=d===NOWD?NOWH:13;go('hourly')}))}
 
 /* Hourly: the same stacked chart, taller, with humidity; or the hours as a list */
-/* ---------- Hourly chart variants (2026-12-01): ?hv=a|b|c ---------- */
+/* ---------- Hourly ---------- */
 // What holds an hour back, in the score's own terms: rain, wet rock, cold. Dark has no score.
 const limitOf=(c,d,h)=>{if(night(h))return 'dark';if(raining(d*24+h))return 'rain';const l=[];if(dryness(c,d,h)<1)l.push('rock');if(temp(c,d,h)<30)l.push('cold');return l.length?l.join('+'):null};
 const LIMW={rain:'it is raining',rock:'the rock is still drying',cold:'the air is below your 30° range','rock+cold':'rock drying and air under 30°',dark:'it is dark'};
@@ -930,52 +852,6 @@ function verdict(c,d){const r=goodRun(c,d);let lead,why=[];
     if(b&&b!=='dark')why.push(`Before ${hl(r.a)}, ${LIMW[b]}`);if(a&&a!=='dark')why.push(`after ${hl(r.b+1)}, ${LIMW[a]}`)}
   else{lead='No good hours';const m={};HRS.forEach(h=>{const l=limitOf(c,d,h);if(l&&l!=='dark')m[l]=(m[l]||0)+1});const top=Object.keys(m).sort((x,y)=>m[y]-m[x])[0];if(top)why.push(`Most of the day ${LIMW[top]}`)}
   const w=why.join('; ');return `<div class="verd"><b>${lead}</b>${w?`<span>${w.charAt(0).toUpperCase()+w.slice(1)}.</span>`:''}</div>`}
-const runsOf2=arr=>{const o=[];arr.forEach((v,i)=>{const l=o[o.length-1];if(l&&l.v===v)l.b=i;else o.push({v,a:i,b:i})});return o};
-
-// A · Why lanes: the score's columns over one lane per thing that sets it. A lane is quiet where that
-// thing is fine and filled where it costs points, so the reason for every short column sits under it.
-function whyLanes(c,d,sel){const LN=[
-    ['Rock',h=>night(h)?null:raining(d*24+h)?['Rain','water']:dryness(c,d,h)>=1?['Dry','ok']:dryness(c,d,h)<.35?['Wet','poor']:['Drying','fair']],
-    ['Air',h=>{if(night(h))return null;const T=temp(c,d,h);return T>=30?['In range','ok']:[`Cold`,cold(T)>=.5?'fair':'poor']}],
-    ['Rain',h=>{const ch=chanceAt(d*24+h);return ch>=40?[ch+'%','water']:['Dry','ok']}],
-    ['Light',h=>night(h)?['Dark','dark']:['Day','ok']]];
-  const LH=24,GAP=22,top0=6,H=top0+LN.length*(LH+GAP)+12;
-  const sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,'aria-hidden':'true'});
-  const FILL={ok:'var(--well)',fair:'color-mix(in srgb,var(--fair) 30%,transparent)',poor:'color-mix(in srgb,var(--poor) 30%,transparent)',water:'color-mix(in srgb,var(--water) 30%,transparent)',dark:'none'};
-  const STROKE={ok:'none',fair:'var(--fair)',poor:'var(--poor)',water:'var(--water)',dark:'var(--hair)'};
-  LN.forEach(([name,f],li)=>{const y=top0+li*(LH+GAP)+16;const t=el('text',{x:0,y:y-6,fill:'var(--i3)','font-size':11.5},sv);t.textContent=name;
-    runsOf2(HRS.map(h=>{const v=f(h);return v?v[0]+'|'+v[1]:'none'})).forEach(r=>{if(r.v==='none')return;const [lab,k]=r.v.split('|');const x0=r.a*CW+1.5,w=(r.b-r.a+1)*CW-3;
-      el('rect',{x:x0,y,width:w,height:LH,rx:7,fill:FILL[k],stroke:STROKE[k],'stroke-width':1.3,'stroke-dasharray':k==='dark'?'3 3':'none'},sv);
-      let lb=lab;if(name==='Rock'&&lab==='Drying'){const p0=Math.round(dryness(c,d,HRS[r.a])*100),p1=Math.round(dryness(c,d,HRS[r.b])*100);lb=p0===p1?`Drying, ${p0}% dry`:`Drying, ${p0}% → ${p1}% dry`}
-      if(w<lb.length*6.4+8)lb=lab;if(w>=lb.length*6.4+8){const tx=el('text',{x:x0+w/2,y:y+16,'text-anchor':'middle','font-size':12,'font-weight':k==='ok'||k==='dark'?400:600,fill:k==='ok'||k==='dark'?'var(--i3)':'var(--i)'},sv);tx.textContent=lb}})});
-  sv.insertBefore(el('line',{x1:xOf(sel),x2:xOf(sel),y1:0,y2:H-8,stroke:'var(--i)','stroke-width':1.2,opacity:.55}),sv.firstChild);
-  return sv}
-
-// B · One curve: the air temperature through the day, filled with the score's colour hour by hour, rain hanging
-// from the top, the 30° floor of your range drawn across, and the score written under every hour.
-// Hour row on top after Construct "Hour row" (temperature, thin glyph, time; the chosen hour lifts to ink).
-function hourRowB(c,d,sel){return `<div class="hrw">${HRS.map(h=>`<button type="button" data-h="${h}" ${h===sel?'data-on="true"':''} aria-label="${hl(h)}"><b>${Math.round(temp(c,d,h))}°</b>${skyIcon(skyAt(d,h),16)}<span>${hs(h)}</span></button>`).join('')}</div>`}
-function curveB(c,d,sel){const H=236,T0=34,T1=150,AQ=airQ(c,d),M=AQ.med,all=AQ.p10.concat(AQ.p90,[30]);
-  const lo=Math.floor((Math.min(...all)-2)/5)*5,hi=Math.ceil((Math.max(...all)+2)/5)*5,Y=t=>T0+(hi-t)/(hi-lo)*(T1-T0);
-  const sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,'aria-hidden':'true'});const id='cg'+Math.random().toString(36).slice(2,7);
-  const g=el('linearGradient',{id,x1:0,x2:W,y1:0,y2:0,gradientUnits:'userSpaceOnUse'},el('defs',{},sv));
-  HRS.forEach(h=>{const s=score(c,d,h),cc=s===null?'var(--i3)':raining(d*24+h)?'var(--water)':col(s);[0.06,.94].forEach(f=>el('stop',{offset:((h-H0+f)/HRS.length),'stop-color':cc},g))});
-  // rain hangs from the top
-  HRS.forEach(h=>{const ch=chanceAt(d*24+h);if(ch<15)return;el('rect',{x:xOf(h)-CW/2+3,y:0,width:CW-6,height:ch/100*26,rx:3,fill:'var(--water)',opacity:.25+ch/100*.6},sv)});
-  // smooth line through hour centres
-  const P=HRS.map((h,i)=>[xOf(h),Y(M[i])]);let p=`M${P[0][0]} ${P[0][1]}`;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],m=(b[0]-a[0])/2;p+=`C${a[0]+m} ${a[1]} ${b[0]-m} ${b[1]} ${b[0]} ${b[1]}`}
-  el('path',{d:`M0 ${P[0][1]}L${P[0][0]} ${P[0][1]}`+p.slice(p.indexOf("C"))+`L${W} ${P[P.length-1][1]}L${W} ${T1+8}L0 ${T1+8}Z`,fill:`url(#${id})`,opacity:.3},sv);
-  let band='';AQ.p90.forEach((t,i)=>band+=(i?'L':'M')+xOf(HRS[i])+' '+Y(t));for(let i=AQ.p10.length-1;i>=0;i--)band+='L'+xOf(HRS[i])+' '+Y(AQ.p10[i]);el('path',{d:band+'Z',fill:'var(--i)',opacity:.07},sv);
-  el('line',{x1:0,x2:W,y1:Y(30),y2:Y(30),stroke:'var(--i2)','stroke-width':1,'stroke-dasharray':'4 4'},sv);const ft=el('text',{x:W-2,y:Y(30)+15,'text-anchor':'end','font-size':11.5,fill:'var(--i)'},sv);ft.textContent='30°';
-  el('path',{d:p,fill:'none',stroke:`url(#${id})`,'stroke-width':3,'stroke-linecap':'round'},sv);
-  const k=sel-H0;el('line',{x1:xOf(sel),x2:xOf(sel),y1:T0-6,y2:T1+8,stroke:'var(--i)','stroke-width':1.2},sv);
-  el('circle',{cx:xOf(sel),cy:Y(M[k]),r:5,fill:'var(--paper)',stroke:'var(--i)','stroke-width':2.2},sv);
-  // the score under every hour, and the good run as a bracket
-  HRS.forEach(h=>{const s=score(c,d,h),t=el('text',{x:xOf(h),y:T1+30,'text-anchor':'middle','font-size':h===sel?15:12.5,'font-weight':600,'font-family':'var(--fig)',fill:s===null?'var(--i3)':raining(d*24+h)?'var(--water)':col(s)},sv);t.textContent=s===null?'–':s});
-  const r=goodRun(c,d);if(r){const x0=(r.a-H0)*CW+3,x1=(r.b-H0+1)*CW-3,y=T1+44;el('path',{d:`M${x0} ${y-5}V${y}H${x1}V${y-5}`,fill:'none',stroke:'var(--good)','stroke-width':1.6},sv);
-    const t=el('text',{x:(x0+x1)/2,y:y+17,'text-anchor':'middle','font-size':12.5,'font-weight':600,fill:'var(--good)'},sv);t.textContent='Good '+runShort(r)}
-  const sc=el('text',{x:0,y:T1+62,'font-size':11.5,fill:'var(--i3)'},sv);sc.textContent=r?'':'No hour reaches 64';
-  return sv}
 
 // C · Grid: every reading for every hour as a coloured cell with its value written in. Colour says what the
 // value means for climbing (good, costs points, rain, sun), so a column you can climb reads down as one colour.
@@ -992,55 +868,6 @@ function gridC(c,d,sel){const cell=(v,k,str)=>`<i class="k-${k||'n'}"${str!==und
     ['Sun',h=>{const m=sunMin(d,h);return night(h)?cell('','dk'):cell(m,'sn',Math.max(.04,m/60*.6))}]];
   return `<div class="hgc" role="grid" aria-label="Hours"><div class="hgr hh"><span></span><div class="hc">${HRS.map(h=>`<i${h===sel?' class="on"':''}>${hs(h)}</i>`).join('')}</div></div>
     ${R.map(([n,f])=>`<div class="hgr"><span>${n}</span><div class="hc">${HRS.map(h=>f(h).replace('<i class="',`<i data-h="${h}" class="${h===sel?'on ':''}`)).join('')}</div></div>`).join('')}</div>`}
-// D · Cost stack: every hour is a column of 100. The score fills it from the bottom; the points it lost sit on top,
-// split by what took them (score = 100 x dryness x cold, so wet rock takes 100 x (1 - dryness), cold takes the rest).
-function costD(c,d,sel){const H=214,T0=26,B=H-30,ph=B-T0,sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,'aria-hidden':'true'});
-  const df=el('defs',{},sv);[['hr','var(--fair)'],['hc','#7dd3fc']].forEach(([id,cc])=>{const p=el('pattern',{id,width:6,height:6,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},df);el('rect',{width:6,height:6,fill:`color-mix(in srgb,${cc} 16%,transparent)`},p);el('line',{x1:0,y1:0,x2:0,y2:6,stroke:cc,'stroke-width':2.2},p)});
-  const Y=v=>B-v/100*ph;el('line',{x1:0,x2:W,y1:Y(64),y2:Y(64),stroke:'var(--i3)','stroke-dasharray':'2 3'},sv);const t64=el('text',{x:W,y:Y(64)-4,'text-anchor':'end','font-size':11,fill:'var(--i3)'},sv);t64.textContent='64';
-  HRS.forEach(h=>{const x=xOf(h)-CW/2+2,w=CW-4,on=h===sel;
-    if(night(h)){el('rect',{x,y:T0,width:w,height:ph,rx:5,fill:'none',stroke:'var(--hair)','stroke-dasharray':'3 3'},sv);const t=el('text',{x:xOf(h),y:T0-8,'text-anchor':'middle','font-size':12,fill:'var(--i3)'},sv);t.textContent='–';return}
-    const s=score(c,d,h),rn=raining(d*24+h),dr=dryness(c,d,h),cf=cold(temp(c,d,h)),lr=100*(1-dr),lc=100*dr*(1-cf);
-    const g=el('g',{},sv);const clip='cl'+h;const cp=el('clipPath',{id:clip},df);el('rect',{x,y:T0,width:w,height:ph,rx:5},cp);g.setAttribute('clip-path',`url(#${clip})`);
-    if(rn)el('rect',{x,y:T0,width:w,height:ph,fill:'color-mix(in srgb,var(--water) 70%,transparent)'},g);
-    else{el('rect',{x,y:Y(s),width:w,height:B-Y(s),fill:col(s)},g);if(lc>.5)el('rect',{x,y:Y(s+lc),width:w,height:lc/100*ph,fill:'url(#hc)'},g);if(lr>.5)el('rect',{x,y:T0,width:w,height:lr/100*ph,fill:'url(#hr)'},g)}
-    if(on)el('rect',{x:x-1.5,y:T0-1.5,width:w+3,height:ph+3,rx:6.5,fill:'none',stroke:'var(--i)','stroke-width':1.6},sv);
-    const t=el('text',{x:xOf(h),y:T0-8,'text-anchor':'middle','font-size':on?15:12,'font-weight':600,'font-family':'var(--fig)',fill:rn?'var(--water)':col(s)},sv);t.textContent=s});
-  HRS.forEach(h=>{const t=el('text',{x:xOf(h),y:H-10,'text-anchor':'middle','font-size':11,fill:h===sel?'var(--i)':'var(--i3)','font-weight':h===sel?600:400},sv);t.textContent=hs(h)});
-  return sv}
-const costLeg=()=>`<div class="cleg"><span><i style="background:var(--good)"></i>Score</span><span><i class="hz" style="--c:var(--fair)"></i>Lost to wet rock</span><span><i class="hz" style="--c:#7dd3fc"></i>Lost to cold</span><span><i style="background:var(--water)"></i>Rain</span></div>`;
-function costLine(c,d,h){if(night(h))return `<p class="cline"><b>${hl(h)}</b> After dark, no score.</p>`;if(raining(d*24+h))return `<p class="cline"><b>${hl(h)}</b> Raining: the rock is wet, score 0.</p>`;
-  const s=score(c,d,h),dr=dryness(c,d,h),cf=cold(temp(c,d,h)),lr=Math.round(100*(1-dr)),lc=100-s-lr,T=Math.round(temp(c,d,h)),p=[];
-  if(lr>0)p.push(`wet rock takes ${lr} (${Math.round(dr*100)}% dry)`);if(lc>0){const tr=temp(c,d,h);p.push(`cold takes ${lc} (${Math.round(tr)>=30?tr.toFixed(1):Math.round(tr)}°)`)}
-  return `<p class="cline"><b>${hl(h)}</b> Score ${s}${p.length?': '+p.join(', '):', nothing taken'}.</p>`}
-
-// E · Focus, after Construct "Step focus": one reading at a time, drawn big as a stepped line over dashed hour lines,
-// with the line that matters to climbing across it and the part past that line in colour. A dot rides the chosen hour.
-let hfs='score';
-const FS={score:{n:'Score',u:'',lim:64,good:'above',v:(c,d,h)=>score(c,d,h),lo:0,hi:100,cc:'var(--good)',note:'64 and up is good'},
-  air:{n:'Air',u:'°',lim:30,good:'above',v:(c,d,h)=>Math.round(temp(c,d,h)),cc:'var(--good)',note:'your range starts at 30°'},
-  rain:{n:'Rain',u:'%',lim:40,good:'below',v:(c,d,h)=>chanceAt(d*24+h),lo:0,hi:100,cc:'var(--water)',note:'40% and up means showers likely'},
-  wind:{n:'Wind',u:' mph',lim:20,good:'below',v:(c,d,h)=>wind(c,d,h),lo:0,cc:'var(--fair)',note:'20 mph and up is gusty on the wall (not in the score)'},
-  sun:{n:'Sun',u:' min',lim:30,good:'above',v:(c,d,h)=>night(h)?null:sunMin(d,h),lo:0,hi:60,cc:'var(--sun)',note:'minutes of bright sun in the hour'}};
-function focusE(c,d,sel){const f=FS[hfs],V=HRS.map(h=>f.v(c,d,h)),nn=V.filter(v=>v!==null),H=200,T0=30,B=H-26;
-  let lo=f.lo!==undefined?f.lo:Math.floor((Math.min(...nn,f.lim)-4)/5)*5,hi=f.hi!==undefined?f.hi:Math.ceil((Math.max(...nn,f.lim)+4)/5)*5;if(hfs==='wind')hi=Math.max(30,hi);
-  const Y=v=>B-(v-lo)/(hi-lo)*(B-T0),sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,'aria-hidden':'true'});const id='fx'+Math.random().toString(36).slice(2,6);
-  HRS.forEach(h=>el('line',{x1:(h-H0)*CW,x2:(h-H0)*CW,y1:T0,y2:B,stroke:'var(--hair)','stroke-dasharray':'2 4'},sv));
-  // stepped path; the part on the good side of the line in colour, the rest in ink
-  let p='';V.forEach((v,i)=>{if(v===null)return;const x0=i*CW,x1=x0+CW,y=Y(v);p+=(p&&V[i-1]!==null?'L':'M')+x0+' '+y+'H'+x1});
-  const cp=el('clipPath',{id},el('defs',{},sv));const ly=Y(f.lim);el('rect',f.good==='above'?{x:0,y:0,width:W,height:ly}:{x:0,y:ly,width:W,height:H},cp);
-  el('path',{d:p+'',fill:'none',stroke:'var(--i3)','stroke-width':2.4,'stroke-linejoin':'round'},sv);
-  let a='';V.forEach((v,i)=>{if(v===null)return;a+=`M${i*CW} ${B}V${Y(v)}H${(i+1)*CW}V${B}Z`});el('path',{d:a,fill:f.cc,opacity:.22,'clip-path':`url(#${id})`},sv);
-  el('path',{d:p,fill:'none',stroke:f.cc,'stroke-width':2.8,'stroke-linejoin':'round','clip-path':`url(#${id})`},sv);
-  el('line',{x1:0,x2:W,y1:ly,y2:ly,stroke:'var(--i)','stroke-width':1,'stroke-dasharray':'5 4',opacity:.7},sv);
-  const lt=el('text',{x:2,y:ly-5,'font-size':11.5,fill:'var(--i2)'},sv);lt.textContent=f.lim+f.u.trim();
-  const k=sel-H0,v=V[k];if(v!==null){el('circle',{cx:xOf(sel),cy:Y(v),r:5,fill:f.cc,stroke:'var(--paper)','stroke-width':2},sv);
-    const tx=el('text',{x:clamp(xOf(sel),22,W-22),y:Y(v)-12,'text-anchor':'middle','font-size':16,'font-weight':600,'font-family':'var(--fig)',fill:'var(--i)'},sv);tx.textContent=v+f.u.trim()}
-  [7,10,13,16,19].forEach(h=>{const t=el('text',{x:xOf(h),y:H-6,'text-anchor':'middle','font-size':11,fill:h===sel?'var(--i)':'var(--i3)'},sv);t.textContent=hs(h)});
-  return sv}
-function focusSay(c,d){const f=FS[hfs],ok=v=>v!==null&&(f.good==='above'?v>=f.lim:v<f.lim),hrs=HRS.filter(h=>f.v(c,d,h)!==null);
-  const r=runsOf2(hrs.map(h=>ok(f.v(c,d,h)))).filter(x=>x.v);const nm=hfs==='score'?'Good':hfs==='air'?'In range':hfs==='rain'?'Dry':hfs==='wind'?'Calm enough':'Sunny';
-  const txt=r.length?r.map(x=>`${hs(hrs[x.a])}–${hrs[x.b]+1>=SET?'sunset':hs(hrs[x.b]+1)}`).join(', '):'no hours';
-  return `<p class="fsay"><b>${nm}</b> ${txt}<span>${f.note}</span></p>`}
 // Shared: a smooth path through points (Catmull-Rom as cubic Béziers)
 // monotone cubic (Fritsch-Carlson), so the line never overshoots past the values it joins
 const smooth=P=>{const n=P.length,dx=[],m=[],t=[];for(let i=0;i<n-1;i++){dx[i]=P[i+1][0]-P[i][0];m[i]=(P[i+1][1]-P[i][1])/dx[i]}
@@ -1048,68 +875,12 @@ const smooth=P=>{const n=P.length,dx=[],m=[],t=[];for(let i=0;i<n-1;i++){dx[i]=P
   for(let i=0;i<n-1;i++){if(m[i]===0){t[i]=t[i+1]=0;continue}const a=t[i]/m[i],b=t[i+1]/m[i],h=a*a+b*b;if(h>9){const k=3/Math.sqrt(h);t[i]=k*a*m[i];t[i+1]=k*b*m[i]}}
   let p=`M${P[0][0]} ${P[0][1]}`;for(let i=0;i<n-1;i++){const d=dx[i]/3;p+=`C${P[i][0]+d} ${P[i][1]+t[i]*d} ${P[i+1][0]-d} ${P[i+1][1]-t[i+1]*d} ${P[i+1][0]} ${P[i+1][1]}`}return p};
 const uid=p=>p+Math.random().toString(36).slice(2,7);
-const SKYC={clear:'#4f9bf0',part:'#7d9cc4',grey:'#8893a3',rain:'#4a6d9c',night:'#0a0f1e'};
 const bandW=s=>s>=64?'Good':s>=40?'Fair':'Poor';
-const sIcon=(g,k,x,y,s)=>{g.insertAdjacentHTML('beforeend',skyIcon(k,s));const v=g.lastElementChild;v.setAttribute('x',x-s/2);v.setAttribute('y',y)};
-
-// F · Ridge, after Construct "Drift": the day's score is the land. High ground is good climbing, rain lies as water
-// in the valleys, the far ridge is the best the forecast runs give, and a light rides the crest at the chosen hour.
-// The sky above each hour is that hour's sky.
-function ridgeF(c,d,sel){const H=262,T0=58,B=210,Y=v=>B-v/100*(B-T0),sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,'aria-hidden':'true'});
-  const df=el('defs',{},sv),gs=uid('rs'),gm=uid('rm'),gl=uid('rl'),gf=uid('rf'),gw=uid('rw'),cp=uid('rc');
-  // sky: one colour per hour, fading down into the land
-  const sg=el('linearGradient',{id:gs,x1:0,x2:W,y1:0,y2:0,gradientUnits:'userSpaceOnUse'},df);
-  HRS.forEach(h=>[.15,.85].forEach(f=>el('stop',{offset:(h-H0+f)/HRS.length,'stop-color':SKYC[skyAt(d,h)]},sg)));
-  const mg=el('linearGradient',{id:gm+'g',x1:0,x2:0,y1:0,y2:1},df);el('stop',{offset:0,'stop-color':'#fff','stop-opacity':.6},mg);el('stop',{offset:.75,'stop-color':'#fff','stop-opacity':0},mg);
-  const mk=el('mask',{id:gm},df);el('rect',{x:0,y:0,width:W,height:B,fill:`url(#${gm}g)`},mk);
-  el('rect',{x:0,y:0,width:W,height:B,fill:`url(#${gs})`,mask:`url(#${gm})`},sv);
-  HRS.forEach(h=>{const g=el('g',{},sv);sIcon(g,skyAt(d,h),xOf(h),8,15)});
-  // land
-  const V=HRS.map(h=>{const s=score(c,d,h);return s===null?0:s}),SP=HRS.map(h=>{const p=spreadOf(c,d,h);return p?p[1]:0});
-  const pts=A=>[[0,Y(A[0])]].concat(HRS.map((h,i)=>[xOf(h),Y(A[i])]),[[W,Y(A[A.length-1])]]);
-  const crest=smooth(pts(V)),far=smooth(pts(SP));
-  el('path',{d:far+`L${W} ${B}L0 ${B}Z`,fill:'var(--i)',opacity:.07},sv);
-  el('path',{d:far,fill:'none',stroke:'var(--i)','stroke-width':1,opacity:.28,'stroke-dasharray':'2 3'},sv);
-  const lg=el('linearGradient',{id:gl,x1:0,x2:W,y1:0,y2:0,gradientUnits:'userSpaceOnUse'},df);
-  HRS.forEach(h=>{const s=score(c,d,h),cc=s===null?'var(--i3)':raining(d*24+h)?'var(--water)':col(s);[.15,.85].forEach(f=>el('stop',{offset:(h-H0+f)/HRS.length,'stop-color':cc},lg))});
-  const fg=el('linearGradient',{id:gf,x1:0,x2:0,y1:T0,y2:B,gradientUnits:'userSpaceOnUse'},df);el('stop',{offset:0,'stop-color':'var(--paper)','stop-opacity':0},fg);el('stop',{offset:1,'stop-color':'var(--paper)','stop-opacity':.92},fg);
-  el('path',{d:crest+`L${W} ${B}L0 ${B}Z`,fill:`url(#${gl})`,opacity:.55},sv);
-  el('path',{d:crest+`L${W} ${B}L0 ${B}Z`,fill:`url(#${gf})`},sv);
-  // water pools where it rains: a lake level, held inside the valley by the land on either side
-  const wet=HRS.filter(h=>raining(d*24+h));if(wet.length){const cl=el('clipPath',{id:cp},df);el('path',{d:crest+`L${W} 0L0 0Z`},cl);
-    const wy=Y(16),x0=Math.max(0,xOf(wet[0])-CW*.9),x1=Math.min(W,xOf(wet[wet.length-1])+CW*.9);
-    const wg=el('linearGradient',{id:gw,x1:0,x2:0,y1:wy,y2:B,gradientUnits:'userSpaceOnUse'},df);el('stop',{offset:0,'stop-color':'var(--water)','stop-opacity':.75},wg);el('stop',{offset:1,'stop-color':'var(--water)','stop-opacity':.2},wg);
-    const g=el('g',{'clip-path':`url(#${cp})`},sv);el('rect',{x:x0,y:wy,width:x1-x0,height:B-wy,fill:`url(#${gw})`},g);el('line',{x1:x0,x2:x1,y1:wy,y2:wy,stroke:'var(--water)','stroke-width':1.6},g);
-    const t=el('text',{x:(x0+x1)/2,y:wy+16,'text-anchor':'middle','font-size':12,'font-weight':600,fill:'var(--i)'},sv);t.textContent='Rain'}
-  // the crest, coloured by band; after sunset a dashed grey edge
-  const ns=el('clipPath',{id:cp+'d'},df),sx=(SET-H0)*CW;el('rect',{x:0,y:0,width:sx,height:H},ns);
-  const nn=el('clipPath',{id:cp+'n'},df);el('rect',{x:sx,y:0,width:W-sx,height:H},nn);
-  el('path',{d:crest,fill:'none',stroke:`url(#${gl})`,'stroke-width':3,'stroke-linecap':'round','clip-path':`url(#${cp}d)`},sv);
-  el('path',{d:crest,fill:'none',stroke:'var(--i3)','stroke-width':1.4,'stroke-dasharray':'3 4','clip-path':`url(#${cp}n)`},sv);
-  el('rect',{x:sx,y:T0-30,width:W-sx,height:B-T0+30,fill:'#05070d',opacity:.35},sv);
-  const st=el('text',{x:sx+5,y:B-8,'font-size':11,fill:'var(--i3)'},sv);st.textContent='Dark';
-  // good line
-  el('line',{x1:0,x2:W,y1:Y(64),y2:Y(64),stroke:'var(--good)','stroke-width':1,'stroke-dasharray':'5 5',opacity:.65},sv);
-  const gt=el('text',{x:2,y:Y(64)-5,'font-size':11,fill:'var(--good)'},sv);gt.textContent='64 good';
-  // the light on the crest
-  const s=score(c,d,sel),cx=xOf(sel),cy=Y(s===null?0:s);
-  el('line',{x1:cx,x2:cx,y1:cy+7,y2:B,stroke:'var(--i)','stroke-width':1,opacity:.35},sv);
-  el('circle',{cx,cy,r:6.5,fill:s===null?'var(--i3)':raining(d*24+sel)?'var(--water)':col(s),stroke:'var(--paper)','stroke-width':2.5},sv);
-  const tx=clamp(cx,20,W-20),ty=Math.max(36,cy-14),tt=el('text',{x:tx,y:ty,'text-anchor':'middle','font-size':22,'font-weight':600,'font-family':'var(--fig)',fill:'var(--i)'},sv);tt.textContent=s===null?'–':s;
-  // ground line and hours
-  el('line',{x1:0,x2:W,y1:B,y2:B,stroke:'var(--hair)'},sv);
-  HRS.forEach(h=>{if((h-H0)%3&&h!==sel)return;const t=el('text',{x:xOf(h),y:B+20,'text-anchor':'middle','font-size':11.5,fill:h===sel?'var(--i)':'var(--i3)','font-weight':h===sel?600:400},sv);t.textContent=hs(h)});
-  const r=goodRun(c,d);if(r){const a=(r.a-H0)*CW+2,b=(r.b-H0+1)*CW-2,y=B+34;el('path',{d:`M${a} ${y-5}V${y}H${b}V${y-5}`,fill:'none',stroke:'var(--good)','stroke-width':1.6},sv);
-    const t=el('text',{x:(a+b)/2,y:y+15,'text-anchor':'middle','font-size':12,'font-weight':600,fill:'var(--good)'},sv);t.textContent='Good '+runShort(r)}
-  return sv}
 
 // Sunlight on flat ground, W/m² (sample: clear-sky sun at Red Wing in December, cut by cloud and rain), like the app's shortwave_wm2
 const swAt=(d,h)=>{if(night(h))return 0;const r=Math.PI/180,t=h+.5,el=Math.asin(Math.sin(44.6*r)*Math.sin(-21.8*r)+Math.cos(44.6*r)*Math.cos(-21.8*r)*Math.cos((t-11.97)*15*r));
   return Math.round(Math.max(0,910*Math.sin(el)-30)*(1-.75*Math.pow(WX[d].cloud,3.4))*(raining(d*24+h)?.25:1))};
 const SW_MAX=800,swWord=v=>v<=0?null:v>=700?'strong':v<300?'weak':'moderate';
-// G · Meteogram, after meteoblue's meteogram and yr.no: thin lanes on one hour axis. Score per hour with a thin band
-// line under it, cloud cover as a grey band, air on a gridded panel with the 30° line, sunlight on flat ground in W/m²,
-// rain amount, and wind. Hairlines and figures only; colour marks the score band, cold, sun and rain.
 // G · Meteogram card, after meteoblue's meteogram and yr.no, finished per Construct's Tide scrubber (one picture that
 // carries the hour, the numbers confirm it). Hero readout for the chosen hour; the air as the primary chart, its fill
 // coloured by temperature; score, sunlight, rain and wind as quieter lanes on the same hours.
@@ -1164,36 +935,7 @@ function meteoG(c,d,sel){const FIG={'font-family':'var(--fig)','text-anchor':'mi
   HRS.forEach(h=>{if((h-H0)%3&&h!==sel)return;if(h!==sel&&Math.abs(h-sel)<2)return;const on=h===sel,t=el('text',{x:clamp(xOf(h),12,W-12),y:H-4,'text-anchor':'middle','font-size':11.5,fill:on?'var(--i)':'var(--i3)','font-weight':on?600:400},sv);t.textContent=hs(h)});
   return sv}
 
-// H · Score bars, after Construct "Scrub bars" and Surfline's ratings: the chosen hour's score as a big figure with its
-// distance to good, full-height bars that fade into the ground, lit around the handle and dimmer away from it,
-// a dashed 64 line, and the day's stretches named Poor, Fair and Good underneath.
-function sbHead(c,d,h){const s=score(c,d,h),rn=raining(d*24+h);
-  if(s===null)return `<div class="sbh"><b class="fig" style="color:var(--i3)">–</b><div><em>After dark</em><span>${hl(h)} · no score</span></div></div>`;
-  const cc=rn?'var(--water)':col(s),gap=64-s;
-  return `<div class="sbh"><b class="fig" style="color:${cc}">${s}</b><div><em style="color:${cc}">${rn?'Rain':bandW(s)}</em><span>${hl(h)} · ${rn?'wet rock':gap>0?`<i>${gap} to good</i>`:gap===0?'just good':`${-gap} over good`}</span></div></div>`}
-function barsH(c,d,sel){const H=236,T0=14,B=196,Y=v=>B-v/100*(B-T0),sv=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',height:H,'aria-hidden':'true'});
-  const df=el('defs',{},sv),fd=uid('bf'),mk=uid('bm');
-  const fg=el('linearGradient',{id:fd,x1:0,x2:0,y1:0,y2:1},df);el('stop',{offset:0,'stop-color':'#fff'},fg);el('stop',{offset:.55,'stop-color':'#fff','stop-opacity':.85},fg);el('stop',{offset:1,'stop-color':'#fff','stop-opacity':.08},fg);
-  const m=el('mask',{id:mk,maskContentUnits:'objectBoundingBox'},df);el('rect',{x:0,y:0,width:1,height:1,fill:`url(#${fd})`},m);
-  HRS.forEach(h=>{const s=score(c,d,h),x=xOf(h)-CW/2+2,w=CW-4,dist=Math.abs(h-sel),lit=Math.max(.28,1-dist*.2);
-    if(s===null){el('rect',{x,y:B-6,width:w,height:6,rx:3,fill:'none',stroke:'var(--i3)','stroke-dasharray':'2 2',opacity:.7},sv);return}
-    if(raining(d*24+h)){el('rect',{x,y:B-10,width:w,height:10,rx:3,fill:'var(--water)',opacity:lit},sv);return}
-    const y=Y(Math.max(s,3));el('rect',{x,y,width:w,height:B-y,rx:4,fill:col(s),opacity:lit,mask:`url(#${mk})`},sv)});
-  el('line',{x1:0,x2:W,y1:Y(64),y2:Y(64),stroke:'var(--i)','stroke-width':1,'stroke-dasharray':'5 5',opacity:.55},sv);
-  const t64=el('text',{x:W-2,y:Y(64)-5,'text-anchor':'end','font-size':11,fill:'var(--i2)'},sv);t64.textContent='64 good';
-  // handle: a column, a tag with the hour, a knob on the ground
-  const cx=xOf(sel);el('line',{x1:cx,x2:cx,y1:T0+18,y2:B+7,stroke:'var(--i)','stroke-width':2},sv);
-  const tw=46,tx=clamp(cx-tw/2,0,W-tw);el('rect',{x:tx,y:T0-4,width:tw,height:20,rx:10,fill:'var(--i)'},sv);
-  const tl=el('text',{x:tx+tw/2,y:T0+10,'text-anchor':'middle','font-size':12,'font-weight':600,fill:'var(--paper)'},sv);tl.textContent=hs(sel);
-  el('circle',{cx,cy:B+8,r:6,fill:'var(--i)'},sv);el('circle',{cx,cy:B+8,r:2.2,fill:'var(--paper)'},sv);
-  // named stretches
-  const R=runsOf2(HRS.map(h=>{const s=score(c,d,h);return s===null?'dark':raining(d*24+h)?'rain':band(s)}));
-  R.forEach(r=>{const x0=r.a*CW+1.5,w=(r.b-r.a+1)*CW-3,y=B+20;if(r.v==='dark')return;const cc=r.v==='rain'?'var(--water)':`var(--${r.v})`;
-    el('rect',{x:x0,y,width:w,height:3,rx:1.5,fill:cc},sv);
-    const lab=r.v==='rain'?'Rain':r.v==='good'?'Good':r.v==='fair'?'Fair':'Poor',sh=lab.length*6.6+4;
-    if(w>=sh){const t=el('text',{x:x0+w/2,y:y+17,'text-anchor':'middle','font-size':11.5,'font-weight':700,'letter-spacing':'.06em',fill:cc},sv);t.textContent=lab.toUpperCase()}});
-  return sv}
-let hv='now';
+/* Hourly: Chart is the meteogram card; List is the grid */
 function renderHourly(){const c=C(),st=SC.top;
   scr.innerHTML=cragHead('hourly');wireHead();{const dp=dayPicker(renderHourly);dp.classList.add('tight');scr.appendChild(dp)}
   const p=document.createElement('div');p.className='pad';scr.appendChild(p);
@@ -1201,47 +943,13 @@ function renderHourly(){const c=C(),st=SC.top;
     <div id="hl" style="margin-top:6px"></div><p class="cap" id="hcap"></p><div class="end"></div>`;
   p.querySelectorAll('[data-as]').forEach(b=>b.onclick=()=>{hAs=b.dataset.as;renderHourly()});
   const hlw=$('hl');
-  if(hv!=='now'){const mode=hAs==='list'?'c':hv;const draw=()=>{let ref;
-      if(mode==='a'){hlw.innerHTML=verdict(c,day)+`<div id="hcol"></div><div class="stack" id="hwhy"></div><div class="ro tight">${readout(c,day,hr)}</div><div class="stack" id="hst"></div>`;
-        $('hcol').appendChild(cols(c,day,{H:84,sel:hr,labels:true}));$('hwhy').appendChild(whyLanes(c,day,hr));$('hst').appendChild(dayStack(c,day,hr,{lanes:['air','wind','sun']}));ref=()=>$('hcol').querySelector('svg')}
-      if(mode==='b'){hlw.innerHTML=verdict(c,day)+hourRowB(c,day,hr)+`<div class="stack" id="hcv"></div><div class="ro tight">${readout(c,day,hr)}</div><div class="stack" id="hst"></div>`;
-        $('hcv').appendChild(curveB(c,day,hr));$('hst').appendChild(dayStack(c,day,hr,{lanes:['hum','wind','sun']}));hlw.querySelectorAll('.hrw [data-h]').forEach(b=>b.onclick=()=>{hr=+b.dataset.h;draw()});ref=()=>$('hcv').querySelector('svg')}
+  {const mode=hAs==='list'?'c':'g';const draw=()=>{let ref;
       if(mode==='c'){hlw.innerHTML=verdict(c,day)+gridC(c,day,hr)+`<div class="ro tight">${readout(c,day,hr)}</div>`;ref=()=>hlw.querySelector('.hgr:not(.hh) .hc')}
-      if(mode==='d'){hlw.innerHTML=verdict(c,day)+`<div class="stack" id="hcs"></div>${costLeg()}${costLine(c,day,hr)}<div class="ro tight">${readout(c,day,hr)}</div><div class="stack" id="hst"></div>`;
-        $('hcs').appendChild(costD(c,day,hr));$('hst').appendChild(dayStack(c,day,hr,{lanes:['air','wind','sun']}));ref=()=>$('hcs').querySelector('svg')}
-      if(mode==='e'){hlw.innerHTML=verdict(c,day)+`<div class="fch" role="group" aria-label="Reading">${Object.entries(FS).map(([k,f])=>`<button type="button" data-fs="${k}" aria-pressed="${k===hfs}">${f.n}</button>`).join('')}</div>${focusSay(c,day)}<div class="stack" id="hfo"></div><div class="ro tight">${readout(c,day,hr)}</div>`;
-        $('hfo').appendChild(focusE(c,day,hr));hlw.querySelectorAll('[data-fs]').forEach(b=>b.onclick=e=>{e.stopPropagation();hfs=b.dataset.fs;ref=draw()});ref=()=>$('hfo').querySelector('svg')}
-      if(mode==="f"){hlw.innerHTML=verdict(c,day)+`<div class="stack" id="hrg"></div><div class="ro tight">${readout(c,day,hr)}</div><div class="stack" id="hst"></div>`;
-        $("hrg").appendChild(ridgeF(c,day,hr));$("hst").appendChild(dayStack(c,day,hr,{lanes:["air","wind","sun"]}));ref=()=>$("hrg").querySelector("svg")}
       if(mode==="g"){hlw.innerHTML=verdict(c,day)+`<div class="mg">${meteoHero(c,day,hr)}<div class="stack" id="hmg"></div></div>`;
         $("hmg").appendChild(meteoG(c,day,hr));ref=()=>$("hmg").querySelector("svg")}
-      if(mode==="h"){hlw.innerHTML=verdict(c,day)+sbHead(c,day,hr)+`<div class="stack" id="hbr"></div><div class="ro tight">${readout(c,day,hr)}</div><div class="stack" id="hst"></div>`;
-        $("hbr").appendChild(barsH(c,day,hr));$("hst").appendChild(dayStack(c,day,hr,{lanes:["air","rain","wind"]}));ref=()=>$("hbr").querySelector("svg")}
       return ref};
     let ref=draw();scrubber(hlw,()=>ref(),()=>{ref=draw()});
-    ['onpointerdown','onpointermove','onpointerup'].forEach(k=>{const f=hlw[k];hlw[k]=e=>{if(e.target.closest('.fch,.hrw'))return;f(e)}});
-    $('hcap').textContent='';SC.top=st;return}
-  if(hAs==='chart'){const draw=()=>{hlw.innerHTML=`<div id="hcol"></div>${score(c,day,hr)===null?'<p class="sline">After dark, no score</p>':''}<div class="ro tight">${readout(c,day,hr)}</div><div class="stack" id="hst"></div>`;
-      $('hcol').appendChild(cols(c,day,{H:96,sel:hr,labels:true,spread:true,handle:true}));$('hst').appendChild(dayStack(c,day,hr,{tall:true,lanes:['air','hum','rain','wind','sun']}))};
-    draw();scrubber(hlw,()=>$('hcol').querySelector('svg'),draw);
-    $('hcap').textContent='Drag anywhere on the charts. Every lane reads the same hour, and so does the crag when you go back.';SC.top=st;return}
-  hlw.innerHTML=`<div class="seg" role="group" aria-label="Show" style="margin:0 0 8px">${[['all','All'],['air','Air'],['rain','Rain'],['wind','Wind'],['sun','Sun']].map(([k,l])=>`<button type="button" data-r="${k}" aria-pressed="${k===reading}">${l}</button>`).join('')}</div>`;
-  hlw.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{reading=b.dataset.r;renderHourly()});
-  const heads={all:['Air','Rain','Wind','Sun'],air:['Air · dew'],rain:['Chance · amount'],wind:['Wind · gusts'],sun:['Bright sun']}[reading];
-  hlw.insertAdjacentHTML('beforeend',`<div class="hrow hh${reading==='all'?' all':''}"><span>Hour</span><span></span><span>Score</span>${reading==='all'?heads.map(x=>`<span class="v">${x}</span>`).join(''):`<span class="v" style="grid-column:4/-1">${heads[0]}</span>`}</div>`);
-  HRS.forEach(h=>{const nt=night(h),t=day*24+h,s=score(c,day,h);const r=document.createElement('div');
-    r.className='hrow'+(reading==='all'?' all':'')+(nt?' night':'')+(day===NOWD&&h===NOWH?' now':'')+(h===hr?' sel':'');
-    let tail;
-    if(reading==='all')tail=`<span class="v">${Math.round(temp(c,day,h))}°</span><span class="v" style="color:var(--water)">${chanceAt(t)}%</span><span class="v">${wind(c,day,h)}</span><span class="v">${nt?'–':sunMin(day,h)+'m'}</span>`;
-    else{let w,f,v;if(reading==='air'){const T=Math.round(temp(c,day,h));v=`${T}° · ${dewAt(day,h)}°`;w=clamp(T/60*100,4,100);f='var(--i2)'}
-      else if(reading==='rain'){const ch=chanceAt(t),a=amtAt(t);v=`${ch}%${a?' · '+a.toFixed(2):''}`;w=ch;f='var(--water)'}
-      else if(reading==='wind'){v=`${wind(c,day,h)} · ${gust(c,day,h)}`;w=clamp(wind(c,day,h)/30*100,4,100);f='var(--i2)'}
-      else{const m=sunMin(day,h);v=nt?'–':m+' min';w=nt?0:m/60*100;f='var(--sun)'}
-      tail=`<span class="bar"><i style="width:${w}%;background:${f}"></i></span><span class="v">${v}</span>`}
-    r.innerHTML=`<span class="t">${hs(h)}</span><span title="${SKYW[skyAt(day,h)]}">${skyIcon(skyAt(day,h),18)}</span><span class="fig sc2" style="color:${s===null?'var(--i3)':raining(t)?'var(--water)':col(s)}">${s===null?'–':s}</span>${tail}`;
-    r.onclick=()=>{hr=h;renderHourly()};hlw.appendChild(r)});
-  $('hcap').textContent={all:'Air in °F, chance of rain, wind in mph, and minutes of bright sun in the hour. Tap an hour to make it the one the crag reads.',air:'Air and dew point, middle forecast.',wind:'Wind and gusts in mph. Wind isn\'t in the score.',rain:'Chance of rain in the hour, and the amount in inches where some is expected.',sun:'Minutes of bright sun in the hour, on flat ground.'}[reading];
-  SC.top=st}
+    $('hcap').textContent='';SC.top=st}}
 
 /* Precip */
 const STEPS=[[.02,'Light',.32],[.05,'Steady',.62],[9,'Heavy',1]];const stepOf=a=>a<=0?null:STEPS.find(s=>a<s[0]);
@@ -1566,21 +1274,20 @@ function go(v){const same=v===view;view=v;scr.className='scr';render(v);if(!same
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='list'){day=NOWD;hr=NOWH}go(b.dataset.go)});
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{if(t.dataset.tab==='list'){day=NOWD;hr=NOWH}go(t.dataset.tab)});
 let theme='dark';
-const PALS={graphite:'Graphite',night:'Night',day:'Daylight',sky:'Sky',dusk:'Dusk',field:'Score field',cobalt:'Cobalt',tide:'Tide',ember:'Ember',fieldd:'Field (dark)',ridge:'Ridge',lit:'Lit',temp:'Temperature'};const GRADS=['dusk','tide','ember','fieldd','ridge','lit','temp'];const LIVE=['sky','dusk','field','fieldd','ridge','lit','temp'];const LIGHTP=['day','sky','field','cobalt'];let pal='graphite';
-function setPal(p){pal=p;document.documentElement.setAttribute('data-pal',p);document.documentElement.toggleAttribute('data-grad',GRADS.includes(p));const L=LIGHTP.includes(p);if(L&&theme!=='light')setTheme('light');else if(!L&&theme==='light')setTheme('dark');else if(view==='me')renderMe();paint()}
+const PALS={graphite:'Graphite',ridge:'Ridge',lit:'Lit',temp:'Temperature'};const GRADS=['ridge','lit','temp'];const LIVE=['ridge','lit','temp'];let pal='graphite';
+function setPal(p){pal=p;document.documentElement.setAttribute('data-pal',p);document.documentElement.toggleAttribute('data-grad',GRADS.includes(p));if(view==='me')renderMe();paint()}
 // Sky, dusk and field read the selected hour, so they repaint as it changes
 const SKY={light:{dawn:['#ffd7b5','#e3ecff'],clear:['#a8d4ff','#dcecff'],dusk:['#ffc08f','#eadcff'],grey:['#cbd4e0','#e4e9f0'],rain:['#9fb4cf','#d5dfeb']},dark:{dawn:['#3b1f4f','#1a1a3d'],clear:['#0b3a72','#0e1f4a'],dusk:['#55204e','#24164a'],grey:['#1f2b40','#121a2e'],rain:['#0f3358','#0c1a33']}};
 let pk='';function paint(){const R=document.documentElement;if(!LIVE.includes(pal))return;const k=pal+ci+view+day+hr;if(k===pk)return;pk=k;
   if(pal==='lit'){const sc=score(C(),day,hr);const m={daily:'var(--good)',hourly:'#3b82f6',precip:'var(--water)',crag:'#ff4f7b'};R.style.setProperty('--litc',m[view]||'#22b8cf');return}
   if(pal==='temp'){const T=temp(C(),day,hr);const st=[[15,'#5b5cff'],[28,'#2f7bff'],[38,'#14b8c4'],[55,'#f0508c'],[75,'#ff4d6d']];let c=st[0][1];for(const [v,h] of st)if(T>=v)c=h;R.style.setProperty('--tc',c);return}
-  if(pal==='field'||pal==='fieldd'){const sc=score(C(),day,hr);const b=sc===null?null:band(sc);R.style.setProperty('--fld',b?'var(--'+b+')':'var(--paper)');R.style.setProperty('--fldInk',b==='fair'?'#0b0f14':b?'#fff':'var(--i)');return}
-  const t=(hr-RISE)/(SET-RISE),sk=skyKind(day,hr),ph=sk==='rain'?'rain':sk==='grey'?'grey':night(hr)||t>.8?'dusk':t<.18?'dawn':'clear';const c=SKY[pal==='dusk'||pal==='ridge'?'dark':'light'][ph];R.style.setProperty('--sky1',c[0]);R.style.setProperty('--sky2',c[1])}
+  const t=(hr-RISE)/(SET-RISE),sk=skyKind(day,hr),ph=sk==='rain'?'rain':sk==='grey'?'grey':night(hr)||t>.8?'dusk':t<.18?'dawn':'clear';const c=SKY.dark[ph];R.style.setProperty('--sky1',c[0]);R.style.setProperty('--sky2',c[1])}
 setInterval(()=>{if(LIVE.includes(pal))paint()},120);
 function setTheme(t){theme=t;if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);
   document.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.th===t)));if(view==='me')renderMe()}
 document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>setTheme(b.dataset.th));
 window.WT={go,set:(o)=>{if('ci'in o)ci=o.ci;if('day'in o)day=o.day;if('hr'in o)hr=o.hr;if('reading'in o)reading=o.reading;if('layer'in o)layer=o.layer;if('hAs'in o)hAs=o.hAs;if('gTab'in o)gTab=o.gTab;if('tView'in o)tView=o.tView;go(o.view||view)},setTheme};
-{const q=new URLSearchParams(location.search);if(q.get('state')in STATES)st=q.get('state');if(['a','b','d','e','f','g','h'].includes(q.get('hv')))hv=q.get('hv');if(q.get('as')==='list')hAs='list';if(q.get('pal')in PALS)setPal(q.get('pal'));if(q.get('view')){ci=+(q.get('ci')||0);go(q.get('view'))}else go('list')}
+{const q=new URLSearchParams(location.search);if(q.get('state')in STATES)st=q.get('state');if(q.get('as')==='list')hAs='list';if(q.get('pal')in PALS)setPal(q.get('pal'));if(q.get('view')){ci=+(q.get('ci')||0);go(q.get('view'))}else go('list')}
 })();
 </script>
 </body>
