@@ -199,6 +199,24 @@ details.brk[open] summary svg{transform:rotate(180deg)}
 .grp{font-size:13px;font-weight:600;color:var(--i2);margin:14px 0 2px}
 /* ===== Crag tab: ported from the Construct mockup (whole-app.html, Rock and sun + Crag pages) ===== */
 .cgx{--t1:var(--i);--t2:var(--i2);--t3:var(--i3);--font:var(--body);--slide:cubic-bezier(.2,.8,.2,1);--land:cubic-bezier(.2,.8,.2,1)}
+/* Richer grounds (2026-12-01, round 2): sky and dusk tint the top of the crag screens with the selected hour's sky (smooth, no grain, no glow); field puts the header on the score's own colour; cobalt is one hot accent on a cool pale ground */
+:root[data-pal="sky"],:root[data-pal="field"],:root[data-pal="cobalt"]{--sky1:#cfe3ff;--sky2:#e6f0ff}
+:root[data-pal="sky"] .status,:root[data-pal="sky"] .chd,:root[data-pal="dusk"] .status,:root[data-pal="dusk"] .chd{background:var(--sky1);transition:background-color .5s}
+:root[data-pal="sky"] .scr,:root[data-pal="dusk"] .scr{background:linear-gradient(180deg,var(--sky1) 0,var(--sky2) 230px,var(--paper) 520px)}
+:root[data-pal="sky"] .ctabs,:root[data-pal="dusk"] .ctabs{border-bottom-color:transparent}
+:root[data-pal="sky"]{--bar:rgba(255,255,255,.72);--hair:rgba(11,15,20,.1);--good:#0f9f55;--fair:#e08600;--poor:#e0364a;--water:#0b74d1}
+:root[data-pal="dusk"]{--paper:#0a0d16;--panel:#111626;--bar:rgba(255,255,255,.1);--good:#3ee08f;--fair:#ffc233;--poor:#ff5d6c;--water:#4cb2ff}
+:root[data-pal="field"] .status,:root[data-pal="field"] .chd{background:var(--fld,var(--paper));color:var(--fldInk,var(--i));transition:background-color .35s}
+:root[data-pal="field"] .chd .sub,:root[data-pal="field"] .chd .ctabs button{color:inherit;opacity:.78}
+:root[data-pal="field"] .chd .ctabs button[aria-current="page"]{opacity:1;border-bottom-color:currentColor}
+:root[data-pal="field"] .chd .ctabs{border-bottom-color:transparent}
+:root[data-pal="field"] .chd .fb,:root[data-pal="field"] .chd .back{color:inherit;border-color:currentColor}
+:root[data-pal="field"]{--good:#0e9f57;--fair:#f2a900;--poor:#e5484d}
+:root[data-pal="cobalt"]{--page:#e6e9ef;--paper:#f2f4f8;--bar:#dfe4ec;--acc:#2347ff;--good:#0f9f55;--fair:#e08600;--poor:#e0364a;--water:#2347ff}
+:root[data-pal="cobalt"] .ctabs button[aria-current="page"]{color:var(--acc);border-bottom-color:var(--acc)}
+:root[data-pal="cobalt"] .dy[aria-pressed="true"],:root[data-pal="cobalt"] .btn,:root[data-pal="cobalt"] .seg button[aria-pressed="true"]{background:var(--acc);color:#fff;box-shadow:none}
+:root[data-pal="cobalt"] .tab[aria-current]{color:var(--acc)}
+:root[data-pal="cobalt"] .chd,:root[data-pal="cobalt"] .status,:root[data-pal="cobalt"] .tabs{background:#fff}
 /* Palette options (2026-12-01): graphite is the default; night and day are alternatives to compare */
 :root[data-pal="night"]:not([data-theme="light"]){
   --page:#060a12;--pink:#f1f5f9;--pink2:#94a3b8;--pline:#1e293b;--panel:#0f172a;--btn:#1a2438;
@@ -1161,8 +1179,14 @@ function go(v){const same=v===view;view=v;scr.className='scr';R[v]();if(!same||v
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='list'){day=NOWD;hr=NOWH}go(b.dataset.go)});
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{if(t.dataset.tab==='list'){day=NOWD;hr=NOWH}go(t.dataset.tab)});
 let theme='dark';
-const PALS={graphite:'Graphite',night:'Night',day:'Daylight'};let pal='graphite';
-function setPal(p){pal=p;document.documentElement.setAttribute('data-pal',p);if(p==='day'&&theme!=='light')setTheme('light');else if(p!=='day'&&theme==='light')setTheme('dark');else if(view==='me')renderMe()}
+const PALS={graphite:'Graphite',night:'Night',day:'Daylight',sky:'Sky',dusk:'Dusk',field:'Score field',cobalt:'Cobalt'};const LIGHTP=['day','sky','field','cobalt'];let pal='graphite';
+function setPal(p){pal=p;document.documentElement.setAttribute('data-pal',p);const L=LIGHTP.includes(p);if(L&&theme!=='light')setTheme('light');else if(!L&&theme==='light')setTheme('dark');else if(view==='me')renderMe();paint()}
+// Sky, dusk and field read the selected hour, so they repaint as it changes
+const SKY={light:{dawn:['#ffd7b5','#e3ecff'],clear:['#a8d4ff','#dcecff'],dusk:['#ffc08f','#eadcff'],grey:['#cbd4e0','#e4e9f0'],rain:['#9fb4cf','#d5dfeb']},dark:{dawn:['#3a2540','#141a2e'],clear:['#0f3460','#0d1a33'],dusk:['#4a2142','#1a1533'],grey:['#232c3b','#141a26'],rain:['#14304f','#0f1828']}};
+let pk='';function paint(){const R=document.documentElement;if(!['sky','dusk','field'].includes(pal))return;const k=pal+ci+view+day+hr;if(k===pk)return;pk=k;
+  if(pal==='field'){const sc=score(C(),day,hr);const b=sc===null?null:band(sc);R.style.setProperty('--fld',b?'var(--'+b+')':'var(--paper)');R.style.setProperty('--fldInk',b==='fair'?'#0b0f14':b?'#fff':'var(--i)');return}
+  const t=(hr-RISE)/(SET-RISE),sk=skyKind(day,hr),ph=sk==='rain'?'rain':sk==='grey'?'grey':night(hr)||t>.8?'dusk':t<.18?'dawn':'clear';const c=SKY[pal==='dusk'?'dark':'light'][ph];R.style.setProperty('--sky1',c[0]);R.style.setProperty('--sky2',c[1])}
+setInterval(()=>{if(['sky','dusk','field'].includes(pal))paint()},120);
 function setTheme(t){theme=t;if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);
   document.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.th===t)));if(view==='me')renderMe()}
 document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>setTheme(b.dataset.th));
