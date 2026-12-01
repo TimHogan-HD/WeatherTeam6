@@ -138,6 +138,14 @@ details.brk[open] summary svg{transform:rotate(180deg)}
 .dy i{width:5px;height:5px;border-radius:50%;margin-top:3px}
 .dy[aria-pressed="true"]{background:var(--i);color:var(--paper)}
 .dy[aria-pressed="true"] span{color:inherit;opacity:.72}
+.days.tight{padding-top:8px}
+.days.tight .dy{min-height:34px;padding:0 0 4px;position:relative;justify-content:center}
+.days.tight .dy b{font-size:13px}
+.days.tight .dy span{display:none}
+.days.tight .dy i{position:absolute;bottom:3px;left:50%;margin:0 0 0 -2px;width:4px;height:4px}
+.seg.mini{margin:8px 0 0 auto;max-width:180px;border-radius:10px;padding:2px}
+.seg.mini button{min-height:28px;font-size:12.5px;border-radius:8px}
+.ro.tight{margin-top:4px;min-height:0}
 .crow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;width:100%;border:0;border-top:1px solid var(--hair);background:none;padding:14px 0 13px;text-align:left}
 .crow .n{font-size:18px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
 .crow .n small{display:block;font-size:13px;font-weight:400;color:var(--i3);letter-spacing:0}
@@ -191,6 +199,17 @@ details.brk[open] summary svg{transform:rotate(180deg)}
 .grp{font-size:13px;font-weight:600;color:var(--i2);margin:14px 0 2px}
 /* ===== Crag tab: ported from the Construct mockup (whole-app.html, Rock and sun + Crag pages) ===== */
 .cgx{--t1:var(--i);--t2:var(--i2);--t3:var(--i3);--font:var(--body);--slide:cubic-bezier(.2,.8,.2,1);--land:cubic-bezier(.2,.8,.2,1)}
+/* Palette options (2026-12-01): graphite is the default; night and day are alternatives to compare */
+:root[data-pal="night"]:not([data-theme="light"]){
+  --page:#060a12;--pink:#f1f5f9;--pink2:#94a3b8;--pline:#1e293b;--panel:#0f172a;--btn:#1a2438;
+  --paper:#0b1220;--i:#f1f5f9;--i2:rgba(241,245,249,.82);--i3:rgba(241,245,249,.6);--hair:rgba(148,163,184,.16);--well:rgba(148,163,184,.08);--bar:#1c2840;
+  --good:#4ade80;--fair:#facc15;--poor:#fb7185;--water:#38bdf8;--sun:#fde047;
+  --sky-clear:rgba(56,189,248,.08);--sky-grey:rgba(148,163,184,.06);--sky-rain:rgba(56,189,248,.14);
+  --land:#0e1626;--mwater:#123257;--scrim:rgba(0,0,0,.6);--frame:#000}
+:root[data-pal="day"]{
+  --page:#e9edf2;--paper:#ffffff;--panel:#f4f6f9;--i:#0b0f14;--i2:rgba(11,15,20,.76);--i3:rgba(11,15,20,.58);--hair:rgba(11,15,20,.1);--well:rgba(11,15,20,.04);--bar:#e4e8ee;
+  --good:#12a150;--fair:#e58a00;--poor:#e11d48;--water:#0284c7;--sun:#f59e0b;
+  --sky-clear:rgba(2,132,199,.07);--sky-rain:rgba(2,132,199,.12)}
 :root{--g0:#6c7079;--g1:#8a8e96;--g2:#a9acb3;--g3:#c9cbd0;--g4:#eceef2}
 :root:not([data-theme="dark"]){--g0:#c3c8cf;--g1:#9aa1ab;--g2:#727a86;--g3:#4b5360;--g4:#232a35}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--g0:#6c7079;--g1:#8a8e96;--g2:#a9acb3;--g3:#c9cbd0;--g4:#eceef2}}
@@ -594,7 +613,7 @@ function cols(c,d,o){o=o||{};const H=o.H||110,top=o.handle?34:o.labels?6:2,base=
   const sv=el('svg',{viewBox:`0 0 ${o.W||W} ${H}`,width:'100%',height:H,'aria-hidden':'true',preserveAspectRatio:'none'});const cw=(o.W||W)/HRS.length,gap=o.gap!==undefined?o.gap:Math.max(1,cw*.14);
   const yS=s=>base-s/100*ph;
   if(o.labels){[40,64].forEach(v=>{el('line',{x1:0,x2:(o.W||W),y1:yS(v),y2:yS(v),stroke:'var(--i3)','stroke-dasharray':'2 4','stroke-width':1,opacity:.7},sv);
-      const t=el('text',{x:(o.W||W),y:yS(v)-3,'text-anchor':'end'},sv);t.textContent=v});}
+      const t=el('text',{x:(o.W||W),y:v===40?yS(v)+11:yS(v)-3,'text-anchor':'end'},sv);t.textContent=v});}
   if(o.sel!==undefined&&o.spread){const sp=spreadOf(c,d,o.sel);if(sp){const x=(o.sel-H0)*cw;el('rect',{x:x-3,width:cw+6,y:yS(sp[1]),height:Math.max(2,yS(sp[0])-yS(sp[1])),rx:4,fill:'var(--i)',opacity:.08},sv)}}
   HRS.forEach((h,k)=>{const s=score(c,d,h),x=k*cw+gap/2,w=cw-gap,lit=o.sel===undefined||o.sel===h,op=lit?1:.36;
     if(s===null){el('rect',{x,y:base-3,width:w,height:3,rx:1.5,fill:'var(--i3)',opacity:.35},sv);return}
@@ -758,7 +777,7 @@ function hero(){const c=C(),s=score(c,day,hr),sp=spreadOf(c,day,hr),r=goodRun(c,
   const mw=$('miniW');mw.innerHTML='';mw.appendChild(cols(c,day,{H:24,sel:hr}));
   $('goodl').innerHTML=`Good hours ${runText(r)}<small>${r?runLen(r)+' hours at 64 or more':'No hour reaches 64'}</small>`;
   $('warnW').innerHTML=warnHtml(c,day)+pill(c,day,hr);
-  $('scoreW').innerHTML=s===null?`After dark, no score · sunset 4:35 PM`:`<em>Score at ${hl(hr)}</em> · 100 is prime · runs put it ${sp[0]}–${sp[1]}`;
+  $('scoreW').innerHTML=s===null?`After dark, no score · sunset 4:35 PM`:`<em>Score at ${hl(hr)}</em> · runs put it ${sp[0]}–${sp[1]}`;
   const sr=since(t);
   $('rdW').innerHTML=`<span><i>Air</i> ${Math.round(temp(c,day,hr))}°</span><span><i>Wind</i> ${wind(c,day,hr)} mph</span><span><i>Rain</i> ${chanceAt(t)}%</span>`;
   $('brkW').innerHTML=breakdown(c,day,hr);
@@ -785,14 +804,11 @@ function renderOv(){const c=C(),now=NOWD*24+NOWH,sr=Math.round(since(now));
     <div class="goodl" id="goodl"></div><div id="warnW"></div>
     <div class="mini" id="miniW" aria-hidden="true"></div>
     <div id="tapeW" data-g="score rolls above the needle"></div>
-    <div class="twhy"><span>Drag the day under the line</span><span>Whole day above · tap to jump</span></div>
     <p class="sline" id="scoreW"></p>
     <div class="rd" id="rdW"></div>
     <div id="brkW"></div>
-    <div class="sect"><h2>Your checks here</h2><span>Days like this one</span></div>
-    <p class="cap">Past reports where the forecast looked like this: drying after rain, air 30–40°, light wind.</p>
+    <div class="sect"><h2>Checks on days like this</h2><span>Too few to test</span></div>
     <div id="checks" style="margin-top:4px"></div>
-    <p class="cap">Two checks. Too few to say whether the score is right here.</p>
     <button class="btn" type="button" id="repBtn">Report conditions</button>
     <div class="foot">Forecast: Open-Meteo ensembles, read 9:12 AM (sample)<button type="button">How the score works</button><button type="button">Remove ${c.n}</button></div>
     <div class="end"></div></div>`;
@@ -811,14 +827,14 @@ function renderDaily(){const c=C();
 
 /* Hourly: the same stacked chart, taller, with humidity; or the hours as a list */
 function renderHourly(){const c=C(),st=SC.top;
-  scr.innerHTML=cragHead('hourly');wireHead();scr.appendChild(dayPicker(renderHourly));
+  scr.innerHTML=cragHead('hourly');wireHead();{const dp=dayPicker(renderHourly);dp.classList.add('tight');scr.appendChild(dp)}
   const p=document.createElement('div');p.className='pad';scr.appendChild(p);
-  p.innerHTML=`<div class="hbar"><div class="seg" role="group" aria-label="Show as">${[['chart','Chart'],['list','List']].map(([k,l])=>`<button type="button" data-as="${k}" aria-pressed="${k===hAs}">${l}</button>`).join('')}</div></div>
-    <div id="hl" style="margin-top:12px"></div><p class="cap" id="hcap"></p><div class="end"></div>`;
+  p.innerHTML=`<div class="hbar"><div class="seg mini" role="group" aria-label="Show as">${[['chart','Chart'],['list','List']].map(([k,l])=>`<button type="button" data-as="${k}" aria-pressed="${k===hAs}">${l}</button>`).join('')}</div></div>
+    <div id="hl" style="margin-top:6px"></div><p class="cap" id="hcap"></p><div class="end"></div>`;
   p.querySelectorAll('[data-as]').forEach(b=>b.onclick=()=>{hAs=b.dataset.as;renderHourly()});
   const hlw=$('hl');
-  if(hAs==='chart'){const draw=()=>{hlw.innerHTML=`<div id="hcol"></div><p class="sline">${score(c,day,hr)===null?'After dark, no score':`<em>Score at ${hl(hr)}</em> · 100 is prime`}</p><div class="ro">${readout(c,day,hr)}</div><div class="stack" id="hst"></div>`;
-      $('hcol').appendChild(cols(c,day,{H:130,sel:hr,labels:true,spread:true,handle:true}));$('hst').appendChild(dayStack(c,day,hr,{tall:true,lanes:['air','hum','rain','wind','sun']}))};
+  if(hAs==='chart'){const draw=()=>{hlw.innerHTML=`<div id="hcol"></div>${score(c,day,hr)===null?'<p class="sline">After dark, no score</p>':''}<div class="ro tight">${readout(c,day,hr)}</div><div class="stack" id="hst"></div>`;
+      $('hcol').appendChild(cols(c,day,{H:96,sel:hr,labels:true,spread:true,handle:true}));$('hst').appendChild(dayStack(c,day,hr,{tall:true,lanes:['air','hum','rain','wind','sun']}))};
     draw();scrubber(hlw,()=>$('hcol').querySelector('svg'),draw);
     $('hcap').textContent='Drag anywhere on the charts. Every lane reads the same hour, and so does the crag when you go back.';SC.top=st;return}
   hlw.innerHTML=`<div class="seg" role="group" aria-label="Show" style="margin:0 0 8px">${[['all','All'],['air','Air'],['rain','Rain'],['wind','Wind'],['sun','Sun']].map(([k,l])=>`<button type="button" data-r="${k}" aria-pressed="${k===reading}">${l}</button>`).join('')}</div>`;
@@ -1114,9 +1130,9 @@ function renderMe(){
     <p class="cap">Collected for building data. Nothing here is a score or a crag reading.</p>
     <div class="sect"><h2>Partners</h2><span>2</span></div><div><div class="prow">Sam<span>3 crags</span></div><div class="prow">Jo<span>5 crags</span></div></div>
     <button class="ghost" type="button">Invite a partner</button><p class="cap">Only you can make an invite link. Each partner keeps their own list.</p>
-    <div class="sect"><h2>App</h2><span></span></div><div><div class="prow">Units<span>°F · mph</span></div><button class="prow" type="button" id="meTh">Appearance<span id="meThV"></span></button><button class="prow" type="button">Sign out<span></span></button></div>
+    <div class="sect"><h2>App</h2><span></span></div><div><div class="prow">Units<span>°F · mph</span></div><button class="prow" type="button" id="mePal">Palette<span id="mePalV"></span></button><button class="prow" type="button" id="meTh">Appearance<span id="meThV"></span></button><button class="prow" type="button">Sign out<span></span></button></div>
     <div class="end"></div></div>`;
-  $('meThV').textContent={auto:'Match the phone',light:'Light',dark:'Dark'}[theme];$('meTh').onclick=()=>setTheme(theme==='auto'?'light':theme==='light'?'dark':'auto');
+  $('mePalV').textContent=PALS[pal];$('mePal').onclick=()=>{const k=Object.keys(PALS);setPal(k[(k.indexOf(pal)+1)%k.length])};$('meThV').textContent={auto:'Match the phone',light:'Light',dark:'Dark'}[theme];$('meTh').onclick=()=>setTheme(theme==='auto'?'light':theme==='light'?'dark':'auto');
   const range=(id,a,b,lo,hi,ticks,fmt)=>{const sv=el('svg',{viewBox:`0 0 ${W} 44`,width:'100%',height:44,role:'img','aria-label':`${fmt(a)} to ${fmt(b)}`});const x=v=>12+(v-lo)/(hi-lo)*(W-24);
     el('line',{x1:x(lo),x2:x(hi),y1:16,y2:16,stroke:'var(--hair)','stroke-width':4,'stroke-linecap':'round'},sv);el('line',{x1:x(a),x2:x(b),y1:16,y2:16,stroke:'var(--i)','stroke-width':4,'stroke-linecap':'round'},sv);
     [a,b].forEach(v=>el('circle',{cx:x(v),cy:16,r:9,fill:'var(--paper)',stroke:'var(--i)','stroke-width':2},sv));
@@ -1145,11 +1161,13 @@ function go(v){const same=v===view;view=v;scr.className='scr';R[v]();if(!same||v
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='list'){day=NOWD;hr=NOWH}go(b.dataset.go)});
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{if(t.dataset.tab==='list'){day=NOWD;hr=NOWH}go(t.dataset.tab)});
 let theme='dark';
+const PALS={graphite:'Graphite',night:'Night',day:'Daylight'};let pal='graphite';
+function setPal(p){pal=p;document.documentElement.setAttribute('data-pal',p);if(p==='day'&&theme!=='light')setTheme('light');else if(p!=='day'&&theme==='light')setTheme('dark');else if(view==='me')renderMe()}
 function setTheme(t){theme=t;if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);
   document.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.th===t)));if(view==='me')renderMe()}
 document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>setTheme(b.dataset.th));
 window.WT={go,set:(o)=>{if('ci'in o)ci=o.ci;if('day'in o)day=o.day;if('hr'in o)hr=o.hr;if('reading'in o)reading=o.reading;if('layer'in o)layer=o.layer;if('hAs'in o)hAs=o.hAs;if('gTab'in o)gTab=o.gTab;if('tView'in o)tView=o.tView;go(o.view||view)},setTheme};
-go('list');
+{const q=new URLSearchParams(location.search);if(q.get('pal')in PALS)setPal(q.get('pal'));if(q.get('view')){ci=+(q.get('ci')||0);go(q.get('view'))}else go('list')}
 })();
 </script>
 </body>
