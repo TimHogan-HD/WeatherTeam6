@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sandstone Rain Timer Mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: plain, calm, local: an advice page with one live answer on top.
+   IDEA: a trailhead notice board: the rule, then today's numbers under it.
+   PICTURE: the hours-since-rain counter, large, coloured by the page's own 48/72 h rule.
+   COLOUR and TYPE: white page, near-black ink, one status colour; Inter throughout.
+   LAYOUT: phone frame at 390 px, notes column beside it on wide screens. */
+:root{color-scheme:light;--bg:#eef0f2;--page:#fff;--ink:#16181b;--muted:#5b6168;--hair:#e3e6e9;--soft:#f5f6f7;
+  --wait:#c8321e;--waitBg:#fdecea;--maybe:#a35c00;--maybeBg:#fff3dc;--past:#256b3a;--pastBg:#e7f4ea;--frost:#2456a6;--frostBg:#e8effb}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;padding:24px 16px 48px}
+.wrap{max-width:1000px;margin:0 auto;display:flex;flex-wrap:wrap;gap:32px;justify-content:center;align-items:flex-start}
+.phone{width:390px;max-width:100%;border-radius:36px;overflow:hidden;background:var(--page);box-shadow:0 0 0 8px #1b1d20,0 24px 60px #0003;padding:22px 18px 28px;display:flex;flex-direction:column;gap:16px}
+.notes{flex:1 1 300px;max-width:440px;display:flex;flex-direction:column;gap:10px}
+.notes h1{margin:0;font-size:28px;line-height:1.1;text-wrap:balance}
+.notes h2{margin:12px 0 0;font-size:17px}
+.notes p,.notes li{margin:0;color:var(--muted);font-size:15px}
+.notes ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.notes b{color:var(--ink);font-weight:600}
+.mock{font-size:12px;color:var(--muted);background:var(--soft);border-radius:8px;padding:6px 10px}
+h2.q{margin:0;font-size:26px;line-height:1.15;text-wrap:balance}
+.status{border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:4px}
+.status.wait{background:var(--waitBg);color:var(--wait)}
+.status.maybe{background:var(--maybeBg);color:var(--maybe)}
+.status.past{background:var(--pastBg);color:var(--past)}
+.status.none{background:var(--soft);color:var(--muted)}
+.big{font-size:56px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.big small{font-size:20px;font-weight:600;margin-left:4px}
+.verdict{font-size:18px;font-weight:600}
+.status p{margin:0;font-size:14px;color:var(--ink)}
+.frost{display:none;background:var(--frostBg);color:var(--frost);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:500}
+h3{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cell{background:var(--soft);border-radius:12px;padding:8px 10px}
+.cell b{display:block;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cell span{font-size:12px;color:var(--muted)}
+.rule{border-top:1px solid var(--hair);padding-top:14px;font-size:15px}
+.rule p{margin:0 0 8px}
+.rule ul{margin:0;padding-left:18px;font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.foot{font-size:12px;color:var(--muted);border-top:1px solid var(--hair);padding-top:10px}
+.foot a{color:inherit}
+</style></head><body>
+<div class="wrap">
+<div class="phone">
+  <div class="mock">Mockup of suggested additions to sandstone.aclimbing.com, not the live site. <span id="src">Sample data.</span></div>
+  <h2 class="q">Can I climb at Sandstone, MN right now?</h2>
+
+  <div class="status none" id="status">
+    <div class="big" id="hours">—</div>
+    <p id="last"></p>
+    <div class="verdict" id="verdict">Loading weather…</div>
+  </div>
+
+  <div class="frost" id="frost">Freezing temperatures near wet rock. Freeze-thaw can break holds; give it longer.</div>
+
+  <section>
+    <h3>Rain in the last…</h3>
+    <div class="grid">
+      <div class="cell"><b id="r24">—</b><span>24 hours</span></div>
+      <div class="cell"><b id="r48">—</b><span>48 hours</span></div>
+      <div class="cell"><b id="r72">—</b><span>72 hours</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h3>Since the rain stopped</h3>
+    <div class="grid">
+      <div class="cell"><b id="wind">—</b><span>avg wind</span></div>
+      <div class="cell"><b id="sun">—</b><span>sunshine</span></div>
+      <div class="cell"><b id="next">—</b><span>rain next 48 h</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h3>Right now</h3>
+    <div class="grid">
+      <div class="cell"><b id="temp">—</b><span>temperature</span></div>
+      <div class="cell"><b id="rh">—</b><span>humidity</span></div>
+      <div class="cell"><b id="dew">—</b><span>dew point</span></div>
+    </div>
+  </section>
+
+  <div class="rule">
+    <p><b>Never climb sandstone in the presence of water.</b> Wait a minimum of 48-72 hours after the last precipitation, then check the rock:</p>
+    <ul>
+      <li>Does the problem feel damp or manky?</li>
+      <li>Is it under trees or an overhang?</li>
+      <li>Do holds sit on a drainage line?</li>
+      <li>Does chalk come off damp on your fingers?</li>
+    </ul>
+  </div>
+
+  <div class="foot">Live weather from <a href="https://open-meteo.com/">open-meteo.com</a> · updated <span id="upd">—</span></div>
+</div>
+
+<div class="notes">
+  <h1>Turning the 48-72 hour rule into a number</h1>
+  <p>Everything above the rule is new. The rule and the checklist are the site's own advice, shortened here; it stays as it is.</p>
+  <h2>What's added</h2>
+  <ul>
+    <li><b>Hours since last rain</b>, coloured by their own rule: red under 48 h, amber 48-72 h, green past 72 h. Past 72 h it still says "use your judgement", never "go".</li>
+    <li><b>Rain totals</b> for 24, 48 and 72 h, so a light shower and a downpour read differently.</li>
+    <li><b>Wind and sunshine since the rain stopped</b>: two items from their checklist, as numbers.</li>
+    <li><b>Humidity and dew point</b>: humid, still air keeps rock damp past 72 h.</li>
+    <li><b>Frost warning</b> when it freezes within a day of wet rock.</li>
+    <li><b>Rain in the next 48 h</b>, so nobody drives up ahead of a storm.</li>
+    <li><b>An "updated" time</b>, and the footer typo fixed (open-mateo → open-meteo).</li>
+  </ul>
+  <h2>How it works</h2>
+  <ul>
+    <li>One request to the free Open-Meteo forecast API they already credit (past 3 days plus 2 days ahead, hourly), about 60 lines of plain JavaScript and no server.</li>
+    <li>The script on this page is that script. Here it can't reach Open-Meteo, so it falls back to sample data and says so at the top; on their site it runs live.</li>
+    <li>On their site the sample fallback comes out: a failed request then shows a dash for every number and says weather is unavailable. It never guesses.</li>
+  </ul>
+  <h2>Caveats to mention</h2>
+  <ul>
+    <li>Open-Meteo rain is modelled, not gauged, so a small local shower can be missed. The counter supports the checklist; it doesn't replace it.</li>
+    <li>"Last rain" counts any hour with at least 0.01 in. A trace that small barely wets the rock but still resets the clock, which errs on the safe side.</li>
+    <li>Open-Meteo's free tier is for non-commercial use.</li>
+  </ul>
+</div>
+</div>
+
+<script>
+{
+const LAT = 46.1316, LON = -92.8589; // Robinson Park quarry, Sandstone MN
+const URL = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}` +
+  `&hourly=precipitation,temperature_2m,relative_humidity_2m,dew_point_2m,wind_speed_10m,sunshine_duration` +
+  `&past_days=3&forecast_days=3&timezone=GMT&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch`;
+const WET = 0.01; // inches in an hour that counts as rain
+
+const $ = id => document.getElementById(id);
+const fmt = (v, d, u) => v == null || Number.isNaN(v) ? '—' : v.toFixed(d) + u;
+const sum = a => a.length ? a.reduce((s, x) => s + x, 0) : null;
+const clean = a => a.filter(x => x != null);
+
+function sample() {
+  // Believable sample: 0.42 in over three hours ending 31 h ago, then clearing.
+  const now = new Date(); now.setMinutes(0, 0, 0);
+  const h = { time: [], precipitation: [], temperature_2m: [], relative_humidity_2m: [], dew_point_2m: [], wind_speed_10m: [], sunshine_duration: [] };
+  for (let i = -72; i < 72; i++) {
+    const t = new Date(now.getTime() + i * 3600e3), hr = t.getHours(), day = hr > 7 && hr < 17;
+    h.time.push(t.toISOString());
+    h.precipitation.push(i >= -34 && i <= -32 ? [0.12, 0.22, 0.08][i + 34] : i === 40 ? 0.05 : 0);
+    h.temperature_2m.push(Math.round(44 + 9 * Math.sin((hr - 9) / 24 * 2 * Math.PI)));
+    h.relative_humidity_2m.push(day ? 58 : 82);
+    h.dew_point_2m.push(34);
+    h.wind_speed_10m.push(day ? 11 : 6);
+    h.sunshine_duration.push(day && i > -30 ? 2700 : 0);
+  }
+  return h;
+}
+
+function render(h, live) {
+  $('src').textContent = live ? 'Live data.' : 'Sample data.';
+  const now = Date.now();
+  const rows = h.time.map((t, i) => ({
+    t: new Date(/Z$/.test(t) ? t : t + 'Z').getTime(), p: h.precipitation[i], temp: h.temperature_2m[i], rh: h.relative_humidity_2m[i],
+    dew: h.dew_point_2m[i], wind: h.wind_speed_10m[i], sun: h.sunshine_duration[i]
+  }));
+  const past = rows.filter(r => r.t <= now), future = rows.filter(r => r.t > now && r.t <= now + 48 * 3600e3);
+  if (!past.length) return fail();
+  const within = hrs => past.filter(r => r.t > now - hrs * 3600e3);
+  const rain = hrs => { const p = within(hrs).map(r => r.p); return p.some(x => x == null) ? null : sum(p); };
+
+  let lastWet = null;
+  for (const r of past) if (r.p != null && r.p >= WET) lastWet = r;
+  const since = lastWet ? past.filter(r => r.t > lastWet.t) : past;
+  const hours = lastWet ? Math.floor((now - lastWet.t) / 3600e3) : null;
+
+  const st = $('status');
+  if (lastWet == null) {
+    st.className = 'status past';
+    $('hours').innerHTML = '72<small>h+</small>';
+    $('last').textContent = 'Past the wait.';
+    $('verdict').textContent = 'No rain in the last 3 days. Check the rock and use your judgement.';
+  } else {
+    $('hours').innerHTML = hours + '<small>h</small>';
+    const when = new Date(lastWet.t).toLocaleString([], { weekday: 'short', hour: 'numeric', timeZone: 'America/Chicago' });
+    $('last').textContent = `since the last rain (${when}).`;
+    if (hours < 48) { st.className = 'status wait'; $('verdict').textContent = 'Too soon. Wait at least 48 hours.'; }
+    else if (hours < 72) { st.className = 'status maybe'; $('verdict').textContent = 'Inside the 48-72 h window. Check the rock carefully.'; }
+    else { st.className = 'status past'; $('verdict').textContent = 'Past 72 hours. Check the rock and use your judgement.'; }
+  }
+
+  $('r24').textContent = fmt(rain(24), 2, '″');
+  $('r48').textContent = fmt(rain(48), 2, '″');
+  $('r72').textContent = fmt(rain(72), 2, '″');
+
+  const w = clean(since.map(r => r.wind)), s = clean(since.map(r => r.sun));
+  $('wind').textContent = w.length ? fmt(sum(w) / w.length, 0, ' mph') : '—';
+  $('sun').textContent = s.length ? fmt(sum(s) / 3600, 1, ' h') : '—';
+  const nx = future.map(r => r.p);
+  $('next').textContent = nx.length && !nx.some(x => x == null) ? fmt(sum(nx), 2, '″') : '—';
+
+  const cur = past[past.length - 1];
+  $('temp').textContent = fmt(cur.temp, 0, '°F');
+  $('rh').textContent = fmt(cur.rh, 0, '%');
+  $('dew').textContent = fmt(cur.dew, 0, '°F');
+
+  const wetRecent = rain(72) > 0;
+  const near = rows.filter(r => r.t > now - 24 * 3600e3 && r.t <= now + 24 * 3600e3).map(r => r.temp);
+  $('frost').style.display = wetRecent && near.some(t => t != null && t <= 32) ? 'block' : 'none';
+
+  $('upd').textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+function fail() {
+  $('status').className = 'status none';
+  $('hours').textContent = '—';
+  $('verdict').textContent = 'Weather unavailable right now.';
+  $('last').textContent = 'Fall back on the 48-72 hour rule and check the rock.';
+}
+
+fetch(URL)
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(j => render(j.hourly, true))
+  .catch(() => { try { render(sample(), false); } catch { fail(); } });
+}
+</script>
+</body></html>
