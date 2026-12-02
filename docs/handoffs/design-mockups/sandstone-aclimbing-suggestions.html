@@ -167,6 +167,8 @@ function render(h, live) {
   const within = hrs => past.filter(r => r.t > now - hrs * 3600e3);
   const rain = hrs => { const p = within(hrs).map(r => r.p); return p.some(x => x == null) ? null : sum(p); };
 
+  if (rain(72) === null) return fail(); // a missing hour can hide the last rain: withhold, never show the all-clear
+
   let lastWet = null;
   for (const r of past) if (r.p != null && r.p >= WET) lastWet = r;
   const since = lastWet ? past.filter(r => r.t > lastWet.t) : past;
