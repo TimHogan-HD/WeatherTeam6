@@ -24,14 +24,14 @@ export const WAIT_COMMAND = 'npm run wait:pr'
  * The commands a session runs to land a PR, local first and cloud second.
  * Cloud sessions are refused GraphQL (HTTP 403), and `gh pr ready`,
  * `gh pr merge` and `gh pr update-branch` are GraphQL, so every one of them
- * failed there while the hooks kept naming them (2026-11-04). The GitHub MCP
- * tools and REST work in both.
+ * failed there while the hooks kept naming them (2026-11-04). REST works in
+ * both; the GitHub MCP tools only where the session has them.
  */
 export const LAND = {
   ready: (n) =>
-    `mark it ready: gh pr ready ${n}  (cloud: the GitHub MCP tool update_pull_request with draft: false)`,
+    `mark it ready: gh pr ready ${n}  (cloud: the GitHub MCP tool update_pull_request with draft: false where the session has it, else the gh api REST route its GitHub instructions name)`,
   arm: (n) =>
-    `arm auto-merge: gh pr merge ${n} --auto --squash --delete-branch  (cloud: the GitHub MCP tool enable_pr_auto_merge, mergeMethod SQUASH)`,
+    `arm auto-merge: gh pr merge ${n} --auto --squash --delete-branch  (cloud: the GitHub MCP tool enable_pr_auto_merge, mergeMethod SQUASH, where the session has it, else the gh api REST route its GitHub instructions name)`,
   merge: (n) =>
     `merge it: gh api -X PUT repos/{owner}/{repo}/pulls/${n}/merge -f merge_method=squash  (or the GitHub MCP tool merge_pull_request, merge_method squash)`,
   update: (n) => `bring main in: gh api -X PUT repos/{owner}/{repo}/pulls/${n}/update-branch`,

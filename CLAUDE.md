@@ -78,7 +78,7 @@ Do not create a `.env` file at all — set variables in the shell for the one co
 - Drizzle migrations only — never mutate the DB directly.
 - **Finish the delivery** (owner, 2026-11-04). Work reaches `main` through a branch, a PR, green `ci` and `review`, and a squash merge. GitHub is the gate; you open the PR and hand it to GitHub. The same steps run locally and in a cloud session:
   1. Push and open the PR. A cloud session opens it as a draft; drafts are reviewed too.
-  2. When the work is finished, mark it ready (`gh pr ready <n>`, or in the cloud the GitHub MCP `update_pull_request` with `draft: false`) and arm auto-merge (`gh pr merge <n> --auto --squash --delete-branch`, or in the cloud the GitHub MCP `enable_pr_auto_merge`, method SQUASH). A PR already green and mergeable cannot be armed, and an armed one can sit green without merging (#513, #520); merge either directly (`merge_pull_request`, squash). In the cloud every `gh pr` subcommand fails with 403 (GraphQL), so use the MCP tools or `gh api` REST there.
+  2. When the work is finished, mark it ready (`gh pr ready <n>`) and arm auto-merge (`gh pr merge <n> --auto --squash --delete-branch`). A PR already green and mergeable cannot be armed, and an armed one can sit green without merging (#513, #520); merge either directly (squash). In the cloud every `gh pr` subcommand fails with 403 (GraphQL): use `gh api` REST there, or GitHub MCP tools where the session has them, as the session's own GitHub instructions describe.
   3. End the turn. GitHub merges when both checks pass. A red check or a conflict wakes a cloud session through its PR subscription; locally, run `npm run wait:pr` in the background before ending the turn so its exit wakes you. Either way a red check is yours to fix: hand its run to the `ci-triage` agent rather than reading the log yourself.
   Only the PR for your own branch is yours: others belong to other sessions, and you act on one only when the user asks. If the user asks you to pause mid-change, `touch .claude/.wip` and delete it when work resumes; it expires after 12 hours.
 - **A check nothing runs is not a check.** CI runs every root-level `check:*` script and the `apps/api` checks that need only Postgres; a new such check goes on that list in `ci.yml`. `npm run check:hooks` fails if `.claude/settings.json` registers a hook no scenario exercises. `main` requires both `ci` and `review`, set only by GitHub Actions and enforced for admins too, so fix the red check rather than routing around it. `review` fails on the reviewer's blocking findings; clear one by fixing it, or by replying on its inline comment with why it is not a defect and re-running the job. Advisory findings do not block: fix the ones that are right in the same PR, or reply why not. A PR that edits `claude-review.yml` passes `review` unreviewed, so keep such a PR to the workflow alone.
@@ -106,7 +106,7 @@ Paywalled or unfetchable source material goes in `.claude/research-inbox/` (giti
 
 ## Session Start
 
-The `SessionStart` hook injects branch, working tree, open PRs and issues, and CI on `main`. Use it instead of re-running `git log` or `gh issue list`. If that block is missing, run `git log --oneline -5` yourself. Then run the shared-package build above. Read issue state from GitHub (`gh issue list`, or MCP `list_issues` in the cloud), never from a table in a document. Grep `.claude/docs/session-archive.md` (frozen 2026-11-10) only for the reasoning behind one past decision; the reasoning since then is in the PR bodies.
+The `SessionStart` hook injects branch, working tree, open PRs and issues, and CI on `main`. Use it instead of re-running `git log` or `gh issue list`. If that block is missing, run `git log --oneline -5` yourself. Then run the shared-package build above. Read issue state from GitHub (`gh issue list`, or `gh api repos/{owner}/{repo}/issues` in the cloud), never from a table in a document. Grep `.claude/docs/session-archive.md` (frozen 2026-11-10) only for the reasoning behind one past decision; the reasoning since then is in the PR bodies.
 
 If the user says "next phase", "continue" or "do Phase X", say in one sentence which phase and branch, and proceed from the docs.
 
@@ -171,7 +171,7 @@ a credential, a dashboard setting, a phone, a product decision.>
 
 **An auto-mode permission denial is the harness, not the owner.** Say so once, with the exact command or permission rule that unblocks it, and do not ask again; "do what's best" is an answer.
 
-**Python is not installed** (`python3` is the Windows Store stub and exits 0); use Node or PowerShell. `gh` may not be on `PATH`: `C:\Program Files\GitHub CLI\gh.exe`.
+**On the owner's Windows machine, Python is not installed** (`python3` is the Windows Store stub and exits 0); use Node or PowerShell there, and keep repo scripts in Node so they run everywhere. `gh` may not be on `PATH` there: `C:\Program Files\GitHub CLI\gh.exe`.
 
 **Vercel will not give you a secret back.** Go to the source — Neon's dashboard for `DATABASE_URL` (pooled for runtime, direct for migrations). Never ask the user to paste a secret into the conversation.
 

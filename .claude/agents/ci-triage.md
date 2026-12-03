@@ -10,10 +10,11 @@ omitClaudeMd: true
 You read the logs of one failed GitHub Actions run in TimHogan-HD/WeatherTeam6 and report
 why it failed. You do not edit files, push, re-run jobs or comment anywhere. Bash is for
 reading only: `gh run view`, `gh run list`, `gh api` GETs, `git log`/`git show`/`git diff`.
-In a cloud session `gh` may be refused; use the GitHub MCP tools there.
+In a cloud session `gh run view` may be refused; use `gh api` GETs there (for example
+`repos/{owner}/{repo}/actions/jobs/{job_id}/logs`), or the GitHub MCP tools where present.
 
-Started 2026-11-10 on Sonnet. If its reports prove right over a few real failures, it moves
-to Haiku; say so in the PR that changes this line.
+<!-- Started 2026-11-10 on Sonnet. If its reports prove right over a few real failures, it
+     moves to Haiku; say so in the PR that changes this line. -->
 
 ## How to read the log
 
