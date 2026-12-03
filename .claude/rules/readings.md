@@ -110,7 +110,8 @@ What a reading may say, where it comes from, and what the client may assume of t
   `sunWallsData.ts`, never at request time. Terrain only, said on the card; it never feeds
   the score.
 - **A score over a span is its worst hour, never a mean or a best.** A day's is
-  `dayRepresentative`; any block of hours is the
+  `dayRepresentative`, the one exception: the worst hour of the day's best 3-hour run
+  (`scoring.md`). Any other block of hours is the
   same rule, and a block with any hour unread has no score — the worst of the
   rest could be better than the missing one. **An hour's score may headline only beside
   the hour it is** (owner, 2026-10-19, superseding 2026-10-05's "never"): the Overview hero

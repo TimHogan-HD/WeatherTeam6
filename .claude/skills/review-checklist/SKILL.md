@@ -24,7 +24,6 @@ suite; reading the diff is what caught them.
 ## TypeScript
 - [ ] No `any` types anywhere
 - [ ] No `as unknown as X` casts unless absolutely necessary and commented
-- [ ] All function parameters and return types are explicit
 - [ ] `strict: true` in tsconfig — no overrides
 
 ## Architecture Drift
