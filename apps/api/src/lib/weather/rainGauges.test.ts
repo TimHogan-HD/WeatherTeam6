@@ -99,7 +99,8 @@ describe('rainGaugeReadings', () => {
     }
     await rainGaugeReadings(DEVILS.lat, DEVILS.lon, NOW, null, fetchers)
     expect(deadlines).toHaveLength(4)
-    expect(new Set(deadlines).size).toBe(1)
+    // One deadline, GAUGE_BUDGET_MS out: a down IEM costs the card 15 s, not fetchWithRetry's 45 s.
+    expect(new Set(deadlines)).toEqual(new Set([NOW.getTime() + 15_000]))
   })
 
   it('calls nothing where no gauge is in reach', async () => {

@@ -1,5 +1,4 @@
 import { rainStationFor, type NoaaGaugeDay, type RainGaugeReadings } from '@weatherteam6/types'
-import { FETCH_BUDGET_MS } from './openMeteo.js'
 import { fetchGaugeDays, nearestGauge, type Gauge, type GaugeDay } from './asosGauge.js'
 import { fetchVolunteerReports, nearestVolunteerGauges, shiftDate, type VolunteerGauge, type VolunteerReport } from './cocorahsGauge.js'
 import { localDateAt, withGaugeDays, withVolunteerGauges } from '../trips/tripSummary.js'
@@ -17,10 +16,23 @@ import { fetchHourlyRain, logUscrnFailure, noaaDays, type HourlyRain } from './u
  *
  * **IEM load per view**: at most one ASOS request (the whole span at once) and
  * one `daily.json` per volunteer candidate per month the span touches, so 1 to
- * 7 requests, all in parallel under one shared deadline. A crag outside the
+ * 7 requests, all in parallel under one shared deadline (`GAUGE_BUDGET_MS`). A crag outside the
  * US has no gauge in reach and makes none. The client asks only while the
- * Precip tab is open and keeps an answer for an hour.
+ * Precip tab is open and keeps an answer for an hour, or two minutes when a
+ * gauge did not answer (`rainGaugesQuery`).
  */
+
+/**
+ * Every gauge read for one view shares this deadline: 15 s, as the river
+ * gauge's (`RIVER_BUDGET_MS`), not `fetchWithRetry`'s 45 s. Measured
+ * 2026-12-06: IEM answers a whole view in under 1 s when it is up (381 and
+ * 508 ms), and when it is down it answers nothing; 12 of 12 production views
+ * across four crags lost every IEM gauge, each after exactly 45 s, while the
+ * Precip tab showed a blank card. 15 s still leaves room for a second attempt
+ * after a refused connection. A read past it is a gauge that did not answer,
+ * said on the card, never a dry day.
+ */
+export const GAUGE_BUDGET_MS = 15_000
 
 /** The complete local days shown, newest yesterday. */
 export const GAUGE_PAST_DAYS = 6
@@ -55,7 +67,7 @@ export async function rainGaugeReadings(
   const airport = nearestGauge(lat, lon)
   const volunteers: VolunteerGauge[] = nearestVolunteerGauges(lat, lon)
   const dates = gaugeDates(now, airport?.tz ?? null, lon)
-  const deadline = now.getTime() + FETCH_BUDGET_MS
+  const deadline = now.getTime() + GAUGE_BUDGET_MS
 
   const noaa = rainStationFor(knownCrag)
   // From the station's midnight before the first date: its hours, bucketed onto its own days.
