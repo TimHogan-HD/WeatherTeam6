@@ -1,5 +1,6 @@
 import { queryOptions, useQuery, type QueryClient, type UseQueryResult } from '@tanstack/react-query'
 import { ApiError, apiGet } from '../lib/api.js'
+import { gaugeGaps } from '../lib/gaugeLines.js'
 import {
   riverGaugesFor,
   soilStationFor,
@@ -245,14 +246,21 @@ export function useRiverGauges(
  * The rain gauges near a place over its last six complete days (#479), for
  * the Precip tab. Asked only while that tab is open (`enabled`), because each
  * answer costs up to seven IEM requests; kept an hour, since an airport day
- * only closes at midnight and a volunteer reads once a day.
+ * only closes at midnight and a volunteer reads once a day. An answer in which
+ * a gauge did not answer is kept only `GAUGE_RETRY_MS`, so the card asks
+ * again soon after IEM is back rather than saying "did not answer" for an hour;
+ * the old answer stays on screen while it asks.
  */
+export const GAUGE_FRESH_MS = 60 * 60_000
+export const GAUGE_RETRY_MS = 2 * 60_000
+
 export const rainGaugesQuery = (id: string | undefined, enabled: boolean) =>
   queryOptions({
     queryKey: ['rain-gauges', id ?? ''] as const,
     queryFn: () => apiGet<RainGaugeReadings>(`/rain-gauges/${id ?? ''}`),
     enabled: enabled && id !== undefined && id !== '',
-    staleTime: 60 * 60_000,
+    staleTime: (query) =>
+      query.state.data !== undefined && gaugeGaps(query.state.data).length > 0 ? GAUGE_RETRY_MS : GAUGE_FRESH_MS,
   })
 
 export function useRainGauges(id: string | undefined, enabled: boolean): UseQueryResult<RainGaugeReadings> {

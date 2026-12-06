@@ -115,7 +115,7 @@ caller. The notes below stand for whoever revives it.
 - `M` is missing and leaves the hour unreported; `T` is a trace and adds nothing. A day with any hour unreported has no total.
 - **Stations:** `npm run gauges:pull` regenerates `asosStations.ts` from `geojson/network/{ST}_ASOS.geojson`, keeping stations that are `online`, have no `archive_end`, and have `HAS_PHOUR`. 2,489 on 2026-11-03.
 - **Stuck gauges:** RGK (Red Wing), TWM (Two Harbors) and BJC (Broomfield) read zero through real rain (`compare:rain-spread`); `STUCK_GAUGES` keeps them from standing for a crag. Red Wing has no other station within 25 km (SYN is 40).
-- **Read by:** the trip recorder (`trip_day_gauges`), and live by `GET /rain-gauges/:locationId` (`lib/weather/rainGauges.ts`, #479) for the Precip tab: one request per view for the last six complete days, asked only while the tab is open and kept an hour by the client.
+- **Read by:** the trip recorder (`trip_day_gauges`), and live by `GET /rain-gauges/:locationId` (`lib/weather/rainGauges.ts`, #479) for the Precip tab: one request per view for the last six complete days, asked only while the tab is open and kept an hour by the client (two minutes when any gauge did not answer, `GAUGE_RETRY_MS`). Every read of one view shares a 15 s deadline (`GAUGE_BUDGET_MS`): on 2026-12-06 IEM answered a view in under 1 s when up and not at all when down, and the old 45 s budget held the card blank that long.
 
 ## IEM CoCoRaHS archive (volunteer gauge reports, #463)
 - **Endpoint:** `https://mesonet.agron.iastate.edu/api/1/daily.json?station={ID}&network={ST}_COCORAHS&year={Y}&month={M}` (`reportUrl`, `lib/weather/cocorahsGauge.ts`). Keyless. The network is the id's state prefix: `WI-PC-38` is `WI_COCORAHS`.
