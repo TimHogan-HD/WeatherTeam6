@@ -127,7 +127,8 @@ details.brk[open] summary svg{transform:rotate(180deg)}
 .drow svg{width:100%}
 
 /* Conditions list */
-.lhd{display:flex;justify-content:space-between;align-items:flex-start;padding:14px 22px 0}
+.lhd{display:flex;justify-content:space-between;align-items:center;padding:12px 22px 0}
+.lmeta{display:flex;justify-content:space-between;align-items:center;padding:2px 22px 0}.lmeta .sort{padding:0;gap:14px}
 .add{border:1px solid var(--hair);background:none;border-radius:999px;min-height:38px;padding:0 14px;font-size:14px;font-weight:600;display:flex;gap:6px;align-items:center}
 .sort{display:flex;gap:16px;align-items:center;padding:12px 22px 0;font-size:13.5px;color:var(--i3)}
 .sort button{border:0;background:none;padding:6px 0;color:var(--i3);min-height:32px}
@@ -150,12 +151,12 @@ details.brk[open] summary svg{transform:rotate(180deg)}
 .seg.mini{margin:8px 0 0 auto;max-width:180px;border-radius:10px;padding:2px}
 .seg.mini button{min-height:28px;font-size:12.5px;border-radius:8px}
 .ro.tight{margin-top:4px;min-height:0}
-.crow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;width:100%;border:0;border-top:1px solid var(--hair);background:none;padding:14px 0 13px;text-align:left}
+.crow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:start;width:100%;border:0;border-top:1px solid var(--hair);background:none;padding:12px 0 11px;text-align:left}
 .crow .n{font-size:18px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
 .crow .n small{display:block;font-size:13px;font-weight:400;color:var(--i3);letter-spacing:0}
 .crow .sc{font-size:30px;line-height:1;text-align:right}
 .crow .sc small{display:block;font-family:var(--body);font-size:11.5px;font-weight:400;color:var(--i3)}
-.crow>svg{grid-column:1/3;width:100%;margin-top:10px}
+.crow>svg{grid-column:1/3;width:100%;margin-top:8px}
 .crow .rd,.crow .warn{grid-column:1/3}
 .crow .rd{font-size:13.5px;margin-top:7px}
 .mx{display:grid;grid-template-columns:84px repeat(7,minmax(0,1fr));gap:3px;margin-top:10px;align-items:center}
@@ -335,7 +336,7 @@ details.guide summary::-webkit-details-marker{display:none}
 /* Readings from the current app, in this look */
 .pill{grid-column:1/3;display:inline-flex;align-items:center;gap:6px;justify-self:start;margin-top:8px;padding:3px 10px 3px 6px;border-radius:999px;background:var(--well);font-size:12.5px;color:var(--i2)}
 .crow .n .sky{display:inline-block;vertical-align:-3px;margin-right:6px}
-.lfig{grid-column:1/3;display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:8px;font-size:13px;color:var(--i2)}
+.lfig{grid-column:1/3;display:flex;justify-content:space-between;align-items:baseline;gap:2px 14px;margin-top:4px;font-size:13px;color:var(--i2)}
 .lfig b{font-weight:500;color:var(--i3)}
 .lfig em{font-style:normal;font-size:15px}
 .chd .fb{margin-left:auto;border:1px solid var(--hair);background:none;border-radius:999px;padding:0 12px;min-height:32px;font-size:13px;color:var(--i2)}
@@ -644,8 +645,8 @@ const CHEV='<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><
 /* ---------- Charts ---------- */
 const W=338,CW=W/HRS.length,xOf=h=>(h-H0+.5)*CW;
 // Hour columns: height is the score, colour is the band. Rain hours are a blue stub; after dark a grey stub.
-function cols(c,d,o){o=o||{};const H=o.H||110,top=o.handle?34:o.labels?6:2,base=H-(o.labels?(o.handle?24:18):0),ph=base-top;
-  const sv=el('svg',{viewBox:`0 0 ${o.W||W} ${H}`,width:'100%',height:H,'aria-hidden':'true',preserveAspectRatio:'none'});const cw=(o.W||W)/HRS.length,gap=o.gap!==undefined?o.gap:Math.max(1,cw*.14);
+function cols(c,d,o){o=o||{};const H=o.H||110,top=o.handle?34:o.labels?6:2,base=H-(o.labels?(o.handle?24:18):0)-(o.run?5:0),ph=base-top;
+  const RUN=o.run?5:0;const sv=el('svg',{viewBox:`0 0 ${o.W||W} ${H}`,width:'100%',height:H,'aria-hidden':'true',preserveAspectRatio:'none'});const cw=(o.W||W)/HRS.length,gap=o.gap!==undefined?o.gap:Math.max(1,cw*.14);
   const yS=s=>base-s/100*ph;
   if(o.labels){[40,64].forEach(v=>{el('line',{x1:0,x2:(o.W||W),y1:yS(v),y2:yS(v),stroke:'var(--i3)','stroke-dasharray':'2 4','stroke-width':1,opacity:.7},sv);
       const t=el('text',{x:(o.W||W),y:v===40?yS(v)+11:yS(v)-3,'text-anchor':'end'},sv);t.textContent=v});}
@@ -661,6 +662,7 @@ function cols(c,d,o){o=o||{};const H=o.H||110,top=o.handle?34:o.labels?6:2,base=
     el('line',{x1:cx,x2:cx,y1:base+1,y2:base+4,stroke:'var(--i)','stroke-width':1.4},sv);el('circle',{cx,cy:base+6,r:4,fill:'var(--paper)',stroke:'var(--i)','stroke-width':1.8},sv);
     const tx=clamp(cx,16,(o.W||W)-16),yt=(s===null?base-6:raining(d*24+o.sel)?base-10:yS(sp?sp[1]:s))-8;
     const t=el('text',{x:tx,y:yt,'text-anchor':'middle',style:`font:600 ${s===null?20:30}px var(--fig)`,fill:s===null?'var(--i3)':raining(d*24+o.sel)?'var(--water)':col(s)},sv);t.textContent=s===null?'–':s}
+  if(o.run){const r=goodRun(c,d);if(r)el('rect',{x:(r.a-H0)*cw+gap/2,y:base+3,width:(r.b-r.a+1)*cw-gap,height:2,rx:1,fill:'var(--good)'},sv)}
   if(o.labels){[7,10,13,16,19].forEach(h=>{const t=el('text',{x:(h-H0+.5)*cw,y:H-3,'text-anchor':'middle'},sv);t.textContent=hs(h);if(h===o.sel){t.setAttribute('fill','var(--i)')}})}
   return sv}
 // A rolling figure: the old value leaves upward as the new one comes up from below (Construct "Margin")
@@ -742,9 +744,9 @@ function dayPicker(onPick){const w=document.createElement('div');w.className='da
 const pill=(c,d,h)=>raining(d*24+h)?`<span class="pill">${skyIcon('rain',14)}Raining · radar 9:55 AM</span>`:'';
 
 function renderList(){
-  scr.innerHTML=`<div class="lhd"><div><h1 class="h1">Conditions</h1><div class="meta">4 crags · updated 9:12 AM</div></div>
+  scr.innerHTML=`<div class="lhd"><h1 class="h1">Conditions</h1>
     <button class="add" type="button"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Add</button></div>
-    <div class="sort" role="group" aria-label="Sort by">Sort by <button data-s="score">Score</button><button data-s="name">Name</button><button data-s="added">Added</button></div>`;
+    <div class="lmeta"><span class="meta">4 crags · 9:12 AM</span><div class="sort" role="group" aria-label="Sort by"><button data-s="score">Score</button><button data-s="name">Name</button><button data-s="added">Added</button></div></div>`;
   scr.querySelectorAll('.sort button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.s===sortBy));b.onclick=()=>{sortBy=b.dataset.s;renderList()}});
   scr.appendChild(dayPicker(renderList));
   const list=document.createElement('div');list.className='pad';list.style.marginTop='10px';scr.appendChild(list);
@@ -753,10 +755,10 @@ function renderList(){
   if(sortBy==='name')order.sort((a,b)=>CR[a].n.localeCompare(CR[b].n));
   order.forEach(i=>{const c=CR[i],s=score(c,day,hr),r=goodRun(c,day),ds=dayScore(c,day);
     const b=document.createElement('button');b.type='button';b.className='crow';
-    b.innerHTML=`<div class="n"><span class="sky">${skyIcon(skyAt(day,13),18)}</span>${c.n}<small>${c.rock} · ${dryWord(c,day,hr)}</small></div>
+    b.innerHTML=`<div class="n"><span class="sky">${skyIcon(skyAt(day,13),18)}</span>${c.n}<small>${c.rock} · ${dryWord(c,day,hr)} · ${Math.round(temp(c,day,hr))}° · ${wind(c,day,hr)} mph</small></div>
       <div class="sc fig" style="color:${s===null?'var(--i3)':col(s)}" ${i===0?'data-g="band colour on the number"':''}>${s===null?'–':s}<small>${day===NOWD&&hr===NOWH?'now':hl(hr)}</small></div>`;
-    b.appendChild(cols(c,day,{H:34,sel:hr}));
-    b.insertAdjacentHTML('beforeend',`<div class="lfig"><span><b>Good</b> ${runShort(r)}</span><span><b>${day===NOWD?'Today':DS[day]}</b> <em class="fig" style="color:${ds===null?'var(--i3)':col(ds)}">${ds===null?'–':ds}</em></span><span><b>Air</b> ${Math.round(temp(c,day,hr))}°</span><span><b>Wind</b> ${wind(c,day,hr)} mph</span></div>${pill(c,day,hr)}${warnHtml(c,day)}`);
+    b.appendChild(cols(c,day,{H:36,sel:hr,run:true}));
+    b.insertAdjacentHTML('beforeend',`<div class="lfig"><span>${r?'Good '+runShort(r):'No good hours'}</span><span><b>${day===NOWD?'Today':DS[day]}</b> <em class="fig" style="color:${ds===null?'var(--i3)':col(ds)}">${ds===null?'–':ds}</em></span></div>${pill(c,day,hr)}${warnHtml(c,day)}`);
     b.onclick=()=>{ci=i;go('ov')};list.appendChild(b)});
   const sec=document.createElement('section');sec.className='pad';
   sec.innerHTML=`<div class="sect"><h2>Your crags this week</h2><span>Tap a day</span></div><div class="mx" id="mx"></div>
@@ -1248,7 +1250,7 @@ const SV={
     loading(){scr.innerHTML=cragHead('ov')+`<div class="pad" aria-busy="true"><div class="meta" style="margin-top:14px">Reading the forecast for ${C().n}…</div><span class="sk" style="height:22px;width:62%;margin-top:12px" aria-hidden="true"></span><span class="sk sktape" aria-hidden="true"></span><span class="sk" style="height:14px;width:80%;margin-top:14px" aria-hidden="true"></span><span class="sk" style="height:14px;width:55%;margin-top:10px" aria-hidden="true"></span></div>`;wireHead()},
     failed(){scr.innerHTML=cragHead('ov')+`<div class="pad"><div class="stmsg" role="alert"><h2>No score for ${C().n} right now</h2><p>The forecast didn't load: Open-Meteo didn't answer after 3 tries. The score is withheld rather than guessed.</p><button class="btn" type="button" id="rt">Try again</button></div></div>`;wireHead();$('rt').onclick=retry}}};
 function render(v){const f=SV[v]&&SV[v][st];if(f){f();return}if(st==='empty'&&v!=='list'&&TAB[v]==='list'){view='list';SV.list.empty();return}R[v]();
-  if(st==='offline'&&TAB[v]==='list'){const h=scr.querySelector('.chd,.lhd');if(h)h.insertAdjacentHTML('afterend',offBar())}}
+  if(st==='offline'&&TAB[v]==='list'){const h=scr.querySelector('.chd,.lmeta');if(h)h.insertAdjacentHTML('afterend',offBar())}}
 const R={list:renderList,ov:renderOv,daily:renderDaily,hourly:renderHourly,precip:renderPrecip,crag:renderCrag,trips:renderTrips,map:renderMap,me:renderMe};
 const TAB={list:'list',ov:'list',daily:'list',hourly:'list',precip:'list',crag:'list',trips:'trips',map:'map',me:'me'};
 function go(v){const same=v===view;view=v;scr.className='scr';render(v);if(!same||v==='list')SC.top=0;
