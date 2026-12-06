@@ -165,8 +165,12 @@ export function LocationCard({
         <span style={{ ...typeV2.rowSmall, display: 'flex', justifyContent: 'space-between', color: colorsV2.txtMuted }}>
           <span data-list-good>
             {(() => {
-              const span = shortSpan(picked.day?.window ?? null, offset)
-              return span === 'None' ? 'No good hours' : `Good ${span.toLowerCase()}`
+              const window = picked.day?.window ?? null
+              // "No good hours" only for a day that was scored without a run; a
+              // day the readings never scored says nothing (defect class 2), as
+              // `hourRows`' `noGood` rule does.
+              if (window === null) return picked.score === null ? null : 'No good hours'
+              return `Good ${shortSpan(window, offset).toLowerCase()}`
             })()}
           </span>
           <span data-list-day-score>
