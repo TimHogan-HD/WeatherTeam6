@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vitest'
+import type { HourlyReading, HourlySample, HourlySeries, SunHour } from '@weatherteam6/types'
+import { HOUR_MS } from '../components/charts/hourlySeries.js'
+import { STRIP_FROM_HOUR, STRIP_TO_HOUR, dayStrip } from './dayStrip.js'
+
+/**
+ * Daily's hour strip: which sample each mark reads, and that a gap is a stub,
+ * never a bar. The fixture runs at UTC −5, so a wrong clock would move every mark.
+ */
+const OFFSET_S = -5 * 3600
+const DAY = '2026-12-07'
+/** Local midnight of DAY, as a UTC instant. */
+const T0 = Date.UTC(2026, 11, 7, 5)
+const at = (localHour: number) => new Date(T0 + localHour * HOUR_MS).toISOString()
+
+function sample(localHour: number, mean: number | null = 0): HourlySample {
+  return {
+    valid_at: at(localHour),
+    local_date: localHour < 24 ? DAY : '2026-12-08',
+    temp_c: null,
+    dewpoint_c: null,
+    humidity_pct: null,
+    precip_mm: null,
+    wind_kmh: null,
+    wind_gust_kmh: null,
+    wind_dir_deg: null,
+    cloud_pct: null,
+    pressure_hpa: null,
+    temp_c_p10: null,
+    temp_c_p50: null,
+    temp_c_p90: null,
+    wind_kmh_p10: null,
+    wind_kmh_p50: null,
+    wind_kmh_p90: null,
+    precip_mm_mean: mean,
+    precip_mm_p10: null,
+    precip_mm_p90: null,
+    precip_chance_pct: 0,
+    member_count: 143,
+  }
+}
+
+const reading = (localHour: number, score: number | null): HourlyReading => ({
+  valid_at: at(localHour),
+  rock: null,
+  friction: null,
+  score,
+  t_surface_c: null,
+  condensation_margin_c: null,
+})
+
+/** Sun hours are stamped at the end of the hour: the 4 PM row reads the 5 PM stamp. */
+const sun = (endLocalHour: number, daylight: boolean): SunHour => ({
+  valid_at: at(endLocalHour),
+  local_date: DAY,
+  daylight,
+  sun_min: null,
+  shortwave_wm2: null,
+  cloud_pct: null,
+})
+
+function series(over: { hours?: HourlySample[]; readings?: HourlyReading[]; sun?: SunHour[] } = {}): HourlySeries {
+  return {
+    location_id: 'loc',
+    utc_offset_seconds: OFFSET_S,
+    fetched_at: at(0),
+    model: 'gfs_seamless',
+    unavailable_models: [],
+    readings: { model: 'gfs_seamless', unavailable_reason: null, hours: over.readings ?? [], days: [] },
+    hours: over.hours ?? Array.from({ length: 25 }, (_, h) => sample(h)),
+    days: [],
+    sky: { model: 'gfs_seamless', hours: [], sun: over.sun ?? [], days: [] },
+  }
+}
+
+describe('dayStrip', () => {
+  it('draws 7 AM to 7 PM on the location’s clock, one mark an hour', () => {
+    const marks = dayStrip(series({ readings: [reading(7, 80), reading(19, 20)] }), DAY)
+    expect(marks.map((m) => m.hour)).toEqual(Array.from({ length: STRIP_TO_HOUR - STRIP_FROM_HOUR + 1 }, (_, i) => STRIP_FROM_HOUR + i))
+    expect(marks[0]).toEqual({ hour: 7, kind: 'score', score: 80 })
+    expect(marks[marks.length - 1]).toEqual({ hour: 19, kind: 'score', score: 20 })
+  })
+
+  it('reads rain from the end of the hour, so a shower is never drawn an hour early', () => {
+    const hours = Array.from({ length: 25 }, (_, h) => sample(h, h === 11 ? 0.4 : 0))
+    const marks = dayStrip(series({ hours, readings: [reading(10, 90), reading(11, 90)] }), DAY)
+    // The 11:00 stamp holds 10 to 11 AM's rain: the 10 AM column is rain, 11 AM is not.
+    expect(marks.find((m) => m.hour === 10)).toEqual({ hour: 10, kind: 'rain' })
+    expect(marks.find((m) => m.hour === 11)).toEqual({ hour: 11, kind: 'score', score: 90 })
+  })
+
+  it('takes a trace under 0.1 mm as no rain', () => {
+    const hours = Array.from({ length: 25 }, (_, h) => sample(h, h === 11 ? 0.09 : 0))
+    expect(dayStrip(series({ hours, readings: [reading(10, 90)] }), DAY).find((m) => m.hour === 10)).toEqual({ hour: 10, kind: 'score', score: 90 })
+  })
+
+  it('stubs a dark hour even when it has a score', () => {
+    const marks = dayStrip(series({ readings: [reading(17, 70)], sun: [sun(18, false)] }), DAY)
+    expect(marks.find((m) => m.hour === 17)).toEqual({ hour: 17, kind: 'dark' })
+  })
+
+  it('stubs an unread hour and a missing row as gaps, never a score', () => {
+    const hours = Array.from({ length: 25 }, (_, h) => sample(h)).filter((_, h) => h !== 9)
+    const marks = dayStrip(series({ hours, readings: [reading(8, null)] }), DAY)
+    expect(marks.find((m) => m.hour === 8)).toEqual({ hour: 8, kind: 'gap' })
+    expect(marks.find((m) => m.hour === 9)).toEqual({ hour: 9, kind: 'gap' })
+  })
+
+  it('keeps a 0 as a score: 0 is wet rock, not a gap', () => {
+    expect(dayStrip(series({ readings: [reading(12, 0)] }), DAY).find((m) => m.hour === 12)).toEqual({ hour: 12, kind: 'score', score: 0 })
+  })
+})

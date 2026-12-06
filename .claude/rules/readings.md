@@ -58,7 +58,8 @@ What a reading may say, where it comes from, and what the client may assume of t
   `docs/handoffs/design-mockups/rain-split.html`) show only through `rainSplitShown`: a day
   at `RAIN_SPLIT_MIN_SCORE` or more with at least two models wet. Never a sentence about
   the rock. **Daily shows no dots** (owner, 2026-11-24, superseding 2026-11-23's #644
-  "Model dots"): its rows are Score, Good, Rock and Sun only.
+  "Model dots"): its rows are Score, Good, Rock and Sun only, beside an hour strip at a crag (owner,
+  2026-12-06, `lib/dayStrip.ts`).
 - **Sun is minutes of bright sunshine, from `THERMAL_MODEL`** (#469–#472;
   `lib/runs/skySeries.ts`, `packages/types/src/sky.ts`; Daily's Sun stat is `sunDayHours`, hours only, a range with "forecasts differ" under it, and Hourly's
   Sun view). "Forecasts differ" compares GFS, ECMWF and ICON (`SUN_DIFFER_MIN`,
