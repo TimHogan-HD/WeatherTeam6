@@ -437,7 +437,7 @@ svg text.halo{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-lin
 .tape:focus-visible{outline:2px solid var(--i);outline-offset:-2px}
 .tape.held{cursor:grabbing}
 .strip{position:absolute;left:0;top:0;height:100%;will-change:transform}
-.strip .b{position:absolute;bottom:40px;width:14px;margin-left:-7px;border-radius:3px 3px 1px 1px;background:color-mix(in srgb,var(--i) 16%,transparent)!important;box-shadow:inset 0 3px 0 var(--c);transition:background-color .2s}
+.strip .b{position:absolute;bottom:40px;width:32px;margin-left:-16px;border-radius:5px;background:color-mix(in srgb,var(--i) 16%,transparent)!important;box-shadow:inset 0 3px 0 var(--c);transition:background-color .2s}
 .strip .b.on{background:var(--c)!important;box-shadow:none}
 .strip .t{position:absolute;bottom:30px;width:1px;background:var(--i3)}
 .strip .hl{position:absolute;bottom:10px;width:44px;margin-left:-22px;text-align:center;font-size:13px;color:var(--i3)}
@@ -446,8 +446,7 @@ svg text.halo{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-lin
 .strip .sl{position:absolute;top:44px;font-size:12px;color:var(--i2);white-space:nowrap;padding:0 5px}
 .strip .sl.r{transform:translateX(-100%)}
 .needle{position:absolute;left:50%;top:50px;bottom:36px;width:2px;margin-left:-1px;background:var(--i);pointer-events:none}
-.needle{opacity:.55;width:1px;margin-left:0}
-.ndot{position:absolute;left:50%;width:12px;height:12px;margin:-6px 0 0 -5.5px;border-radius:50%;background:var(--paper);border:2.5px solid var(--i);pointer-events:none}
+.needle::after{content:"";position:absolute;left:50%;bottom:-5px;width:8px;height:8px;margin-left:-6px;border-radius:50%;background:var(--paper);border:2px solid var(--i)}
 .tsc{position:absolute;left:0;right:0;top:4px;text-align:center;font:600 38px/1 var(--fig);pointer-events:none}
 .roll{position:relative;display:inline-block;overflow:hidden;vertical-align:top;padding:.35em .6em;margin:-.35em -.6em}
 .roll span{display:block;transition:transform .5s cubic-bezier(.3,.86,.3,1)}
@@ -645,43 +644,24 @@ const CHEV='<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><
 /* ---------- Charts ---------- */
 const W=338,CW=W/HRS.length,xOf=h=>(h-H0+.5)*CW;
 // Hour columns: height is the score, colour is the band. Rain hours are a blue stub; after dark a grey stub.
-// The day as one shape (after Construct "Tide scrubber": the answer drawn on the line itself). Thickness is the score, colour is the band;
-// rain thins it to a blue thread, and after dark it closes to the hairline. Read at a glance: where it is thick and lime, climb.
-let GID=0;
-function stream(sv,c,d,xc,xL,xR,cy,mh){
-  const pts=HRS.map(h=>{const s=score(c,d,h),r=raining(d*24+h);return {x:xc(h),h:(s===null?0:r?.2:Math.max(.08,s/100))*mh,c:s===null?'var(--i3)':r?'var(--water)':col(s)}});
-  el('line',{x1:xL,x2:xR,y1:cy,y2:cy,stroke:'var(--hair)','stroke-width':1},sv);
-  const P=[{x:xL,h:pts[0].h},...pts,{x:xR,h:pts[pts.length-1].h}];
-  const edge=(Q,sg)=>{let p='';for(let i=0;i<Q.length-1;i++){const p0=Q[i-1]||Q[i],p1=Q[i],p2=Q[i+1],p3=Q[i+2]||Q[i+1];
-      const y=h=>cy+sg*h,c1=Math.max(0,p1.h+(p2.h-p0.h)/6),c2=Math.max(0,p2.h-(p3.h-p1.h)/6);
-      p+=`C${(p1.x+(p2.x-p0.x)/6).toFixed(1)} ${y(c1).toFixed(1)} ${(p2.x-(p3.x-p1.x)/6).toFixed(1)} ${y(c2).toFixed(1)} ${p2.x.toFixed(1)} ${y(p2.h).toFixed(1)}`}return p};
-  const R=[...P].reverse(),id='sg'+(++GID),st=pts.length>1?pts[1].x-pts[0].x:20;
-  const g=el('linearGradient',{id,gradientUnits:'userSpaceOnUse',x1:xL,x2:xR,y1:0,y2:0},el('defs',{},sv));
-  pts.forEach(p=>[p.x-st*.32,p.x+st*.32].forEach(x=>el('stop',{offset:clamp((x-xL)/(xR-xL),0,1).toFixed(4),style:`stop-color:${p.c}`},g)));
-  el('path',{d:`M${xL} ${(cy-P[0].h).toFixed(1)}`+edge(P,-1)+`L${xR} ${(cy+R[0].h).toFixed(1)}`+edge(R,1)+'Z',fill:`url(#${id})`},sv)}
-// The big chart: a score line over a quiet area, coloured by band, with the good hours drawn as a lime bar on the time track itself
-// (Construct "Tide scrubber": the answer sits on the control). Rain runs the line to the floor in blue; at sunset it ends.
-function scoreLine(sv,c,d,xc,xL,xR,yT,yB){const Y=v=>yB-6-v/100*(yB-6-yT);
-  const hs_=HRS.filter(h=>score(c,d,h)!==null),pts=hs_.map(h=>{const v=score(c,d,h),r=raining(d*24+h);return {x:xc(h),y:Y(v),c:r?'var(--water)':col(v)}});
-  el('line',{x1:xL,x2:xR,y1:yB+.5,y2:yB+.5,stroke:'var(--hair)','stroke-width':1},sv);
-  [40,64].forEach(v=>el('line',{x1:xL,x2:xR,y1:Y(v),y2:Y(v),stroke:'var(--hair)','stroke-dasharray':'2 5','stroke-width':1},sv));
-  if(pts.length<2)return Y;
-  let p='';for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||pts[i+1],cl=y=>clamp(y,Y(100),Y(0));
-    p+=`C${(p1.x+(p2.x-p0.x)/6).toFixed(1)} ${cl(p1.y+(p2.y-p0.y)/6).toFixed(1)} ${(p2.x-(p3.x-p1.x)/6).toFixed(1)} ${cl(p2.y-(p3.y-p1.y)/6).toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`}
-  const M=`M${pts[0].x} ${pts[0].y}`,L=pts[pts.length-1];
-  {const fid='sf'+(++GID),fg=el('linearGradient',{id:fid,x1:0,x2:0,y1:0,y2:1},el('defs',{},sv));el('stop',{offset:0,style:'stop-color:var(--i);stop-opacity:.09'},fg);el('stop',{offset:1,style:'stop-color:var(--i);stop-opacity:0'},fg);el('path',{d:M+p+`L${L.x} ${yB}L${pts[0].x} ${yB}Z`,fill:`url(#${fid})`},sv)}
-  const id='sl'+(++GID),st=pts[1].x-pts[0].x,g=el('linearGradient',{id,gradientUnits:'userSpaceOnUse',x1:xL,x2:xR,y1:0,y2:0},el('defs',{},sv));
-  pts.forEach(q=>[q.x-st*.3,q.x+st*.3].forEach(x=>el('stop',{offset:clamp((x-xL)/(xR-xL),0,1).toFixed(4),style:`stop-color:${q.c}`},g)));
-  el('path',{d:M+p,fill:'none',stroke:`url(#${id})`,'stroke-width':2.5,'stroke-linecap':'round','stroke-linejoin':'round'},sv);
-  el('circle',{cx:L.x,cy:L.y,r:2.5,fill:'var(--paper)',stroke:L.c,'stroke-width':1.5},sv);
-  const r=goodRun(c,d);if(r)el('rect',{x:xc(r.a)-st/2+1,y:yB-2,width:(r.b-r.a+1)*st-2,height:4,rx:2,fill:'var(--good)'},sv);
-  HRS.forEach(h=>{if(score(c,d,h)!==null&&raining(d*24+h))el('rect',{x:xc(h)-st/2+1,y:yB-2,width:st-2,height:4,rx:2,fill:'var(--water)'},sv)});
-  return Y}
-function cols(c,d,o){o=o||{};const H=o.H||110,Wd=o.W||W,lab=o.labels?18:0,cw=Wd/HRS.length,cy=(H-lab)/2,mh=o.mh||Math.min(Wd<80?6:7,cy-1);
-  const sv=el('svg',{viewBox:`0 0 ${Wd} ${H}`,width:'100%',height:H,'aria-hidden':'true',preserveAspectRatio:'none'});
-  if(o.labels)scoreLine(sv,c,d,h=>(h-H0+.5)*cw,0,Wd,4,H-lab-2);else stream(sv,c,d,h=>(h-H0+.5)*cw,0,Wd,cy,mh);
-  if(o.sel!==undefined){const x=(o.sel-H0+.5)*cw;el('line',{x1:x,x2:x,y1:1,y2:H-lab-1,stroke:'var(--i)','stroke-width':1.5,'stroke-linecap':'round'},sv)}
-  if(o.labels){[7,10,13,16,19].forEach(h=>{const t=el('text',{x:(h-H0+.5)*cw,y:H-3,'text-anchor':'middle'},sv);t.textContent=hs(h)})}
+function cols(c,d,o){o=o||{};const H=o.H||110,top=o.handle?34:o.labels?6:2,base=H-(o.labels?(o.handle?24:18):0),ph=base-top;
+  const sv=el('svg',{viewBox:`0 0 ${o.W||W} ${H}`,width:'100%',height:H,'aria-hidden':'true',preserveAspectRatio:'none'});const cw=(o.W||W)/HRS.length,gap=o.gap!==undefined?o.gap:Math.max(1,cw*.14);
+  const yS=s=>base-s/100*ph;
+  if(o.labels){[40,64].forEach(v=>{el('line',{x1:0,x2:(o.W||W),y1:yS(v),y2:yS(v),stroke:'var(--i3)','stroke-dasharray':'2 4','stroke-width':1,opacity:.7},sv);
+      const t=el('text',{x:(o.W||W),y:v===40?yS(v)+11:yS(v)-3,'text-anchor':'end'},sv);t.textContent=v});}
+  if(o.sel!==undefined&&o.spread){const sp=spreadOf(c,d,o.sel);if(sp){const x=(o.sel-H0)*cw;el('rect',{x:x-3,width:cw+6,y:yS(sp[1]),height:Math.max(2,yS(sp[0])-yS(sp[1])),rx:4,fill:'var(--i)',opacity:.08},sv)}}
+  HRS.forEach((h,k)=>{const s=score(c,d,h),x=k*cw+gap/2,w=cw-gap,lit=o.sel===undefined||o.sel===h,op=lit?1:.36;
+    if(s===null){el('rect',{x,y:base-3,width:w,height:3,rx:1.5,fill:'var(--i3)',opacity:.35},sv);return}
+    if(raining(d*24+h)){el('rect',{x,y:base-6,width:w,height:6,rx:2,fill:'var(--water)'},sv);return}
+    const hh=Math.max(3,s/100*ph);if(lit){el('rect',{x,y:base-hh,width:w,height:hh,rx:Math.min(3,w/4),fill:col(s)},sv);return}
+    el('rect',{x,y:base-hh,width:w,height:hh,rx:Math.min(3,w/4),fill:'var(--bar)'},sv);el('rect',{x,y:base-hh,width:w,height:Math.min(hh,2.5),rx:1,fill:col(s)},sv)});
+  if(o.sel!==undefined&&o.spread){const sp=spreadOf(c,d,o.sel);if(sp){const cx=(o.sel-H0+.5)*cw;[sp[0],sp[1]].forEach(v=>el('line',{x1:cx-cw*.32,x2:cx+cw*.32,y1:yS(v),y2:yS(v),stroke:'var(--i)','stroke-width':1.4},sv));
+    el('line',{x1:cx,x2:cx,y1:yS(sp[1]),y2:yS(sp[0]),stroke:'var(--i)','stroke-width':1,opacity:.5},sv)}}
+  if(o.handle&&o.sel!==undefined){const s=score(c,d,o.sel),cx=(o.sel-H0+.5)*cw,sp=spreadOf(c,d,o.sel);
+    el('line',{x1:cx,x2:cx,y1:base+1,y2:base+4,stroke:'var(--i)','stroke-width':1.4},sv);el('circle',{cx,cy:base+6,r:4,fill:'var(--paper)',stroke:'var(--i)','stroke-width':1.8},sv);
+    const tx=clamp(cx,16,(o.W||W)-16),yt=(s===null?base-6:raining(d*24+o.sel)?base-10:yS(sp?sp[1]:s))-8;
+    const t=el('text',{x:tx,y:yt,'text-anchor':'middle',style:`font:600 ${s===null?20:30}px var(--fig)`,fill:s===null?'var(--i3)':raining(d*24+o.sel)?'var(--water)':col(s)},sv);t.textContent=s===null?'–':s}
+  if(o.labels){[7,10,13,16,19].forEach(h=>{const t=el('text',{x:(h-H0+.5)*cw,y:H-3,'text-anchor':'middle'},sv);t.textContent=hs(h);if(h===o.sel){t.setAttribute('fill','var(--i)')}})}
   return sv}
 // A rolling figure: the old value leaves upward as the new one comes up from below (Construct "Margin")
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -692,18 +672,18 @@ function roll(node,v,color){node.style.color=color;const cur=node.querySelector(
 // The hour tape (Construct "Weather"): the day's hour columns slide under one fixed needle.
 // Drag or flick; it settles on an hour. Sunrise and sunset are dashed lines on the tape itself.
 function hourTape(host,c,d,onHour){const PX=56;
-  host.style.position='relative';host.innerHTML=`<span class="tglow" aria-hidden="true"></span><div class="tape" tabindex="0" role="slider" aria-label="Hour" aria-valuemin="${H0}" aria-valuemax="${H1}"><div class="strip"></div><span class="needle" aria-hidden="true"></span><span class="ndot" aria-hidden="true"></span><div class="tsc"><span class="roll"></span></div></div>`;
-  const tape=host.querySelector('.tape'),strip=tape.querySelector('.strip'),big=tape.querySelector('.roll');let dotY=()=>null,Wd=tape.clientWidth||390,v=hr,vel=0,raf=0,held=false,lx=0,lt=0,shown=-1;
+  host.style.position='relative';host.innerHTML=`<span class="tglow" aria-hidden="true"></span><div class="tape" tabindex="0" role="slider" aria-label="Hour" aria-valuemin="${H0}" aria-valuemax="${H1}"><div class="strip"></div><span class="needle" aria-hidden="true"></span><div class="tsc"><span class="roll"></span></div></div>`;
+  const tape=host.querySelector('.tape'),strip=tape.querySelector('.strip'),big=tape.querySelector('.roll');let Wd=tape.clientWidth||390,v=hr,vel=0,raf=0,held=false,lx=0,lt=0,shown=-1;
   const x=k=>(k-H0)*PX;let s='';
-  HRS.forEach(k=>{
-    s+=`<span class="hl" data-k="${k}" style="left:${x(k)}px">${hs(k)}</span><i class="t" style="left:${x(k)}px;height:7px"></i><i class="t" style="left:${x(k)+PX/2}px;height:4px"></i>`});
+  HRS.forEach(k=>{const sc=score(c,d,k),rn=raining(d*24+k),hh=sc===null?4:rn?10:18+sc*1.05;
+    s+=`<i class="b" data-k="${k}" style="left:${x(k)}px;height:${hh}px;--c:${sc===null?'var(--i3)':rn?'var(--water)':col(sc)}"></i><span class="hl" data-k="${k}" style="left:${x(k)}px">${hs(k)}</span><i class="t" style="left:${x(k)}px;height:7px"></i><i class="t" style="left:${x(k)+PX/2}px;height:4px"></i>`});
   [[RISE,'Sunrise 7:21'],[SET,'Sunset 4:35']].forEach(([t,l])=>{const px=x(t-.5);s+=`<i class="sun" style="left:${px}px"></i><span class="sl${t===SET?' r':''}" style="left:${px}px">${l}</span>`});
-  strip.innerHTML=s;strip.style.width=(HRS.length*PX)+'px';{const N=HRS.length*PX,sv=el('svg',{viewBox:`0 0 ${N} 206`,width:N,height:206,'aria-hidden':'true',style:`position:absolute;left:${-PX/2}px;top:0`});const Y=scoreLine(sv,c,d,h=>(h-H0+.5)*PX,0,N,64,166);strip.prepend(sv);dotY=h=>{const a=Math.floor(h),b=Math.ceil(h),sa=score(c,d,a),sb=score(c,d,b);if(sa===null&&sb===null)return null;const f=h-a;return Y(sa===null?sb:sb===null?sa:sa+(sb-sa)*f)}}const bars=[...strip.querySelectorAll('.b')],labs=[...strip.querySelectorAll('.hl')];
+  strip.innerHTML=s;strip.style.width=(HRS.length*PX)+'px';const bars=[...strip.querySelectorAll('.b')],labs=[...strip.querySelectorAll('.hl')];
   const show=k=>{if(k===shown)return;shown=k;bars.forEach(b=>b.classList.toggle('on',+b.dataset.k===k));labs.forEach(b=>b.classList.toggle('on',+b.dataset.k===k));
     const sc=score(c,d,k),bc=sc===null?'transparent':raining(d*24+k)?'var(--water)':col(sc);host.style.setProperty('--bc',bc);roll(big,sc===null?'–':sc,sc===null?'var(--i3)':bc);
     tape.setAttribute('aria-valuenow',k);tape.setAttribute('aria-valuetext',`${hl(k)}, ${sc===null?'no score after dark':'score '+sc}`);if(k!==hr){hr=k;onHour()}};
   const sls=[...strip.querySelectorAll('.sl')];
-  const nd=tape.querySelector('.ndot');const place=()=>{const o=Wd/2-x(v);strip.style.transform=`translateX(${o}px)`;{const y=dotY(clamp(v,H0,H1));nd.style.display=y===null?'none':'';if(y!==null)nd.style.top=y+'px'}sls.forEach(l=>{const p=o+parseFloat(l.style.left);l.style.visibility=p>14&&p<Wd-14?'':'hidden'});show(clamp(Math.round(v),H0,H1))};
+  const place=()=>{const o=Wd/2-x(v);strip.style.transform=`translateX(${o}px)`;sls.forEach(l=>{const p=o+parseFloat(l.style.left);l.style.visibility=p>14&&p<Wd-14?'':'hidden'});show(clamp(Math.round(v),H0,H1))};
   const settle=to=>{cancelAnimationFrame(raf);to=to===undefined?clamp(Math.round(v),H0,H1):to;if(RM){v=to;place();return}
     const step=()=>{v+=(to-v)*.22;if(Math.abs(to-v)<.003){v=to;place();return}place();raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)};
   const fling=()=>{cancelAnimationFrame(raf);let t0=performance.now();const step=t=>{const dt=Math.min(.05,(t-t0)/1000);t0=t;v+=vel*dt;vel*=Math.exp(-4*dt);
@@ -780,7 +760,7 @@ function renderList(){
     b.onclick=()=>{ci=i;go('ov')};list.appendChild(b)});
   const sec=document.createElement('section');sec.className='pad';
   sec.innerHTML=`<div class="sect"><h2>Your crags this week</h2><span>Tap a day</span></div><div class="mx" id="mx"></div>
-    <p class="cap">Each line is a day, 7 AM to sunset: the thicker it runs, the better the hour. Blue is rain. A triangle marks a warning that day.</p><div class="end"></div>`;
+    <p class="cap">Each bar is a daylight hour, 7 AM to sunset: tall is good, short is poor, blue is rain. A triangle marks a warning that day.</p><div class="end"></div>`;
   scr.appendChild(sec);
   const mx=$('mx');mx.innerHTML='<div></div>'+DS.map((x,d)=>`<div class="mh">${d===0?'Today':x}</div>`).join('');
   CR.forEach((c,i)=>{const n=document.createElement('div');n.className='mn';n.textContent=c.n;mx.appendChild(n);
@@ -847,7 +827,7 @@ function renderOv(){const c=C(),now=NOWD*24+NOWH,sr=Math.round(since(now));
 // the chosen day's figures, then seven rows with the low–high temperature on a hatched ruler.
 function renderDaily(){const c=C();
   scr.innerHTML=cragHead('daily')+`<div class="pad"><div class="when">Seven days · tap one for its hours</div><div id="dl" style="margin-top:6px" data-g="strip runs 7 AM to 7 PM"></div>
-    <p class="cap">Each line is the day, 7 AM to 7 PM: the thicker it runs, the better the hour. Blue is rain, and after sunset it closes to a hairline. A day's score is the worst hour of its best three-hour run inside your climbing hours.</p><div class="end"></div></div>`;
+    <p class="cap">Each strip is the day's hours, 7 AM to 7 PM: tall is good, short is poor, blue is rain, and after sunset is a flat stub. A day's score is the worst hour of its best three-hour run inside your climbing hours.</p><div class="end"></div></div>`;
   wireHead();const dl=$('dl');for(let d=0;d<7;d++)dl.appendChild(dayRow(c,d,()=>{day=d;hr=d===NOWD?NOWH:13;go('hourly')}))}
 
 /* Hourly: the same stacked chart, taller, with humidity; or the hours as a list */
@@ -1164,7 +1144,7 @@ function renderTrips(){const TD=[4,5],TC=[0,1];
   det.innerHTML=`<div class="tday"><div class="hct"><b>${c.n} · ${DN[td]}</b><span>Good ${runShort(goodRun(c,td))}</span></div><div id="tcols"></div>
     <div class="rd" style="margin-top:10px"><span><i>High</i> ${Math.round(WX[td].hi+c.dT)}°</span><span><i>Low</i> ${Math.round(WX[td].lo+c.dT)}°</span><span><i>Rain</i> ${dayCh(td)}% · ${inch(dayAmt(td))}</span><span><i>Rock</i> ${dryWord(c,td,12)}</span></div>
     <button class="ghost" type="button" id="topen" style="margin-top:12px">Open ${c.n} on ${DS[td]}</button></div>`;
-  $('tcols').appendChild(cols(c,td,{H:96,labels:true}));$('topen').onclick=()=>{ci=ti;day=td;hr=13;go('ov')};
+  $('tcols').appendChild(cols(c,td,{H:100,labels:true}));$('topen').onclick=()=>{ci=ti;day=td;hr=13;go('ov')};
   const rv=el('svg',{viewBox:`0 0 ${W} 90`,width:'100%',height:90,'aria-hidden':'true'});[[3,'Thu'],[4,'Fri'],[5,'Sat'],[6,'Sun']].forEach(([d,l],k)=>{const ch=dayCh(d),a=dayAmt(d);const x=k*W/4;
     el('rect',{x:x+10,y:4,width:W/4-20,height:10,rx:3,fill:'var(--water)',opacity:.06+ch/100*.8},rv);const hh=a?a/.4*48:1;el('rect',{x:x+18,y:68-hh,width:W/4-36,height:hh,rx:2,fill:a?'var(--water)':'var(--i3)'},rv);
     const t=el('text',{x:x+W/8,y:84,'text-anchor':'middle',fill:d===4||d===5?'var(--i)':'var(--i3)'},rv);t.textContent=l+(d===3?' (before)':'');const tv=el('text',{x:x+W/8,y:28,'text-anchor':'middle'},rv);tv.textContent=ch+'%'});
