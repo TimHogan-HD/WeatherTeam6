@@ -207,20 +207,15 @@ export const colorsV2 = {
   precipMix: '#b794f4',
   precipSnow: '#e2dcfb',
   /**
-   * `precipStep1`–`5`: how much fell in an hour, dimmest to brightest — the Precip tab's hour
-   * grid. One hue in monotone lightness steps (the dataviz skill's reference
-   * blue, steps 550/450/350/250/100): an opacity ramp on the navy card read as
-   * one grey-blue and the owner could not tell more rain from less (2026-09-29).
-   * Checked with its validator on `card`: monotone, adjacent contrast ~1.5:1,
-   * the dimmest step 2.51:1 on the card and 2.08:1 on a dry `grid` cell.
-   * Five keys rather than an array: every value here becomes a CSS custom
-   * property (`cssVars.ts`), which takes a string.
+   * `gradeStep1`-`5`: the Crag tab's grade bars, easiest to hardest, one grey
+   * in rising lightness (the WT6 UI Fix mockup's `--g0` to `--g4`, owner 2026-12-06).
+   * Difficulty, not conditions: grey keeps them off the score ladder.
    */
-  precipStep1: '#1c5cab',
-  precipStep2: '#2a78d6',
-  precipStep3: '#5598e7',
-  precipStep4: '#86b6ef',
-  precipStep5: '#cde2fb',
+  gradeStep1: '#6c7079',
+  gradeStep2: '#8a8e96',
+  gradeStep3: '#a9acb3',
+  gradeStep4: '#c9cbd0',
+  gradeStep5: '#eceef2',
 } as const;
 
 /**
@@ -1007,6 +1002,95 @@ export const typeV2 = {
     fontWeight: '400' as const,
     lineHeight: 17,
     color: colorsV2.txt2,
+  },
+  /** The Crag tab: the OpenBeta area's name at the top (WT6 UI Fix mockup, owner 2026-12-06). */
+  cragArea: {
+    fontFamily: fonts.body,
+    fontSize: 24,
+    fontWeight: '600' as const,
+    lineHeight: 28,
+    letterSpacing: -0.48, // -0.02em @ 24px
+  },
+  /** The Crag tab: a section's name (Walls, Routes, Grades, The rock). */
+  cragHeading: {
+    fontFamily: fonts.body,
+    fontSize: 17,
+    fontWeight: '600' as const,
+    lineHeight: 20,
+  },
+  /** The Crag tab: a small label under a figure or beside a heading. */
+  cragLabel: {
+    fontFamily: fonts.body,
+    fontSize: 12,
+    fontWeight: '500' as const,
+    lineHeight: 15,
+    color: colorsV2.txtMuted,
+  },
+  /** The Crag tab: a count (routes, walls, a route type). */
+  cragFigure: {
+    fontFamily: fonts.display,
+    fontSize: 24,
+    fontWeight: '600' as const,
+    lineHeight: 24,
+  },
+  /** The sun dial's time, in its middle. */
+  dialTime: {
+    fontFamily: fonts.display,
+    fontSize: 56,
+    fontWeight: '600' as const,
+    lineHeight: 56,
+    letterSpacing: -0.56, // -0.01em @ 56px
+  },
+  /** The sun dial's line under the time: the light left. */
+  dialNote: {
+    fontFamily: fonts.body,
+    fontSize: 15,
+    fontWeight: '500' as const,
+    lineHeight: 18,
+    color: colorsV2.txt2,
+  },
+  /** Sunrise and sunset at the sun dial's ends. */
+  dialEnd: {
+    fontFamily: fonts.display,
+    fontSize: 15,
+    fontWeight: '600' as const,
+    lineHeight: 15,
+  },
+  /** A wall's name on the Crag tab's list. */
+  wallName: {
+    fontFamily: fonts.body,
+    fontSize: 15,
+    fontWeight: '600' as const,
+    lineHeight: 18,
+  },
+  /** A wall's hours of sun, right of its name. */
+  wallSun: {
+    fontFamily: fonts.display,
+    fontSize: 16,
+    fontWeight: '600' as const,
+    lineHeight: 18,
+  },
+  /** A grade bar's count over the bar; a past-week gauge's inches over the tube. */
+  gradeValue: {
+    fontFamily: fonts.display,
+    fontSize: 15,
+    fontWeight: '600' as const,
+    lineHeight: 15,
+  },
+  /** The Crag tab's rock: its name, under The rock. */
+  rockName: {
+    fontFamily: fonts.body,
+    fontSize: 20,
+    fontWeight: '400' as const,
+    lineHeight: 25,
+    letterSpacing: -0.2,
+  },
+  /** The Crag tab's rock: one line beside its label. */
+  rockLine: {
+    fontFamily: fonts.body,
+    fontSize: 15,
+    fontWeight: '500' as const,
+    lineHeight: 20,
   },
   /** The Crag tab: an area's, a wall's or a route's name (the mockup's `.wt`). */
   guideTitle: {

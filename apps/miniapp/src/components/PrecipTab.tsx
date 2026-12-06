@@ -28,7 +28,6 @@ import {
   precipSummary,
   radarOverrule,
   rockByStamp,
-  runningTotal,
   type PrecipEvent,
   type PrecipKind,
 } from '../lib/precipHistory.js'
@@ -42,7 +41,7 @@ import { CardStack } from './CardStack.js'
 import { DAY_SCALES, RainChart, rainScaleUnit, sectCard } from './charts/DayCharts.js'
 import { Sect, timeAxis } from './charts/liquid.js'
 import { DryingClock } from './DryingClock.js'
-import { PrecipHourTable } from './PrecipHourTable.js'
+import { PastWeekGauges } from './PastWeekGauges.js'
 import { Stats, type Stat } from './StatTiles.js'
 import { InlineError, Skeleton } from './States.js'
 import { GaugesCard, type GaugeQuery } from './GaugesCard.js'
@@ -228,7 +227,6 @@ export function PrecipTab({
   ].filter((s): s is string => s !== null)
   const todayHours = data.hours.filter((h) => h.valid_at_local.slice(0, 10) === today)
   const todayWet = todayHours.filter((h) => h.precip_mm > 0).length
-  const running = runningTotal(days, data.hours)
   const rockMap = rock === undefined ? null : rockByStamp(rock.readings, rock.utcOffsetSeconds)
   // Said once for the tab, as every surface does, when any rock state shown
   // could have read differently with the wall's aspect recorded.
@@ -322,10 +320,10 @@ export function PrecipTab({
           },
           {
             id: 'everyHour',
-            title: 'Every hour',
+            title: 'Past week',
             node: (
-              <Card title="Every hour" aside={`past week · to ${endingLocal === null ? EM_DASH : when(endingLocal)}`}>
-                <PrecipHourTable days={days} grid={grid} points={running.points} rock={rockMap} today={today} />
+              <Card title="Past week" aside="rain each day · tap a day">
+                <PastWeekGauges days={days} grid={grid} today={today} />
               </Card>
             ),
           },

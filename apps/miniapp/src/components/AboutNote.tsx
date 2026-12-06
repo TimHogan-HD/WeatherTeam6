@@ -3,8 +3,8 @@ import { typeV2 } from '../theme/tokens.css.js'
 
 /**
  * A tab's "how to read this" note, folded under one link (interim cleanup,
- * 2026-12-06). The same fold the Crag tab's Condensation card has used since
- * variant B (`RockReadings.tsx`): the figures first, what they are on a tap.
+ * 2026-12-06), as the Crag tab's Condensation card had it: the figures first,
+ * what they are on a tap.
  *
  * Only for notes that explain method. A caveat that keeps a reading honest
  * (a gap, "check the rock") stays in the open.

@@ -1,5 +1,4 @@
 import {
-  EM_DASH,
   ROCK_LABELS,
   cToFDelta,
   readingNow,
@@ -9,15 +8,14 @@ import {
 } from '@weatherteam6/types'
 
 /**
- * What the Precip and Crag tabs read from `/hourly`'s readings: the rock's
+ * What the Precip tab and the slim header read from `/hourly`: the rock's
  * Dryness now, when it is next dry, and how far the air sits above its dew
- * point over the next two days. Pure, so every rule is reachable by a test.
+ * point. Pure, so every rule is reachable by a test.
  *
  * **A gap stays a gap.** No readings, a reason there are none, or no hour near
  * now answers `null` — never `Dry`, never a margin of 0.
  */
 
-const HOUR_MS = 3_600_000
 /** How far the nearest reading may sit from now and still be called now. */
 const NOW_TOLERANCE_MS = 90 * 60_000
 
@@ -67,12 +65,6 @@ export function dryAgain(readings: HourlyReadings | undefined, nowMs: number): D
 }
 
 /**
- * Hours of air-minus-dew drawn: the hour covering now and 42 ahead (owner, 2026-11-02,
- * variant A: the six hours back made a "48 h" chart under a "next 42 hours" line).
- */
-export const MARGIN_AHEAD_HOURS = 42
-
-/**
  * The air's temperature minus its dew point, °F, for one forecast hour (#436):
  * two forecast values, one model's pair (`temp_c` and `dewpoint_c` are the
  * deterministic run's columns, the pair the Today chart draws). `null` when
@@ -86,33 +78,4 @@ export const MARGIN_AHEAD_HOURS = 42
  */
 export function airDewSpreadF(hour: Pick<HourlySample, 'temp_c' | 'dewpoint_c'>): number | null {
   return hour.temp_c === null || hour.dewpoint_c === null ? null : cToFDelta(hour.temp_c - hour.dewpoint_c)
-}
-
-export type SpreadHour = {
-  t: number
-  /** Air minus dew point, °F; `null` where either was missing. */
-  spreadF: number | null
-}
-
-/**
- * Air minus dew point from the hour covering now to `MARGIN_AHEAD_HOURS`
- * ahead, the Condensation card's chart. A missing hour is absent, a missing
- * value a gap.
- */
-export function spreadSeries(hours: readonly HourlySample[], nowMs: number): SpreadHour[] {
-  const from = nowMs - HOUR_MS / 2
-  const to = nowMs + MARGIN_AHEAD_HOURS * HOUR_MS + HOUR_MS / 2
-  return hours
-    .map((h) => ({ t: Date.parse(h.valid_at), spreadF: airDewSpreadF(h) }))
-    .filter((h) => Number.isFinite(h.t) && h.t >= from && h.t <= to)
-}
-
-/**
- * `12°F` or `at dew point`. Air never sits below its dew point; a model pair
- * that rounds there reads `at dew point`, never a negative spread.
- */
-export function spreadWords(spreadF: number | null): string {
-  if (spreadF === null) return EM_DASH
-  const f = Math.round(spreadF)
-  return f <= 0 ? 'at dew point' : `${f}°F`
 }

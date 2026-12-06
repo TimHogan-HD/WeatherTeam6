@@ -86,8 +86,8 @@ How Crag A scores, and what may feed it.
   wet rock. It stays in the score, its penalties reach the reader only through Score
   breakdown, and no surface prints a cause phrase outside it. `FrictionReading` still
   travels on the response (trip records; `condensing` is published but no surface says it);
-  and the app says it is an estimate **once** — on the Crag tab's Condensation card
-  (`FRICTION_MECHANISM`, moved off the Overview 2026-10-29) and on How the score works,
+  and the app says it is an estimate **once** — on How the score works (the Crag tab's
+  Condensation card carried `FRICTION_MECHANISM` too, until it left on 2026-12-06),
   never under every gauge (owner, 2026-10-02). Factors live under `HourlyConditions.diagnostics`;
   `hourlyConditions.test.ts` fails if one is promoted to the top level. `t_surface_c` and
   `condensation_margin_c` stay renderable. The same fence holds for Crag A's penalties:

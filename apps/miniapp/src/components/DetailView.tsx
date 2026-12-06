@@ -31,6 +31,7 @@ import { SourcesFooter, type SourceEntry } from './SourcesFooter.js'
 import { formatTickDate, localDateString } from '../lib/logbook.js'
 import { cragWalls, dampOnDay, findCragWall } from '../lib/cragWalls.js'
 import { localYmd } from '../lib/sunOnWall.js'
+import { dayOffsetSeconds } from '../lib/daylight.js'
 import { InlineError, Skeleton } from './States.js'
 import { DailyList } from './DailyList.js'
 import { LocationIdentity } from './LocationIdentity.js'
@@ -483,17 +484,29 @@ export function DetailView({
       panel = (
         <CragTab
           rockType={location?.rock_type ?? null}
-          {...(showScore && hourly?.data !== undefined
-            ? {
-                live: {
-                  readings: hourly.data.readings,
-                  hours: hourly.data.hours,
-                  model: hourly.data.model,
-                  hrrrThrough: hourly.data.hrrr_through,
-                  utcOffsetSeconds: hourly.data.utc_offset_seconds,
-                },
-              }
-            : {})}
+          guidebook={crag === undefined || crag.guidebook.isError ? null : crag.guidebook.data}
+          sky={
+            crag === undefined || location === undefined
+              ? null
+              : {
+                  lat: location.lat,
+                  lon: location.lon,
+                  // The picked day's own offset: across a DST change it is not today's.
+                  utcOffsetSeconds:
+                    utcOffsetSeconds === null
+                      ? null
+                      : dayOffsetSeconds(day, {
+                          timeZone: sunWalls?.time_zone ?? location.timezone ?? null,
+                          hours: hourly?.data?.hours ?? [],
+                          today,
+                          todayOffsetSeconds: utcOffsetSeconds,
+                        }),
+                  nowMs: now,
+                  today,
+                  day,
+                  onPickDay: (ymd) => crag.onPickDay(ymd === today ? null : ymd),
+                }
+          }
           walls={
             crag === undefined || list === null
               ? null
@@ -502,8 +515,6 @@ export function DetailView({
                   walls: list,
                   sunWalls,
                   day,
-                  today,
-                  onPickDay: (ymd) => crag.onPickDay(ymd === today ? null : ymd),
                   watched: crag.watched,
                   dampFor: damp ?? null,
                   guidebookFailed: crag.guidebook.isError,

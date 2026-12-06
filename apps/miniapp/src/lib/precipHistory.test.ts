@@ -10,7 +10,6 @@ import {
   precipSummary,
   radarOverrule,
   rockByStamp,
-  runningTotal,
 } from './precipHistory.js'
 
 describe('rockByStamp', () => {
@@ -185,24 +184,6 @@ describe('precipSummary', () => {
     expect(s.lastWet).toBeNull()
     expect(s.hoursSinceWet).toBeNull()
     expect(s.lastWetEvent).toBeNull()
-  })
-})
-
-describe('runningTotal', () => {
-  it('accumulates hour by hour, positioned by where each hour ends, and flags a skipped hour', () => {
-    const hours = [h('2026-09-22T01:00', 1), h('2026-09-22T02:00', 0.5), h('2026-09-22T05:00', 2)]
-    const { points, spanHours } = runningTotal(precipDays(hours), hours)
-    expect(spanHours).toBe(24)
-    expect(points.map((p) => [p.at, p.totalMm, p.gapBefore])).toEqual([
-      [1, 1, false],
-      [2, 1.5, false],
-      // 03:00 and 04:00 are missing: not dry, a gap.
-      [5, 3.5, true],
-    ])
-  })
-
-  it('draws nothing for an empty window', () => {
-    expect(runningTotal([], [])).toEqual({ points: [], spanHours: 0 })
   })
 })
 

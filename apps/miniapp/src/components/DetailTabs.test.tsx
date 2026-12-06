@@ -599,13 +599,8 @@ describe('DetailView — Precip tab', () => {
     return html
   }
 
-  it('shows the rock under the rain: in the readout, when it is dry again, and with the aspect note once', () => {
+  it('shows the rock under the rain: when it is dry again, and with the aspect note once', () => {
     const html = renderPrecip(recent, true, withRock)
-    // The readout opens on Today 06:00, which the model read as drying.
-    expect(html).toMatch(/Dryness<\/span><span[^>]*>Drying</)
-    // A cell names its rock state to a screen reader; a gap says so.
-    expect(html).toContain('aria-label="Sun 6pm–7pm: Precip 0.18 in, Type Rain, Resets drying Yes, Dryness Wet"')
-    expect(html).toContain('aria-label="Sun 5pm–6pm: Precip No data, Dryness No reading"')
     // The 09:00 reading, nearest now, is dry.
     expect(html).toMatch(/Dry again<\/span><b[^>]*>Now</)
     expect(html).toContain('rock is dry')
@@ -880,10 +875,10 @@ describe('DetailView — Precip tab', () => {
     expect(renderPrecip(recent, false, withRock)).not.toContain('Dry again')
   })
 
-  it('puts today on the top row of the hour grid', () => {
+  it('draws the past week as a gauge per day, oldest first and today last (WT6 UI Fix, owner 2026-12-06)', () => {
     const html = renderPrecip(recent)
-    const grid = html.slice(html.indexOf('aria-label="Precipitation by hour'))
-    expect(grid.indexOf('>Today<')).toBeLessThan(grid.indexOf('>Sun<'))
+    const week = html.slice(html.indexOf('>Past week<'))
+    expect(week.indexOf('aria-label="Sun, ')).toBeLessThan(week.indexOf('aria-label="Today, '))
   })
 
   it('leads with the hours since the last rain of any size, the week total and hours with rain', () => {
@@ -933,31 +928,33 @@ describe('DetailView — Precip tab', () => {
     expect(renderPrecip(stormOnly)).not.toContain('Last real rain')
   })
 
-  it('draws every hour as a tappable table, a skipped day as a gap, never a dry 0', () => {
+  it('gives each day its total, a skipped day a dash, never a dry 0', () => {
     const html = renderPrecip(recent)
-    expect(html).toContain('Every hour')
-    // One button per hour: 3 days × 24.
-    expect(html.match(/<button[^>]*data-cell=/g)).toHaveLength(72)
-    // Sun 19:00 carried the storm; its cell says so to a screen reader.
-    expect(html).toContain('aria-label="Sun 6pm–7pm: Precip 0.18 in, Type Rain, Resets drying Yes"')
-    // Monday is missing from the response: every hour says so, and its total is a dash.
-    expect(html).toContain('aria-label="Mon 12pm–1pm: Precip No data"')
+    expect(html).toContain('Past week')
+    // Three days in the window, a gauge each.
+    expect(html.match(/<button[^>]*aria-label="(Sun|Mon|Today), /g)).toHaveLength(3)
+    // Sunday carried the storm.
+    expect(html).toContain('aria-label="Sun, 0.18 in"')
+    expect(html).toContain('>0.18<')
+    // Monday is missing from the response: its gauge says so, and its total is a dash.
+    expect(html).toContain('aria-label="Mon, no reading"')
     expect(html).toContain('>—<')
-    // Stamp 00:00 closes the previous day's last hour, so both days are named.
-    expect(html).toContain('aria-label="Sun 11pm–Mon 12am: Precip No data"')
     expect(html).toContain('Open-Meteo past hours')
     // An API that did not say which models it drew names none.
     expect(html).not.toContain('forecasts.')
   })
 
-  it('opens the readout on the most recent wet hour, with what it carried', () => {
+  it('opens on the most recent wet day, by hour', () => {
     const html = renderPrecip(recent)
-    // Today 06:00's shower is the newest wet hour.
-    expect(html).toContain('Today 5am–6am')
-    expect(html).toContain('aria-pressed="true" aria-label="Today 5am–6am')
-    // 0.2 mm: enough to set drying back, short of the 0.5 mm that stops climbing.
-    expect(html).toMatch(/Resets drying<\/span><span[^>]*>Partly</)
-    expect(html).toMatch(/Week so far<\/span><span[^>]*>0\.19 in</)
+    // Today 06:00's shower is the newest rain.
+    expect(html).toMatch(/aria-pressed="true" aria-label="Today, /)
+    expect(html).toContain('Today, by hour')
+    // Without today's shower, Sunday's storm is the newest rain: not today by default.
+    const dryToday = (h: (typeof recent.hours)[number]) => (h.valid_at_local.startsWith('2026-09-15') ? { ...h, precip_mm: 0, rain_mm: 0 } : h)
+    expect(renderPrecip({ ...recent, hours: recent.hours.map(dryToday) })).toMatch(/aria-pressed="true" aria-label="Sun, /)
+    // A dry week opens on its last day.
+    const dry = { ...recent, hours: recent.hours.map((h) => ({ ...h, precip_mm: 0, rain_mm: 0 })) }
+    expect(renderPrecip(dry)).toMatch(/aria-pressed="true" aria-label="Today, /)
   })
 
   it('names the models it drew, and ties the threshold to drying only at a crag', () => {

@@ -57,9 +57,13 @@ Saved places, known crags, rock types, the guidebook snapshot and the logbook.
   Walls are listed A–Z and never placed by OpenBeta's coordinates, which are wrong on the
   ground (owner, 2026-09-29). Grade colours (`gradeScale`/`gradeBoulder`, including status
   hues, owner decision 2026-09-29) are for grade marks only, always beside the printed grade.
-  **No screen draws grades, routes or filters since #713** (owner, 2026-11-29: "not a Mountain
-  Project-like thing"); the snapshot now names walls, Report's areas and routes, and a wall's
-  OpenBeta link.
+  **No filters, and no route lists** (owner, 2026-11-29, #713: "not a Mountain Project-like
+  thing"). **The Crag tab counts the crag's routes and draws them by grade band** since the
+  WT6 UI Fix mockup (owner, 2026-12-06: "Crag page is good and should be in live app";
+  `lib/cragGuide.ts`): routes, walls and each type, grade bars in greys (`gradeStep1`–`5`),
+  and each wall row's `14 routes · 5.6–5.11`. A route with no grade is counted and in no band,
+  never guessed into one; a snapshot with no routes prints no count. The snapshot also names
+  walls, Report's areas and routes, and a wall's OpenBeta link.
 - **`/add`'s climbing-area search and browse read per-state OpenBeta snapshots**
   (`lib/weather/climbingAreas<Xx>.ts`, `npm run climbing:pull -- <State> <XX>`, one line in
   `STATES`), never OpenBeta at runtime. Browsing walks `parent_id`, never names, which repeat;
@@ -69,7 +73,10 @@ Saved places, known crags, rock types, the guidebook snapshot and the logbook.
   `crag-tab.html` v2 and `damp-walls.html`; `lib/cragWalls.ts`): lidar faces (`SUN_WALLS`)
   first, each merged with the OpenBeta wall of its name, then OpenBeta walls with no face A–Z,
   then the reader's own `walls` rows A–Z, marked Yours. **Only a lidar face has sun hours**
-  (a typed facing is never turned into hours, owner). Since variant B (`crag-tab-focus.html`,
+  (a typed facing is never turned into hours, owner). Since 2026-12-06 a measured face's bar
+  spans the hour before sunrise to the hour after sunset and carries a mark at the time the
+  sun dial reads (`SunDial.tsx`; rise and set from `solarPosition`, `lib/daylight.ts`, on
+  the picked day's own offset, `dayOffsetSeconds`, since a day past a DST change is not on today's; no dial until `/hourly` answers or when nothing pins the day). Since variant B (`crag-tab-focus.html`,
   owner 2026-11-29) the card groups them by the picked day's sun: In sun (a bar each), In
   shade all day, No face measured (OpenBeta walls), and Your walls, whose rows each say
   "Sun not measured".
