@@ -147,7 +147,8 @@ drops one is a regression:
    hours and score), then glass cards: score bars (removed 2026-10-20), Today, Next days, Score breakdown, Rain,
    Air, Rock with the wavy drying clock (`DryingClock.tsx`), and How the score works. The
    Conditions now card, the measurements panel and the slim header on Overview are gone.
-   **Since 2026-10-20 Hourly's slim header is the crag's name as a headline and the read
+   (Since 2026-12-06 no slim header under the saved-place switcher prints the name: the
+   switcher names the crag.) **Since 2026-10-20 Hourly's slim header is the crag's name as a headline and the read
    hour's score** (owner: "remove the metrics in the hero banner and make the name the
    headline", meant for Hourly; a first attempt stripped the Overview hero by mistake and
    was put back). The line of figures went because each chart's chip carries them. The crag

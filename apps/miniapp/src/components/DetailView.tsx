@@ -491,7 +491,6 @@ export function DetailView({
                   model: hourly.data.model,
                   hrrrThrough: hourly.data.hrrr_through,
                   utcOffsetSeconds: hourly.data.utc_offset_seconds,
-                  recent: recentPrecip?.data,
                 },
               }
             : {})}

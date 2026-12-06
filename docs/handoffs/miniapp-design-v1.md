@@ -276,9 +276,9 @@ the rain gauges; the next 48 hours; each day's wettest hour.
 `damp-walls.html`; laid out by `crag-tab-focus.html` variant B, owner 2026-11-29: what changes
 day to day first). In a fixed order, with no Rearrange cards:
 
-- **Rock now**: the rock's name and its drying window ("dries in 6–24 h"), then Dryness,
-  Since real rain and Window starts in one row (`DryingFigures`, `RockReadings.tsx`; no
-  ring), and one line on wet rock: the guide's wet-strength word and its Rain sentence.
+- **Rock now**: the rock's name and its drying window ("dries in 6–24 h"), then Dryness
+  and Window starts in one row (`DryingFigures`, `RockReadings.tsx`; no ring; Since real
+  rain left on 2026-12-06, as the Overview hero and the Precip tab's drying clock carry it), and one line on wet rock: the guide's wet-strength word and its Rain sentence.
 - **Walls** (`WallsCard.tsx`), headed "Sun from terrain only" at a crag with measured faces.
   Six day buttons from Today, drawn as Hourly's day strip (a day linked from elsewhere
   outside them is added, picked). Every wall (`lib/cragWalls.ts`, order in `locations.md`),
