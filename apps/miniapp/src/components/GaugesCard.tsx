@@ -141,7 +141,7 @@ export function GaugesCard({ rain, river, soil, visits, models, today, utcOffset
     },
   }
   const only = kinds.length === 1 ? kinds[0] : undefined
-  const title = only === 'rain' ? 'Rain gauges' : only === 'river' ? 'River gauge' : only === 'ground' ? 'Ground' : 'Rain gauges'
+  const title = only === 'rain' ? 'Rain gauges' : only === 'river' ? 'River gauge' : only === 'ground' ? 'Ground' : kinds.includes('rain') ? 'Rain gauges' : 'Gauges'
 
   const onKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0

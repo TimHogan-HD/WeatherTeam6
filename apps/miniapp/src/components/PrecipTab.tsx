@@ -316,7 +316,7 @@ export function PrecipTab({
           shownKinds > 0
             ? {
                 id: 'gauges',
-                title: shownKinds > 1 ? 'Rain gauges' : rainShown ? 'Rain gauges' : riverShown ? 'River gauge' : 'Ground',
+                title: rainShown ? 'Rain gauges' : shownKinds > 1 ? 'Gauges' : riverShown ? 'River gauge' : 'Ground',
                 node: (
                   <GaugesCard
                     {...(rainShown && gauges !== undefined ? { rain: gauges } : {})}
