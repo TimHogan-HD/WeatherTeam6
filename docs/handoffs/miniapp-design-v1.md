@@ -132,6 +132,17 @@ does not carry.
 - A crag's row: the name, Dryness and the rock, today's good hours and score, and the hour's
   score large on the right with "now" under it. A city's row carries today's low and high
   and **never asks for conditions** (below, *A city never gets a score*).
+- **The week** (owner 2026-12-06, the WT6 UI Fix mockup's list, `combined.html` `renderList`;
+  `lib/listWeek.ts`): a day picker under the header (Today and six days, each with its date
+  and a good-colour dot when any crag has good hours that day), counted from each crag's own
+  today. A crag's row draws the picked day's hour strip under its text (Daily's strip at
+  36 px, the hour the big figure reads lit and the rest dimmed with a colour cap, the good
+  hours underlined), then "Good 9a–4p" and the day's score. Today reads the hour covering
+  now (lit only when it is a scored hour); another day reads 1 PM, and Dryness, being now's,
+  leaves the line. Under the list, **Your crags this week**: a crag × day grid of small
+  strips, a cell opening that crag's Daily. All of it rides on `/conditions` and `/list`
+  (`readings.days` and `readings.strips`), never a per-card `/hourly` (#598). An older API
+  without them keeps the row's old line and draws no picker.
 - Active alerts lead the card (`AlertBanner`); a failed alerts load is stated, never read
   as "no alerts".
 - **Sort: Score (default), Name, Added**, remembered on the device. Score order puts
@@ -179,7 +190,7 @@ fixed step lighter, the teal glow removed.
 each day's row is its name and date, an hour strip, and the day's score at the right, with
 "Good · Rock · Sun" under the strip. No temperature bar, low/high or chance: those are the
 Hourly and Precip tabs' (no duplicated data). The strip (`charts/DayStrip.tsx`, rule in
-`lib/dayStrip.ts`) is 7 AM to 7 PM, one column per hour read as Hourly reads its rows: a
+`packages/types/src/dayStrip.ts`) is 7 AM to 7 PM, one column per hour read as Hourly reads its rows: a
 bar as tall as the hour's score on a fixed 0–100 scale in the score ramp, a short blue bar
 for measurable rain, a flat stub for a dark or unread hour, never a bar. A city keeps the
 layout below.

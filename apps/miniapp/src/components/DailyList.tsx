@@ -1,12 +1,11 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { colorsV2 } from '@weatherteam6/design/tokens'
-import { EM_DASH, sunDayHours, type ForecastSnapshot, type HourlySample, type HourlySeries, type SkyDay } from '@weatherteam6/types'
+import { EM_DASH, dayStrip, sunDayHours, type ForecastSnapshot, type HourlySample, type HourlySeries, type SkyDay } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton, sectionV2 } from '../theme/styles.js'
 import { formatTempDeg } from '../lib/format.js'
 import { findToday } from '../lib/forecast.js'
 import { scoredDays, shortDay, type DayReadings } from '../lib/overview.js'
-import { dayStrip } from '../lib/dayStrip.js'
 import { scoreRampColor } from './charts/chartStyle.js'
 import { DayStrip } from './charts/DayStrip.js'
 import { Sect } from './charts/liquid.js'
@@ -195,7 +194,10 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
                 <span style={typeV2.dailyDay}>{name}</span>
                 <span style={typeV2.statLabel}>{date}</span>
               </span>
-              <DayStrip marks={dayStrip(series, day.forecast_date)} />
+              {/* Sweeps in from 7 AM after its row, as the temperature bar grew from its low end. */}
+              <span className="wt6-grow-x" style={{ ...step, display: 'block' }}>
+                <DayStrip marks={dayStrip(series, day.forecast_date)} />
+              </span>
               <b
                 data-day-score=""
                 style={{

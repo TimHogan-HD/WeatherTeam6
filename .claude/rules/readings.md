@@ -17,7 +17,9 @@ What a reading may say, where it comes from, and what the client may assume of t
   `check:conditions`) and `readingNow` (`packages/types`, shared with the client) — so one
   crag never shows two numbers on two screens. `ConditionsReadings` carries its own
   `utc_offset_seconds` (#33), and `checked_at` (the series' own, null in both sentinels),
-  which the list's pull-to-refresh prints as the **oldest** across cards.
+  which the list's pull-to-refresh prints as the **oldest** across cards. Since 2026-12-06 it also carries
+  the week, `days` and `strips` (`dayStrips`, `packages/types/src/dayStrip.ts`: Daily's rule), for
+  the list's day picker; both optional, absent read as null.
 - **`readings.model` is always `THERMAL_MODEL`; `HourlySeries.model` is chosen by coverage.**
   When they differ a surface must not attribute one to the other. If the thermal model did
   not answer, there are no readings and `unavailable_reason` is `model_unavailable` — never
@@ -59,7 +61,7 @@ What a reading may say, where it comes from, and what the client may assume of t
   at `RAIN_SPLIT_MIN_SCORE` or more with at least two models wet. Never a sentence about
   the rock. **Daily shows no dots** (owner, 2026-11-24, superseding 2026-11-23's #644
   "Model dots"): its rows are Score, Good, Rock and Sun only, beside an hour strip at a crag (owner,
-  2026-12-06, `lib/dayStrip.ts`).
+  2026-12-06, `packages/types/src/dayStrip.ts`).
 - **Sun is minutes of bright sunshine, from `THERMAL_MODEL`** (#469–#472;
   `lib/runs/skySeries.ts`, `packages/types/src/sky.ts`; Daily's Sun stat is `sunDayHours`, hours only, a range with "forecasts differ" under it, and Hourly's
   Sun view). "Forecasts differ" compares GFS, ECMWF and ICON (`SUN_DIFFER_MIN`,

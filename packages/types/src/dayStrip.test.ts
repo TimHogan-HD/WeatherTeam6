@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import type { HourlyReading, HourlySample, HourlySeries, SunHour } from '@weatherteam6/types'
-import { HOUR_MS } from '../components/charts/hourlySeries.js'
+import type { HourlyReading, HourlySample, HourlySeries } from './hourly.js'
+import type { SunHour } from './sky.js'
 import { STRIP_FROM_HOUR, STRIP_TO_HOUR, dayStrip } from './dayStrip.js'
 
+const HOUR_MS = 3_600_000
+
 /**
- * Daily's hour strip: which sample each mark reads, and that a gap is a stub,
+ * The hour strip Daily and the Conditions list draw: which sample each mark reads, and that a gap is a stub,
  * never a bar. The fixture runs at UTC −5, so a wrong clock would move every mark.
  */
 const OFFSET_S = -5 * 3600

@@ -1,5 +1,5 @@
 import type { ConditionsReadings, HourlySeries, SkyDaySummary } from '@weatherteam6/types'
-import { readingNow } from '@weatherteam6/types'
+import { dayStrips, readingNow } from '@weatherteam6/types'
 
 /**
  * **`HourlyReadings` → the today-shaped slice that rides on
@@ -43,6 +43,8 @@ export const NOT_A_CRAG_READINGS: ConditionsReadings = {
   now: null,
   today: null,
   checked_at: null,
+  days: null,
+  strips: null,
 }
 
 /**
@@ -59,10 +61,12 @@ export const READINGS_UNAVAILABLE: ConditionsReadings = {
   now: null,
   today: null,
   checked_at: null,
+  days: null,
+  strips: null,
 }
 
 export function toConditionsReadings(
-  series: Pick<HourlySeries, 'readings' | 'utc_offset_seconds' | 'checked_at'>,
+  series: Pick<HourlySeries, 'readings' | 'utc_offset_seconds' | 'checked_at' | 'hours' | 'sky'>,
   todayStr: string,
   now: Date,
 ): ConditionsReadings {
@@ -78,6 +82,9 @@ export function toConditionsReadings(
     now: readingNow(readings.hours, now.getTime()),
     today: readings.days.find((d) => d.local_date === todayStr) ?? null,
     checked_at: series.checked_at ?? null,
+    // The week, for the Conditions list's day picker and strips (owner, 2026-12-06).
+    days: readings.days,
+    strips: dayStrips(series),
   }
 }
 

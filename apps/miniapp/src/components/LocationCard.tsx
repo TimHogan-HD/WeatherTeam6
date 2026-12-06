@@ -13,7 +13,10 @@ import { typeV2 } from '../theme/tokens.css.js'
 import { useAlerts, useConditions, useForecast, useRainNow } from '../hooks/useWeather.js'
 import { hourlyQuery } from '../hooks/useHourly.js'
 import { useNow } from '../hooks/useNow.js'
-import { shortSpan } from '../lib/overview.js'
+import { shortDay, shortSpan } from '../lib/overview.js'
+import { OTHER_DAY_HOUR, cragWeek, localHour, markScore, runHours } from '../lib/listWeek.js'
+import { STRIP_FROM_HOUR, STRIP_TO_HOUR } from '@weatherteam6/types'
+import { DayStrip } from './charts/DayStrip.js'
 import { SkyIcon } from './Icons.js'
 import { ALERTS_UNCHECKED_LINE, alertsUnchecked, findToday, sortBySeverity } from '../lib/forecast.js'
 import { prefetchDetail } from '../lib/prefetchDetail.js'
@@ -67,6 +70,7 @@ export function LocationCard({
   listSettled,
   onOpen,
   index,
+  day = 0,
 }: {
   location: Location
   /** What this row showed last time on this device, drawn until all three live answers are in. */
@@ -76,6 +80,11 @@ export function LocationCard({
   onOpen: (id: string) => void
   /** The row's place in the list: the first has no rule above it, and each rises a step after the one above. */
   index: number
+  /**
+   * The day picked over the list, counted from the crag's own today (`lib/listWeek.ts`).
+   * Today reads the hour covering now; any other day reads 1 PM, as the mockup does.
+   */
+  day?: number
 }) {
   const first = index === 0
   // Fixed at mount, so a list re-sorting as answers arrive never restarts a rise. The
@@ -132,10 +141,59 @@ export function LocationCard({
           : null
         : (hourly.data?.sky?.days.find((d) => d.local_date === today.forecast_date)?.summary ?? null)
 
+  // The picked day's strip, good hours and score (owner, 2026-12-06). Absent
+  // for a city, a failed reading, or an older API: the row keeps its old line.
+  const week = location.is_climbing_location ? cragWeek(conditionsData) : null
+  const picked = week?.[day] ?? null
+  const offset = readings?.utc_offset_seconds ?? null
+  const nowHour = offset === null ? null : localHour(now, offset)
+  const stripHour =
+    day !== 0
+      ? markScore(picked?.marks ?? null, OTHER_DAY_HOUR) === null
+        ? null
+        : OTHER_DAY_HOUR
+      : // Now is lit only when it is a scored hour: after dark, or before 7 AM, every
+        // hour keeps its colour rather than dimming the day under a stub.
+        nowHour !== null && nowHour >= STRIP_FROM_HOUR && nowHour <= STRIP_TO_HOUR && markScore(picked?.marks ?? null, nowHour) !== null
+        ? nowHour
+        : null
+  const pickedLabel = picked === null || conditionsData?.forecast_date == null ? null : shortDay(picked.local_date, conditionsData.forecast_date)
+  const strip =
+    picked === null || picked.marks === null || offset === null ? null : (
+      <span data-list-strip={picked.local_date} style={{ gridColumn: '2 / 4', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+        <DayStrip marks={picked.marks} height={36} selectedHour={stripHour} run={runHours(picked.day?.window ?? null, offset)} />
+        <span style={{ ...typeV2.rowSmall, display: 'flex', justifyContent: 'space-between', color: colorsV2.txtMuted }}>
+          <span data-list-good>
+            {(() => {
+              const window = picked.day?.window ?? null
+              // "No good hours" only for a day that was scored without a run; a
+              // day the readings never scored says nothing (defect class 2), as
+              // `hourRows`' `noGood` rule does.
+              if (window === null) return picked.score === null ? null : 'No good hours'
+              return `Good ${shortSpan(window, offset).toLowerCase()}`
+            })()}
+          </span>
+          <span data-list-day-score>
+            {pickedLabel}{' '}
+            <span
+              style={{
+                fontWeight: 600,
+                fontVariantNumeric: 'tabular-nums',
+                color: picked.score === null ? colorsV2.txtMuted : scoreRampColor(picked.score),
+              }}
+            >
+              {picked.score === null ? EM_DASH : picked.score}
+            </span>
+          </span>
+        </span>
+      </span>
+    )
+
   let second: ReactNode = null
   let third: ReactNode = null
   if (location.is_climbing_location) {
-    const parts = [dryness === null ? null : `${DRYNESS_LABEL}: ${dryness}`, rock].filter((s): s is string => s !== null)
+    // Dryness is now's: on another day it would read as that day's, so only the rock stays.
+    const parts = [day !== 0 || dryness === null ? null : `${DRYNESS_LABEL}: ${dryness}`, rock].filter((s): s is string => s !== null)
     second = parts.length === 0 ? null : <small style={small}>{parts.join(' · ')}</small>
     if (shown === null && conditions.isError) {
       third = (
@@ -145,6 +203,9 @@ export function LocationCard({
       )
     } else if (summary?.unavailableLine != null) {
       third = <small style={small}>{summary.unavailableLine}</small>
+    } else if (strip !== null) {
+      // The strip's own foot says the good hours and the day's score.
+      third = null
     } else if (summary?.window != null && readings !== undefined) {
       // Daily's words: `good 7a–11p · today 89`. "good", not the mockup's "best": the span is
       // the day's good hours, not the three-hour run its score comes from.
@@ -236,17 +297,18 @@ export function LocationCard({
             </>,
           )
         )}
-        <RainNowPill
+        {day !== 0 ? null : <RainNowPill
           rainNow={rainNow.data}
           locationId={location.id}
           utcOffsetSeconds={readings?.utc_offset_seconds ?? hourly.data?.utc_offset_seconds ?? null}
           size="card"
-        />
+        />}
       </span>
       {location.is_climbing_location ? (
         <RowScore
           locationId={location.id}
-          score={loading ? undefined : (summary?.score ?? null)}
+          score={loading ? undefined : day === 0 ? (summary?.score ?? null) : markScore(picked?.marks ?? null, OTHER_DAY_HOUR)}
+          under={day === 0 ? 'now' : '1 PM'}
         />
       ) : (
         <span />
@@ -254,12 +316,13 @@ export function LocationCard({
       <span aria-hidden="true" style={{ ...typeV2.listName, color: colorsV2.txtMuted }}>
         ›
       </span>
+      {loading ? null : strip}
     </div>
   )
 }
 
 /** The hour's score, with "now" under it; a dash over "no score" when there is none. */
-function RowScore({ locationId, score }: { locationId: string; score: number | null | undefined }) {
+function RowScore({ locationId, score, under }: { locationId: string; score: number | null | undefined; under: string }) {
   const value = score == null ? EM_DASH : String(score)
   const was = usePreviousFigure(value)
   if (score === undefined) return <span style={{ width: '64px' }} />
@@ -276,7 +339,7 @@ function RowScore({ locationId, score }: { locationId: string; score: number | n
       <span {...{ [CRAG_FLY_ATTR]: 'score', [CRAG_FLY_ID_ATTR]: locationId }} style={{ display: 'inline-block' }}>
         <RollingFigure value={value} from={was} />
       </span>
-      <small style={{ ...typeV2.daySmall, display: 'block', fontWeight: 500 }}>{score !== null ? 'now' : 'no score'}</small>
+      <small style={{ ...typeV2.daySmall, display: 'block', fontWeight: 500 }}>{score !== null ? under : 'no score'}</small>
     </span>
   )
 }

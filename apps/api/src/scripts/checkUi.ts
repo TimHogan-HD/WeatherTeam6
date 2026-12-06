@@ -505,6 +505,30 @@ async function run(): Promise<void> {
       `asked: ${firstOpenAsked.join(', ') || 'none'}; the list failed: ${[...listFailedParts].join(', ') || 'nothing'}`,
     )
 
+    // 2''. The list's week (owner, 2026-12-06, WT6 UI Fix mockup): the card draws
+    // today's hour strip, and picking another day moves it to that day's strip
+    // with no new request, since /list carried the week.
+    const stripDate = async () =>
+      page.locator(`[data-crag-fly-id="${locationId}"]`).first().locator('xpath=ancestor::div[@role="button"][1]').locator('[data-list-strip]').getAttribute('data-list-strip').catch(() => null)
+    const todayStrip = await stripDate()
+    check('the crag row draws today’s hour strip', todayStrip !== null, `strip: ${todayStrip ?? 'none'}`)
+    const dayButtons = page.getByRole('group', { name: 'Day' }).getByRole('button')
+    if ((await dayButtons.count()) > 1) {
+      const askedBefore = firstOpenAsked.length
+      page.on('request', onFirstOpen)
+      await dayButtons.nth(1).click()
+      await page.waitForTimeout(400)
+      page.off('request', onFirstOpen)
+      const nextStrip = await stripDate()
+      check(
+        'picking tomorrow draws tomorrow’s strip without a request',
+        nextStrip !== null && todayStrip !== null && nextStrip > todayStrip && firstOpenAsked.length === askedBefore,
+        `strip ${todayStrip ?? 'none'} → ${nextStrip ?? 'none'}; asked: ${firstOpenAsked.slice(askedBefore).join(', ') || 'none'}`,
+      )
+      await page.screenshot({ path: join(dir, 'list-tomorrow.png'), fullPage: true, timeout: SCREENSHOT_TIMEOUT_MS }).catch(() => undefined)
+      await dayButtons.nth(0).click()
+    }
+
     // 2'. Radar rain now (#313), asked live from MRMS in every mode. No recent
     // frame is `data: null`, never an error. When radar has rain at the crag,
     // the card must say so; when it has none, the card must not.

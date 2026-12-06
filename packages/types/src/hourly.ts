@@ -15,6 +15,7 @@
  * `.claude/rules/defect-patterns.md`.
  */
 
+import type { DayStrip } from './dayStrip.js'
 import type { SkySeries } from './sky.js'
 import type { WallReadings } from './wallSunShade.js'
 
@@ -553,4 +554,13 @@ export type ConditionsReadings = {
    * Optional because the API and the client deploy separately: absent is unknown.
    */
   checked_at?: string | null
+  /**
+   * Every day the readings cover (`HourlyReadings.days`), so the Conditions
+   * list can show a picked day's good hours and score (WT6 UI Fix mockup, owner
+   * 2026-12-06) without the per-card `/hourly` fetch #598 removed.
+   * Optional: absent is an older API, read as null.
+   */
+  days?: ReadingsDay[] | null
+  /** The same days as hour strips (`dayStrips`), one rule with Daily's. Optional, as `days`. */
+  strips?: DayStrip[] | null
 }
