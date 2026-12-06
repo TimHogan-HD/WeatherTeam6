@@ -241,13 +241,15 @@ export function PrecipTab({
   const again = rock === undefined ? null : dryAgain(rock.readings, now)
   const hoursWord = (n: number) => `${n} ${n === 1 ? 'hour' : 'hours'} with rain`
 
+  const todayFigure = todayHours.length === 0 ? EM_DASH : formatPrecipIn(todayHours.reduce((s, h) => s + h.precip_mm, 0))
+  // While it rains, the headline is the rain so far; when that is today's
+  // whole total the Today tile would print the same figure again (2026-12-06).
+  const todayInHeadline = rainingNow && lastWetEvent !== null && formatPrecipIn(lastWetEvent.totalMm) === todayFigure
   const tiles: Stat[] = [
     // A window that has not reached today has no today to total — a dash, not 0.
-    {
-      label: 'Today',
-      value: todayHours.length === 0 ? EM_DASH : formatPrecipIn(todayHours.reduce((s, h) => s + h.precip_mm, 0)),
-      note: todayHours.length === 0 ? 'no hours yet' : hoursWord(todayWet),
-    },
+    ...(todayInHeadline
+      ? []
+      : [{ label: 'Today', value: todayFigure, note: todayHours.length === 0 ? 'no hours yet' : hoursWord(todayWet) }]),
     { label: 'This week', value: formatPrecipIn(summary.totalMm), note: hoursWord(summary.wetHours) },
     ...(rock === undefined ? [] : [dryAgainTile(again, rock.utcOffsetSeconds, today)]),
   ]

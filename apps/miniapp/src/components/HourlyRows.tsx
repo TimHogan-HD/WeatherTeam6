@@ -405,11 +405,13 @@ export function HourlyRows({ series, selectedDate, onSelectDate, readMs, onRead,
         </ol>
       )}
 
+      {/* A caveat that keeps a reading honest stays in the open, not in the fold (2026-12-06). */}
+      {sunModel === null ? null : <p style={{ ...typeV2.note, margin: '12px 0 0' }}>Sun is for flat ground, not a wall.</p>}
       <AboutNote label="About these hours">
         {chart ? 'A chart’s hour is the one that starts at its time; a line marks that hour’s start, a bar covers the hour. ' : 'A row is the hour that starts at its time. '}Temperature, rain and wind are the ensemble: the middle of its members,
         {chart ? ' the likely range shaded,' : ' the likely range in an opened hour,'} rain as their mean. Chance of rain is the share of members wet in the hour.
         {model === null ? '' : ` Humidity, dew point, gusts and wind direction are ${model}’s.`}
-        {sunModel === null ? '' : ` Sun is ${sunModel}’s minutes of bright sun, on flat ground.`}
+        {sunModel === null ? '' : ` Sun is ${sunModel}’s minutes of bright sun.`}
       </AboutNote>
     </div>
   )

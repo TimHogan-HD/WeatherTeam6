@@ -121,7 +121,9 @@ What a reading may say, where it comes from, and what the client may assume of t
   (owner, 2026-10-29), never in the hero or Today's aside. Hourly's slim header follows
   the hour opened, or read on its charts (`Today 7 PM`). **Hourly's header is the crag's name as its headline
   and that score, with no line of figures** (owner, 2026-10-20): the opened row lists the
-  hour's figures, each labelled; in Chart mode each chart's chip does.
+  hour's figures, each labelled; in Chart mode each chart's chip does. **Under the
+  saved-place switcher no slim header prints the name again** (owner, 2026-12-06): the
+  switcher's underlined choice names the crag, and the name stays only for a screen reader.
 - **A figure printed beside a chart is the series the chart draws.** Hourly's rows print
   the ensemble medians (`temp_c_p50`, `wind_kmh_p50`; gusts as `max(wind_gust_kmh, p50)`),
   so Hourly's charts (drawn from the same rows) and a city's figure in its slim header use

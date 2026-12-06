@@ -12,6 +12,19 @@ import { BackLink } from './DetailHeader.js'
 import { FeedbackButton } from './FeedbackButton.js'
 import { CragBar, type CragChoice } from './CragBar.js'
 
+/** Off screen but read aloud. */
+const VISUALLY_HIDDEN = {
+  position: 'absolute',
+  width: '1px',
+  height: '1px',
+  margin: '-1px',
+  padding: 0,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+  border: 0,
+} as const
+
 const TONE_INK = { good: colors.good, fair: colors.fair, poor: colors.poor } as const
 
 function figureColour(f: SlimFigure): string {
@@ -26,6 +39,9 @@ function figureColour(f: SlimFigure): string {
  * frosted and stuck to the top as the tab scrolls under it. The Overview's day
  * score flies into the figure as the reader leaves it.
  *
+ * Under the saved-place switcher the name is not printed again (2026-12-06):
+ * the switcher's underlined choice is the name.
+ *
  * `tab` keys the line and the figure, so they arrive afresh when the tab
  * under them changes rather than swapping in place.
  */
@@ -35,6 +51,7 @@ export function SlimHeader({
   tab,
   back,
   crags,
+  nameInSwitcher,
   feedbackLocationId,
 }: {
   name: string | null
@@ -43,6 +60,8 @@ export function SlimHeader({
   back: { label: string; onBack: () => void }
   /** The switcher across the top (`CragBar`); null leaves back and Feedback alone. */
   crags: CragChoice | null
+  /** The switcher names the crag once it loads, so the header does not print the name (2026-12-06). */
+  nameInSwitcher: boolean
   feedbackLocationId: string | null
 }) {
   const ref = useRef<HTMLElement>(null)
@@ -85,7 +104,12 @@ export function SlimHeader({
       )}
       <div style={{ ...row(spacing.listGapLg), justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <div style={{ ...stack(spacing.micro), flex: '1 1 auto', minWidth: 0 }}>
-          {name === null ? null : tab === 'hourly' ? (
+          {name === null ? null : nameInSwitcher ? (
+            // The switcher above names the chosen crag, underlined (2026-12-06): a second copy was clutter.
+            // Hidden even while the switcher loads, so the header never prints it and then shrinks.
+            // Kept for a screen reader, which reads the page by its heading.
+            <h1 style={VISUALLY_HIDDEN}>{name}</h1>
+          ) : tab === 'hourly' ? (
             // Hourly's opened row carries the hour's figures, so the name is the headline (owner, 2026-10-20).
             <h1 {...{ [CRAG_FLY_ATTR]: 'name' }} style={{ ...typeV2.slimHeadline, margin: 0 }}>{name}</h1>
           ) : (
