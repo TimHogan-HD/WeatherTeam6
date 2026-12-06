@@ -118,7 +118,7 @@ export function formatLocalClock(t: number, utcOffsetSeconds: number): string | 
 
 /**
  * The hour alone on a 24-hour clock, `06` — the v2 Hourly tab's axis ticks,
- * set in the mono face. Same rules as `formatLocalClock`.
+ * set in the label face. Same rules as `formatLocalClock`.
  */
 export function formatLocalHour24(t: number, utcOffsetSeconds: number): string | null {
   return formatLocalClock(t, utcOffsetSeconds)?.slice(0, 2) ?? null

@@ -1,7 +1,5 @@
 import {
   EM_DASH,
-  DRYNESS_LABEL,
-  ROCK_LABELS,
   cToF,
   readingNow,
   summarizeReadings,
@@ -169,21 +167,21 @@ function dayHigh(i: SlimInputs, date: string | null, label: string): SlimFigure 
  * How far the air sits above its dew point now, in °F: the Condensation
  * chart's own series (`airDewSpreadF`, #436), so the header and the chart
  * under it print one number for the hour. The rock's modelled margin is not
- * printed as a figure anywhere. The line is the rock's Dryness. An hour
- * missing its air or dew point, or no hour near now, is a gap.
+ * printed as a figure anywhere. No line: the Rock card directly under the
+ * header says the Dryness (interim cleanup, 2026-12-06), so the header no
+ * longer repeats it. An hour missing its air or dew point, or no hour near
+ * now, is a gap.
  */
 function dewMargin(i: SlimInputs): SlimFigure {
   const sample = readingNow(i.hours, i.nowMs)
   const nearSample = sample !== null && Math.abs(Date.parse(sample.valid_at) - i.nowMs) <= NOW_TOLERANCE_MS ? sample : null
   const spread = nearSample === null ? null : airDewSpreadF(nearSample)
-  const reading = readingNow(i.hourReadings, i.nowMs)
-  const near = reading !== null && Math.abs(Date.parse(reading.valid_at) - i.nowMs) <= NOW_TOLERANCE_MS ? reading : null
   return {
     // Air never sits below its dew point; a pair that rounds there reads 0, never a negative.
     value: spread === null ? null : Math.max(0, Math.round(spread)),
     unit: '°',
     label: 'air above dew',
     tone: 'plain',
-    line: near?.rock == null ? null : `${DRYNESS_LABEL}: ${ROCK_LABELS[near.rock.level]}`,
+    line: null,
   }
 }

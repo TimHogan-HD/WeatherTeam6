@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { chartGlow, colors, colorsV2 } from '@weatherteam6/design/tokens'
 import { MAX_HOURS, MIN_HOURS, type RockType } from '@weatherteam6/types'
-import { GlowFilter, DISPLAY, MONO } from './charts/liquid.js'
+import { GlowFilter, DISPLAY, LABEL_FONT } from './charts/liquid.js'
 
 /**
  * The drying clock (hybrid mockup's `dryClock`, owner 2026-10-19): a wavy ring
@@ -86,7 +86,7 @@ export function DryingClock({
       <text x={55} y={58} textAnchor="middle" fontFamily={DISPLAY} fontWeight={700} fontSize={24} fill={colorsV2.txt1}>
         {hours === null ? '—' : hours >= 48 ? `${Math.floor(hours / 24)} d` : `${hours} h`}
       </text>
-      <text x={55} y={72} textAnchor="middle" fontFamily={MONO} fontSize={8} fill={colorsV2.txtMuted}>
+      <text x={55} y={72} textAnchor="middle" fontFamily={LABEL_FONT} fontSize={8} fill={colorsV2.txtMuted}>
         since rain
       </text>
     </svg>

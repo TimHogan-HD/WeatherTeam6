@@ -493,11 +493,10 @@ export const tempScale = [
 // `apps/miniapp/src/theme/fonts.ts`.
 
 /**
- * `mono` is v2's figure face — every number on a v2 card. Tabular figures, so a
- * column of scores or temperatures lines up without padding.
+ * Two faces. Figures are set in the display face since the interim cleanup
+ * (2026-12-06), which retired IBM Plex Mono so one screen no longer mixes three.
  */
 export const fonts = {
-  mono: 'IBMPlexMono',
   /** Display / UI — headings, stat values, labels, nav, buttons */
   display: 'BarlowCondensed',
   /** Body / running copy — sentences, hints, metadata, provenance */
@@ -675,7 +674,7 @@ export const type = {
 /**
  * The v2 type styles, set against `colorsV2`. Three faces with three jobs:
  * Barlow for names and controls, Barlow Condensed for the one uppercase
- * eyebrow, and IBM Plex Mono for every figure.
+ * eyebrow and every figure.
  */
 export const typeV2 = {
   /**
@@ -696,9 +695,9 @@ export const typeV2 = {
     lineHeight: 36,
     color: colorsV2.txt1,
   },
-  /** Line under a title — count, freshness: Plex Mono 11/400. */
+  /** Line under a title — count, freshness: Barlow 12/400. */
   meta: {
-    fontFamily: fonts.mono,
+    fontFamily: fonts.body,
     fontSize: 12,
     fontWeight: '400' as const,
     color: colorsV2.txtMuted,
@@ -732,9 +731,9 @@ export const typeV2 = {
     fontWeight: '600' as const,
     color: colorsV2.txt1,
   },
-  /** Figure in a chip, and the legend's key: Plex Mono 10/500. */
+  /** Figure in a chip, and the legend's key: Barlow 12/500. */
   chip: {
-    fontFamily: fonts.mono,
+    fontFamily: fonts.body,
     fontSize: 12,
     fontWeight: '500' as const,
     color: colorsV2.txt1,
@@ -745,11 +744,11 @@ export const typeV2 = {
     fontSize: 12,
     fontWeight: '500' as const,
   },
-  /** A badge's figure — "100": Plex Mono 13/500. */
+  /** A badge's figure — "100": Barlow Condensed 13/600. */
   badgeValue: {
-    fontFamily: fonts.mono,
+    fontFamily: fonts.display,
     fontSize: 13,
-    fontWeight: '500' as const,
+    fontWeight: '600' as const,
   },
   /** A reading pill's label — "Dryness": Barlow 11/500. */
   pill: {
@@ -1213,17 +1212,17 @@ export const typeV2 = {
     fontSize: 13,
     fontWeight: '500' as const,
   },
-  /** The hero's present temperature: Plex Mono 46/500. */
+  /** The hero's present temperature: Barlow Condensed 46/600. */
   heroTemp: {
-    fontFamily: fonts.mono,
+    fontFamily: fonts.display,
     fontSize: 46,
-    fontWeight: '500' as const,
+    fontWeight: '600' as const,
     lineHeight: 52,
     color: colorsV2.txt1,
   },
-  /** The hero's labelled high and low: Plex Mono 13/400. */
+  /** The hero's labelled high and low: Barlow 13/400. */
   heroHiLo: {
-    fontFamily: fonts.mono,
+    fontFamily: fonts.body,
     fontSize: 13,
     fontWeight: '400' as const,
     color: colorsV2.txt2,
@@ -1249,11 +1248,11 @@ export const typeV2 = {
     lineHeight: 31,
     color: colorsV2.txt1,
   },
-  /** A gauge's figure — the score: Plex Mono 26/500. */
+  /** A gauge's figure — the score: Barlow Condensed 26/600. */
   gaugeFigure: {
-    fontFamily: fonts.mono,
+    fontFamily: fonts.display,
     fontSize: 26,
-    fontWeight: '500' as const,
+    fontWeight: '600' as const,
     lineHeight: 31,
   },
   /** A band's label — "Good hours": Barlow 14/500. */
@@ -1300,18 +1299,18 @@ export const typeV2 = {
     fontWeight: '600' as const,
     color: colorsV2.brandInk,
   },
-  /** An hour cell's clock label: Plex Mono 11/400. */
+  /** An hour cell's clock label: Barlow 12/400. */
   cellHour: {
-    fontFamily: fonts.mono,
+    fontFamily: fonts.body,
     fontSize: 12,
     fontWeight: '400' as const,
     color: colorsV2.txtMuted,
   },
-  /** An hour cell's temperature: Plex Mono 16/500. */
+  /** An hour cell's temperature: Barlow Condensed 16/600. */
   cellFigure: {
-    fontFamily: fonts.mono,
+    fontFamily: fonts.display,
     fontSize: 16,
-    fontWeight: '500' as const,
+    fontWeight: '600' as const,
     color: colorsV2.txt1,
   },
   /** An hour cell's reading word: Barlow 12/500. */
@@ -1327,22 +1326,22 @@ export const typeV2 = {
     fontWeight: '600' as const,
     color: colorsV2.txt1,
   },
-  /** A day row's pill — "Score 82": Plex Mono 12/500. */
+  /** A day row's pill — "Score 82": Barlow Condensed 12/600. */
   rowPill: {
-    fontFamily: fonts.mono,
+    fontFamily: fonts.display,
     fontSize: 12,
-    fontWeight: '500' as const,
+    fontWeight: '600' as const,
   },
-  /** A Daily row's figure chip — "36% · 0.03 in", and the low: Plex Mono 12/400. */
+  /** A Daily row's figure chip — "36% · 0.03 in", and the low: Barlow 12/400. */
   dayChip: {
-    fontFamily: fonts.mono,
+    fontFamily: fonts.body,
     fontSize: 12,
     fontWeight: '400' as const,
     color: colorsV2.txtMuted,
   },
-  /** The emphasised figure in a Daily chip — the high: Plex Mono 12/500. */
+  /** The emphasised figure in a Daily chip — the high: Barlow 12/500. */
   dayChipStrong: {
-    fontFamily: fonts.mono,
+    fontFamily: fonts.body,
     fontSize: 12,
     fontWeight: '500' as const,
     color: colorsV2.txt1,
@@ -1361,11 +1360,11 @@ export const typeV2 = {
     fontWeight: '500' as const,
     color: colorsV2.txtMuted,
   },
-  /** A fact's value — "about 41 h ago": Plex Mono 14/500. */
+  /** A fact's value — "about 41 h ago": Barlow Condensed 14/600. */
   factValue: {
-    fontFamily: fonts.mono,
+    fontFamily: fonts.display,
     fontSize: 14,
-    fontWeight: '500' as const,
+    fontWeight: '600' as const,
     color: colorsV2.txt1,
   },
   /** A footer's heading — "Sources": Barlow 12/500. */
@@ -1405,11 +1404,11 @@ export const typeV2 = {
     fontWeight: '600' as const,
     color: colorsV2.txt1,
   },
-  /** A reading tile's figure — the score: Plex Mono 20/500. */
+  /** A reading tile's figure — the score: Barlow Condensed 20/600. */
   tileFigure: {
-    fontFamily: fonts.mono,
+    fontFamily: fonts.display,
     fontSize: 20,
-    fontWeight: '500' as const,
+    fontWeight: '600' as const,
     color: colorsV2.txt1,
   },
   /** A chart's name — "Temperature": Barlow 16/600. */
@@ -1426,16 +1425,16 @@ export const typeV2 = {
     fontWeight: '400' as const,
     color: colorsV2.txtMuted,
   },
-  /** A chart's headline figure — "56–64°F": Plex Mono 14/500. */
+  /** A chart's headline figure — "56–64°F": Barlow Condensed 14/600. */
   chartValue: {
-    fontFamily: fonts.mono,
+    fontFamily: fonts.display,
     fontSize: 14,
-    fontWeight: '500' as const,
+    fontWeight: '600' as const,
     color: colorsV2.txt1,
   },
-  /** An axis tick — "06", "70°": Plex Mono 10/400. */
+  /** An axis tick — "06", "70°": Barlow 12/400. */
   axisTick: {
-    fontFamily: fonts.mono,
+    fontFamily: fonts.body,
     fontSize: 12,
     fontWeight: '400' as const,
     color: colorsV2.txtMuted,

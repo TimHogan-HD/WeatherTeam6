@@ -8,6 +8,7 @@ import { findToday } from '../lib/forecast.js'
 import { scoredDays, shortDay, type DayReadings } from '../lib/overview.js'
 import { scoreRampColor } from './charts/chartStyle.js'
 import { Sect } from './charts/liquid.js'
+import { AboutNote } from './AboutNote.js'
 
 /**
  * The Daily tab's **Seven days** list (owner, 2026-11-24: mockup
@@ -237,9 +238,9 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
           )
         })}
       </div>
-      <p style={{ ...typeV2.dailyStatLabel, margin: '12px 0 0' }}>
+      <AboutNote label="About these days">
         {dailyFoot(crag, onSelectDay !== undefined && rows.some((d) => drawableDates?.has(d.forecast_date) === true), sunShown)}
-      </p>
+      </AboutNote>
       {onSelectDay === undefined ||
       drawableDates === undefined ||
       rows.every((d) => drawableDates.has(d.forecast_date)) ? null : (
