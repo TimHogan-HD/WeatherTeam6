@@ -51,6 +51,7 @@ export function SlimHeader({
   tab,
   back,
   crags,
+  nameInSwitcher,
   feedbackLocationId,
 }: {
   name: string | null
@@ -59,6 +60,8 @@ export function SlimHeader({
   back: { label: string; onBack: () => void }
   /** The switcher across the top (`CragBar`); null leaves back and Feedback alone. */
   crags: CragChoice | null
+  /** The switcher names the crag once it loads, so the header does not print the name (2026-12-06). */
+  nameInSwitcher: boolean
   feedbackLocationId: string | null
 }) {
   const ref = useRef<HTMLElement>(null)
@@ -101,8 +104,9 @@ export function SlimHeader({
       )}
       <div style={{ ...row(spacing.listGapLg), justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <div style={{ ...stack(spacing.micro), flex: '1 1 auto', minWidth: 0 }}>
-          {name === null ? null : crags !== null ? (
-            // The switcher above already names the chosen crag, underlined (2026-12-06): a second copy was clutter.
+          {name === null ? null : nameInSwitcher ? (
+            // The switcher above names the chosen crag, underlined (2026-12-06): a second copy was clutter.
+            // Hidden even while the switcher loads, so the header never prints it and then shrinks.
             // Kept for a screen reader, which reads the page by its heading.
             <h1 style={VISUALLY_HIDDEN}>{name}</h1>
           ) : tab === 'hourly' ? (

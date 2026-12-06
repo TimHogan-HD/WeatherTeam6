@@ -400,6 +400,8 @@ export function LocationDetail() {
           })}
           back={{ label: backLabel, onBack: goBack }}
           crags={crags}
+          // A saved place's switcher always lists at least itself once `useLocations` answers.
+          nameInSwitcher
           feedbackLocationId={id ?? null}
         />
       )}
