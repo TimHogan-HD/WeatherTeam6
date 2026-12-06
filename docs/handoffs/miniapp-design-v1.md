@@ -213,19 +213,19 @@ hour the pointer is inside, and the slim header follows it; the hour read is sha
 the list, so switching keeps the place. The charts are not reorderable.
 
 **Precip** (`PrecipTab.tsx`, mockup `precipTab`): the drying clock beside the last rain,
-today, this week and when the rock is dry again; every hour of the past week as a grid;
+today, this week and when the rock is dry again; the past week as a gauge per day, the
+picked day by hour under them (WT6 UI Fix mockup, owner 2026-12-06, `PastWeekGauges.tsx`);
 the rain gauges; the next 48 hours; each day's wettest hour.
 
 - The headline is the last rain of any size; the last **real** rain (`REWETTING_PRECIP_MM`,
   what the drying clock counts from) is named under it when a lighter shower fell since.
   What the past and future figures are and when radar is named: `scoring.md`.
-- **Colour marks precipitation only**; text, figures and chrome are the neutral ramp. A
-  grid cell's fill is its amount on `precipStep1`–`5`, one blue in five lightness steps,
-  the second step starting at real rain; snow and mixed add a ring rather than repainting.
-  **An hour still to come or one the response skipped is an outline, never a dry cell**, and
-  a skipped day totals a dash.
-- The grid is one tab stop; a cell is a button, and tapping, dragging along a day, hovering
-  or arrowing fills the readout with that hour's labelled values.
+- **Colour marks precipitation only**; text, figures and chrome are the neutral ramp. The
+  past week's gauges fill to each day's total on one scale (at least 0.4 in), its amount
+  printed over each; the picked day's hours are bars on a printed scale (at least 0.05 in,
+  growing to the week's wettest hour). The newest wet day starts picked.
+  **A day the response skipped is an empty ruled gauge with a dash, never a dry 0; a skipped
+  hour is ruled, an hour still to come a faint stub.**
 - The figures are model estimates, and the footnote says so; no uncertainty or storm
   track is drawn.
 - **Gauges** (#589 part 1, `GaugesCard.tsx`; mockup artifact UNzrJVpcdEcZ9uBaXQysvV v13):
@@ -272,24 +272,26 @@ the rain gauges; the next 48 hours; each day's wettest hour.
     removed, owner 2026-11-12, as they hid the data), and a "Your visits" list at the foot of the card, closed until tapped (owner,
     2026-11-12).
 
-**Crag** (`CragTab.tsx`; crags only; #713, mockups `design-mockups/crag-tab.html` v2 and
-`damp-walls.html`; laid out by `crag-tab-focus.html` variant B, owner 2026-11-29: what changes
-day to day first). In a fixed order, with no Rearrange cards:
+**Crag** (`CragTab.tsx`; crags only; #713; laid out by the WT6 UI Fix mockup, owner
+2026-12-06: "Crag page is good and should be in live app"). In a fixed order, with no
+Rearrange cards, and no dryness, drying clock, air or dew (the Overview's and Precip's):
 
-- **Rock now**: the rock's name and its drying window ("dries in 6–24 h"), then Dryness,
-  Since real rain and Window starts in one row (`DryingFigures`, `RockReadings.tsx`; no
-  ring), and one line on wet rock: the guide's wet-strength word and its Rain sentence.
-- **Walls** (`WallsCard.tsx`), headed "Sun from terrain only" at a crag with measured faces.
-  Six day buttons from Today, drawn as Hourly's day strip (a day linked from elsewhere
-  outside them is added, picked). Every wall (`lib/cragWalls.ts`, order in `locations.md`),
-  grouped by that day's sun: **In sun** (a lidar face with a bar and its hours), **In shade
-  all day** (a face the sun misses, a plain row), **No face measured** (OpenBeta walls), and
+- The OpenBeta area's name over its path.
+- Six day buttons from Today, drawn as Hourly's day strip (a day linked from elsewhere
+  outside them is added, picked). Not in the mockup; kept so a day's sun can still be read.
+- **The sun dial** (`SunDial.tsx`): sunrise to sunset as an arc of ticks, the time read in the
+  middle with the light left. It rests on now and never moves by itself; on another day, or
+  outside daylight, it rests mid-day. Drag or arrow keys read another time; "Back to now".
+- **Walls** (`WallsCard.tsx`), headed "Sun from terrain only · drag the dial" at a crag with
+  measured faces. Every wall (`lib/cragWalls.ts`, order in `locations.md`),
+  grouped by that day's sun: **In sun** (a lidar face with its hours and a hatched bar, sun
+  in yellow, the dial's time marked), **In shade all day** (the same bar, no sun), **No face measured** (OpenBeta walls), and
   **Your walls** ("+ Add a wall": a name and a facing; marked Yours, no sun hours). A watched
   wall's row ends in the day's damp word. Every row opens the wall's page. What the skyline
   leaves out (trees, overhangs, names, 5-minute rounding) is in the Sun line under Sources.
-- **Condensation** (`RockReadings.tsx`: air minus dew point only, #436; the model's rock
-  words and shaded hours in mockup `design-mockups/condensation-436.html` were removed
-  2026-11-28), with its note and the friction note folded under "About this chart".
+- **Routes**: routes, walls and each type counted, and **Grades**: a grey pill bar per band,
+  tap one to ring it (`lib/cragGuide.ts`, `locations.md`).
+- **The rock**: its name, then When wet, Check and Avoid from the guide.
 - **About this rock**, closed: the full rock name, tagline, the two gauges, how it formed,
   where the holds come from, rain, sun and rock care: a field guide to the **rock type, not
   this crag**, which its last line says (`rockGuide` in `packages/types`). The drying gauge
@@ -377,9 +379,8 @@ rules are in `readings.md`.
 7. **No copy points at a surface that does not exist.**
 8. **A city never gets a rock reading** (§3).
 
-Two notes are required. **Friction is an estimate**: `FRICTION_MECHANISM` prints once, on
-the Crag tab's Condensation card when any hour has a friction reading, and How the score
-works says it in its own words; never under every gauge. **Where a modelled rock
+Two notes are required. **Friction is an estimate**: How the score works says it once, in
+its own words; never under every gauge. **Where a modelled rock
 temperature prints, it says it is modelled** (`ROCK_TEMPERATURE_MECHANISM`). No AI-written
 commentary.
 

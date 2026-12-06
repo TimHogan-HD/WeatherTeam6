@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { HourlyReading, HourlyReadings, HourlySample, RockLevel } from '@weatherteam6/types'
+import type { HourlyReading, HourlyReadings, RockLevel } from '@weatherteam6/types'
 import {
   airDewSpreadF,
   dryAgain,
   drynessNow,
-  spreadSeries,
-  spreadWords,
 } from './rockReadings.js'
 
 const H = 3_600_000
@@ -70,9 +68,6 @@ describe('dryAgain', () => {
   })
 })
 
-const sample = (i: number, tempC: number | null, dewC: number | null) =>
-  ({ valid_at: new Date(T0 + i * H).toISOString(), temp_c: tempC, dewpoint_c: dewC }) as HourlySample
-
 describe('airDewSpreadF (#436)', () => {
   it('is the air minus its dew point as an interval in °F, never through the scale’s 32', () => {
     // 15 − 5 = 10 °C is 18°F apart; cToF would have made it 50.
@@ -88,37 +83,5 @@ describe('airDewSpreadF (#436)', () => {
 
   it('reads a saturated hour as 0, not a gap: a real 0 and a missing value stay apart', () => {
     expect(airDewSpreadF({ temp_c: 0, dewpoint_c: 0 })).toBe(0)
-  })
-})
-
-describe('spreadSeries', () => {
-  it('keeps the hour covering now to 42 ahead, a missing value as a gap', () => {
-    const hours = [sample(-2, 10, 5), sample(0, 10, 5), sample(1, null, 5), sample(42, 9, 8), sample(43, 9, 8)]
-    const s = spreadSeries(hours, NOW)
-    expect(s.map((h) => h.t)).toEqual([T0, T0 + H, T0 + 42 * H])
-    expect(s[0]?.spreadF).toBeCloseTo(9)
-    expect(s[1]?.spreadF).toBeNull()
-    expect(s[2]?.spreadF).toBeCloseTo(1.8)
-  })
-
-  it('is empty with no hours', () => {
-    expect(spreadSeries([], NOW)).toEqual([])
-  })
-})
-
-describe('spreadWords', () => {
-  it('rounds to a whole degree', () => {
-    expect(spreadWords(17.6)).toBe('18°F')
-    expect(spreadWords(0.6)).toBe('1°F')
-  })
-
-  it('reads at dew point at 0 and for a pair that rounds below it, never a negative spread', () => {
-    expect(spreadWords(0)).toBe('at dew point')
-    expect(spreadWords(0.4)).toBe('at dew point')
-    expect(spreadWords(-1.8)).toBe('at dew point')
-  })
-
-  it('is an em dash for a gap', () => {
-    expect(spreadWords(null)).toBe('—')
   })
 })

@@ -17,8 +17,8 @@ export type StackCard = { id: string; title: string; node: ReactNode }
  * the charts give way to a short list of their names, so a tall card never
  * jumps out of view when it moves and no arrow sits on a surface that scrubs.
  *
- * A card that decides for itself to draw nothing (`CondensationCard` with no
- * hours) is still listed: its place is kept for when it has something to say.
+ * A card that decides for itself to draw nothing (the gauges with no gauge in
+ * reach) is still listed: its place is kept for when it has something to say.
  * The caller leaves out a card this screen can never draw, with `null`.
  */
 export function CardStack({ tab, cards }: { tab: CardTab; cards: readonly (StackCard | null)[] }) {

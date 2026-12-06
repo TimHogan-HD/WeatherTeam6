@@ -12,9 +12,10 @@ import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton, fieldV2, row, stack } from '../theme/styles.js'
 import { formatSunMinutes, type DayBand, type SunWallRow } from '../lib/sunOnWall.js'
 import { sunOnDay, type CragWall } from '../lib/cragWalls.js'
+import { wallRoutesLine } from '../lib/cragGuide.js'
+import { clockOfMinutes } from '../lib/daylight.js'
 import { useAddWall } from '../hooks/useWallWatches.js'
 import { sectCard } from './charts/DayCharts.js'
-import { Sect } from './charts/liquid.js'
 import { ChevronRightIcon } from './Icons.js'
 import { InlineError } from './States.js'
 import { PrimaryButton, pillButton } from './guidebook/PositionCard.js'
@@ -98,66 +99,140 @@ function DampWord({ damp }: { damp: DampDay }) {
   return <span style={{ color: dampInk(damp.level), fontWeight: 600 }}>{DAMP_WORD[damp.level]}</span>
 }
 
-const rowButton = (first: boolean): CSSProperties => ({
-  ...bareButton,
-  ...stack(spacing.tight),
-  minHeight: '48px',
-  paddingBlock: `${spacing.cellPad}px`,
-  // Rules between rows only, so the first does not fence the heading off a second time.
-  borderTop: first ? 'none' : `1px solid ${colorsV2.line}`,
-})
+/** The rows' bar runs from the hour before sunrise to the hour after sunset, as the dial does. */
+export type BarSpan = { from: number; to: number }
 
-function RowHead({ wall }: { wall: CragWall }) {
+const barPct = (min: number, span: BarSpan) =>
+  `${(((Math.min(Math.max(min, span.from), span.to) - span.from) / (span.to - span.from)) * 100).toFixed(2)}%`
+
+/** The hairline hatch under a wall's sun: daylight with no sun on the face reads as ruled, not empty. */
+const HATCH = `repeating-linear-gradient(90deg, ${colorsV2.line} 0 1px, transparent 1px 4px)`
+
+/**
+ * A measured face's day: hatched, its sun in `sun`, and a mark at the time the
+ * dial reads (WT6 UI Fix mockup, owner 2026-12-06).
+ */
+function SunBar({ sun, span, readMin }: { sun: DayBand[]; span: BarSpan; readMin: number | null }) {
   return (
-    <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: `${spacing.listGap}px` }}>
-      <span style={{ ...typeV2.body, color: colorsV2.txt1, minWidth: 0 }}>
-        {wall.name}
-        {wall.own === null ? null : <YoursTag />}
-      </span>
-      <span style={{ ...row(spacing.tight), ...typeV2.rowSmall, color: colorsV2.txtMuted, flex: '0 0 auto', alignItems: 'center' }}>
-        {wall.faces ?? ''}
-        <ChevronRightIcon color={colorsV2.txtMuted} />
-      </span>
+    <span aria-hidden="true" style={{ display: 'block', position: 'relative', height: 10, borderRadius: `${radius.full}px`, marginTop: 10, background: HATCH }}>
+      {sun.map((b) => (
+        <i
+          key={b.from}
+          style={{
+            position: 'absolute',
+            top: 0,
+            bottom: 0,
+            left: barPct(b.from, span),
+            width: `calc(${barPct(b.to, span)} - ${barPct(b.from, span)})`,
+            borderRadius: `${radius.full}px`,
+            background: colorsV2.sun,
+          }}
+        />
+      ))}
+      {readMin === null ? null : (
+        <s
+          style={{
+            position: 'absolute',
+            top: -4,
+            bottom: -4,
+            width: 2,
+            marginLeft: -1,
+            left: barPct(readMin, span),
+            background: colorsV2.txt1,
+            borderRadius: 2,
+          }}
+        />
+      )}
     </span>
   )
 }
 
-/** A wall in sun on the day: its bar and its hours. */
-function SunRow({ wall, sun, damp, first, onOpen }: { wall: CragWall; sun: SunWallRow; damp: DampDay | null; first: boolean; onOpen: () => void }) {
+/** The bar's axis: its two ends and noon. */
+export function BarAxis({ span }: { span: BarSpan }) {
+  const hour = (min: number) => clockOfMinutes(min).replace(':00', '')
   return (
-    <button type="button" onClick={onOpen} data-crag-wall="" style={rowButton(first)}>
-      <RowHead wall={wall} />
-      <SunStrip sun={sun.sun} daylight={sun.daylight} />
-      <span style={{ ...typeV2.rowSmall, color: colorsV2.txt1 }}>
-        {sunLine(sun)}
-        {damp === null ? null : (
-          <>
-            {' · '}
-            <DampWord damp={damp} />
-          </>
-        )}
-      </span>
-    </button>
+    <div aria-hidden="true" style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 6 }}>
+      <span style={typeV2.cragLabel}>{hour(span.from)}</span>
+      <span style={typeV2.cragLabel}>Noon</span>
+      <span style={typeV2.cragLabel}>{hour(span.to)}</span>
+    </div>
   )
 }
 
+/** `10:05 AM – 2:10 PM`, the hours a face has sun; `No sun` on a measured face the sun misses. */
+function sunHours(sun: SunWallRow): string {
+  return sun.sunText ?? 'No sun'
+}
+
 /**
- * A wall with no bar. A lidar or OpenBeta wall's group heading says why; a
- * wall the reader added says it on its own row, since "Your walls" does not.
- * A watched one adds its damp word.
+ * One wall: its name and Yours tag, its hours of sun right of it (a measured
+ * face only), then its routes, its face and, on a watched wall, the day's damp
+ * word; a measured face draws its bar. The whole row opens the wall's page.
  */
-function PlainRow({ wall, damp, first, onOpen }: { wall: CragWall; damp: DampDay | null; first: boolean; onOpen: () => void }) {
-  const note = wall.own === null ? null : 'Sun not measured'
+function WallRow({
+  wall,
+  sun,
+  damp,
+  first,
+  span,
+  readMin,
+  onOpen,
+}: {
+  wall: CragWall
+  sun: SunWallRow | null
+  damp: DampDay | null
+  first: boolean
+  span: BarSpan | null
+  readMin: number | null
+  onOpen: () => void
+}) {
+  const routes = wallRoutesLine(wall.openBeta?.routes ?? [])
+  const meta = [routes, wall.faces, wall.own === null ? null : 'Sun not measured'].filter((s): s is string => s !== null)
   return (
-    <button type="button" onClick={onOpen} data-crag-wall="" style={rowButton(first)}>
-      <RowHead wall={wall} />
-      {note === null && damp === null ? null : (
-        <span style={{ ...typeV2.rowSmall, color: colorsV2.txtMuted }}>
-          {note}
-          {note !== null && damp !== null ? ' · ' : null}
-          {damp === null ? null : <DampWord damp={damp} />}
+    <button
+      type="button"
+      onClick={onOpen}
+      data-crag-wall=""
+      style={{
+        ...bareButton,
+        display: 'block',
+        width: '100%',
+        padding: '14px 0 12px',
+        borderTop: first ? 'none' : `1px solid ${colorsV2.line}`,
+      }}
+    >
+      <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
+        <span style={{ ...typeV2.wallName, color: colorsV2.txt1, minWidth: 0 }}>
+          {wall.name}
+          {wall.own === null ? null : <YoursTag />}
         </span>
-      )}
+        {sun === null ? null : (
+          <span
+            style={
+              sun.sunText === null
+                ? { ...typeV2.cragLabel, whiteSpace: 'nowrap' }
+                : { ...typeV2.wallSun, color: colorsV2.txt1, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }
+            }
+          >
+            {sunHours(sun)}
+          </span>
+        )}
+      </span>
+      <span style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 5 }}>
+        <span style={{ ...typeV2.cragLabel, minWidth: 0 }}>
+          {meta.join(' · ')}
+          {damp === null ? null : (
+            <>
+              {meta.length === 0 ? null : ' · '}
+              <DampWord damp={damp} />
+            </>
+          )}
+        </span>
+        <span style={{ marginLeft: 'auto', display: 'flex' }}>
+          <ChevronRightIcon color={colorsV2.txtMuted} />
+        </span>
+      </span>
+      {sun === null || span === null ? null : <SunBar sun={sun.sun} span={span} readMin={readMin} />}
     </button>
   )
 }
@@ -267,7 +342,7 @@ export const WALL_DAYS = 6
  * The day buttons, as Hourly's day strip draws them (words over dates, an
  * underline sliding to the picked one). Pressed buttons, not a tablist.
  */
-function DayButtons({ day, today, onPickDay }: { day: string; today: string; onPickDay: (ymd: string) => void }) {
+export function DayButtons({ day, today, onPickDay }: { day: string; today: string; onPickDay: (ymd: string) => void }) {
   const rowRef = useRef<HTMLDivElement>(null)
   const rect = useSelectedRect(rowRef, '[aria-pressed="true"]', day)
   const days = Array.from({ length: WALL_DAYS }, (_, i) => addDays(today, i))
@@ -319,19 +394,25 @@ function DayButtons({ day, today, onPickDay }: { day: string; today: string; onP
 }
 
 function GroupHeading({ children }: { children: string }) {
-  return <p style={{ ...typeV2.rowSmall, color: colorsV2.txtMuted, paddingTop: `${spacing.listGap}px` }}>{children}</p>
+  return <p style={{ ...typeV2.cragLabel, color: colorsV2.txt2, paddingTop: `${spacing.listGapLg}px` }}>{children}</p>
 }
 
+/**
+ * The Crag tab's Walls (WT6 UI Fix mockup, owner 2026-12-06), grouped by the
+ * picked day's sun as before (#713 variant B): In sun, In shade all day, No
+ * face measured, Your walls. The day is picked above the sun dial
+ * (`DayButtons`), which both follow; `readMin` is the time the dial reads.
+ */
 export function WallsCard({
   locationId,
   walls,
   sunWalls,
   day,
-  today,
-  onPickDay,
   watched,
   dampFor,
   guidebookFailed,
+  span,
+  readMin,
   onOpen,
 }: {
   locationId: string
@@ -339,14 +420,16 @@ export function WallsCard({
   sunWalls: SunWalls | null
   /** The picked local day, `YYYY-MM-DD`. */
   day: string
-  today: string
-  onPickDay: (ymd: string) => void
   /** The reader's watched walls: `undefined` while loading, `null` when they failed to load. */
   watched: readonly WallKey[] | null | undefined
   /** The day's damp; null while the readings are not in (a watched row then says No reading). The same for every watched wall. */
   dampFor: DampDay | null
   /** OpenBeta's walls failed to load: the list is short, and says so rather than reading as all there is. */
   guidebookFailed: boolean
+  /** The bars' span, from the day's daylight; null when there is no daylight to draw (no bars then). */
+  span: BarSpan | null
+  /** The time the dial reads, minutes past local midnight; null draws no mark. */
+  readMin: number | null
   onOpen: (key: WallKey) => void
 }) {
   const [adding, setAdding] = useState(false)
@@ -358,7 +441,7 @@ export function WallsCard({
   // Grouped by the picked day's sun. A measured face whose day did not compute
   // goes with the unmeasured walls: "In shade all day" is a claim it cannot make.
   const inSun: { wall: CragWall; sun: SunWallRow }[] = []
-  const inShade: CragWall[] = []
+  const inShade: { wall: CragWall; sun: SunWallRow }[] = []
   const unmeasured: CragWall[] = []
   const own: CragWall[] = []
   for (const wall of walls) {
@@ -368,25 +451,37 @@ export function WallsCard({
     }
     const sun = sunOnDay(wall, sunWalls, day)
     if (sun === null) unmeasured.push(wall)
-    else if (sun.sunText === null) inShade.push(wall)
+    else if (sun.sunText === null) inShade.push({ wall, sun })
     else inSun.push({ wall, sun })
   }
-  const plain = (title: string, list: CragWall[]) =>
+  const group = (title: string, list: { wall: CragWall; sun: SunWallRow | null }[]) =>
     list.length === 0 ? null : (
       <div>
         <GroupHeading>{title}</GroupHeading>
-        {list.map((wall, i) => (
-          <PlainRow key={wall.key} wall={wall} damp={dampOf(wall)} first={i === 0} onOpen={() => onOpen(wall.key)} />
+        {list.map(({ wall, sun }, i) => (
+          <WallRow
+            key={wall.key}
+            wall={wall}
+            sun={sun}
+            damp={dampOf(wall)}
+            first={i === 0}
+            span={span}
+            readMin={readMin}
+            onOpen={() => onOpen(wall.key)}
+          />
         ))}
       </div>
     )
+  const bare = (list: CragWall[]) => list.map((wall) => ({ wall, sun: null }))
+  const barsDrawn = span !== null && inSun.length + inShade.length > 0
 
   return (
     <section style={sectCard} aria-label="Walls">
-      <Sect title="Walls" aside={sunWalls === null ? null : 'Sun from terrain only'} />
-      <div style={stack(spacing.listGap)}>
-        <DayButtons day={day} today={today} onPickDay={onPickDay} />
-
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, marginBottom: 6 }}>
+        <h2 style={{ ...typeV2.cragHeading, color: colorsV2.txt1 }}>Walls</h2>
+        {sunWalls === null ? null : <span style={typeV2.cragLabel}>Sun from terrain only · drag the dial</span>}
+      </div>
+      <div style={stack(0)}>
         {guidebookFailed ? (
           <p style={{ ...typeV2.note, color: colorsV2.txtMuted }}>Couldn’t load OpenBeta’s walls, so some may be missing.</p>
         ) : null}
@@ -399,18 +494,11 @@ export function WallsCard({
           <p style={{ ...typeV2.note, color: colorsV2.txtMuted }}>No walls listed here yet. Add one to watch it for damp.</p>
         ) : null}
 
-        {inSun.length === 0 ? null : (
-          <div>
-            <GroupHeading>In sun</GroupHeading>
-            {inSun.map(({ wall, sun }, i) => (
-              <SunRow key={wall.key} wall={wall} sun={sun} damp={dampOf(wall)} first={i === 0} onOpen={() => onOpen(wall.key)} />
-            ))}
-            <SunAxis />
-          </div>
-        )}
-        {plain('In shade all day', inShade)}
-        {plain('No face measured', unmeasured)}
-        {plain('Your walls', own)}
+        {group('In sun', inSun)}
+        {group('In shade all day', inShade)}
+        {barsDrawn && span !== null ? <BarAxis span={span} /> : null}
+        {group('No face measured', bare(unmeasured))}
+        {group('Your walls', bare(own))}
 
         {adding ? (
           <AddWallForm locationId={locationId} onDone={() => setAdding(false)} />
@@ -418,7 +506,7 @@ export function WallsCard({
           <button
             type="button"
             onClick={() => setAdding(true)}
-            style={{ ...bareButton, ...typeV2.cardLink, width: 'auto', alignSelf: 'flex-start', minHeight: '44px' }}
+            style={{ ...bareButton, ...typeV2.cardLink, width: 'auto', alignSelf: 'flex-start', minHeight: '44px', marginTop: `${spacing.listGap}px` }}
           >
             + Add a wall
           </button>

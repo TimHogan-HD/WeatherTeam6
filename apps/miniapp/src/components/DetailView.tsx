@@ -483,18 +483,20 @@ export function DetailView({
       panel = (
         <CragTab
           rockType={location?.rock_type ?? null}
-          {...(showScore && hourly?.data !== undefined
-            ? {
-                live: {
-                  readings: hourly.data.readings,
-                  hours: hourly.data.hours,
-                  model: hourly.data.model,
-                  hrrrThrough: hourly.data.hrrr_through,
-                  utcOffsetSeconds: hourly.data.utc_offset_seconds,
-                  recent: recentPrecip?.data,
-                },
-              }
-            : {})}
+          guidebook={crag === undefined || crag.guidebook.isError ? null : crag.guidebook.data}
+          sky={
+            crag === undefined || location === undefined
+              ? null
+              : {
+                  lat: location.lat,
+                  lon: location.lon,
+                  utcOffsetSeconds,
+                  nowMs: now,
+                  today,
+                  day,
+                  onPickDay: (ymd) => crag.onPickDay(ymd === today ? null : ymd),
+                }
+          }
           walls={
             crag === undefined || list === null
               ? null
@@ -503,8 +505,6 @@ export function DetailView({
                   walls: list,
                   sunWalls,
                   day,
-                  today,
-                  onPickDay: (ymd) => crag.onPickDay(ymd === today ? null : ymd),
                   watched: crag.watched,
                   dampFor: damp ?? null,
                   guidebookFailed: crag.guidebook.isError,

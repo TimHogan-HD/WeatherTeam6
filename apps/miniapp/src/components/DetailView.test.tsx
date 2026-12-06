@@ -532,7 +532,7 @@ describe('DetailView — the Crag tab’s walls (#713)', () => {
     expect(text).toMatch(/No face measured\s+Back Forty/)
     expect(text).toMatch(/Your walls\s+Harvest Moon Yours/)
     // "Your walls" does not say why there is no bar, so the row does.
-    expect(text).toMatch(/Harvest Moon Yours faces NE\s+Sun not measured/)
+    expect(text).toMatch(/Harvest Moon Yours faces NE · Sun not measured/)
     // One heading per group, never the old line repeated on every row.
     expect(text).not.toContain('No face measured here')
     expect(html.match(/data-crag-wall/g)).toHaveLength(2)
@@ -560,16 +560,28 @@ describe('DetailView — the Crag tab’s walls (#713)', () => {
     expect(visible(cragTab([], near, true))).not.toContain('No reading')
   })
 
-  it('opens on Rock now, then the walls, the chart, and About this rock closed, with no Rearrange cards (variant B)', () => {
+  it('runs area, day, sun dial, walls, routes, grades, the rock, then About this rock closed (WT6 UI Fix, owner 2026-12-06)', () => {
     const html = cragTab([], near)
     const text = visible(html)
     const at = (s: string) => text.indexOf(s)
-    expect(at('Dryness')).toBeGreaterThan(-1)
-    expect(at('Dryness')).toBeLessThan(at('Walls'))
-    expect(at('Walls')).toBeLessThan(at('About this rock'))
+    expect(at('OpenBeta area')).toBeLessThan(at('Today'))
+    expect(at('Sunrise')).toBeGreaterThan(at('Today'))
+    expect(at('Walls')).toBeGreaterThan(at('Sunset'))
+    expect(at('The rock')).toBeGreaterThan(at('Walls'))
+    expect(at('About this rock')).toBeGreaterThan(at('The rock'))
+    expect(html).toContain('role="slider"')
+    // Nothing the Overview and Precip carry: no dryness, no drying clock, no air or dew.
+    expect(text).not.toMatch(/Dryness|dries in|Condensation|dew point/)
     expect(text).not.toContain('Rearrange cards')
-    expect(text).not.toContain('Most similar to')
     expect(html).toMatch(/<details class="wt6-why"(?![^>]*open)><summary[^>]*><span[^>]*><span[^>]*>About this rock/)
+    // A snapshot with no routes counts none and draws no grades, rather than printing 0.
+    expect(text).not.toMatch(/Routes \d|Grades/)
+  })
+
+  it('withholds the dial until /hourly gives the crag’s clock, and keeps the walls', () => {
+    const html = cragTab([], near, true)
+    expect(html).not.toContain('role="slider"')
+    expect(visible(html)).toContain('Walls')
   })
 
   it('groups a confirmed crag’s faces by the day’s sun, under a heading that says it is terrain only', () => {
@@ -577,12 +589,11 @@ describe('DetailView — the Crag tab’s walls (#713)', () => {
     const august = visible(cragTab([], near, false, redWing))
     expect(august).toContain('Sun from terrain only')
     // The skyline is bare earth, so in August the north faces take morning sun, each with its bar's hours.
-    expect(august).toMatch(/In sun\s+Annadonia Area faces NNE\s+Sun: \d/)
+    expect(august).toMatch(/In sun\s+Annadonia Area \d+:\d\d AM – \d+:\d\d [AP]M faces NNE/)
     expect(august).not.toContain('In shade all day')
     // In December the sun never clears the bluff for them. A day past the six buttons is added, picked.
     const december = cragTab([], near, false, redWing, '2026-12-21')
-    expect(visible(december)).toMatch(/In shade all day\s+Annadonia Area faces NNE/)
-    expect(visible(december)).not.toMatch(/Sun: none|No sun/)
+    expect(visible(december)).toMatch(/In shade all day\s+Annadonia Area No sun faces NNE/)
     expect(december).toMatch(/aria-pressed="true"[^>]*aria-label="Mon, Mon 21"/)
   })
 

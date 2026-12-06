@@ -69,9 +69,9 @@ What a reading may say, where it comes from, and what the client may assume of t
   from the breakdown's `How the score works ›`. Every number it quotes comes from
   `SCORE_MODEL_FACTS`, pinned to the model by `cragModel.test.ts`. A temperature interval
   goes through `cToFDelta`, never `formatTempF`.
-- **The Condensation card draws the air, never the modelled rock** (owner, 2026-11-28:
-  "do what's best"; `RockReadings.tsx`, `lib/rockReadings.ts`): air minus dew point over
-  the next 42 hours, which is two forecast values. No headline, no shaded "near dew" or "dew
+- **No surface draws condensation** since the Crag tab's Condensation card left with the
+  WT6 UI Fix mockup (owner, 2026-12-06). When it was drawn (owner, 2026-11-28: "do what's
+  best") it was the air, never the modelled rock: air minus dew point, two forecast values. No headline, no shaded "near dew" or "dew
   likely" hours, no rock word in the read chip, and no "Condensation possible" caveat on the
   Overview or a trip day. The modelled margin called dew far more often than the rock was
   wet (`scoring.md` § Condensation is not scored); bring it back only with that measurement.
@@ -80,13 +80,13 @@ What a reading may say, where it comes from, and what the client may assume of t
   `shade_margin_c` (the mass with no sun, a different series from the one measured), with the
   hour strip on the page. It is opt-in per wall, says it is condensation only, and changes no
   score. Nowhere else: not the Condensation card, the Overview or a trip day.
-- **The Crag tab carries the friction note** (owner, 2026-10-29): `FRICTION_MECHANISM`,
-  once, on the Condensation card (`RockReadings.tsx`, folded under "About this chart") when any hour has a friction reading.
+- **The friction note is said once, on How the score works** ("Grip is an estimate"). It
+  sat on the Crag tab's Condensation card from 2026-10-29 until that card left (owner,
+  2026-12-06: the Crag tab carries no air, dew or drying figures).
   **No modelled rock temperature prints** (owner, 2026-10-19), so `ROCK_TEMPERATURE_MECHANISM`
   stays required only wherever one does print. The drying clock (`DryingClock.tsx`, the Precip tab) draws
-  the hours since real rain against `MIN_HOURS`/`MAX_HOURS` and says so; the Crag tab's Rock
-  now box prints the same figures without the ring. Both are display only, never the score's
-  own drying.
+  the hours since real rain against `MIN_HOURS`/`MAX_HOURS` and says so, display only, never
+  the score's own drying. The Crag tab no longer repeats it (owner, 2026-12-06).
 - **`HourlyReading.rock_sun_shade` is the warmest and coolest of Crag A's eight compass
   walls' `T_surface`** (owner field report, Barn Bluff 2026-10-04: a south face too hot,
   a shaded one good, under one score). Display only — the score still reads air
