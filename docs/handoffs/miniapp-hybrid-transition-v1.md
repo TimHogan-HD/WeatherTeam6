@@ -214,7 +214,9 @@ drops one is a regression:
    minus dew point, which would sit over a chart drawing something else. (Since #713 the
    Rock tab is the Crag tab and its figure is air above dew again, the Condensation chart's
    own series; since #728 it has no line under the name, because the Rock card under it
-   says the Dryness.) The Overview's
+   says the Dryness. Since #730, the WT6 UI Fix Crag tab, the Drying card, the Condensation
+   chart and `RockReadings.tsx` are gone; the Crag tab carries no air, dew or drying
+   figures.) The Overview's
    stat tiles moved to `StatTiles.tsx` for all three tabs. **Departures, for honesty:** the
    next 48 hours are the ensemble mean, not the mockup's "four-model median" (there is no
    hourly median ahead); By day carries no Agreement, which nothing computes for a forecast

@@ -1,4 +1,4 @@
-import { useState, type ComponentProps, type ReactNode } from 'react'
+import { useMemo, useState, type ComponentProps, type ReactNode } from 'react'
 import { colors, colorsV2, motion, radius, spacing } from '@weatherteam6/design/tokens'
 import {
   DRYING_PACE_LABEL,
@@ -354,8 +354,18 @@ export function CragTab({ rockType, identity, guidebook, sky, walls }: CragTabPr
   // The time the dial reads, per day: picking another day starts it over.
   const [read, setRead] = useState<{ day: string; min: number } | null>(null)
 
-  const daylight =
-    sky === null || sky.utcOffsetSeconds === null ? null : daylightOn(sky.day, sky.lat, sky.lon, sky.utcOffsetSeconds)
+  // A sweep of every minute of the day: once per day and place, not per drag or clock tick.
+  const lat = sky?.lat
+  const lon = sky?.lon
+  const skyDay = sky?.day
+  const offset = sky?.utcOffsetSeconds
+  const daylight = useMemo(
+    () =>
+      lat === undefined || lon === undefined || skyDay === undefined || offset == null
+        ? null
+        : daylightOn(skyDay, lat, lon, offset),
+    [lat, lon, skyDay, offset],
+  )
   const nowMin =
     sky === null || sky.utcOffsetSeconds === null || sky.day !== sky.today ? null : localMinutes(sky.nowMs, sky.utcOffsetSeconds)
   const rest =
