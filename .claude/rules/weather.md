@@ -45,12 +45,11 @@ Upstream fetches, ensemble statistics, and how runs are stored, read and pruned.
   `valid_at - HOUR_MS` for an hour's span (`TodayChart.tsx`). Hourly's rows are the hour that
   starts at their label, so a row's chance, rain, sun and sky come from the stamp at its end
   (`lib/hourlyRows.ts`).
-- **The rain chart reads in blocks** (owner, 2026-10-30, mockup version 1; `RainChart`,
-  `charts/rainBlocks.ts`): Precip's 48 hours in sixes. Each block
-  is a column of total inches (the sum of `precip_mm_mean`) on a printed inch scale with
-  its figure on top, and a pill under it with the **likeliest hour's** chance, never a
-  combined one. Any unread hour withholds that block's figure. The old chart's hidden
-  amount scale made a trace look like a downpour; a rain amount on screen has a scale.
+- **A rain amount on screen has a printed scale** (owner, 2026-10-30: the old chart's hidden
+  scale made a trace look like a downpour). Precip's next 48 hours read in six-hour blocks
+  from then until the WT6 UI Fix mockup (owner, 2026-12-06, `Next48Chart.tsx`): now the
+  ensemble mean per hour as bars on a printed scale, the chance per hour as a line, and
+  three figures over them, the total withheld over any unread hour.
   **Hourly prints rain per hour** (owner, 2026-11-24, superseding 2026-10-30's threes there;
   mockup `hourly-rows.html`): each row prints its inches, and the Rain view's bar runs on a
   scale printed in its column head (0 to 0.10 in, growing to hold the wettest hour). Its

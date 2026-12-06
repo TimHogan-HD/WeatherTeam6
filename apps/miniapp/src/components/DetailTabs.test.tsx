@@ -991,6 +991,57 @@ describe('DetailView — Precip tab', () => {
     expect(plain).not.toContain('Radar')
   })
 
+  const sandstoneCrag: Location = {
+    id: 'loc',
+    user_id: 'u',
+    name: 'A crag',
+    lat: 46.12,
+    lon: -92.87,
+    elevation_m: 300,
+    is_climbing_location: true,
+    rock_type: 'sandstone',
+    aspect: null,
+    cliff_angle: null,
+    asos_station: null,
+    asos_network: null,
+    nws_office: null,
+    nws_grid_x: null,
+    nws_grid_y: null,
+    timezone: null,
+    created_at: '2026-09-01T00:00:00.000Z',
+    updated_at: null,
+    known_crag: null,
+  }
+
+  it('draws the drying line at a crag with a rock type, from the real rain (WT6 UI Fix, owner 2026-12-06)', () => {
+    const html = renderPrecip(recent, true, withRock, undefined, { location: sandstoneCrag })
+    // Real rain ended Sun 19:00; now is Tue 09:30, 38 hours on.
+    expect(html).toMatch(/>38 h<\/b><small[^>]*>Since real rain</)
+    expect(html).toMatch(/>Dry<\/b><small[^>]*>Dryness</)
+    expect(html).toContain('Earliest dry')
+    expect(html).toContain('Dry by')
+    expect(html).toContain('Shown for reference; the score uses its own drying.')
+    // The drying line is the real rain; the lighter shower since is in the past week, not named twice.
+    expect(html).not.toContain('Last real rain')
+    expect(html).not.toContain('Last rain<')
+    // No real rain in the window: a dash over an empty line, never a full one.
+    const showerOnly = { ...recent, hours: recent.hours.filter((h) => h.valid_at_local >= '2026-09-15') }
+    const none = renderPrecip(showerOnly, true, withRock, undefined, { location: sandstoneCrag })
+    expect(none).toMatch(/>—<\/b><small[^>]*>Since real rain</)
+    expect(none).toContain('No real rain in the past')
+  })
+
+  it('reads the next 48 hours as the likeliest hour, the total and the wettest hour, with no By day', () => {
+    const html = renderPrecip(recent)
+    expect(html).toContain('Next 48 hours')
+    // Every fixture hour is 30%; the first ahead (09:00–10:00 UTC, 4 AM at UTC-5) is the likeliest.
+    expect(html).toMatch(/>30<small[^>]*>%<\/small><\/b><span[^>]*>Highest, Tue 4 AM</)
+    // The fixture's hours end at 23:00 on the 15th, short of 48: the total is withheld, never a part sum.
+    expect(html).toMatch(/>—<\/b><span[^>]*>Total</)
+    expect(html).toMatch(/>0\.02<small[^>]*>in<\/small><\/b><span[^>]*>Wettest hour</)
+    expect(html).not.toContain('By day')
+  })
+
   it('calls unknown precipitation precipitation, never rain', () => {
     const legacy = {
       ...recent,

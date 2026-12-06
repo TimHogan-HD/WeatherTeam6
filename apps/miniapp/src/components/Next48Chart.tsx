@@ -1,0 +1,184 @@
+import { useState } from 'react'
+import { colorsV2 } from '@weatherteam6/design/tokens'
+import { EM_DASH, formatPrecipIn, mmToIn, type HourlySample } from '@weatherteam6/types'
+import { typeV2 } from '../theme/tokens.css.js'
+import { formatLocalHour } from '../lib/format.js'
+import { HOUR_MS, next48Figures } from '../lib/next48.js'
+import { weekdayOf } from '../lib/precipHistory.js'
+import { bleed } from './charts/DayCharts.js'
+import { chartColorsV2 } from './charts/chartStyle.js'
+import { Label, LiquidFrame, ScaleFigure, runsOf, scale, timeAxis } from './charts/liquid.js'
+
+/**
+ * The Precip tab's next 48 hours (WT6 UI Fix mockup, owner 2026-12-06,
+ * superseding 2026-10-30's six-hour blocks there): the likeliest hour's chance,
+ * the total and the wettest hour, then the chance of rain as a line over the
+ * rain per hour as bars, one cursor through both.
+ *
+ * Both series are stamped at the end of the hour they cover (`weather.md`):
+ * a bar spans the hour before its stamp and the chance sits mid-hour. The
+ * amount is the ensemble mean, the one figure that adds up; its scale is
+ * printed (`0.05 in`), and floors at 0.05 in so a trace stays a trace.
+ */
+
+/** The bars' floor: 0.05 in in an hour, as the past week's hours. */
+const HOUR_FLOOR_MM = 0.05 * 25.4
+const H = 200
+const CHANCE_TOP = 20
+const CHANCE_BASE = 104
+const RAIN_BASE = 176
+const RAIN_H = 44
+
+function Figure({ value, unit, label }: { value: string; unit: string | null; label: string }) {
+  return (
+    <div style={{ minWidth: 0 }}>
+      <b style={{ ...typeV2.cragFigure, display: 'block', color: colorsV2.txt1, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+        {value}
+        {unit === null || value === EM_DASH || value === 'trace' ? null : (
+          <small style={{ ...typeV2.gradeValue, fontWeight: 500, color: colorsV2.txt2, marginLeft: 2 }}>{unit}</small>
+        )}
+      </b>
+      <span style={{ ...typeV2.statLabel, display: 'block', marginTop: 4 }}>{label}</span>
+    </div>
+  )
+}
+
+/** `0.12`; a trace, as the read chip says it, rather than a `0.00` beside it; a dash for a gap. */
+const inches = (mm: number | null) => (mm === null ? EM_DASH : mm > 0 && mmToIn(mm) < 0.005 ? 'trace' : mmToIn(mm).toFixed(2))
+
+export function Next48Chart({
+  hours,
+  utcOffsetSeconds,
+  nowMs,
+}: {
+  /** The next 48 hours, from `hoursAhead`. */
+  hours: readonly HourlySample[]
+  utcOffsetSeconds: number
+  nowMs: number
+}) {
+  const [readMs, setReadMs] = useState<number | null>(null)
+  const pts = hours
+    .map((h) => ({ h, t: Date.parse(h.valid_at) }))
+    .filter((p) => Number.isFinite(p.t))
+  const first = pts[0]
+  const last = pts[pts.length - 1]
+  if (first === undefined || last === undefined) {
+    return <p style={{ ...typeV2.body, margin: 0 }}>No hourly forecast for the next 48 hours.</p>
+  }
+
+  const figures = next48Figures(hours)
+  const local = (ms: number) => new Date(ms + utcOffsetSeconds * 1000).toISOString().slice(0, 10)
+  /** `Mon 3 PM`: the hour a stamp ends, named by its start. */
+  const hourName = (stampMs: number) => `${weekdayOf(local(stampMs - HOUR_MS))} ${formatLocalHour(stampMs - HOUR_MS, utcOffsetSeconds) ?? ''}`.trim()
+
+  const wettest = figures.wettestMm ?? 0
+  const topMm = Math.max(HOUR_FLOOR_MM, wettest)
+  const axis = timeAxis(first.t - HOUR_MS, last.t, { left: 0, right: 4 })
+  const yC = scale(0, 100, CHANCE_BASE, CHANCE_TOP)
+  const yR = scale(0, topMm, RAIN_BASE, RAIN_BASE - RAIN_H)
+  // An hour is read by its start, as Hourly's rows are (`snap="floor"`): the line
+  // marks where the hour begins and its bar covers it. The chance sits mid-hour.
+  const start = (t: number) => t - HOUR_MS
+  const mid = (t: number) => t - HOUR_MS / 2
+  const instants = pts.map((p) => start(p.t))
+  const read = readMs !== null && instants.includes(readMs) ? readMs : figures.highest !== null ? start(figures.highest.stampMs) : (instants[0] ?? null)
+  const readHour = read === null ? undefined : pts.find((p) => start(p.t) === read)?.h
+
+  const runs = runsOf(
+    pts.map((p) => ({ t: p.t, pct: p.h.precip_chance_pct })),
+    (p) => p.pct !== null,
+  )
+  const line = (run: readonly { t: number; pct: number | null }[]) =>
+    run.map((p, i) => `${i === 0 ? 'M' : 'L'}${axis.x(mid(p.t)).toFixed(1)} ${yC(p.pct ?? 0).toFixed(1)}`).join('')
+
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+        <Figure
+          value={figures.highest === null ? EM_DASH : String(figures.highest.pct)}
+          unit="%"
+          label={figures.highest === null ? 'Highest chance' : `Highest, ${hourName(figures.highest.stampMs)}`}
+        />
+        <Figure value={inches(figures.totalMm)} unit="in" label="Total" />
+        <Figure value={inches(figures.wettestMm)} unit="in" label="Wettest hour" />
+      </div>
+      <div style={{ ...bleed, marginTop: 14 }}>
+        <LiquidFrame
+          height={H}
+          top={CHANCE_TOP - 8}
+          bottom={H - RAIN_BASE}
+          axis={axis}
+          instants={instants}
+          utcOffsetSeconds={utcOffsetSeconds}
+          nowMs={nowMs}
+          read={{ ms: read, onRead: setReadMs }}
+          snap="floor"
+          title="Next 48 hours: chance of rain as a line, the ensemble mean's rain per hour as bars"
+          readLabel={readHour === undefined ? undefined : hourName(Date.parse(readHour.valid_at))}
+          readout={
+            readHour === undefined
+              ? []
+              : [
+                  { label: 'Chance', value: readHour.precip_chance_pct === null ? EM_DASH : `${readHour.precip_chance_pct}%`, color: colorsV2.rainMark },
+                  { label: 'Amount', value: formatPrecipIn(readHour.precip_mm_mean), color: colorsV2.rainAmount },
+                ]
+          }
+        >
+          <Label x={axis.left} y={10} anchor="start">Chance of rain</Label>
+          {[0, 50, 100].map((v) => (
+            <g key={v}>
+              <line x1={axis.left} x2={axis.right} y1={yC(v)} y2={yC(v)} stroke={chartColorsV2.grid} />
+              <ScaleFigure side="end" y={yC(v)}>{`${v}%`}</ScaleFigure>
+            </g>
+          ))}
+          {runs.map((run) => {
+            const d = line(run)
+            const a = run[0]
+            const b = run[run.length - 1]
+            if (a === undefined || b === undefined) return null
+            return (
+              <g key={a.t}>
+                <path
+                  d={`${d}L${axis.x(mid(b.t)).toFixed(1)} ${yC(0)}L${axis.x(mid(a.t)).toFixed(1)} ${yC(0)}Z`}
+                  fill={colorsV2.rainMark}
+                  fillOpacity={0.16}
+                />
+                {run.length === 1 ? (
+                  <circle cx={axis.x(mid(a.t))} cy={yC(a.pct ?? 0)} r={2} fill={colorsV2.rainMark} />
+                ) : (
+                  <path d={d} fill="none" stroke={colorsV2.rainMark} strokeWidth={2} strokeLinejoin="round" />
+                )}
+              </g>
+            )
+          })}
+          <Label x={axis.left} y={RAIN_BASE - RAIN_H - 10} anchor="start">Rain per hour</Label>
+          <Label x={axis.right} y={RAIN_BASE - RAIN_H - 10} anchor="end">{`to ${mmToIn(topMm).toFixed(2)} in`}</Label>
+          <line x1={axis.left} x2={axis.right} y1={RAIN_BASE + 0.5} y2={RAIN_BASE + 0.5} stroke={chartColorsV2.grid} />
+          {pts.map(({ h, t }) => {
+            const mm = h.precip_mm_mean
+            const x0 = axis.x(t - HOUR_MS) + 0.6
+            const w = Math.max(1, axis.x(t) - axis.x(t - HOUR_MS) - 1.2)
+            if (mm === null) {
+              // An hour nobody answered: ruled, never an empty (dry) one.
+              return <rect key={t} x={x0} y={RAIN_BASE - RAIN_H} width={w} height={RAIN_H} fill={chartColorsV2.grid} fillOpacity={0.35} />
+            }
+            if (mm <= 0) return null
+            const top = Math.min(yR(Math.min(mm, topMm)), RAIN_BASE - 2)
+            return (
+              <rect
+                key={t}
+                x={x0}
+                y={top}
+                width={w}
+                height={RAIN_BASE - top}
+                rx={1.5}
+                fill={colorsV2.rainAmount}
+                fillOpacity={start(t) === read ? 1 : 0.7}
+              />
+            )
+          })}
+        </LiquidFrame>
+      </div>
+    </div>
+  )
+}

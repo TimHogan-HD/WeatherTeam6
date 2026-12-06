@@ -1,8 +1,7 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { colorsV2, spacing } from '@weatherteam6/design/tokens'
 import {
   EM_DASH,
-  MEASURABLE_PRECIP_MM,
   formatPrecipIn,
   mmToIn,
   recentPrecipSource,
@@ -22,7 +21,6 @@ import { row, stack } from '../theme/styles.js'
 import {
   clockOf,
   dayLabel,
-  formatSince,
   hourGrid,
   precipDays,
   precipSummary,
@@ -32,28 +30,30 @@ import {
   type PrecipKind,
 } from '../lib/precipHistory.js'
 import { dryAgain, drynessNow, type DryAgain } from '../lib/rockReadings.js'
-import { dryHours } from '../lib/hourlyDay.js'
-import { dayChance } from '../lib/overview.js'
+import { hoursAhead } from '../lib/next48.js'
 import { formatLocalHour } from '../lib/format.js'
 import { hasGauges, modelDays } from '../lib/gaugeLines.js'
 import { useNow } from '../hooks/useNow.js'
 import { CardStack } from './CardStack.js'
-import { DAY_SCALES, RainChart, rainScaleUnit, sectCard } from './charts/DayCharts.js'
-import { Sect, timeAxis } from './charts/liquid.js'
-import { DryingClock } from './DryingClock.js'
+import { sectCard } from './charts/DayCharts.js'
+import { Sect } from './charts/liquid.js'
+import { DryingComet } from './DryingComet.js'
+import { Next48Chart } from './Next48Chart.js'
 import { PastWeekGauges } from './PastWeekGauges.js'
 import { Stats, type Stat } from './StatTiles.js'
 import { InlineError, Skeleton } from './States.js'
 import { GaugesCard, type GaugeQuery } from './GaugesCard.js'
 
 /**
- * The Precip tab in the hybrid look (`docs/handoffs/design-mockups/weatherteam6-hybrid.html`,
- * `precipTab`; owner 2026-10-19): the drying clock beside the last real rain,
- * then today, this week and when the rock is dry again; every hour of the past
- * week as a grid; the next 48 hours; and each day's wettest hour.
+ * The Precip tab from the WT6 UI Fix mockup (owner, 2026-12-06: "bring in the
+ * whole precip page"): Dryness and the hours since real rain over the drying
+ * line, then today, this week and when the rock is dry again; the past week as
+ * a gauge per day; the gauges; and the next 48 hours as chance and amount.
+ * The By day card left with the mockup, whose next 48 hours name the likeliest
+ * hour instead.
  *
- * **The running-total chart is gone** (owner, 2026-10-19). The week's total is
- * a tile; the grid carries each day's.
+ * A city, or a crag with no rock type, has no drying line: its top card is the
+ * last rain of any size, as before.
  *
  * **The headline is the last rain of any size** (owner, 2026-11-02): it once
  * named only real rain, and read "2 days ago" above a tile saying 0.03 in
@@ -111,8 +111,6 @@ export type PrecipTabProps = {
 }
 
 const LOADING_H = 480
-const HOUR_MS = 3_600_000
-const AHEAD_HOURS = 48
 
 const KIND_NAME: Record<PrecipKind, string> = { rain: 'rain', mix: 'rain and snow', snow: 'snow' }
 const FALLING_NOW: Record<PrecipKind, string> = { rain: 'Raining now', mix: 'Rain and snow now', snow: 'Snowing now' }
@@ -140,15 +138,6 @@ function Headline({ label, figure, unit, note }: { label: string; figure: string
   )
 }
 
-/** The hours of `hours` from the one covering now through the next 48. */
-function hoursAhead(hours: readonly HourlySample[], nowMs: number): HourlySample[] {
-  const from = Math.floor(nowMs / HOUR_MS) * HOUR_MS
-  return hours.filter((h) => {
-    const t = Date.parse(h.valid_at)
-    return Number.isFinite(t) && t >= from && t < from + AHEAD_HOURS * HOUR_MS
-  })
-}
-
 export function PrecipTab({
   recent,
   isClimbingLocation,
@@ -163,7 +152,6 @@ export function PrecipTab({
 }: PrecipTabProps) {
   const now = useNow()
   const ahead = hoursAhead(hours, now)
-  const [readMs, setReadMs] = useState<number | null>(null)
 
   if (recent.isPending) return <Skeleton height={LOADING_H} />
   if (recent.isError) {
@@ -273,11 +261,13 @@ export function PrecipTab({
       />
     )
 
-  const first = ahead[0]
-  const last = ahead[ahead.length - 1]
-  const instants = ahead.map((h) => Date.parse(h.valid_at))
-  const axis = first === undefined || last === undefined ? null : timeAxis(Date.parse(first.valid_at), Math.max(Date.parse(last.valid_at), Date.parse(first.valid_at) + HOUR_MS), DAY_SCALES)
-  const read = readMs !== null && instants.includes(readMs) ? readMs : (instants[0] ?? null)
+  const comet = rockType !== null && isClimbingLocation
+  // Rain falling now, said under the drying line, which counts only real rain.
+  const fallingLine =
+    !comet || !rainingNow
+      ? null
+      : `${lastWetEvent?.kind == null ? 'Precipitation now' : FALLING_NOW[lastWetEvent.kind]}${lastWetEvent === null ? '' : `: ${formatPrecipIn(lastWetEvent.totalMm)} so far, over ${lastWetEvent.spanHours} h`}`
+  const notes = [...(fallingLine === null ? [] : [fallingLine]), ...(comet ? [] : realLine === null ? [] : [realLine]), ...radarLines]
 
   return (
     <>
@@ -286,32 +276,28 @@ export function PrecipTab({
         cards={[
           {
             id: 'lastRain',
-            title: 'Last rain',
+            title: comet ? 'Drying' : 'Last rain',
             node: (
               <Card>
-                <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-                  {rockType === null || !isClimbingLocation ? null : (
-                    <DryingClock
-                      hours={hoursSinceReal}
-                      rockType={rockType}
-                      dryness={dryness}
-                      label={
-                        hoursSinceReal === null
-                          ? `Drying clock: no real rain in ${days.length} days`
-                          : `Drying clock: ${formatSince(hoursSinceReal)} since real rain`
-                      }
-                    />
-                  )}
-                  <div style={{ flex: 1, minWidth: 0, ...stack(spacing.micro) }}>
-                    {headline}
-                    {realLine === null ? null : <span style={typeV2.rowSmall}>{realLine}</span>}
-                    {radarLines.map((line) => (
+                {comet && rockType !== null ? (
+                  <DryingComet
+                    hours={hoursSinceReal}
+                    rockType={rockType}
+                    dryness={dryness}
+                    noRealRain={`No real rain in the past ${days.length} days`}
+                  />
+                ) : (
+                  headline
+                )}
+                {notes.length === 0 ? null : (
+                  <div style={stack(spacing.micro)}>
+                    {notes.map((line) => (
                       <span key={line} style={typeV2.rowSmall}>
                         {line}
                       </span>
                     ))}
                   </div>
-                </div>
+                )}
                 <div style={{ paddingTop: `${spacing.listGapLg}px`, borderTop: `1px solid ${colorsV2.line}` }}>
                   <Stats items={tiles} />
                 </div>
@@ -330,7 +316,7 @@ export function PrecipTab({
           shownKinds > 0
             ? {
                 id: 'gauges',
-                title: shownKinds > 1 ? 'Gauges' : rainShown ? 'Rain gauges' : riverShown ? 'River gauge' : 'Ground',
+                title: shownKinds > 1 ? 'Rain gauges' : rainShown ? 'Rain gauges' : riverShown ? 'River gauge' : 'Ground',
                 node: (
                   <GaugesCard
                     {...(rainShown && gauges !== undefined ? { rain: gauges } : {})}
@@ -345,35 +331,16 @@ export function PrecipTab({
                 ),
               }
             : null,
-          axis === null || utcOffsetSeconds === null
+          utcOffsetSeconds === null
             ? null
             : {
                 id: 'next48',
                 title: 'Next 48 hours',
                 node: (
-                  <Card title="Next 48 hours" aside={`${rainScaleUnit(ahead)} · ensemble mean · drag to read`}>
-                    <RainChart
-                      axis={axis}
-                      instants={instants}
-                      utcOffsetSeconds={utcOffsetSeconds}
-                      nowMs={now}
-                      read={{ ms: read, onRead: setReadMs }}
-                      hours={ahead}
-                      dry={
-                        dryHours(ahead)
-                          ? { title: 'Dry for 48 hours', note: '0% in every hour: no ensemble member has measurable rain.' }
-                          : null
-                      }
-                    />
+                  <Card title="Next 48 hours" aside="ensemble mean · drag to read">
+                    <Next48Chart hours={ahead} utcOffsetSeconds={utcOffsetSeconds} nowMs={now} />
                   </Card>
                 ),
-              },
-          utcOffsetSeconds === null
-            ? null
-            : {
-                id: 'byDay',
-                title: 'By day',
-                node: <ByDay hours={hours} today={today} utcOffsetSeconds={utcOffsetSeconds} />,
               },
         ]}
       />
@@ -381,8 +348,8 @@ export function PrecipTab({
       <p style={{ ...typeV2.note, padding: `0 ${spacing.listGapLg}px` }}>
         {source === null ? '' : `${source} `}Rain here means {threshold} or more in an hour
         {isClimbingLocation ? '; lighter showers set drying back by less. Check the rock before you climb.' : '.'}
-        {aspectNote ? ` ${UNRECORDED_ASPECT_NOTE}.` : null} Ahead, each column adds up six hours of the ensemble
-        mean; its chance is the likeliest of those hours, the share of wet ensemble members.
+        {aspectNote ? ` ${UNRECORDED_ASPECT_NOTE}.` : null} Ahead: the ensemble mean, each hour&rsquo;s chance the share of
+        wet ensemble members.
       </p>
     </>
   )
@@ -402,53 +369,4 @@ function dryAgainTile(again: DryAgain | null, utcOffsetSeconds: number, today: s
     value: formatLocalHour(again.ms, utcOffsetSeconds) ?? EM_DASH,
     note: day === 'Today' ? 'today, on this forecast' : `${day}, on this forecast`,
   }
-}
-
-/**
- * Each day ahead: its chance of rain at the likeliest hour, and its wettest
- * hour by the ensemble mean with that hour's p90. One hour's percentile only —
- * never summed (`.claude/rules/weather.md`).
- */
-function ByDay({ hours, today, utcOffsetSeconds }: { hours: readonly HourlySample[]; today: string; utcOffsetSeconds: number }) {
-  const dates = [...new Set(hours.map((h) => h.local_date))].filter((d) => d >= today).sort()
-  if (dates.length === 0) return null
-  return (
-    <Card title="By day" aside="chance of rain · wettest hour">
-      <div style={stack(0)}>
-        {dates.map((date, i) => {
-          const dayHours = hours.filter((h) => h.local_date === date && h.precip_mm_mean !== null)
-          const wettest = dayHours.reduce<HourlySample | null>(
-            (m, h) => (m === null || (h.precip_mm_mean ?? 0) > (m.precip_mm_mean ?? 0) ? h : m),
-            null,
-          )
-          const chance = dayChance(hours, date)
-          const wet = wettest !== null && (wettest.precip_mm_mean ?? 0) >= MEASURABLE_PRECIP_MM
-          return (
-            <div
-              key={date}
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr auto',
-                rowGap: '2px',
-                padding: '10px 0',
-                borderTop: i === 0 ? 'none' : `1px solid ${colorsV2.line}`,
-              }}
-            >
-              <span style={typeV2.dayPick}>{dayLabel(date, today)}</span>
-              <b style={{ ...typeV2.dayChance, color: colorsV2.rainMark, textAlign: 'right' }}>
-                {chance === null ? EM_DASH : `${chance}%`}
-              </b>
-              <small style={{ ...typeV2.rowSmall, gridColumn: '1 / -1' }}>
-                {wettest === null
-                  ? 'No hourly amounts for this day'
-                  : wet
-                    ? `Wettest hour ${formatLocalHour(Date.parse(wettest.valid_at), utcOffsetSeconds) ?? EM_DASH}: ${formatPrecipIn(wettest.precip_mm_mean)} mean · p90 ${formatPrecipIn(wettest.precip_mm_p90)}`
-                    : 'No hour with measurable rain in the mean'}
-              </small>
-            </div>
-          )
-        })}
-      </div>
-    </Card>
-  )
 }

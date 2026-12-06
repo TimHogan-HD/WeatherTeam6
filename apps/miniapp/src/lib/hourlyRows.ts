@@ -1,6 +1,7 @@
 import {
   cToF,
   kmhToMph,
+  mmToIn,
   summarizeReadings,
   type ConditionsWindow,
   type HourlyReading,
@@ -8,7 +9,6 @@ import {
   type SkyCondition,
 } from '@weatherteam6/types'
 import { HOUR_MS } from '../components/charts/hourlySeries.js'
-import { mmToIn } from '../components/charts/rainBlocks.js'
 import { dryHours } from './hourlyDay.js'
 
 /**
