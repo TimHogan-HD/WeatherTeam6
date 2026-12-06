@@ -148,7 +148,8 @@ export function LocationDetail() {
   // a replace, so back still leaves for where the first was opened from, and
   // the open tab rides in the URL, whether it came from one or was picked. The content swipes in from the side
   // moved toward.
-  const saved = useLocations().data
+  const savedQuery = useLocations()
+  const saved = savedQuery.data
   const places =
     saved === undefined || location.data === undefined
       ? null
@@ -400,6 +401,9 @@ export function LocationDetail() {
           })}
           back={{ label: backLabel, onBack: goBack }}
           crags={crags}
+          // A saved place's switcher lists at least itself once `useLocations` answers, so the name
+          // stays hidden while it loads; a failed list has no switcher, and then the name prints.
+          nameInSwitcher={crags !== null || savedQuery.isPending}
           feedbackLocationId={id ?? null}
         />
       )}

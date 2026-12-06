@@ -7,12 +7,10 @@ import {
   seamlessModelName,
   type HourlyReadings,
   type HourlySample,
-  type RecentPrecip,
   type RockType,
 } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
 import { niceTicks } from '../lib/chartTicks.js'
-import { formatSince, precipDays, precipSummary } from '../lib/precipHistory.js'
 import { MARGIN_AHEAD_HOURS, drynessNow, spreadSeries, spreadWords } from '../lib/rockReadings.js'
 import { useNow } from '../hooks/useNow.js'
 import { bleed, keyInset, sectCard } from './charts/DayCharts.js'
@@ -49,34 +47,24 @@ import { Stats } from './StatTiles.js'
 
 /**
  * The drying figures in the Crag tab's Rock now box (mockup
- * `crag-tab-focus.html` variant B, owner 2026-11-29): Dryness, the hours since
- * real rain, and where the rock's drying window starts. The ring that drew the
- * same hours left with that change; `DryingClock` stays on the Precip tab.
+ * `crag-tab-focus.html` variant B, owner 2026-11-29): Dryness and where the
+ * rock's drying window starts. The hours since real rain left the box on
+ * 2026-12-06: the Overview's hero prints them under Dryness and the Precip
+ * tab's `DryingClock` draws them, so a third copy was clutter.
  */
 export function DryingFigures({
   rockType,
-  recent,
   readings,
 }: {
   rockType: RockType
-  recent: RecentPrecip | undefined
   readings: HourlyReadings | undefined
 }) {
   const now = useNow()
-  const summary = recent === undefined ? null : precipSummary(recent, now)
-  const since = summary?.hoursSinceReal ?? null
-  // The measured span ("None in 3 days"), and null for an empty window: never a week asked for but not read.
-  // Not `lastRainText`: that names a shower of any size, and these figures are the real rain's.
-  const noRealRain =
-    summary === null || recent === undefined || summary.endingLocal === null
-      ? null
-      : `None in ${precipDays(recent.hours).length} days`
   const dryness = drynessNow(readings, now)
   return (
     <Stats
       items={[
         { label: 'Dryness', value: dryness ?? EM_DASH },
-        { label: 'Since real rain', value: since === null ? (noRealRain ?? EM_DASH) : formatSince(since) },
         { label: 'Window starts', value: `${MIN_HOURS[rockType]} h` },
       ]}
     />

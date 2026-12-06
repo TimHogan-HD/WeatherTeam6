@@ -10,7 +10,6 @@ import {
   type DryingPace,
   type HourlyReadings,
   type HourlySample,
-  type RecentPrecip,
   type RockGuide,
   type WetStrength,
 } from '@weatherteam6/types'
@@ -145,7 +144,7 @@ function RockNow({
       />
       <div style={stack(spacing.listGapLg)}>
         {live === undefined || rockType === null ? null : (
-          <DryingFigures rockType={rockType} recent={live.recent} readings={live.readings} />
+          <DryingFigures rockType={rockType} readings={live.readings} />
         )}
         <p style={{ ...typeV2.body, color: colorsV2.txt2 }}>
           {guide === null
@@ -228,7 +227,6 @@ export type CragTabProps = {
     model: string | null
     hrrrThrough: string | null | undefined
     utcOffsetSeconds: number
-    recent: RecentPrecip | undefined
   }
   /** The Walls card's props; null while the crag's walls are not known yet. */
   walls: ComponentProps<typeof WallsCard> | null

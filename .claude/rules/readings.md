@@ -85,8 +85,9 @@ What a reading may say, where it comes from, and what the client may assume of t
   **No modelled rock temperature prints** (owner, 2026-10-19), so `ROCK_TEMPERATURE_MECHANISM`
   stays required only wherever one does print. The drying clock (`DryingClock.tsx`, the Precip tab) draws
   the hours since real rain against `MIN_HOURS`/`MAX_HOURS` and says so; the Crag tab's Rock
-  now box prints the same figures without the ring. Both are display only, never the score's
-  own drying.
+  now box prints Dryness and the window's start without the ring (the hours since real rain
+  left it on 2026-12-06, owner: the Overview hero has them). Both are display only, never
+  the score's own drying.
 - **`HourlyReading.rock_sun_shade` is the warmest and coolest of Crag A's eight compass
   walls' `T_surface`** (owner field report, Barn Bluff 2026-10-04: a south face too hot,
   a shaded one good, under one score). Display only — the score still reads air
@@ -121,7 +122,9 @@ What a reading may say, where it comes from, and what the client may assume of t
   (owner, 2026-10-29), never in the hero or Today's aside. Hourly's slim header follows
   the hour opened, or read on its charts (`Today 7 PM`). **Hourly's header is the crag's name as its headline
   and that score, with no line of figures** (owner, 2026-10-20): the opened row lists the
-  hour's figures, each labelled; in Chart mode each chart's chip does.
+  hour's figures, each labelled; in Chart mode each chart's chip does. **Under the
+  saved-place switcher no slim header prints the name again** (owner, 2026-12-06): the
+  switcher's underlined choice names the crag, and the name stays only for a screen reader.
 - **A figure printed beside a chart is the series the chart draws.** Hourly's rows print
   the ensemble medians (`temp_c_p50`, `wind_kmh_p50`; gusts as `max(wind_gust_kmh, p50)`),
   so Hourly's charts (drawn from the same rows) and a city's figure in its slim header use
