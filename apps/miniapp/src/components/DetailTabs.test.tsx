@@ -215,7 +215,7 @@ describe('DetailView — tabs', () => {
     // Three forecast rows, two drawable days. The third row exists — the daily
     // forecast covers it — and must not open two empty charts.
     const html = render({ active: 'daily' })
-    const rowButtons = [...html.matchAll(/<button type="button" aria-label="[^"]*score[^"]*chance of rain"/g)]
+    const rowButtons = [...html.matchAll(/<button type="button" aria-label="[^"]*score[^"]*"/g)]
     expect(rowButtons).toHaveLength(2)
     expect(html).toContain('Days without an hour-by-hour forecast can&#x27;t be opened.')
   })

@@ -175,6 +175,15 @@ the hero with no rule of its own. **The ground is tonal steps on a flat `#121416
 (owner's pick G, 2026-11-24, `design-mockups/background-variants.html`): each surface a
 fixed step lighter, the teal glow removed.
 
+**Daily at a crag** (owner 2026-12-06, the WT6 UI Fix mockup's Daily, `combined.html` `dayRow`):
+each day's row is its name and date, an hour strip, and the day's score at the right, with
+"Good · Rock · Sun" under the strip. No temperature bar, low/high or chance: those are the
+Hourly and Precip tabs' (no duplicated data). The strip (`charts/DayStrip.tsx`, rule in
+`lib/dayStrip.ts`) is 7 AM to 7 PM, one column per hour read as Hourly reads its rows: a
+bar as tall as the hour's score on a fixed 0–100 scale in the score ramp, a short blue bar
+for measurable rain, a flat stub for a dark or unread hour, never a bar. A city keeps the
+layout below.
+
 **Daily** (`DailyList.tsx`; owner 2026-11-24, mockup `design-mockups/daily-card-text.html`, score
 placement B with the stat row): one card, **Seven days**, a row per day — the short day and
 date, the low and high on a bar shared by the week, the chance of rain — with a row of

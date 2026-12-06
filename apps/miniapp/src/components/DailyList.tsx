@@ -1,12 +1,14 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { colorsV2 } from '@weatherteam6/design/tokens'
-import { EM_DASH, sunDayHours, type ForecastSnapshot, type HourlySample, type SkyDay } from '@weatherteam6/types'
+import { EM_DASH, sunDayHours, type ForecastSnapshot, type HourlySample, type HourlySeries, type SkyDay } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton, sectionV2 } from '../theme/styles.js'
 import { formatTempDeg } from '../lib/format.js'
 import { findToday } from '../lib/forecast.js'
 import { scoredDays, shortDay, type DayReadings } from '../lib/overview.js'
+import { dayStrip } from '../lib/dayStrip.js'
 import { scoreRampColor } from './charts/chartStyle.js'
+import { DayStrip } from './charts/DayStrip.js'
 import { Sect } from './charts/liquid.js'
 import { AboutNote } from './AboutNote.js'
 
@@ -50,14 +52,16 @@ const FOOT_SCORE =
 const FOOT_BAR = 'The bar spans each day from low to high, on one scale for the week.'
 const FOOT_CHANCE = 'Chance of rain is the highest hourly share of wet ensemble members.'
 const FOOT_TAP = 'Tap a day for its hours.'
+const FOOT_STRIP =
+  'Each strip is the day\u2019s hours, 7 AM to 7 PM: tall is a high score, short a low one, blue is rain, and a flat stub is dark or unread.'
 const FOOT_SUN = 'Sun is the hours of bright sunshine.'
 
 /**
  * The note under the rows: the score's rule only where scores show, the sun's
  * meaning only where it shows, and "tap" only where a row opens.
  */
-export function dailyFoot(scored: boolean, tappable: boolean, sun = false): string {
-  return [scored ? FOOT_SCORE : null, FOOT_BAR, FOOT_CHANCE, sun ? FOOT_SUN : null, tappable ? FOOT_TAP : null]
+export function dailyFoot(scored: boolean, tappable: boolean, sun = false, strip = false): string {
+  return [strip ? FOOT_STRIP : null, scored ? FOOT_SCORE : null, strip ? null : FOOT_BAR, strip ? null : FOOT_CHANCE, sun ? FOOT_SUN : null, tappable ? FOOT_TAP : null]
     .filter((s) => s !== null)
     .join(' ')
 }
@@ -78,6 +82,12 @@ export type DailyListProps = {
   onSelectDay?: (localDate: string) => void
   /** The dates the hourly response can actually draw. Omit when `onSelectDay` is omitted. */
   drawableDates?: ReadonlySet<string>
+  /**
+   * The hourly response, for a crag's hour strips. A row draws its strip only
+   * with this and `readings`; without them (a city, a response in flight) it
+   * keeps the low–high bar and the chance of rain.
+   */
+  series?: HourlySeries | null
 }
 
 /** One fixed name column, so every day's temperature track starts and ends at the same x: one scale down the list. */
@@ -90,6 +100,23 @@ const rowGrid: CSSProperties = {
   padding: '16px 0',
   borderBottom: `1px solid ${colorsV2.line}`,
   textAlign: 'left',
+}
+
+/** A crag's row: the day, its hours, its score; the stats line runs under the strip and score. */
+const stripGrid: CSSProperties = {
+  ...rowGrid,
+  gridTemplateColumns: '58px minmax(0, 1fr) 40px',
+  rowGap: '6px',
+  padding: '12px 0 11px',
+}
+
+/** One stat in a strip row's line: its label in the line's colour, its value brighter. */
+function StripStat({ label, data, gap = false, children }: { label: string; data: string; gap?: boolean; children: ReactNode }) {
+  return (
+    <span style={{ whiteSpace: 'nowrap' }}>
+      {label} <span {...{ [data]: gap ? 'gap' : '' }} style={{ color: colorsV2.txt1, fontWeight: 600 }}>{children}</span>
+    </span>
+  )
 }
 
 /** "Today" or the short weekday — "Wed" — and the date beside it, "Oct 21". */
@@ -112,7 +139,7 @@ function Stat({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDates }: DailyListProps) {
+export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDates, series = null }: DailyListProps) {
   const rows = [...days].sort((a, b) => a.forecast_date.localeCompare(b.forecast_date))
   // Joined on the date inside `scoredDays`, never on position.
   const scored = new Map(scoredDays(rows, readings).map((d) => [d.local_date, d]))
@@ -121,6 +148,9 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
   const sunByDate = new Map(sky.filter((d) => d.sun_windows !== undefined).map((d) => [d.local_date, sunDayHours(d)]))
   const todayDate = findToday(rows)?.forecast_date ?? ''
   const crag = readings !== null
+  // A crag's row is the WT6 UI Fix mockup's (owner, 2026-12-06): the day's hours as a
+  // strip and its score beside them, one line of stats under. A city keeps its weather row.
+  const strips = crag && series !== null
   // Columns across the full width, the same on every row, so each stat sits under the one above it.
   // Sun gets the most room: "forecasts differ" stays on one line under its range from about 400 px.
   const statColumns = [crag ? '0.7fr 1fr 0.8fr' : null, sunShown ? '1.3fr' : null].filter((c) => c !== null).join(' ')
@@ -132,7 +162,7 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
   const pct = (c: number) => ((c - lo) / span) * 100
   return (
     <section style={sectionV2}>
-      <Sect title="Seven days" aside="low–high · chance of rain" />
+      <Sect title="Seven days" aside={strips ? (onSelectDay === undefined ? '7 AM to 7 PM' : 'tap a day for its hours') : 'low–high · chance of rain'} />
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         {rows.map((day, i) => {
           const d = scored.get(day.forecast_date)
@@ -159,6 +189,38 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
                 }}
               />
             )
+          const stripContent = !strips || series === null ? null : (
+            <>
+              <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, whiteSpace: 'nowrap' }}>
+                <span style={typeV2.dailyDay}>{name}</span>
+                <span style={typeV2.statLabel}>{date}</span>
+              </span>
+              <DayStrip marks={dayStrip(series, day.forecast_date)} />
+              <b
+                data-day-score=""
+                style={{
+                  ...typeV2.dailyStatScore,
+                  textAlign: 'right',
+                  fontVariantNumeric: 'tabular-nums',
+                  color: d.score === null ? colorsV2.txtMuted : scoreRampColor(d.score),
+                }}
+              >
+                {d.score ?? EM_DASH}
+              </b>
+              <span style={{ ...typeV2.statLabel, gridColumn: '2 / -1', color: colorsV2.txtTab }}>
+                <StripStat label="Good" data="data-day-good">{d.score === null ? EM_DASH : (d.span ?? EM_DASH)}</StripStat>
+                {' · '}
+                <StripStat label="Rock" data="data-day-rock">{d.dryness ?? EM_DASH}</StripStat>
+                {sun === null ? null : (
+                  <>
+                    {' · '}
+                    <StripStat label="Sun" data="data-day-sun" gap={sun.gap}>{sun.value}</StripStat>
+                    {sun.differ ? ', forecasts differ' : ''}
+                  </>
+                )}
+              </span>
+            </>
+          )
           const content = (
             <>
               <span style={{ display: 'flex', alignItems: 'baseline', gap: '8px', whiteSpace: 'nowrap', minWidth: 0 }}>
@@ -218,11 +280,15 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
               )}
             </>
           )
-          const spoken = `${[name, date].filter((s) => s !== '').join(' ')}: ${!crag ? '' : d.score === null ? 'no score, ' : `score ${d.score}, `}low ${formatTempDeg(day.temp_c_min)}, high ${formatTempDeg(day.temp_c_max)}, ${chance === null ? 'chance of rain unknown' : `${chance}% chance of rain`}${!crag || d.score === null || d.span === null ? '' : d.span === 'None' ? ', no good hours' : `, good ${d.span}`}${!crag || d.dryness === null ? '' : `, rock ${d.dryness}`}${sun === null ? '' : sun.gap ? ', sun unknown' : `, sun ${sun.value}${sun.differ ? ', forecasts differ' : ''}`}`
-          const style = { ...step, ...(i === rows.length - 1 ? { ...rowGrid, borderBottom: 'none' } : rowGrid) }
+          const spoken = stripContent !== null
+            ? `${[name, date].filter((s) => s !== '').join(' ')}: ${d.score === null ? 'no score' : `score ${d.score}`}${d.score === null || d.span === null ? '' : d.span === 'None' ? ', no good hours' : `, good ${d.span}`}${d.dryness === null ? '' : `, rock ${d.dryness}`}${sun === null ? '' : sun.gap ? ', sun unknown' : `, sun ${sun.value}${sun.differ ? ', forecasts differ' : ''}`}`
+            : `${[name, date].filter((s) => s !== '').join(' ')}: ${!crag ? '' : d.score === null ? 'no score, ' : `score ${d.score}, `}low ${formatTempDeg(day.temp_c_min)}, high ${formatTempDeg(day.temp_c_max)}, ${chance === null ? 'chance of rain unknown' : `${chance}% chance of rain`}${!crag || d.score === null || d.span === null ? '' : d.span === 'None' ? ', no good hours' : `, good ${d.span}`}${!crag || d.dryness === null ? '' : `, rock ${d.dryness}`}${sun === null ? '' : sun.gap ? ', sun unknown' : `, sun ${sun.value}${sun.differ ? ', forecasts differ' : ''}`}`
+          const grid = stripContent === null ? rowGrid : stripGrid
+          const style = { ...step, ...(i === rows.length - 1 ? { ...grid, borderBottom: 'none' } : grid) }
+          const body = stripContent ?? content
           return open === null ? (
             <div key={day.forecast_date} className="wt6-rise" style={style}>
-              {content}
+              {body}
             </div>
           ) : (
             <button
@@ -233,13 +299,13 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
               className="wt6-rise"
               style={{ ...bareButton, ...style }}
             >
-              {content}
+              {body}
             </button>
           )
         })}
       </div>
       <AboutNote label="About these days">
-        {dailyFoot(crag, onSelectDay !== undefined && rows.some((d) => drawableDates?.has(d.forecast_date) === true), sunShown)}
+        {dailyFoot(crag, onSelectDay !== undefined && rows.some((d) => drawableDates?.has(d.forecast_date) === true), sunShown, strips)}
       </AboutNote>
       {onSelectDay === undefined ||
       drawableDates === undefined ||
