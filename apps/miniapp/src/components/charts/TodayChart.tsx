@@ -12,7 +12,7 @@ import {
   DISPLAY,
   KeyRow,
   LIQUID_W,
-  MONO,
+  LABEL_FONT,
   ReadChip,
   ScaleFigure,
   LABEL_SIZE,
@@ -223,7 +223,7 @@ export function TodayChart({
               key={`l${p.valid_at}`}
               x={x(p.ms)}
               y={SCORE_Y - 14}
-              fontFamily={MONO}
+              fontFamily={LABEL_FONT}
               fontSize={LABEL_SIZE}
               fill={colorsV2.txtMuted}
               textAnchor="middle"

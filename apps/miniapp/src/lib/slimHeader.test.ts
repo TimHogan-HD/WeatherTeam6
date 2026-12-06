@@ -130,7 +130,13 @@ describe('slimFigure on Crag (the Rock tab’s figure, since #713)', () => {
     // Air 15 °C over dew 5 °C is 18°F; the rock's own 6 °C margin (11°F) must not print.
     const hourReadings = [reading('2026-09-28T16:00:00Z', 70), reading('2026-09-28T17:00:00Z', 80)]
     const f = slimFigure('crag', inputs({ hourReadings }))
-    expect(f).toMatchObject({ value: 18, unit: '°', label: 'air above dew', line: 'Dryness: Dry' })
+    expect(f).toMatchObject({ value: 18, unit: '°', label: 'air above dew' })
+  })
+
+  it('has no line: the Rock card under the header already says the Dryness (2026-12-06)', () => {
+    // A dry rock reading near now, the input that used to print "Dryness: Dry" here.
+    const hourReadings = [reading('2026-09-28T17:00:00Z', 80)]
+    expect(slimFigure('crag', inputs({ hourReadings })).line).toBeNull()
   })
 
   it('prints a saturated hour as 0, and a pair that rounds below dew as 0, never negative', () => {
@@ -149,7 +155,7 @@ describe('slimFigure on Crag (the Rock tab’s figure, since #713)', () => {
     expect(slimFigure('crag', inputs({ hours: [] })).value).toBeNull()
   })
 
-  it('drops the Dryness line with no rock reading near now, and keeps the air figure', () => {
+  it('keeps the air figure with no rock reading near now', () => {
     const far = [reading('2026-09-29T17:00:00Z', 80)]
     expect(slimFigure('crag', inputs({ hourReadings: far }))).toMatchObject({ value: 18, line: null })
     const unread = [{ ...reading('2026-09-28T17:00:00Z', 80), condensation_margin_c: null, rock: null }]

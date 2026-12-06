@@ -6,7 +6,7 @@ import { sectionV2 } from '../../theme/styles.js'
 import { formatLocalHour } from '../../lib/format.js'
 import { weekdayOf } from '../../lib/precipHistory.js'
 import { chartColorsV2 } from './chartStyle.js'
-import { KeyRow, LiquidFrame, MONO, ScaleFigure, scale, type ScaleChars, type TimeAxis } from './liquid.js'
+import { KeyRow, LiquidFrame, LABEL_FONT, ScaleFigure, scale, type ScaleChars, type TimeAxis } from './liquid.js'
 import {
   type RainBlock,
   blockAt,
@@ -189,7 +189,7 @@ export function RainChart({
                 />
               )}
               {!hasAmount || !labelled ? null : (
-                <text x={mid} y={top - 6} fontFamily={MONO} fontSize={10.5} fontWeight={700} fill={colorsV2.rainAmount} textAnchor="middle">
+                <text x={mid} y={top - 6} fontFamily={LABEL_FONT} fontSize={10.5} fontWeight={700} fill={colorsV2.rainAmount} textAnchor="middle">
                   {columnInches(b.totalMm)}
                 </text>
               )}
@@ -207,7 +207,7 @@ export function RainChart({
                   <text
                     x={mid}
                     y={floor + 18.5}
-                    fontFamily={MONO}
+                    fontFamily={LABEL_FONT}
                     fontSize={9.5}
                     fontWeight={600}
                     fill={b.chancePct !== null && b.chancePct >= 50 ? colorsV2.txt1 : colorsV2.rainMark}

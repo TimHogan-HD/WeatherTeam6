@@ -31,7 +31,6 @@ function quoted(family: string): string {
 export const fontStacks = {
   display: `${quoted(fonts.display)}, "Arial Narrow", "Helvetica Neue Condensed", system-ui, sans-serif`,
   body: `${quoted(fonts.body)}, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`,
-  mono: `${quoted(fonts.mono)}, ui-monospace, "SF Mono", Menlo, Consolas, monospace`,
 } as const
 
 /**
@@ -45,7 +44,6 @@ export const fontStacks = {
 export function stackForFamily(expoFamily: string): string {
   if (expoFamily === fonts.display) return fontStacks.display
   if (expoFamily === fonts.body) return fontStacks.body
-  if (expoFamily === fonts.mono) return fontStacks.mono
   throw new Error(
     `No web font stack for family "${expoFamily}". Add one to fontStacks — falling back silently renders the wrong face with no error.`,
   )

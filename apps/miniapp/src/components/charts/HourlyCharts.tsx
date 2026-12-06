@@ -15,7 +15,7 @@ import {
   KeyRow,
   LIQUID_W,
   LiquidFrame,
-  MONO,
+  LABEL_FONT,
   ScaleFigure,
   Sect,
   Tube,
@@ -351,7 +351,7 @@ function SunChart({ axis, instants, utcOffsetSeconds, nowMs, read, rows, height:
           const z = span(axis, run[run.length - 1]!.t)
           if (z.x + z.w - a.x < 34) return null
           return (
-            <text key={`n${run[0]!.t}`} data-night="" x={(a.x + z.x + z.w) / 2} y={base - 6} textAnchor="middle" fill={colorsV2.txtMuted} style={{ font: `500 11px ${MONO}` }}>
+            <text key={`n${run[0]!.t}`} data-night="" x={(a.x + z.x + z.w) / 2} y={base - 6} textAnchor="middle" fill={colorsV2.txtMuted} style={{ font: `500 11px ${LABEL_FONT}` }}>
               night
             </text>
           )

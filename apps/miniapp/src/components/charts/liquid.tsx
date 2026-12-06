@@ -161,10 +161,10 @@ export function XGradient({ id, stops }: { id: string; stops: readonly { at: num
   )
 }
 
-export const MONO = typeV2.axisTick.fontFamily
+export const LABEL_FONT = typeV2.axisTick.fontFamily
 export const DISPLAY = typeV2.readFigure.fontFamily
 
-/** A small label in the chart's own mono. */
+/** A small label in the charts' label face (Barlow). */
 export function Label({
   x,
   y,
@@ -179,7 +179,7 @@ export function Label({
   children: ReactNode
 }) {
   return (
-    <text x={x} y={y} fontFamily={MONO} fontSize={LABEL_SIZE} fill={color} textAnchor={anchor}>
+    <text x={x} y={y} fontFamily={LABEL_FONT} fontSize={LABEL_SIZE} fill={color} textAnchor={anchor}>
       {children}
     </text>
   )
@@ -199,7 +199,7 @@ const SCALE_GAP = 4
  * 9 until the 12 px floor (#644).
  */
 export const LABEL_SIZE = 11
-/** IBM Plex Mono's advance, 0.6 em, at `LABEL_SIZE`. */
+/** A label character's widest advance, 0.6 em, at `LABEL_SIZE`: Barlow's figures run narrower, so the gutter never clips one. */
 const LABEL_CHAR_W = LABEL_SIZE * 0.6
 
 /** The longest scale figure at each side, in characters; 0 for a side with none. */

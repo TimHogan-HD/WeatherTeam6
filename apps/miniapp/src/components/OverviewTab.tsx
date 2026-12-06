@@ -447,14 +447,13 @@ function WhyRow({ n, row }: { n: number; row: BreakdownRow }) {
   )
 }
 
-function TodayCard({ props, now: reading }: { props: OverviewTabProps; now: Now | null }) {
+/**
+ * The chart under the hero. No aside: the hero's Good hours cell, just above,
+ * already names the span (interim cleanup, 2026-12-06).
+ */
+function TodayCard({ props }: { props: OverviewTabProps }) {
   const now = useNow()
   const { hourly, todayDate, isClimbingLocation } = props
-  const window = reading?.summary.window ?? null
-  const aside =
-    !isClimbingLocation || reading === null || reading.summary.unavailableLine !== null || window === null
-      ? null
-      : `good hours ${window.value}`
 
   let body: ReactNode
   if (hourly.isPending) {
@@ -473,7 +472,7 @@ function TodayCard({ props, now: reading }: { props: OverviewTabProps; now: Now 
       )
   }
   return (
-    <Card title="Today" aside={aside}>
+    <Card title="Today">
       {body}
     </Card>
   )
@@ -743,7 +742,7 @@ export function OverviewTab(props: OverviewTabProps) {
       <CardStack
         tab="overview"
         cards={[
-          { id: 'today', title: 'Today', node: <TodayCard props={props} now={now} /> },
+          { id: 'today', title: 'Today', node: <TodayCard props={props} /> },
           { id: 'nextDays', title: 'Next days', node: <NextDaysCard props={props} /> },
           { id: 'rightNow', title: 'Right now', node: <RightNowCard props={props} /> },
         ]}
