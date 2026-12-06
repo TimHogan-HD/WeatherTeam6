@@ -2008,9 +2008,8 @@ export const motion = {
   /** A list row's weather icon popping in, on `spring`, `popDelayMs` after its row starts. */
   popMs: 420,
   popDelayMs: 80,
-  /** Daily's temperature bar growing out from its low end, and the drying clock's arc filling. */
+  /** Daily's temperature bar growing out from its low end. */
   growMs: 400,
-  arcFillMs: 700,
 } as const;
 
 /**

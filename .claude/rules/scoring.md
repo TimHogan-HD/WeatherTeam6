@@ -106,8 +106,9 @@ How Crag A scores, and what may feed it.
   without a median reads its own rain whole and names only itself; an hour with fewer than
   three models is a gap, never a fallback to GFS. **The Precip tab draws the same four
   models' median hour by hour** (`recentPrecipMedian`), never `best_match` and never
-  smoothed — a chart of past rain keeps its hours. Its headline, and the Overview's "Last
-  rain", is the last rain of any size (owner, 2026-11-02); the last real rain,
+  smoothed — a chart of past rain keeps its hours. The Overview's "Last rain", and the
+  Precip tab's headline where it draws no drying line (a city, or no rock type), is the last
+  rain of any size (owner, 2026-11-02); the last real rain,
   `REWETTING_PRECIP_MM` (`packages/types`, re-exported as
   `hourlyConditions.SIGNIFICANT_HOURLY_PRECIP_MM`), is named under it when a lighter shower
   fell since, and is what the drying clock and "since real rain" count from.

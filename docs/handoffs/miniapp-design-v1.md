@@ -212,13 +212,22 @@ of chance cells over per-hour inch bars on the Rain column's scale. A tap or dra
 hour the pointer is inside, and the slim header follows it; the hour read is shared with
 the list, so switching keeps the place. The charts are not reorderable.
 
-**Precip** (`PrecipTab.tsx`, mockup `precipTab`): the drying clock beside the last rain,
-today, this week and when the rock is dry again; the past week as a gauge per day, the
-picked day by hour under them (WT6 UI Fix mockup, owner 2026-12-06, `PastWeekGauges.tsx`);
-the rain gauges; the next 48 hours; each day's wettest hour.
+**Precip** (`PrecipTab.tsx`; the whole page from the WT6 UI Fix mockup, owner 2026-12-06):
+Dryness and the hours since real rain over the drying line (`DryingComet.tsx`), then today,
+this week and when the rock is dry again; the past week as a gauge per day, the picked day
+by hour under them (`PastWeekGauges.tsx`); the rain gauges; the next 48 hours
+(`Next48Chart.tsx`). The By day card left with the mockup.
 
-- The headline is the last rain of any size; the last **real** rain (`REWETTING_PRECIP_MM`,
-  what the drying clock counts from) is named under it when a lighter shower fell since.
+- **The drying line** fills with the hours since real rain (`REWETTING_PRECIP_MM`) against
+  the rock's `MIN_HOURS` (Earliest dry) and `MAX_HOURS` (Dry by), and says it is shown for
+  reference, the score using its own drying. No real rain in the window is a dash over an
+  empty line. Rain falling now, and what radar overruled, are lines under it. A city, or a
+  crag with no rock type, keeps the old headline: the last rain of any size, the last real
+  rain named under it when a lighter shower fell since.
+- **Next 48 hours**: the likeliest hour's chance (and which hour), the ensemble mean's total
+  (withheld over any unread hour or a run short of 48) and the wettest hour; then the chance
+  as a line over the mean's rain per hour as bars on a printed scale (at least 0.05 in), one
+  cursor through both, an hour read by its start as Hourly's rows are.
   What the past and future figures are and when radar is named: `scoring.md`.
 - **Colour marks precipitation only**; text, figures and chrome are the neutral ramp. The
   past week's gauges fill to each day's total on one scale (at least 0.4 in), its amount

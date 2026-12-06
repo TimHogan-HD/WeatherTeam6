@@ -141,7 +141,7 @@ export function GaugesCard({ rain, river, soil, visits, models, today, utcOffset
     },
   }
   const only = kinds.length === 1 ? kinds[0] : undefined
-  const title = only === 'rain' ? 'Rain gauges' : only === 'river' ? 'River gauge' : only === 'ground' ? 'Ground' : 'Gauges'
+  const title = only === 'rain' ? 'Rain gauges' : only === 'river' ? 'River gauge' : only === 'ground' ? 'Ground' : kinds.includes('rain') ? 'Rain gauges' : 'Gauges'
 
   const onKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
@@ -164,7 +164,7 @@ export function GaugesCard({ rain, river, soil, visits, models, today, utcOffset
 
   return (
     <section style={{ ...sectCard, ...stack(spacing.listGapLg) }}>
-      <Sect title={title} />
+      <Sect title={title} aside="Beside the score, never part of it" />
       {kinds.length < 2 ? (
         panel
       ) : (
