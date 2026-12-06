@@ -439,6 +439,8 @@ svg text.halo{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-lin
 .tape.held{cursor:grabbing}
 .strip{position:absolute;left:0;top:0;height:100%;will-change:transform}
 .strip .b{position:absolute;bottom:40px;width:32px;margin-left:-16px;border-radius:5px;background:color-mix(in srgb,var(--i) 16%,transparent)!important;box-shadow:inset 0 3px 0 var(--c);transition:background-color .2s}
+.strip .bv{position:absolute;width:44px;margin-left:-22px;text-align:center;font:600 14px/1 var(--fig);color:var(--i2);font-variant-numeric:tabular-nums;transition:opacity .2s}
+.strip .bv.on{opacity:0}
 .strip .b.on{background:var(--c)!important;box-shadow:none}
 .strip .t{position:absolute;bottom:30px;width:1px;background:var(--i3)}
 .strip .hl{position:absolute;bottom:10px;width:44px;margin-left:-22px;text-align:center;font-size:13px;color:var(--i3)}
@@ -678,10 +680,10 @@ function hourTape(host,c,d,onHour){const PX=56;
   const tape=host.querySelector('.tape'),strip=tape.querySelector('.strip'),big=tape.querySelector('.roll');let Wd=tape.clientWidth||390,v=hr,vel=0,raf=0,held=false,lx=0,lt=0,shown=-1;
   const x=k=>(k-H0)*PX;let s='';
   HRS.forEach(k=>{const sc=score(c,d,k),rn=raining(d*24+k),hh=sc===null?4:rn?10:18+sc*1.05;
-    s+=`<i class="b" data-k="${k}" style="left:${x(k)}px;height:${hh}px;--c:${sc===null?'var(--i3)':rn?'var(--water)':col(sc)}"></i><span class="hl" data-k="${k}" style="left:${x(k)}px">${hs(k)}</span><i class="t" style="left:${x(k)}px;height:7px"></i><i class="t" style="left:${x(k)+PX/2}px;height:4px"></i>`});
+    s+=`<i class="b" data-k="${k}" style="left:${x(k)}px;height:${hh}px;--c:${sc===null?'var(--i3)':rn?'var(--water)':col(sc)}"></i>${sc===null?'':`<span class="bv" data-k="${k}" style="left:${x(k)}px;bottom:${40+hh+5}px">${rn?'Rain':sc}</span>`}<span class="hl" data-k="${k}" style="left:${x(k)}px">${hs(k)}</span><i class="t" style="left:${x(k)}px;height:7px"></i><i class="t" style="left:${x(k)+PX/2}px;height:4px"></i>`});
   [[RISE,'Sunrise 7:21'],[SET,'Sunset 4:35']].forEach(([t,l])=>{const px=x(t-.5);s+=`<i class="sun" style="left:${px}px"></i><span class="sl${t===SET?' r':''}" style="left:${px}px">${l}</span>`});
-  strip.innerHTML=s;strip.style.width=(HRS.length*PX)+'px';const bars=[...strip.querySelectorAll('.b')],labs=[...strip.querySelectorAll('.hl')];
-  const show=k=>{if(k===shown)return;shown=k;bars.forEach(b=>b.classList.toggle('on',+b.dataset.k===k));labs.forEach(b=>b.classList.toggle('on',+b.dataset.k===k));
+  strip.innerHTML=s;strip.style.width=(HRS.length*PX)+'px';const bvs=[...strip.querySelectorAll('.bv')],bars=[...strip.querySelectorAll('.b')],labs=[...strip.querySelectorAll('.hl')];
+  const show=k=>{if(k===shown)return;shown=k;bars.forEach(b=>b.classList.toggle('on',+b.dataset.k===k));labs.forEach(b=>b.classList.toggle('on',+b.dataset.k===k));bvs.forEach(b=>b.classList.toggle('on',+b.dataset.k===k));
     const sc=score(c,d,k),bc=sc===null?'transparent':raining(d*24+k)?'var(--water)':col(sc);host.style.setProperty('--bc',bc);roll(big,sc===null?'–':sc,sc===null?'var(--i3)':bc);
     tape.setAttribute('aria-valuenow',k);tape.setAttribute('aria-valuetext',`${hl(k)}, ${sc===null?'no score after dark':'score '+sc}`);if(k!==hr){hr=k;onHour()}};
   const sls=[...strip.querySelectorAll('.sl')];
