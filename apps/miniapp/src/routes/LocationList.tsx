@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from '../hooks/useNavigate.js'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
-import { colorsV2, radius, spacing } from '@weatherteam6/design/tokens'
+import { colors, colorsV2, radius, spacing } from '@weatherteam6/design/tokens'
 import type { Conditions, Location } from '@weatherteam6/types'
 import {
   rememberCards,
@@ -29,6 +29,10 @@ import { LocationCard } from '../components/LocationCard.js'
 import { Splash, useOpeningSplash } from '../components/Splash.js'
 import { EmptyState, InlineError, SkeletonCards } from '../components/States.js'
 import { ChevronDownIcon, PlusIcon } from '../components/Icons.js'
+import { DayStrip } from '../components/charts/DayStrip.js'
+import { Sect } from '../components/charts/liquid.js'
+import { cragWeek, hasGoodHours, type ListDay } from '../lib/listWeek.js'
+import { shortDay } from '../lib/overview.js'
 
 /**
  * `/` — the Conditions section, in the v2 layout: a header band carrying the
@@ -83,6 +87,14 @@ export function LocationList() {
     queries: list.map((l) => held(conditionsQuery(l.id, l.is_climbing_location), listSettled)),
   })
   const alerts = useQueries({ queries: list.map((l) => held(alertsQuery(l.id), listSettled)) })
+
+  // The week each crag's readings carry, and the day picked over the list (owner, 2026-12-06).
+  const weeks = list.map((l, i) => (l.is_climbing_location ? cragWeek(conditions[i]?.data) : null))
+  const pickerWeek = weeks.find((w): w is ListDay[] => w !== null && w.length > 0) ?? null
+  const [pickedDay, setPickedDay] = useState(0)
+  // A picked day the readings no longer reach falls back to today.
+  const day = pickerWeek !== null && pickedDay < pickerWeek.length ? pickedDay : 0
+  const openDaily = useCallback((id: string) => void navigate(`/location/${id}?tab=daily`), [navigate])
 
   const settledScores = settledScoresOf(list, conditions)
   const scores = settledScores ?? rememberedScoresOf(list, remembered)
@@ -174,6 +186,14 @@ export function LocationList() {
             <SortControl value={sort} onChange={setSort} />
           </div>
         ) : null}
+        {pickerWeek === null ? null : (
+          <DayPicker
+            week={pickerWeek}
+            picked={day}
+            onPick={setPickedDay}
+            anyGood={(i) => weeks.some((w) => hasGoodHours(w, i))}
+          />
+        )}
       </header>
 
       <div style={{ ...stack(spacing.listGapLg), padding: `${spacing.sectionGap}px`, paddingBottom: navClearance }}>
@@ -200,9 +220,20 @@ export function LocationList() {
                 listSettled={listSettled}
                 onOpen={openLocation}
                 index={i}
+                day={day}
               />
             ))}
           </section>
+        )}
+        {pickerWeek === null ? null : (
+          <WeekGrid
+            labels={pickerWeek.map((d, i) => (i === 0 ? 'Today' : shortDay(d.local_date, pickerWeek[0]?.local_date ?? '')))}
+            rows={ordered.flatMap((l) => {
+              const w = weeks[list.indexOf(l)] ?? null
+              return w === null ? [] : [{ id: l.id, name: l.name, week: w }]
+            })}
+            onOpen={openDaily}
+          />
         )}
       </div>
       </PullToRefresh>
@@ -356,5 +387,138 @@ function SortControl({ value, onChange }: { value: SortMode; onChange: (mode: So
         ))}
       </select>
     </label>
+  )
+}
+
+/**
+ * The day the list reads (WT6 UI Fix mockup, `dayPicker`): Today and the six
+ * days after it, each with its date and a dot when any crag has good hours
+ * that day. Counted from each crag's own today (`lib/listWeek.ts`).
+ */
+function DayPicker({
+  week,
+  picked,
+  onPick,
+  anyGood,
+}: {
+  week: readonly ListDay[]
+  picked: number
+  onPick: (index: number) => void
+  anyGood: (index: number) => boolean
+}) {
+  const today = week[0]?.local_date ?? ''
+  return (
+    <div role="group" aria-label="Day" style={{ display: 'flex', gap: '4px', marginTop: `${spacing.listGap}px` }}>
+      {week.map((d, i) => {
+        const on = i === picked
+        const good = anyGood(i)
+        const name = i === 0 ? 'Today' : shortDay(d.local_date, today)
+        return (
+          <button
+            key={d.local_date}
+            type="button"
+            aria-pressed={on}
+            aria-label={`${name} ${Number(d.local_date.slice(8))}${good ? ', good hours somewhere' : ''}`}
+            onClick={() => onPick(i)}
+            style={{
+              ...bareButton,
+              flex: 1,
+              minWidth: 0,
+              minHeight: '52px',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '2px',
+              padding: '6px 0',
+              borderRadius: `${radius.rowV2}px`,
+              backgroundColor: on ? colorsV2.raised : 'transparent',
+            }}
+          >
+            <span style={{ ...typeV2.controlValue, color: on ? colorsV2.txt1 : colorsV2.txtTab }}>{name}</span>
+            <span style={{ ...typeV2.daySmall, color: colorsV2.txtMuted }}>{Number(d.local_date.slice(8))}</span>
+            <span
+              aria-hidden="true"
+              style={{
+                width: '5px',
+                height: '5px',
+                borderRadius: '50%',
+                backgroundColor: good ? colors.good : 'transparent',
+              }}
+            />
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/**
+ * Your crags this week (WT6 UI Fix mockup, the matrix under the list): a row
+ * per crag, a small strip per day. A cell opens that crag's Daily. Only crags
+ * whose readings carry the week; a city has no row.
+ */
+function WeekGrid({
+  labels,
+  rows,
+  onOpen,
+}: {
+  labels: readonly string[]
+  rows: readonly { id: string; name: string; week: readonly ListDay[] }[]
+  onOpen: (id: string) => void
+}) {
+  if (rows.length === 0) return null
+  const columns = `minmax(64px, 1.3fr) repeat(${labels.length}, minmax(0, 1fr))`
+  return (
+    <section style={{ ...sectionV2, padding: '0 2px' }}>
+      <Sect title="Your crags this week" aside="tap a day" />
+      <div style={{ display: 'grid', gridTemplateColumns: columns, columnGap: '4px', rowGap: '8px', alignItems: 'center' }}>
+        <span />
+        {labels.map((l, i) => (
+          <span key={i} style={{ ...typeV2.daySmall, color: colorsV2.txtMuted, textAlign: 'center' }}>
+            {l}
+          </span>
+        ))}
+        {rows.map((r) => (
+          <WeekRow key={r.id} row={r} count={labels.length} onOpen={onOpen} />
+        ))}
+      </div>
+      <p style={{ ...typeV2.rowSmall, color: colorsV2.txtMuted, margin: `${spacing.listGap}px 0 0` }}>
+        Each strip is a day’s hours, 7 AM to 7 PM: tall is a high score, short a low one, blue is rain, and a flat stub
+        is dark or unread.
+      </p>
+    </section>
+  )
+}
+
+function WeekRow({
+  row: r,
+  count,
+  onOpen,
+}: {
+  row: { id: string; name: string; week: readonly ListDay[] }
+  count: number
+  onOpen: (id: string) => void
+}) {
+  return (
+    <>
+      <span style={{ ...typeV2.rowSmall, color: colorsV2.txt1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {r.name}
+      </span>
+      {Array.from({ length: count }, (_, i) => {
+        const d = r.week[i]
+        if (d === undefined || d.marks === null) return <span key={i} />
+        return (
+          <button
+            key={d.local_date}
+            type="button"
+            aria-label={`${r.name}, ${d.local_date}: ${d.score === null ? 'no score' : `score ${d.score}`}. Open Daily.`}
+            onClick={() => onOpen(r.id)}
+            style={{ ...bareButton, width: '100%', minHeight: '32px', padding: '4px 0', display: 'block' }}
+          >
+            <DayStrip marks={d.marks} width={40} height={24} gap={0.8} />
+          </button>
+        )
+      })}
+    </>
   )
 }

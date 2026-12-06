@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { HourlyReading, HourlyReadings, HourlySeries, ReadingsDay, SkyDay, SkySeries } from '@weatherteam6/types'
+import type { HourlyReading, HourlyReadings, HourlySample, HourlySeries, ReadingsDay, SkyDay, SkySeries } from '@weatherteam6/types'
 import { skyToday, toConditionsReadings } from './conditionsReadings.js'
 
 const hour = (validAt: string, score: number): HourlyReading => ({
@@ -35,17 +35,71 @@ const readings = (over: Partial<HourlyReadings> = {}): HourlyReadings => ({
   ...over,
 })
 
+const sample = (validAt: string, localDate: string, precipMm: number | null = 0): HourlySample => ({
+  valid_at: validAt,
+  local_date: localDate,
+  temp_c: null,
+  dewpoint_c: null,
+  humidity_pct: null,
+  precip_mm: null,
+  wind_kmh: null,
+  wind_gust_kmh: null,
+  wind_dir_deg: null,
+  cloud_pct: null,
+  pressure_hpa: null,
+  temp_c_p10: null,
+  temp_c_p50: null,
+  temp_c_p90: null,
+  wind_kmh_p10: null,
+  wind_kmh_p50: null,
+  wind_kmh_p90: null,
+  precip_mm_mean: precipMm,
+  precip_mm_p10: null,
+  precip_mm_p90: null,
+  precip_chance_pct: null,
+  member_count: 143,
+})
+
 /** The fields of the series this reads. `-6h` so a UTC offset would show. */
 const series = (
   r: HourlyReadings = readings(),
   checkedAt?: string | null,
-): Pick<HourlySeries, 'readings' | 'utc_offset_seconds' | 'checked_at'> => ({
+  hours: HourlySample[] = [],
+): Pick<HourlySeries, 'readings' | 'utc_offset_seconds' | 'checked_at' | 'hours' | 'sky'> => ({
   readings: r,
+  hours,
   utc_offset_seconds: -6 * 3600,
   ...(checkedAt === undefined ? {} : { checked_at: checkedAt }),
 })
 
 describe('toConditionsReadings', () => {
+  /**
+   * The Conditions list's week (owner, 2026-12-06): every day the readings
+   * cover, and a strip per day by the same rule Daily draws. At UTC−6, 14:00Z
+   * is 8 AM local: its column carries that hour's score, and the 15:00Z stamp's
+   * rain is 9 AM's, read from the end of the hour, never 8 AM's.
+   */
+  it('carries the week as days and hour strips, on the location clock', () => {
+    const out = toConditionsReadings(
+      series(readings(), null, [
+        sample('2026-09-21T14:00:00.000Z', '2026-09-21'),
+        sample('2026-09-21T15:00:00.000Z', '2026-09-21'),
+        sample('2026-09-21T16:00:00.000Z', '2026-09-21', 0.5),
+      ]),
+      '2026-09-21',
+      new Date('2026-09-21T15:10:00.000Z'),
+    )
+    expect(out.days?.map((d) => d.local_date)).toEqual(['2026-09-21', '2026-09-22'])
+    expect(out.strips?.map((s) => s.local_date)).toEqual(['2026-09-21', '2026-09-22'])
+    const today = out.strips?.[0]?.marks ?? []
+    expect(today.find((m) => m.hour === 8)).toEqual({ hour: 8, kind: 'score', score: 80 })
+    expect(today.find((m) => m.hour === 9)).toEqual({ hour: 9, kind: 'rain' })
+    // No row for 10 AM: a gap, never a score.
+    expect(today.find((m) => m.hour === 10)).toEqual({ hour: 10, kind: 'gap' })
+    // The second day has no hourly rows at all here: every column is a gap.
+    expect(out.strips?.[1]?.marks.every((m) => m.kind === 'gap')).toBe(true)
+  })
+
   it('carries the model and picks the hour covering now', () => {
     const out = toConditionsReadings(
       series(),

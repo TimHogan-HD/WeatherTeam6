@@ -242,7 +242,7 @@ html[data-page='fade']::view-transition-new(root) {
   animation-delay: calc(var(--wt6-i, 0) * var(--wt6-motion-rise-step-ms) + var(--wt6-motion-pop-delay-ms));
 }
 
-/* Daily's temperature bar growing out from its low end, after its row. */
+/* Daily's temperature bar growing out from its low end, or a crag's hour strip from 7 AM, after its row. */
 @keyframes wt6-grow-x {
   from {
     transform: scaleX(0);
