@@ -337,7 +337,7 @@ export type CragTabProps = {
   sky: {
     lat: number
     lon: number
-    /** `/hourly`'s offset; null while it loads (no dial then: a guessed offset moves sunrise). */
+    /** The picked day's offset (`dayOffsetSeconds`); null while `/hourly` loads or nothing pins that day (no dial then: a guessed offset moves sunrise). */
     utcOffsetSeconds: number | null
     nowMs: number
     today: string

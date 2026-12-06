@@ -76,7 +76,7 @@ Saved places, known crags, rock types, the guidebook snapshot and the logbook.
   (a typed facing is never turned into hours, owner). Since 2026-12-06 a measured face's bar
   spans the hour before sunrise to the hour after sunset and carries a mark at the time the
   sun dial reads (`SunDial.tsx`; rise and set from `solarPosition`, `lib/daylight.ts`, on
-  `/hourly`'s offset, no dial until it answers). Since variant B (`crag-tab-focus.html`,
+  the picked day's own offset, `dayOffsetSeconds`, since a day past a DST change is not on today's; no dial until `/hourly` answers or when nothing pins the day). Since variant B (`crag-tab-focus.html`,
   owner 2026-11-29) the card groups them by the picked day's sun: In sun (a bar each), In
   shade all day, No face measured (OpenBeta walls), and Your walls, whose rows each say
   "Sun not measured".

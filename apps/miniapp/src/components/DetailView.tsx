@@ -31,6 +31,7 @@ import { SourcesFooter, type SourceEntry } from './SourcesFooter.js'
 import { formatTickDate, localDateString } from '../lib/logbook.js'
 import { cragWalls, dampOnDay, findCragWall } from '../lib/cragWalls.js'
 import { localYmd } from '../lib/sunOnWall.js'
+import { dayOffsetSeconds } from '../lib/daylight.js'
 import { InlineError, Skeleton } from './States.js'
 import { DailyList } from './DailyList.js'
 import { LocationIdentity } from './LocationIdentity.js'
@@ -490,7 +491,16 @@ export function DetailView({
               : {
                   lat: location.lat,
                   lon: location.lon,
-                  utcOffsetSeconds,
+                  // The picked day's own offset: across a DST change it is not today's.
+                  utcOffsetSeconds:
+                    utcOffsetSeconds === null
+                      ? null
+                      : dayOffsetSeconds(day, {
+                          timeZone: sunWalls?.time_zone ?? location.timezone ?? null,
+                          hours: hourly?.data?.hours ?? [],
+                          today,
+                          todayOffsetSeconds: utcOffsetSeconds,
+                        }),
                   nowMs: now,
                   today,
                   day,
