@@ -67,12 +67,12 @@
     "check:ui": "tsx src/scripts/checkUi.ts"
   },
   "dependencies": {
-    "@neondatabase/serverless": "^1.2.1",
+    "@neondatabase/serverless": "^1.2.2",
     "@weatherteam6/types": "*",
     "drizzle-orm": "^0.45.4",
     "express": "^5.3.0",
     "pino": "^10.4.0",
-    "ws": "^8.23.0"
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@stryker-mutator/core": "^10.1.1",
