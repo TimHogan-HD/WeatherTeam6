@@ -14,16 +14,16 @@
     "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
-    "@tabler/icons-react": "^3.52.0",
+    "@tabler/icons-react": "^3.54.0",
     "@tanstack/react-query": "^5.108.4",
-    "@vercel/speed-insights": "^2.1.0",
+    "@vercel/speed-insights": "^2.1.1",
     "@weatherteam6/design": "*",
     "@weatherteam6/types": "*",
     "maplibre-contour": "^0.2.0",
-    "maplibre-gl": "^6.19.0",
+    "maplibre-gl": "^6.20.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-router-dom": "^7.18.6"
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@types/geojson": "^7946.0.16",
