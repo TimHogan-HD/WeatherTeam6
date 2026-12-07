@@ -118,7 +118,7 @@ export function SunDial({
         aria-label="Time of day, sunrise to sunset"
         aria-valuemin={Math.round(riseMin)}
         aria-valuemax={Math.round(setMin)}
-        aria-valuenow={Math.round(value)}
+        aria-valuenow={Math.round(Math.min(setMin, Math.max(riseMin, value)))}
         aria-valuetext={`${time}, ${left}`}
         onKeyDown={onKey}
         style={{ position: 'absolute', inset: 0, borderRadius: `${radius.cardV2}px` }}
