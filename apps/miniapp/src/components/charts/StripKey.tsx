@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { colorsV2 } from '@weatherteam6/design/tokens'
-import { SCORE_BANDS, STRIP_FROM_HOUR, STRIP_TO_HOUR } from '@weatherteam6/types'
+import { SCORE_BANDS } from '@weatherteam6/types'
+import { FULL_STRIP_SPAN, type StripSpan } from '../../lib/listWeek.js'
 import { typeV2 } from '../../theme/tokens.css.js'
 import { scoreRampColor } from './chartStyle.js'
 
@@ -12,7 +13,6 @@ import { scoreRampColor } from './chartStyle.js'
  * strip draws its mark (hollow with a cap, rain a blue bar, dark a stub).
  */
 
-const HOURS = STRIP_TO_HOUR - STRIP_FROM_HOUR + 1
 const LABEL_EVERY = 3
 
 /** "7a", "1p": the app's short hour, as in "Good 9a–4p". */
@@ -23,10 +23,30 @@ function shortHour(h: number): string {
 
 const small: CSSProperties = { ...typeV2.rowSmall, color: colorsV2.txtMuted, whiteSpace: 'nowrap' }
 
-/** Hour labels on a strip's columns from 7 AM to 7 PM, every third hour (or `every`). */
-export function StripScale({ every = LABEL_EVERY, style }: { every?: number; style?: CSSProperties }) {
+/**
+ * Hour labels on a strip's columns over `span`: every third hour (or `every`)
+ * from its first, or with `ends` its first, middle and last hour.
+ */
+export function StripScale({
+  span = FULL_STRIP_SPAN,
+  every = LABEL_EVERY,
+  ends = false,
+  style,
+}: {
+  span?: StripSpan
+  every?: number
+  ends?: boolean
+  style?: CSSProperties
+}) {
+  const HOURS = span.to - span.from + 1
   const labels: number[] = []
-  for (let i = 0; i < HOURS; i += every) labels.push(i)
+  if (ends) {
+    labels.push(0)
+    if (HOURS >= 5) labels.push(Math.floor((HOURS - 1) / 2))
+    if (HOURS >= 2) labels.push(HOURS - 1)
+  } else {
+    for (let i = 0; i < HOURS; i += every) labels.push(i)
+  }
   return (
     <span data-strip-scale="" aria-hidden="true" style={{ position: 'relative', display: 'block', height: '16px', ...style }}>
       {labels.map((i) => (
@@ -40,7 +60,7 @@ export function StripScale({ every = LABEL_EVERY, style }: { every?: number; sty
             transform: 'translateX(-50%)',
           }}
         >
-          {shortHour(STRIP_FROM_HOUR + i)}
+          {shortHour(span.from + i)}
         </span>
       ))}
     </span>

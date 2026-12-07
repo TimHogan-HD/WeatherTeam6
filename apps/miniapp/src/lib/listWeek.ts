@@ -1,4 +1,6 @@
 import {
+  STRIP_FROM_HOUR,
+  STRIP_TO_HOUR,
   summarizeReadings,
   type Conditions,
   type ReadingsDay,
@@ -75,4 +77,34 @@ export function markScore(marks: readonly StripMark[] | null, hour: number | nul
 /** Whether the crag has any good hours on the picked day: the picker's dot. */
 export function hasGoodHours(week: readonly ListDay[] | null, index: number): boolean {
   return (week?.[index]?.day?.window ?? null) !== null
+}
+
+/** The hours a set of strips draws, first and last inclusive. */
+export type StripSpan = { from: number; to: number }
+
+export const FULL_STRIP_SPAN: StripSpan = { from: STRIP_FROM_HOUR, to: STRIP_TO_HOUR }
+
+/**
+ * The hours with light in any of these strips (owner, 2026-12-07: "what's with
+ * the blank bars at the end of the 7pm range"). In December the sun is down by
+ * 5 PM, so a fixed 7 AM to 7 PM strip ended in three dark stubs on every row.
+ * One span for every strip on a screen keeps their columns in line; an hour
+ * without a reading is not dark and stays. No light anywhere: the full span.
+ */
+export function lightSpan(strips: readonly (readonly StripMark[] | null)[]): StripSpan {
+  let from = Infinity
+  let to = -Infinity
+  for (const marks of strips) {
+    for (const m of marks ?? []) {
+      if (m.kind === 'dark') continue
+      from = Math.min(from, m.hour)
+      to = Math.max(to, m.hour)
+    }
+  }
+  return from > to ? FULL_STRIP_SPAN : { from, to }
+}
+
+/** A strip's marks inside a span. */
+export function inSpan<M extends StripMark>(marks: readonly M[], span: StripSpan): M[] {
+  return marks.filter((m) => m.hour >= span.from && m.hour <= span.to)
 }

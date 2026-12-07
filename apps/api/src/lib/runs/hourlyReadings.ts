@@ -31,7 +31,7 @@
  * while still looking plausible. Same rule as the per-day score join in
  * `computeLiveForecast`.
  */
-import { CLIMB_HOURS_DEFAULT, RAIN_SPLIT_MIN_SCORE } from '@weatherteam6/types'
+import { CLIMB_HOURS_DEFAULT, RAIN_SPLIT_MIN_SCORE, solarPosition } from '@weatherteam6/types'
 import type {
   ClimbHours,
   ConditionsWindow,
@@ -291,6 +291,20 @@ function pastDays(
 }
 
 /**
+ * Whether the sun is up for any of the hour that starts at `validAt`: the hour
+ * a strip draws at that stamp's score, dark when the sun is down at both ends
+ * (`skySeries.ts`'s daylight rule). An unreadable position counts as up, so a
+ * failure never hides an hour.
+ */
+function sunUpDuring(validAt: string, lat: number, lon: number): boolean {
+  const start = Date.parse(validAt)
+  const a = solarPosition(new Date(start), lat, lon)
+  const b = solarPosition(new Date(start + 3_600_000), lat, lon)
+  if (a === null || b === null) return true
+  return Math.max(a.elevationDeg, b.elevationDeg) > 0
+}
+
+/**
  * The window's hours not yet over, by local date. Today counts only from the
  * hour covering now: an hour that has passed cannot carry the day.
  */
@@ -410,8 +424,12 @@ export function buildHourlyReadings(input: BuildReadingsInput): HourlyReadings {
     const dayHours = byDate.get(local_date) ?? []
     // Good hours are read inside the climbing hours, as the day's score is: over
     // the whole day, an evening run printed "Good 9p–11p" on a card whose strip
-    // and score stop at 7 PM (owner, 2026-12-07).
-    const climbable = dayHours.filter((h) => inClimbHours(h.valid_at, input.utcOffsetSeconds, climbHours))
+    // and score stop at 7 PM (owner, 2026-12-07). And only while the sun is up
+    // for some of the hour, as the strip draws it: in December "Good 8a–6p" ran
+    // two hours past a strip that ends at dusk (owner, 2026-12-07).
+    const climbable = dayHours.filter(
+      (h) => inClimbHours(h.valid_at, input.utcOffsetSeconds, climbHours) && sunUpDuring(h.valid_at, input.lat, input.lon),
+    )
     const window: ConditionsWindow | null = bestWindow(climbable, { score: minScore })
 
     /**

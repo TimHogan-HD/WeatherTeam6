@@ -406,7 +406,8 @@ describe('the day window', () => {
    */
   it('finds good hours only inside the climbing hours, on the local clock', () => {
     const localHour = (iso: string, offset: number) => new Date(Date.parse(iso) + offset * 1000).getUTCHours()
-    for (const offset of [0, -5 * 3600]) {
+    // The fixture's crag is near Las Vegas: on UTC its 8 AM to 6 PM is mostly night.
+    for (const offset of [-7 * 3600, -6 * 3600]) {
       const out = buildHourlyReadings(input({ windowMinScore: 0, utcOffsetSeconds: offset }))
       const day = out.days.find((d) => d.local_date === '2026-09-22')!
       expect(day.window).not.toBeNull()
@@ -419,6 +420,25 @@ describe('the day window', () => {
       expect(localHour(w.from, offset)).toBe(10)
       expect(w.hours).toBeLessThanOrEqual(3)
     }
+  })
+
+  /**
+   * December's "Good 8a–6p" ran two hours past dusk. With every hour of the day
+   * open and clearing the minimum, the run is bounded by the sun alone: the
+   * fixture's crag (36° N, 115° W, local −7 h) sees the sun from about 6 AM to
+   * 7 PM on 22 September.
+   */
+  it('finds good hours only while the sun is up', () => {
+    const offset = -7 * 3600
+    const localHour = (iso: string) => new Date(Date.parse(iso) + offset * 1000).getUTCHours()
+    const out = buildHourlyReadings(
+      input({ windowMinScore: 0, utcOffsetSeconds: offset, climbHours: { first: 0, last: 23 } }),
+    )
+    const w = out.days.find((d) => d.local_date === '2026-09-22')!.window!
+    expect(localHour(w.from)).toBeGreaterThanOrEqual(5)
+    expect(localHour(w.from)).toBeLessThanOrEqual(6)
+    expect(localHour(w.to)).toBeGreaterThanOrEqual(17)
+    expect(localHour(w.to)).toBeLessThanOrEqual(18)
   })
 
   /**

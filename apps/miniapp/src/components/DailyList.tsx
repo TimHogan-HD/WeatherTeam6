@@ -9,7 +9,7 @@ import { scoredDays, shortDay, type DayReadings } from '../lib/overview.js'
 import { scoreRampColor } from './charts/chartStyle.js'
 import { DayStrip } from './charts/DayStrip.js'
 import { StripKey, StripScale } from './charts/StripKey.js'
-import { localHour, markScore } from '../lib/listWeek.js'
+import { inSpan, lightSpan, localHour, markScore, type StripSpan } from '../lib/listWeek.js'
 import { Sect } from './charts/liquid.js'
 import { AboutNote } from './AboutNote.js'
 
@@ -53,6 +53,12 @@ export function dayRainChance(
   return chances.length === 0 ? null : Math.round(Math.max(...chances))
 }
 
+/** "7 AM to 4 PM": a strip span's first and last hour. */
+function spanWords(span: StripSpan): string {
+  const word = (h: number) => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? 'AM' : 'PM'}`
+  return `${word(span.from)} to ${word(span.to)}`
+}
+
 /** What the rows are, said once under them. */
 const FOOT_SCORE =
   'A day score is the worst hour of the best three-hour run inside your climbing hours (8 AM to 6 PM unless you change them on Profile); today counts only hours still ahead.'
@@ -60,7 +66,7 @@ const FOOT_BAR = 'The bar spans each day from low to high, on one scale for the 
 const FOOT_CHANCE = 'Chance of rain is the highest hourly share of wet ensemble members.'
 const FOOT_TAP = 'Tap a day for its hours.'
 const FOOT_STRIP =
-  'Each strip is the day\u2019s hours, 7 AM to 7 PM: tall is a high score, short a low one, blue is rain, and a flat stub is dark or unread.'
+  'Each strip is the day\u2019s daylight hours: tall is a high score, short a low one, blue is rain, and a flat stub is dark or unread.'
 const FOOT_SUN = 'Sun is the hours of bright sunshine.'
 
 /**
@@ -169,16 +175,18 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
   const lo = temps.length === 0 ? 0 : Math.min(...temps)
   const span = temps.length === 0 ? 1 : Math.max(...temps) - lo || 1
   const pct = (c: number) => ((c - lo) / span) * 100
+  // The week's daylight hours, one span for every row so their columns line up (owner, 2026-12-07: blank bars after dark).
+  const hoursSpan = lightSpan(series === null ? [] : rows.map((day) => dayStrip(series, day.forecast_date)))
   return (
     <section style={sectionV2}>
-      <Sect title="Seven days" aside={strips ? (onSelectDay === undefined ? '7 AM to 7 PM' : 'tap a day for its hours') : 'low–high · chance of rain'} />
+      <Sect title="Seven days" aside={strips ? (onSelectDay === undefined ? spanWords(hoursSpan) : 'tap a day for its hours') : 'low–high · chance of rain'} />
       {strips ? (
         <>
           {/* What a bar is (owner, 2026-12-07: no key for the colours, nothing saying which hour a bar is). */}
           <StripKey style={{ margin: '0 0 12px' }} />
           <div style={{ ...stripGrid, padding: '0 0 2px', borderBottom: 'none' }}>
             <span />
-            <StripScale />
+            <StripScale span={hoursSpan} />
             <span />
           </div>
         </>
@@ -209,7 +217,7 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
                 }}
               />
             )
-          const marks = series === null ? [] : dayStrip(series, day.forecast_date)
+          const marks = series === null ? [] : inSpan(dayStrip(series, day.forecast_date), hoursSpan)
           const stripContent = !strips || series === null ? null : (
             <>
               {/* Beside both lines, so the strip and its stats sit together with no gap between (owner, 2026-12-07). */}
