@@ -192,7 +192,7 @@ each day's row is its name and date, an hour strip, and the day's score at the r
 Hourly and Precip tabs' (no duplicated data). The strip (`charts/DayStrip.tsx`, rule in
 `packages/types/src/dayStrip.ts`) is 7 AM to 7 PM, one column per hour read as Hourly reads its rows: a
 bar as tall as the hour's score on a fixed 0–100 scale in the score ramp, a short blue bar
-for measurable rain, a flat stub for a dark or unread hour, never a bar. Quiet by default (owner, 2026-12-07: the strips overpowered Daily and the list): 18 px tall, bars at two-thirds strength, so the day's score stays the loudest figure; only the list's lit hour is full colour. A city keeps the
+for measurable rain, a flat stub for a dark or unread hour, never a bar. Short by default (owner, 2026-12-07: the strips overpowered Daily and the list): 18 px tall in the full score colours, with the rows tight around them. A city keeps the
 layout below.
 
 **Daily** (`DailyList.tsx`; owner 2026-11-24, mockup `design-mockups/daily-card-text.html`, score

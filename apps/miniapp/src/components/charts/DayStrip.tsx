@@ -13,16 +13,12 @@ import { scoreRampColor } from './chartStyle.js'
  *   cap in their colour, so the hour the big figure reads stands out.
  * - `run`: the day's good hours underlined, first and last hour inclusive.
  *
- * Quiet by default (owner, 2026-12-07: the strips overpowered Daily and the
- * list): short, and a bar's colour at `QUIET_FILL` so the day's score figure,
- * not the strip, is the loudest thing in a row. Only the lit hour is drawn at
- * full colour.
+ * Short by default (owner, 2026-12-07: the strips overpowered Daily and the
+ * list), in the app's full score colours: a faded fill read as not the app.
  */
 const W = 338
 const TOP = 1
 const RUN_H = 4
-/** A bar's fill strength when no hour is lit. */
-const QUIET_FILL = 0.65
 
 export function DayStrip({
   marks,
@@ -55,8 +51,7 @@ export function DayStrip({
           const h = Math.max(2, (m.score / 100) * (base - TOP))
           const rx = Math.min(1.5, w / 4)
           if (selectedHour === null || selectedHour === m.hour) {
-            const opacity = selectedHour === null ? QUIET_FILL : 1
-            return <rect key={m.hour} data-strip="score" x={x} y={base - h} width={w} height={h} rx={rx} fill={scoreRampColor(m.score)} fillOpacity={opacity} />
+            return <rect key={m.hour} data-strip="score" x={x} y={base - h} width={w} height={h} rx={rx} fill={scoreRampColor(m.score)} />
           }
           return (
             <g key={m.hour} data-strip="score-dim">
@@ -66,7 +61,7 @@ export function DayStrip({
           )
         }
         if (m.kind === 'rain') {
-          return <rect key={m.hour} data-strip="rain" x={x} y={base - 4} width={w} height={4} rx={1} fill={colorsV2.rainMark} fillOpacity={QUIET_FILL} />
+          return <rect key={m.hour} data-strip="rain" x={x} y={base - 4} width={w} height={4} rx={1} fill={colorsV2.rainMark} />
         }
         return <rect key={m.hour} data-strip={m.kind} x={x} y={base - 2} width={w} height={2} rx={1} fill={colorsV2.txtTab} fillOpacity={0.3} />
       })}
