@@ -73,7 +73,7 @@ function Item({ children, label }: { children: ReactNode; label: string }) {
   )
 }
 
-/** One line: each hour's bar is its score, coloured by band; rain and dark hours. */
+/** One line: each hour's bar is its score, coloured by band; rain; and the stub, a dark hour or one with no reading. */
 export function StripKey({ style }: { style?: CSSProperties }) {
   const { mostlyDry, mixed } = SCORE_BANDS
   return (
