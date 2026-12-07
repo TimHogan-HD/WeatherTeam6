@@ -8,6 +8,7 @@ import { findToday } from '../lib/forecast.js'
 import { scoredDays, shortDay, type DayReadings } from '../lib/overview.js'
 import { scoreRampColor } from './charts/chartStyle.js'
 import { DayStrip } from './charts/DayStrip.js'
+import { runHours } from '../lib/listWeek.js'
 import { Sect } from './charts/liquid.js'
 import { AboutNote } from './AboutNote.js'
 
@@ -198,7 +199,8 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
               </span>
               {/* Sweeps in from 7 AM after its row, as the temperature bar grew from its low end. */}
               <span className="wt6-grow-x" style={{ ...step, display: 'block', alignSelf: 'end' }}>
-                <DayStrip marks={dayStrip(series, day.forecast_date)} />
+                {/* The Conditions card's strip exactly (owner, 2026-12-07): its height and its good-hours underline. */}
+                <DayStrip marks={dayStrip(series, day.forecast_date)} height={22} run={d.span === null || readings === null ? null : runHours(readings.days.find((r) => r.local_date === day.forecast_date)?.window ?? null, readings.utcOffsetSeconds)} />
               </span>
               <b
                 data-day-score=""
