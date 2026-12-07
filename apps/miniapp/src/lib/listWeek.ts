@@ -82,31 +82,24 @@ export function hasGoodHours(week: readonly ListDay[] | null, index: number): bo
 /** The hours a set of strips draws, first and last inclusive. */
 export type StripSpan = { from: number; to: number }
 
+/** The default strip, 7 AM to 7 PM: climbing hours of 8 AM to 6 PM, plus one hour each side. */
 export const FULL_STRIP_SPAN: StripSpan = { from: STRIP_FROM_HOUR, to: STRIP_TO_HOUR }
 
 /**
- * The hours with light in any of these strips (owner, 2026-12-07: "what's with
- * the blank bars at the end of the 7pm range"). In December the sun is down by
- * 5 PM, so a fixed 7 AM to 7 PM strip ended in three dark stubs on every row.
- * One span for every strip on a screen keeps their columns in line. Only a read
- * hour (a score or rain) counts as light: an unread hour is a gap whether or not
- * the sun is up, so a day the readings stop short of, or a strip with no sky,
- * would otherwise stretch every row back to 7 PM. Nothing read: the full span.
+ * The hours these strips draw, for the scale under them: the reader's climbing
+ * hours plus one each side, as the API cut them (`stripHours`, owner
+ * 2026-12-07). Read from the marks rather than the reader's settings, so the
+ * scale names the hours actually drawn, even from a response cached before a
+ * change on Profile. Nothing given: the default span.
  */
-export function lightSpan(strips: readonly (readonly StripMark[] | null)[]): StripSpan {
+export function marksSpan(strips: readonly (readonly StripMark[] | null)[]): StripSpan {
   let from = Infinity
   let to = -Infinity
   for (const marks of strips) {
     for (const m of marks ?? []) {
-      if (m.kind !== 'score' && m.kind !== 'rain') continue
       from = Math.min(from, m.hour)
       to = Math.max(to, m.hour)
     }
   }
   return from > to ? FULL_STRIP_SPAN : { from, to }
-}
-
-/** A strip's marks inside a span. */
-export function inSpan<M extends StripMark>(marks: readonly M[], span: StripSpan): M[] {
-  return marks.filter((m) => m.hour >= span.from && m.hour <= span.to)
 }

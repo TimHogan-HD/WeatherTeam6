@@ -14,8 +14,7 @@ import { useAlerts, useConditions, useForecast, useRainNow } from '../hooks/useW
 import { hourlyQuery } from '../hooks/useHourly.js'
 import { useNow } from '../hooks/useNow.js'
 import { shortDay, shortSpan } from '../lib/overview.js'
-import { FULL_STRIP_SPAN, OTHER_DAY_HOUR, cragWeek, inSpan, localHour, markScore, type StripSpan } from '../lib/listWeek.js'
-import { STRIP_FROM_HOUR, STRIP_TO_HOUR } from '@weatherteam6/types'
+import { OTHER_DAY_HOUR, cragWeek, localHour, markScore, marksSpan } from '../lib/listWeek.js'
 import { DayStrip } from './charts/DayStrip.js'
 import { StripScale } from './charts/StripKey.js'
 import { SkyIcon } from './Icons.js'
@@ -72,7 +71,6 @@ export function LocationCard({
   onOpen,
   index,
   day = 0,
-  span = FULL_STRIP_SPAN,
 }: {
   location: Location
   /** What this row showed last time on this device, drawn until all three live answers are in. */
@@ -87,8 +85,6 @@ export function LocationCard({
    * Today reads the hour covering now; any other day reads 1 PM, as the mockup does.
    */
   day?: number
-  /** The daylight hours every strip on the list draws (`lightSpan`). */
-  span?: StripSpan
 }) {
   const first = index === 0
   // Fixed at mount, so a list re-sorting as answers arrive never restarts a rise. The
@@ -156,18 +152,18 @@ export function LocationCard({
       ? markScore(picked?.marks ?? null, OTHER_DAY_HOUR) === null
         ? null
         : OTHER_DAY_HOUR
-      : // Now is lit only when it is a scored hour: after dark, or before 7 AM, none is
-        // lit and every hour stays hollow, as on Daily (owner, 2026-12-07).
-        nowHour !== null && nowHour >= STRIP_FROM_HOUR && nowHour <= STRIP_TO_HOUR && markScore(picked?.marks ?? null, nowHour) !== null
+      : // Now is lit only when it is a scored hour on the strip: outside the
+        // strip's hours, none is lit, as on Daily (owner, 2026-12-07).
+        markScore(picked?.marks ?? null, nowHour) !== null
         ? nowHour
         : null
   const pickedLabel = picked === null || conditionsData?.forecast_date == null ? null : shortDay(picked.local_date, conditionsData.forecast_date)
   const strip =
     picked === null || picked.marks === null || offset === null ? null : (
       <span data-list-strip={picked.local_date} style={{ gridColumn: '2 / 4', display: 'flex', flexDirection: 'column', gap: '3px' }}>
-        <DayStrip marks={inSpan(picked.marks, span)} height={18} hollow selectedHour={stripHour} />
+        <DayStrip marks={picked.marks} height={18} selectedHour={stripHour} />
         {/* Each card's own hours (owner, 2026-12-07): a scale above the list sat too far from most strips. */}
-        <StripScale span={span} ends />
+        <StripScale span={marksSpan([picked.marks])} ends />
         <span style={{ ...typeV2.rowSmall, display: 'flex', justifyContent: 'space-between', color: colorsV2.txtMuted }}>
           <span data-list-good>
             {(() => {

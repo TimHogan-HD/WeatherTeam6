@@ -1,5 +1,5 @@
 import type { ConditionsReadings, HourlySeries, SkyDaySummary } from '@weatherteam6/types'
-import { dayStrips, readingNow } from '@weatherteam6/types'
+import { dayStrips, readingNow, stripHours, type ClimbHours } from '@weatherteam6/types'
 
 /**
  * **`HourlyReadings` → the today-shaped slice that rides on
@@ -69,6 +69,8 @@ export function toConditionsReadings(
   series: Pick<HourlySeries, 'readings' | 'utc_offset_seconds' | 'checked_at' | 'hours' | 'sky'>,
   todayStr: string,
   now: Date,
+  /** The reader's climbing hours: the strips draw them plus one hour each side (owner, 2026-12-07). */
+  climbHours?: ClimbHours | null,
 ): ConditionsReadings {
   const { readings } = series
   return {
@@ -84,7 +86,7 @@ export function toConditionsReadings(
     checked_at: series.checked_at ?? null,
     // The week, for the Conditions list's day picker and strips (owner, 2026-12-06).
     days: readings.days,
-    strips: dayStrips(series),
+    strips: dayStrips(series, stripHours(climbHours ?? undefined)),
   }
 }
 

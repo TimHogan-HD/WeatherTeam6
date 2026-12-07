@@ -100,6 +100,16 @@ describe('toConditionsReadings', () => {
     expect(out.strips?.[1]?.marks.every((m) => m.kind === 'gap')).toBe(true)
   })
 
+  /** The strips span the reader's climbing hours plus one each side (owner, 2026-12-07), not a fixed 7 to 7. */
+  it('cuts the strips to the reader’s climbing hours, an hour either side', () => {
+    const s = series(readings(), null, [sample('2026-09-21T14:00:00.000Z', '2026-09-21')])
+    const at = new Date('2026-09-21T15:10:00.000Z')
+    const hoursOf = (climbHours?: { first: number; last: number }) =>
+      toConditionsReadings(s, '2026-09-21', at, climbHours).strips?.[0]?.marks.map((m) => m.hour)
+    expect(hoursOf()).toEqual([7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19])
+    expect(hoursOf({ first: 9, last: 12 })).toEqual([8, 9, 10, 11, 12, 13])
+  })
+
   it('carries the model and picks the hour covering now', () => {
     const out = toConditionsReadings(
       series(),

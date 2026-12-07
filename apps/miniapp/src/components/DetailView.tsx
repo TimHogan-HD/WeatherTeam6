@@ -367,6 +367,7 @@ export function DetailView({
           hours={hourly?.data?.hours ?? []}
           sky={hourly?.data?.sky?.days ?? []}
           series={dayReadings === null ? null : (hourly?.data ?? null)}
+          climbHours={climbHours}
           {...(tabs === undefined || drawableDates === undefined
             ? {}
             : {

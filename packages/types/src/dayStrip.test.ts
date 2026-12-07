@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { HourlyReading, HourlySample, HourlySeries } from './hourly.js'
 import type { SunHour } from './sky.js'
-import { STRIP_FROM_HOUR, STRIP_TO_HOUR, dayStrip } from './dayStrip.js'
+import { STRIP_FROM_HOUR, STRIP_TO_HOUR, dayStrip, dayStrips, stripHours } from './dayStrip.js'
 
 const HOUR_MS = 3_600_000
 
@@ -96,9 +96,28 @@ describe('dayStrip', () => {
     expect(dayStrip(series({ hours, readings: [reading(10, 90)] }), DAY).find((m) => m.hour === 10)).toEqual({ hour: 10, kind: 'score', score: 90 })
   })
 
-  it('stubs a dark hour even when it has a score', () => {
+  it('shows a dark hour’s score: no blank bars after a December sunset', () => {
     const marks = dayStrip(series({ readings: [reading(17, 70)], sun: [sun(18, false)] }), DAY)
-    expect(marks.find((m) => m.hour === 17)).toEqual({ hour: 17, kind: 'dark' })
+    expect(marks.find((m) => m.hour === 17)).toEqual({ hour: 17, kind: 'score', score: 70 })
+  })
+
+  it('spans the reader’s climbing hours plus one hour each side', () => {
+    expect(stripHours()).toEqual({ from: 7, to: 19 })
+    expect(stripHours({ first: 10, last: 14 })).toEqual({ from: 9, to: 15 })
+    // A window at the day's edges stays inside the day.
+    expect(stripHours({ first: 0, last: 23 })).toEqual({ from: 0, to: 23 })
+    const marks = dayStrip(series({ readings: [reading(9, 40), reading(15, 60), reading(16, 90)] }), DAY, stripHours({ first: 10, last: 14 }))
+    expect(marks.map((m) => m.hour)).toEqual([9, 10, 11, 12, 13, 14, 15])
+    expect(marks[0]).toEqual({ hour: 9, kind: 'score', score: 40 })
+    expect(marks[6]).toEqual({ hour: 15, kind: 'score', score: 60 })
+  })
+
+  it('passes the span to every day', () => {
+    const s = series({ readings: [reading(6, 50)] })
+    s.readings.days = [{ local_date: DAY } as (typeof s.readings.days)[number]]
+    const [day] = dayStrips(s, stripHours({ first: 7, last: 12 }))
+    expect(day?.marks.map((m) => m.hour)).toEqual([6, 7, 8, 9, 10, 11, 12, 13])
+    expect(day?.marks[0]).toEqual({ hour: 6, kind: 'score', score: 50 })
   })
 
   it('stubs an unread hour and a missing row as gaps, never a score', () => {

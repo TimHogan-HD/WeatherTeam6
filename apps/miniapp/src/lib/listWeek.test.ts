@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Conditions, HourlyReading, ReadingsDay, StripMark } from '@weatherteam6/types'
-import { FULL_STRIP_SPAN, cragWeek, hasGoodHours, inSpan, lightSpan, markScore } from './listWeek.js'
+import { FULL_STRIP_SPAN, cragWeek, hasGoodHours, markScore, marksSpan } from './listWeek.js'
 
 /** UTC −5, the crag's clock in these fixtures. */
 const OFFSET = -5 * 3600
@@ -88,33 +88,18 @@ describe('hasGoodHours', () => {
   })
 })
 
-describe('lightSpan', () => {
-  const dark = (hour: number) => ({ hour, kind: 'dark' as const })
-  const score = (hour: number, s = 80) => ({ hour, kind: 'score' as const, score: s })
+describe('marksSpan', () => {
+  const score = (hour: number) => ({ hour, kind: 'score' as const, score: 80 })
   const gap = (hour: number) => ({ hour, kind: 'gap' as const })
 
-  it('drops the dark hours at both ends, across every strip on the screen', () => {
-    // December: one crag lit 8–16, another 7–15. The page draws 7–16.
-    const a = [dark(7), score(8), score(16), dark(17), dark(18), dark(19)]
-    const b = [score(7), score(15), dark(16), dark(17)]
-    expect(lightSpan([a, null, b])).toEqual({ from: 7, to: 16 })
+  it('names the hours the strips draw, gaps included, across every strip', () => {
+    // Climbing hours 6 AM to 3 PM: the API draws 5 AM to 4 PM, unread ends and all.
+    expect(marksSpan([[gap(5), score(9), gap(16)], null, [score(5), score(16)]])).toEqual({ from: 5, to: 16 })
   })
 
-  it('does not let unread hours stretch the span', () => {
-    // A December day beside one the readings stop short of: all gaps, no dark marks.
-    const december = [dark(7), score(8), score(16), dark(17), dark(18), dark(19)]
-    const unread = [gap(7), gap(12), gap(19)]
-    expect(lightSpan([december, unread])).toEqual({ from: 8, to: 16 })
-    expect(lightSpan([[gap(7), score(9), { hour: 15, kind: 'rain' as const }, gap(18)]])).toEqual({ from: 9, to: 15 })
-  })
-
-  it('draws the full span when nothing is lit or nothing was given', () => {
-    expect(lightSpan([[dark(7), gap(12), dark(19)]])).toEqual(FULL_STRIP_SPAN)
-    expect(lightSpan([])).toEqual(FULL_STRIP_SPAN)
-  })
-
-  it('cuts a strip to the span, keeping a dark hour inside it', () => {
-    const marks = [dark(7), score(8), dark(12), score(16), dark(17)]
-    expect(inSpan(marks, { from: 8, to: 16 }).map((m) => m.hour)).toEqual([8, 12, 16])
+  it('falls back to 7 AM to 7 PM with nothing to read', () => {
+    expect(marksSpan([])).toEqual(FULL_STRIP_SPAN)
+    expect(marksSpan([null, []])).toEqual(FULL_STRIP_SPAN)
+    expect(FULL_STRIP_SPAN).toEqual({ from: 7, to: 19 })
   })
 })

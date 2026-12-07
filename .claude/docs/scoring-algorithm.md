@@ -163,8 +163,7 @@ show two numbers on two screens.
 
 The longest run of hours with rock `drying` or `dry`, friction `fair` or better, and score
 ≥ `DEFAULT_WINDOW_MIN_SCORE` (60). Read inside the reader's climbing hours, as the day's score is (owner, 2026-12-07: an
-evening run printed "Good 9p–11p" on a day whose score stops at 18:00). And only hours with the sun up for some of the hour, as the strip draws them (owner,
-2026-12-07: in December "Good 8a–6p" ran two hours past dusk).
+evening run printed "Good 9p–11p" on a day whose score stops at 18:00).
 
 ### What reaches a screen
 

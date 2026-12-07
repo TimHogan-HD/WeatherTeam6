@@ -74,7 +74,7 @@ export async function conditionsFor(
         ? NOT_A_CRAG_READINGS
         : series === null || todayStr === null
           ? READINGS_UNAVAILABLE
-          : toConditionsReadings(series, todayStr, now),
+          : toConditionsReadings(series, todayStr, now, scoring.climbHours),
     sky_today: series === null || todayStr === null ? null : skyToday(series, todayStr),
   }
 }

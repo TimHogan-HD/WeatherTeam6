@@ -32,7 +32,7 @@ import { EmptyState, InlineError, SkeletonCards } from '../components/States.js'
 import { ChevronDownIcon, PlusIcon } from '../components/Icons.js'
 import { DayStrip } from '../components/charts/DayStrip.js'
 import { Sect } from '../components/charts/liquid.js'
-import { cragWeek, hasGoodHours, inSpan, lightSpan, type ListDay, type StripSpan } from '../lib/listWeek.js'
+import { cragWeek, hasGoodHours, type ListDay } from '../lib/listWeek.js'
 import { shortDay } from '../lib/overview.js'
 
 /**
@@ -92,8 +92,6 @@ export function LocationList() {
   // The week each crag's readings carry, and the day picked over the list (owner, 2026-12-06).
   const weeks = list.map((l, i) => (l.is_climbing_location ? cragWeek(conditions[i]?.data) : null))
   const pickerWeek = weeks.find((w): w is ListDay[] => w !== null && w.length > 0) ?? null
-  // One span of daylight hours for every strip on the page, so their columns line up.
-  const span = lightSpan(weeks.flatMap((w) => (w ?? []).map((d) => d.marks)))
   const [pickedDay, setPickedDay] = useState(0)
   // A picked day the readings no longer reach falls back to today.
   const day = pickerWeek !== null && pickedDay < pickerWeek.length ? pickedDay : 0
@@ -229,7 +227,6 @@ export function LocationList() {
                 onOpen={openLocation}
                 index={i}
                 day={day}
-                span={span}
               />
             ))}
           </section>
@@ -242,7 +239,6 @@ export function LocationList() {
               return w === null ? [] : [{ id: l.id, name: l.name, week: w }]
             })}
             onOpen={openDaily}
-            span={span}
           />
         )}
       </div>
@@ -471,12 +467,10 @@ function WeekGrid({
   labels,
   rows,
   onOpen,
-  span,
 }: {
   labels: readonly string[]
   rows: readonly { id: string; name: string; week: readonly ListDay[] }[]
   onOpen: (id: string) => void
-  span: StripSpan
 }) {
   if (rows.length === 0) return null
   const columns = `minmax(64px, 1.3fr) repeat(${labels.length}, minmax(0, 1fr))`
@@ -491,12 +485,12 @@ function WeekGrid({
           </span>
         ))}
         {rows.map((r) => (
-          <WeekRow key={r.id} row={r} count={labels.length} onOpen={onOpen} span={span} />
+          <WeekRow key={r.id} row={r} count={labels.length} onOpen={onOpen} />
         ))}
       </div>
       <p style={{ ...typeV2.rowSmall, color: colorsV2.txtMuted, margin: `${spacing.listGap}px 0 0` }}>
-        Each strip is a day’s daylight hours: tall is a high score, short a low one, blue is rain, and a flat stub
-        is dark or unread.
+        Each strip is a day’s climbing hours, an hour either side: the fill is the score, blue is rain, and an empty
+        bar is no reading.
       </p>
     </section>
   )
@@ -506,12 +500,10 @@ function WeekRow({
   row: r,
   count,
   onOpen,
-  span,
 }: {
   row: { id: string; name: string; week: readonly ListDay[] }
   count: number
   onOpen: (id: string) => void
-  span: StripSpan
 }) {
   return (
     <>
@@ -529,7 +521,7 @@ function WeekRow({
             onClick={() => onOpen(r.id)}
             style={{ ...bareButton, width: '100%', minHeight: '24px', padding: '4px 0', display: 'block' }}
           >
-            <DayStrip marks={inSpan(d.marks, span)} width={40} height={16} gap={0.8} />
+            <DayStrip marks={d.marks} width={40} height={16} gap={0.8} />
           </button>
         )
       })}
