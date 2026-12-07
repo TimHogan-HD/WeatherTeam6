@@ -136,8 +136,8 @@ does not carry.
   `lib/listWeek.ts`): a day picker under the header (Today and six days, each with its date
   and a good-colour dot when any crag has good hours that day), counted from each crag's own
   today. A crag's row draws the picked day's hour strip under its text (Daily's strip at
-  22 px, the hour the big figure reads lit and the rest dimmed with a colour cap, the good
-  hours underlined), then "Good 9a–4p" and the day's score. Today reads the hour covering
+  18 px, the hour the big figure reads lit and the rest dimmed with a colour cap; no good-hours
+  underline, owner 2026-12-07: the line under it says them), then "Good 9a–4p" and the day's score. Today reads the hour covering
   now (lit only when it is a scored hour); another day reads 1 PM, and Dryness, being now's,
   leaves the line. Under the list, **Your crags this week**: a crag × day grid of small
   strips, a cell opening that crag's Daily. All of it rides on `/conditions` and `/list`
@@ -192,7 +192,7 @@ each day's row is its name and date, an hour strip, and the day's score at the r
 Hourly and Precip tabs' (no duplicated data). The strip (`charts/DayStrip.tsx`, rule in
 `packages/types/src/dayStrip.ts`) is 7 AM to 7 PM, one column per hour read as Hourly reads its rows: a
 bar as tall as the hour's score on a fixed 0–100 scale in the score ramp, a short blue bar
-for measurable rain, a flat stub for a dark or unread hour, never a bar. Short (owner, 2026-12-07: the strips overpowered Daily and the list), in the full score colours, with the rows tight around them; Daily's is the Conditions card's strip (owner, 2026-12-07), 22 px with the good hours underlined, every hour hollow (the card's dimmed bar with a cap in its colour; owner: "I like the hollow design") and today's current hour lit. A city keeps the
+for measurable rain, a flat stub for a dark or unread hour, never a bar. Short (owner, 2026-12-07: the strips overpowered Daily and the list), in the full score colours, with the rows tight around them; Daily's is the Conditions card's strip (owner, 2026-12-07), 18 px, every hour hollow (the card's dimmed bar with a cap in its colour; owner: "I like the hollow design") and today's current hour lit. A city keeps the
 layout below.
 
 **Daily** (`DailyList.tsx`; owner 2026-11-24, mockup `design-mockups/daily-card-text.html`, score

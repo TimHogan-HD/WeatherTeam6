@@ -1,4 +1,4 @@
-import { colors, colorsV2 } from '@weatherteam6/design/tokens'
+import { colorsV2 } from '@weatherteam6/design/tokens'
 import type { StripMark } from '@weatherteam6/types'
 import { scoreRampColor } from './chartStyle.js'
 
@@ -8,10 +8,9 @@ import { scoreRampColor } from './chartStyle.js'
  * its place on the score ramp. Rain is a short blue bar; dark and unread hours
  * a flat stub. Decorative: the row it sits in says the day in words.
  *
- * The Conditions list's card adds two things (`combined.html`, `renderList`):
+ * The Conditions list's card adds one thing (`combined.html`, `renderList`):
  * - `selectedHour`: that hour is lit and the rest dimmed to the bar ink with a
  *   cap in their colour, so the hour the big figure reads stands out.
- * - `run`: the day's good hours underlined, first and last hour inclusive.
  * - `hollow`: every hour drawn that dimmed way, the lit hour (if any) aside.
  *   Daily uses it (owner, 2026-12-07: "I like the hollow design").
  *
@@ -20,7 +19,6 @@ import { scoreRampColor } from './chartStyle.js'
  */
 const W = 338
 const TOP = 1
-const RUN_H = 4
 
 export function DayStrip({
   marks,
@@ -28,7 +26,6 @@ export function DayStrip({
   width = W,
   gap: gapPx,
   selectedHour = null,
-  run = null,
   hollow = false,
 }: {
   marks: readonly StripMark[]
@@ -36,17 +33,13 @@ export function DayStrip({
   width?: number
   gap?: number
   selectedHour?: number | null
-  run?: { from: number; to: number } | null
   hollow?: boolean
 }) {
   if (marks.length === 0) return null
-  const base = height - (run === null ? 0 : RUN_H)
+  const base = height
   const cw = width / marks.length
   const gap = gapPx ?? Math.max(1, cw * 0.14)
   const w = cw - gap
-  const first = marks[0]?.hour ?? 0
-  const runFrom = run === null ? null : Math.max(run.from, first)
-  const runTo = run === null ? null : Math.min(run.to, first + marks.length - 1)
   return (
     <svg viewBox={`0 0 ${width} ${height}`} width="100%" height={height} preserveAspectRatio="none" aria-hidden="true" style={{ display: 'block' }}>
       {marks.map((m, i) => {
@@ -69,17 +62,6 @@ export function DayStrip({
         }
         return <rect key={m.hour} data-strip={m.kind} x={x} y={base - 2} width={w} height={2} rx={1} fill={colorsV2.txtTab} fillOpacity={0.3} />
       })}
-      {runFrom !== null && runTo !== null && runTo >= runFrom ? (
-        <rect
-          data-strip="run"
-          x={(runFrom - first) * cw + gap / 2}
-          y={base + 2.5}
-          width={(runTo - runFrom + 1) * cw - gap}
-          height={1.5}
-          rx={0.75}
-          fill={colors.good}
-        />
-      ) : null}
     </svg>
   )
 }
