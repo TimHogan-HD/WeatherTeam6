@@ -91,7 +91,7 @@ export function StripKey({ style }: { style?: CSSProperties }) {
       <Item label="rain">
         <Swatch kind="rain" />
       </Item>
-      <Item label="dark">
+      <Item label="dark or no reading">
         <Swatch kind="dark" />
       </Item>
     </span>
