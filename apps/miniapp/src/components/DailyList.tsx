@@ -105,8 +105,9 @@ const rowGrid: CSSProperties = {
 const stripGrid: CSSProperties = {
   ...rowGrid,
   gridTemplateColumns: '58px minmax(0, 1fr) 40px',
-  rowGap: '6px',
-  padding: '12px 0 11px',
+  // Tight around the strip (owner, 2026-12-07: dead space around the charts).
+  rowGap: '3px',
+  padding: '8px 0',
 }
 
 /** One stat in a strip row's line: its label in the line's colour, its value brighter. */
@@ -190,18 +191,20 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
             )
           const stripContent = !strips || series === null ? null : (
             <>
-              <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, whiteSpace: 'nowrap' }}>
+              {/* Beside both lines, so the strip and its stats sit together with no gap between (owner, 2026-12-07). */}
+              <span style={{ gridRow: '1 / span 2', display: 'flex', flexDirection: 'column', minWidth: 0, whiteSpace: 'nowrap' }}>
                 <span style={typeV2.dailyDay}>{name}</span>
                 <span style={typeV2.statLabel}>{date}</span>
               </span>
               {/* Sweeps in from 7 AM after its row, as the temperature bar grew from its low end. */}
-              <span className="wt6-grow-x" style={{ ...step, display: 'block' }}>
+              <span className="wt6-grow-x" style={{ ...step, display: 'block', alignSelf: 'end' }}>
                 <DayStrip marks={dayStrip(series, day.forecast_date)} />
               </span>
               <b
                 data-day-score=""
                 style={{
                   ...typeV2.dailyStatScore,
+                  alignSelf: 'end',
                   textAlign: 'right',
                   fontVariantNumeric: 'tabular-nums',
                   color: d.score === null ? colorsV2.txtMuted : scoreRampColor(d.score),
@@ -209,7 +212,7 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
               >
                 {d.score ?? EM_DASH}
               </b>
-              <span style={{ ...typeV2.statLabel, gridColumn: '2 / -1', color: colorsV2.txtTab }}>
+              <span style={{ ...typeV2.statLabel, gridColumn: '2 / -1', alignSelf: 'start', color: colorsV2.txtTab }}>
                 <StripStat label="Good" data="data-day-good">{d.score === null ? EM_DASH : (d.span ?? EM_DASH)}</StripStat>
                 {' · '}
                 <StripStat label="Rock" data="data-day-rock">{d.dryness ?? EM_DASH}</StripStat>

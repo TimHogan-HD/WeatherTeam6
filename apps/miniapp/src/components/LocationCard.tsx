@@ -160,7 +160,7 @@ export function LocationCard({
   const pickedLabel = picked === null || conditionsData?.forecast_date == null ? null : shortDay(picked.local_date, conditionsData.forecast_date)
   const strip =
     picked === null || picked.marks === null || offset === null ? null : (
-      <span data-list-strip={picked.local_date} style={{ gridColumn: '2 / 4', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+      <span data-list-strip={picked.local_date} style={{ gridColumn: '2 / 4', display: 'flex', flexDirection: 'column', gap: '3px' }}>
         <DayStrip marks={picked.marks} height={22} selectedHour={stripHour} run={runHours(picked.day?.window ?? null, offset)} />
         <span style={{ ...typeV2.rowSmall, display: 'flex', justifyContent: 'space-between', color: colorsV2.txtMuted }}>
           <span data-list-good>
@@ -251,7 +251,9 @@ export function LocationCard({
         ...rise,
         display: 'grid',
         gridTemplateColumns: '30px minmax(0, 1fr) auto 10px',
-        gap: '12px',
+        columnGap: '12px',
+        // Tight between the text and the strip (owner, 2026-12-07: dead space around the charts).
+        rowGap: '6px',
         alignItems: 'center',
         padding: '12px 0',
         minHeight: '64px',
