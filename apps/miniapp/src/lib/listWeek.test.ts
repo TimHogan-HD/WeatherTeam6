@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Conditions, HourlyReading, ReadingsDay, StripMark } from '@weatherteam6/types'
-import { cragWeek, hasGoodHours, markScore, runHours } from './listWeek.js'
+import { cragWeek, hasGoodHours, markScore } from './listWeek.js'
 
-/** UTC −5, so a reading of the window on the wrong clock moves the underline. */
+/** UTC −5, the crag's clock in these fixtures. */
 const OFFSET = -5 * 3600
 
 const best = (localDate: string, score: number | null): HourlyReading => ({
@@ -67,17 +67,6 @@ describe('cragWeek', () => {
     expect(cragWeek(conditions({ strips: undefined }))).toBeNull()
     expect(cragWeek(conditions({}, null))).toBeNull()
     expect(cragWeek(undefined)).toBeNull()
-  })
-})
-
-describe('runHours', () => {
-  it('reads the window on the location’s clock, first and last hour inclusive', () => {
-    expect(runHours(day('2026-12-07', 88).window, OFFSET)).toEqual({ from: 9, to: 16 })
-  })
-
-  it('draws no underline for no window or an unreadable one', () => {
-    expect(runHours(null, OFFSET)).toBeNull()
-    expect(runHours({ from: 'x', to: 'y', hours: 1, min_score: 70, qualified: true }, OFFSET)).toBeNull()
   })
 })
 

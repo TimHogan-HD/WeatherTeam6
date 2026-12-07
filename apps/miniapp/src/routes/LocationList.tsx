@@ -471,7 +471,7 @@ function WeekGrid({
   return (
     <section style={{ ...sectionV2, padding: '0 2px' }}>
       <Sect title="Your crags this week" aside="tap a day" />
-      <div style={{ display: 'grid', gridTemplateColumns: columns, columnGap: '4px', rowGap: '8px', alignItems: 'center' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: columns, columnGap: '4px', rowGap: '2px', alignItems: 'center' }}>
         <span />
         {labels.map((l, i) => (
           <span key={i} style={{ ...typeV2.daySmall, color: colorsV2.txtMuted, textAlign: 'center' }}>
@@ -513,9 +513,9 @@ function WeekRow({
             type="button"
             aria-label={`${r.name}, ${d.local_date}: ${d.score === null ? 'no score' : `score ${d.score}`}. Open Daily.`}
             onClick={() => onOpen(r.id)}
-            style={{ ...bareButton, width: '100%', minHeight: '32px', padding: '4px 0', display: 'block' }}
+            style={{ ...bareButton, width: '100%', minHeight: '24px', padding: '4px 0', display: 'block' }}
           >
-            <DayStrip marks={d.marks} width={40} height={24} gap={0.8} />
+            <DayStrip marks={d.marks} width={40} height={16} gap={0.8} />
           </button>
         )
       })}

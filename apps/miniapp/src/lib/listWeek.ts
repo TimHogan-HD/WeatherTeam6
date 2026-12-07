@@ -1,7 +1,6 @@
 import {
   summarizeReadings,
   type Conditions,
-  type ConditionsWindow,
   type ReadingsDay,
   type StripMark,
 } from '@weatherteam6/types'
@@ -64,19 +63,6 @@ export function cragWeek(conditions: Conditions | null | undefined): ListDay[] |
 export function localHour(ms: number, utcOffsetSeconds: number): number | null {
   if (!Number.isFinite(ms) || !Number.isFinite(utcOffsetSeconds)) return null
   return new Date(ms + utcOffsetSeconds * 1000).getUTCHours()
-}
-
-/**
- * The good run as local hours, first and last inclusive, for the strip's
- * underline. A window whose ends cannot be read draws no underline rather
- * than a guessed one.
- */
-export function runHours(window: ConditionsWindow | null, utcOffsetSeconds: number): { from: number; to: number } | null {
-  if (window === null) return null
-  const from = localHour(Date.parse(window.from), utcOffsetSeconds)
-  const to = localHour(Date.parse(window.to), utcOffsetSeconds)
-  if (from === null || to === null || to < from) return null
-  return { from, to }
 }
 
 /** The score of one hour of a strip; null for rain, dark, an unread hour, or an hour not drawn. */
