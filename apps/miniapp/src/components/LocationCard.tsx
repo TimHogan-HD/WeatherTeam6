@@ -17,6 +17,7 @@ import { shortDay, shortSpan } from '../lib/overview.js'
 import { OTHER_DAY_HOUR, cragWeek, localHour, markScore } from '../lib/listWeek.js'
 import { STRIP_FROM_HOUR, STRIP_TO_HOUR } from '@weatherteam6/types'
 import { DayStrip } from './charts/DayStrip.js'
+import { StripScale } from './charts/StripKey.js'
 import { SkyIcon } from './Icons.js'
 import { ALERTS_UNCHECKED_LINE, alertsUnchecked, findToday, sortBySeverity } from '../lib/forecast.js'
 import { prefetchDetail } from '../lib/prefetchDetail.js'
@@ -162,6 +163,8 @@ export function LocationCard({
     picked === null || picked.marks === null || offset === null ? null : (
       <span data-list-strip={picked.local_date} style={{ gridColumn: '2 / 4', display: 'flex', flexDirection: 'column', gap: '3px' }}>
         <DayStrip marks={picked.marks} height={18} hollow selectedHour={stripHour} />
+        {/* Each card's own hours (owner, 2026-12-07): a scale above the list sat too far from most strips. */}
+        <StripScale every={6} />
         <span style={{ ...typeV2.rowSmall, display: 'flex', justifyContent: 'space-between', color: colorsV2.txtMuted }}>
           <span data-list-good>
             {(() => {

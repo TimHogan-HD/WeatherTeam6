@@ -400,6 +400,28 @@ describe('the day window', () => {
   })
 
   /**
+   * With every hour clearing the minimum, the run is the whole day unless the
+   * climbing hours bound it: the live list printed "Good 9p–11p" on 2026-12-07.
+   * Checked at a non-zero offset so a UTC reading of the hours would fail.
+   */
+  it('finds good hours only inside the climbing hours, on the local clock', () => {
+    const localHour = (iso: string, offset: number) => new Date(Date.parse(iso) + offset * 1000).getUTCHours()
+    for (const offset of [0, -5 * 3600]) {
+      const out = buildHourlyReadings(input({ windowMinScore: 0, utcOffsetSeconds: offset }))
+      const day = out.days.find((d) => d.local_date === '2026-09-22')!
+      expect(day.window).not.toBeNull()
+      expect(localHour(day.window!.from, offset)).toBeGreaterThanOrEqual(8)
+      expect(localHour(day.window!.to, offset)).toBeLessThanOrEqual(18)
+      const narrow = buildHourlyReadings(
+        input({ windowMinScore: 0, utcOffsetSeconds: offset, climbHours: { first: 10, last: 12 } }),
+      )
+      const w = narrow.days.find((d) => d.local_date === '2026-09-22')!.window!
+      expect(localHour(w.from, offset)).toBe(10)
+      expect(w.hours).toBeLessThanOrEqual(3)
+    }
+  })
+
+  /**
    * A dry morning that has already passed must not carry a wet afternoon.
    * NOW is 12:00; rain from 12:00 on leaves no hour still to come that clears
    * the minimum, so today has no window and its score comes from after NOW.

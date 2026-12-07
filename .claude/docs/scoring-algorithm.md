@@ -162,7 +162,8 @@ show two numbers on two screens.
 ### Good hours (`bestWindow`)
 
 The longest run of hours with rock `drying` or `dry`, friction `fair` or better, and score
-≥ `DEFAULT_WINDOW_MIN_SCORE` (60).
+≥ `DEFAULT_WINDOW_MIN_SCORE` (60). Read inside the reader's climbing hours, as the day's score is (owner, 2026-12-07: an
+evening run printed "Good 9p–11p" on a day whose score stops at 18:00).
 
 ### What reaches a screen
 

@@ -23,10 +23,10 @@ function shortHour(h: number): string {
 
 const small: CSSProperties = { ...typeV2.rowSmall, color: colorsV2.txtMuted, whiteSpace: 'nowrap' }
 
-/** Hour labels over a strip's columns, every third hour from 7 AM to 7 PM. */
-export function StripScale({ style }: { style?: CSSProperties }) {
+/** Hour labels on a strip's columns from 7 AM to 7 PM, every third hour (or `every`). */
+export function StripScale({ every = LABEL_EVERY, style }: { every?: number; style?: CSSProperties }) {
   const labels: number[] = []
-  for (let i = 0; i < HOURS; i += LABEL_EVERY) labels.push(i)
+  for (let i = 0; i < HOURS; i += every) labels.push(i)
   return (
     <span data-strip-scale="" aria-hidden="true" style={{ position: 'relative', display: 'block', height: '16px', ...style }}>
       {labels.map((i) => (

@@ -54,6 +54,7 @@ import {
   dayRepresentative,
   evaluateCragA,
   heldBackBy,
+  inClimbHours,
   type CragAHour,
   type TempRangeC,
 } from '../scoring/cragModel.js'
@@ -407,7 +408,11 @@ export function buildHourlyReadings(input: BuildReadingsInput): HourlyReadings {
 
   const days: ReadingsDay[] = input.dates.map((local_date) => {
     const dayHours = byDate.get(local_date) ?? []
-    const window: ConditionsWindow | null = bestWindow(dayHours, { score: minScore })
+    // Good hours are read inside the climbing hours, as the day's score is: over
+    // the whole day, an evening run printed "Good 9p–11p" on a card whose strip
+    // and score stop at 7 PM (owner, 2026-12-07).
+    const climbable = dayHours.filter((h) => inClimbHours(h.valid_at, input.utcOffsetSeconds, climbHours))
+    const window: ConditionsWindow | null = bestWindow(climbable, { score: minScore })
 
     /**
      * The day's representative hour is the worst hour of its best three-hour

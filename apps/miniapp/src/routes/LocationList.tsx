@@ -26,7 +26,7 @@ import { scoresFreshness } from '../lib/pullToRefresh.js'
 import { PullToRefresh } from '../components/PullToRefresh.js'
 import { alertsQuery, conditionsQuery, coveredByList, forecastQuery, held, useListSettled } from '../hooks/useWeather.js'
 import { LocationCard } from '../components/LocationCard.js'
-import { StripKey, StripScale } from '../components/charts/StripKey.js'
+import { StripKey } from '../components/charts/StripKey.js'
 import { Splash, useOpeningSplash } from '../components/Splash.js'
 import { EmptyState, InlineError, SkeletonCards } from '../components/States.js'
 import { ChevronDownIcon, PlusIcon } from '../components/Icons.js'
@@ -214,12 +214,9 @@ export function LocationList() {
         ) : (
           <section style={{ ...sectionV2, padding: '0 2px' }}>
             {pickerWeek === null ? null : (
-              // What a bar is, once over the cards (owner, 2026-12-07: no key for the colours, nothing
-              // saying which hour a bar is). The scale sits in the card's own columns, over its strip.
-              <div style={{ display: 'grid', gridTemplateColumns: '30px minmax(0, 1fr) auto 10px', columnGap: '12px', rowGap: '10px', paddingBottom: '4px' }}>
-                <StripKey style={{ gridColumn: '1 / -1' }} />
-                <StripScale style={{ gridColumn: '2 / 4' }} />
-              </div>
+              // What a bar's colour is, once over the cards (owner, 2026-12-07: no key for the colours).
+              // Each card carries its own hour scale under its strip.
+              <StripKey style={{ paddingBottom: '8px' }} />
             )}
             {ordered.map((location, i) => (
               <LocationCard
