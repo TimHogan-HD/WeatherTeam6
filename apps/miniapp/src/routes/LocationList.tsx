@@ -515,7 +515,7 @@ function WeekRow({
             onClick={() => onOpen(r.id)}
             style={{ ...bareButton, width: '100%', minHeight: '32px', padding: '4px 0', display: 'block' }}
           >
-            <DayStrip marks={d.marks} width={40} height={24} gap={0.8} />
+            <DayStrip marks={d.marks} width={40} height={16} gap={0.8} />
           </button>
         )
       })}

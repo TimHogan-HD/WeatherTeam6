@@ -12,14 +12,21 @@ import { scoreRampColor } from './chartStyle.js'
  * - `selectedHour`: that hour is lit and the rest dimmed to the bar ink with a
  *   cap in their colour, so the hour the big figure reads stands out.
  * - `run`: the day's good hours underlined, first and last hour inclusive.
+ *
+ * Quiet by default (owner, 2026-12-07: the strips overpowered Daily and the
+ * list): short, and a bar's colour at `QUIET_FILL` so the day's score figure,
+ * not the strip, is the loudest thing in a row. Only the lit hour is drawn at
+ * full colour.
  */
 const W = 338
-const TOP = 2
-const RUN_H = 5
+const TOP = 1
+const RUN_H = 4
+/** A bar's fill strength when no hour is lit. */
+const QUIET_FILL = 0.65
 
 export function DayStrip({
   marks,
-  height = 30,
+  height = 18,
   width = W,
   gap: gapPx,
   selectedHour = null,
@@ -45,31 +52,32 @@ export function DayStrip({
       {marks.map((m, i) => {
         const x = i * cw + gap / 2
         if (m.kind === 'score') {
-          const h = Math.max(3, (m.score / 100) * (base - TOP))
-          const rx = Math.min(3, w / 4)
+          const h = Math.max(2, (m.score / 100) * (base - TOP))
+          const rx = Math.min(1.5, w / 4)
           if (selectedHour === null || selectedHour === m.hour) {
-            return <rect key={m.hour} data-strip="score" x={x} y={base - h} width={w} height={h} rx={rx} fill={scoreRampColor(m.score)} />
+            const opacity = selectedHour === null ? QUIET_FILL : 1
+            return <rect key={m.hour} data-strip="score" x={x} y={base - h} width={w} height={h} rx={rx} fill={scoreRampColor(m.score)} fillOpacity={opacity} />
           }
           return (
             <g key={m.hour} data-strip="score-dim">
               <rect x={x} y={base - h} width={w} height={h} rx={rx} fill={colorsV2.raised} />
-              <rect x={x} y={base - h} width={w} height={Math.min(h, 2.5)} rx={1} fill={scoreRampColor(m.score)} />
+              <rect x={x} y={base - h} width={w} height={Math.min(h, 2)} rx={1} fill={scoreRampColor(m.score)} />
             </g>
           )
         }
         if (m.kind === 'rain') {
-          return <rect key={m.hour} data-strip="rain" x={x} y={base - 6} width={w} height={6} rx={2} fill={colorsV2.rainMark} />
+          return <rect key={m.hour} data-strip="rain" x={x} y={base - 4} width={w} height={4} rx={1} fill={colorsV2.rainMark} fillOpacity={QUIET_FILL} />
         }
-        return <rect key={m.hour} data-strip={m.kind} x={x} y={base - 3} width={w} height={3} rx={1.5} fill={colorsV2.txtTab} fillOpacity={0.35} />
+        return <rect key={m.hour} data-strip={m.kind} x={x} y={base - 2} width={w} height={2} rx={1} fill={colorsV2.txtTab} fillOpacity={0.3} />
       })}
       {runFrom !== null && runTo !== null && runTo >= runFrom ? (
         <rect
           data-strip="run"
           x={(runFrom - first) * cw + gap / 2}
-          y={base + 3}
+          y={base + 2.5}
           width={(runTo - runFrom + 1) * cw - gap}
-          height={2}
-          rx={1}
+          height={1.5}
+          rx={0.75}
           fill={colors.good}
         />
       ) : null}
