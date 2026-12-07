@@ -1,26 +1,40 @@
 import type { HourlySeries } from './hourly.js';
 import { MEASURABLE_PRECIP_MM } from './recentPrecip.js';
 import { summarizeReadings } from './readingsCopy.js';
+import { CLIMB_HOURS_DEFAULT, type ClimbHours } from './preferences.js';
 
 /**
  * A day's hours as one strip of marks (WT6 UI Fix mockup, owner 2026-12-06):
- * Daily draws one per day, 7 AM to 7 PM, and the Conditions list one per crag.
+ * Daily draws one per day and the Conditions list one per crag, over the
+ * reader's climbing hours plus one hour each side (owner, 2026-12-07: "the
+ * bars should have data for the climbers preference hours plus 1 hour before
+ * and after"; 7 AM to 7 PM by default).
  * One rule in one place, shared by the API and the client, so a crag never
  * draws two strips on two screens. Hourly's row convention holds (`weather.md`):
  * the hour that starts at the column's label, its score from the stamp at its
- * start, its rain and daylight from the stamp at its end.
+ * start, its rain from the stamp at its end.
  *
- * - `dark`: the sun is down for the whole hour. A flat stub whatever the score
- *   says, because nobody is reading the rock in the dark.
+ * - `dark`: no longer drawn. It flattened a scored hour after sunset into a
+ *   stub, which read as blank bars at the end of a December day (owner,
+ *   2026-12-07); a dark hour now shows its score like any other. Kept in the
+ *   type for a response from an older API.
  * - `rain`: the ensemble mean puts measurable rain (`MEASURABLE_PRECIP_MM`) in
  *   the hour. A short blue bar.
  * - `gap`: no reading for the hour, or no row at all. A stub, never a bar a
  *   reader could take for a score (defect class 1).
  * - `score`: Crag A's score at the hour, read through `summarizeReadings`.
  */
-export const STRIP_FROM_HOUR = 7;
-/** The last hour drawn, inclusive: its column covers 7 to 8 PM. */
-export const STRIP_TO_HOUR = 19;
+/** The hours a strip draws, first and last inclusive: the last column covers `to` to `to + 1`. */
+export type StripHours = { from: number; to: number };
+
+/** A reader's climbing hours plus one hour each side, inside the day. */
+export function stripHours(climb: ClimbHours = CLIMB_HOURS_DEFAULT): StripHours {
+  return { from: Math.max(0, climb.first - 1), to: Math.min(23, climb.last + 1) };
+}
+
+/** The default span, 7 AM to 7 PM. */
+export const STRIP_FROM_HOUR = stripHours().from;
+export const STRIP_TO_HOUR = stripHours().to;
 
 const HOUR_MS = 3_600_000;
 
@@ -36,16 +50,12 @@ export type DayStrip = { local_date: string; marks: StripMark[] };
 export function dayStrip(
   series: Pick<HourlySeries, 'hours' | 'readings' | 'sky' | 'utc_offset_seconds'>,
   localDate: string,
+  hours: StripHours = stripHours(),
 ): StripMark[] {
   const byMs = new Map<number, HourlySeries['hours'][number]>();
   for (const h of series.hours) {
     const ms = Date.parse(h.valid_at);
     if (Number.isFinite(ms)) byMs.set(ms, h);
-  }
-  const daylightByMs = new Map<number, boolean>();
-  for (const s of series.sky?.sun ?? []) {
-    const ms = Date.parse(s.valid_at);
-    if (Number.isFinite(ms)) daylightByMs.set(ms, s.daylight);
   }
   const readingByMs = new Map<number, HourlySeries['readings']['hours'][number]>();
   for (const r of series.readings.hours) {
@@ -60,7 +70,7 @@ export function dayStrip(
   }
 
   const out: StripMark[] = [];
-  for (let hour = STRIP_FROM_HOUR; hour <= STRIP_TO_HOUR; hour++) {
+  for (let hour = hours.from; hour <= hours.to; hour++) {
     const ms = startByHour.get(hour);
     if (ms === undefined) {
       out.push({ hour, kind: 'gap' });
@@ -73,8 +83,7 @@ export function dayStrip(
       utcOffsetSeconds: series.utc_offset_seconds,
       unavailableReason: series.readings.unavailable_reason,
     }).score;
-    if (daylightByMs.get(ms + HOUR_MS) === false) out.push({ hour, kind: 'dark' });
-    else if (rainMm !== null && rainMm >= MEASURABLE_PRECIP_MM) out.push({ hour, kind: 'rain' });
+    if (rainMm !== null && rainMm >= MEASURABLE_PRECIP_MM) out.push({ hour, kind: 'rain' });
     else if (score === null) out.push({ hour, kind: 'gap' });
     else out.push({ hour, kind: 'score', score });
   }
@@ -88,6 +97,7 @@ export function dayStrip(
  */
 export function dayStrips(
   series: Pick<HourlySeries, 'hours' | 'readings' | 'sky' | 'utc_offset_seconds'>,
+  hours: StripHours = stripHours(),
 ): DayStrip[] {
-  return series.readings.days.map((d) => ({ local_date: d.local_date, marks: dayStrip(series, d.local_date) }));
+  return series.readings.days.map((d) => ({ local_date: d.local_date, marks: dayStrip(series, d.local_date, hours) }));
 }

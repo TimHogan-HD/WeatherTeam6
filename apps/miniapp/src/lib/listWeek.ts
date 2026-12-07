@@ -1,4 +1,6 @@
 import {
+  STRIP_FROM_HOUR,
+  STRIP_TO_HOUR,
   summarizeReadings,
   type Conditions,
   type ReadingsDay,
@@ -75,4 +77,29 @@ export function markScore(marks: readonly StripMark[] | null, hour: number | nul
 /** Whether the crag has any good hours on the picked day: the picker's dot. */
 export function hasGoodHours(week: readonly ListDay[] | null, index: number): boolean {
   return (week?.[index]?.day?.window ?? null) !== null
+}
+
+/** The hours a set of strips draws, first and last inclusive. */
+export type StripSpan = { from: number; to: number }
+
+/** The default strip, 7 AM to 7 PM: climbing hours of 8 AM to 6 PM, plus one hour each side. */
+export const FULL_STRIP_SPAN: StripSpan = { from: STRIP_FROM_HOUR, to: STRIP_TO_HOUR }
+
+/**
+ * The hours these strips draw, for the scale under them: the reader's climbing
+ * hours plus one each side, as the API cut them (`stripHours`, owner
+ * 2026-12-07). Read from the marks rather than the reader's settings, so the
+ * scale names the hours actually drawn, even from a response cached before a
+ * change on Profile. Nothing given: the default span.
+ */
+export function marksSpan(strips: readonly (readonly StripMark[] | null)[]): StripSpan {
+  let from = Infinity
+  let to = -Infinity
+  for (const marks of strips) {
+    for (const m of marks ?? []) {
+      from = Math.min(from, m.hour)
+      to = Math.max(to, m.hour)
+    }
+  }
+  return from > to ? FULL_STRIP_SPAN : { from, to }
 }

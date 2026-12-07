@@ -136,9 +136,9 @@ does not carry.
   `lib/listWeek.ts`): a day picker under the header (Today and six days, each with its date
   and a good-colour dot when any crag has good hours that day), counted from each crag's own
   today. A crag's row draws the picked day's hour strip under its text (Daily's strip at
-  18 px, the hour the big figure reads lit and the rest dimmed with a colour cap; no good-hours
+  18 px, the hour the big figure reads outlined; no good-hours
   underline, owner 2026-12-07: the line under it says them), then "Good 9a–4p" and the day's score. Today reads the hour covering
-  now (lit only when it is a scored hour; otherwise none is lit and every bar stays hollow, owner 2026-12-07); another day reads 1 PM, and Dryness, being now's,
+  now (lit only when it is a scored hour on the strip, owner 2026-12-07); another day reads 1 PM, and Dryness, being now's,
   leaves the line. Under the list, **Your crags this week**: a crag × day grid of small
   strips, a cell opening that crag's Daily. All of it rides on `/conditions` and `/list`
   (`readings.days` and `readings.strips`), never a per-card `/hourly` (#598). An older API
@@ -190,9 +190,7 @@ fixed step lighter, the teal glow removed.
 each day's row is its name and date, an hour strip, and the day's score at the right, with
 "Good · Rock · Sun" under the strip. No temperature bar, low/high or chance: those are the
 Hourly and Precip tabs' (no duplicated data). The strip (`charts/DayStrip.tsx`, rule in
-`packages/types/src/dayStrip.ts`) is 7 AM to 7 PM, one column per hour read as Hourly reads its rows: a
-bar as tall as the hour's score on a fixed 0–100 scale in the score ramp, a short blue bar
-for measurable rain, a flat stub for a dark or unread hour, never a bar. Short (owner, 2026-12-07: the strips overpowered Daily and the list), in the full score colours, with the rows tight around them; Daily's is the Conditions card's strip (owner, 2026-12-07), 22 px on Daily, every hour hollow (the card's dimmed bar with a cap in its colour; owner: "I like the hollow design") and today's current hour lit. Over the first row, a key (`StripKey`: bar = the hour's score, the three bands by number, rain, dark or no reading) and an hour scale on the strip's own columns, 7a to 7p every three hours (owner, 2026-12-07: no colour key, nothing saying which hour a bar is); rows 14 px apart now the page has the room. The Conditions list draws the same key once over its cards, and each card's strip carries its own 7a / 1p / 7p scale under it (owner, 2026-12-07). A city keeps the
+`packages/types/src/dayStrip.ts`) spans the reader's climbing hours plus one hour each side (`stripHours`; owner, 2026-12-07: "the bars should have data for the climbers preference hours plus 1 hour before and after"; 7 AM to 7 PM by default), one column per hour read as Hourly reads its rows. Each column is a meter (owner, 2026-12-07, look B): a full-height track filled from the bottom to the hour's score on a fixed 0–100 scale in the score ramp, a short blue bar for measurable rain, an empty track for an unread hour, never a fill. A dark hour shows its score like any other (blank stubs after a December sunset read as missing data). Short (owner, 2026-12-07: the strips overpowered Daily and the list), in the full score colours, with the rows tight around them; Daily's is the Conditions card's strip (owner, 2026-12-07), 22 px on Daily, with today's current hour outlined. Over the first row, a key (`StripKey`: fill = the hour's score, the three bands by number, rain, no reading) and an hour scale on the strip's own columns, every three hours from its first (owner, 2026-12-07: no colour key, nothing saying which hour a bar is); rows 14 px apart now the page has the room. The Conditions list draws the same key once over its cards, and each card's strip carries its own scale under it, its first, middle and last hour (owner, 2026-12-07). A city keeps the
 layout below.
 
 **Daily** (`DailyList.tsx`; owner 2026-11-24, mockup `design-mockups/daily-card-text.html`, score

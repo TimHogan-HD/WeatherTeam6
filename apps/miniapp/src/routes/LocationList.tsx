@@ -489,8 +489,8 @@ function WeekGrid({
         ))}
       </div>
       <p style={{ ...typeV2.rowSmall, color: colorsV2.txtMuted, margin: `${spacing.listGap}px 0 0` }}>
-        Each strip is a day’s hours, 7 AM to 7 PM: tall is a high score, short a low one, blue is rain, and a flat stub
-        is dark or unread.
+        Each strip is a day’s climbing hours, an hour either side: the fill is the score, blue is rain, and an empty
+        bar is no reading.
       </p>
     </section>
   )

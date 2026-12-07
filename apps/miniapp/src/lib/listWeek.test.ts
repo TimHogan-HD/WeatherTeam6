@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Conditions, HourlyReading, ReadingsDay, StripMark } from '@weatherteam6/types'
-import { cragWeek, hasGoodHours, markScore } from './listWeek.js'
+import { FULL_STRIP_SPAN, cragWeek, hasGoodHours, markScore, marksSpan } from './listWeek.js'
 
 /** UTC −5, the crag's clock in these fixtures. */
 const OFFSET = -5 * 3600
@@ -85,5 +85,21 @@ describe('hasGoodHours', () => {
     expect(hasGoodHours(week, 0)).toBe(true)
     expect(hasGoodHours(week, 1)).toBe(false)
     expect(hasGoodHours(null, 0)).toBe(false)
+  })
+})
+
+describe('marksSpan', () => {
+  const score = (hour: number) => ({ hour, kind: 'score' as const, score: 80 })
+  const gap = (hour: number) => ({ hour, kind: 'gap' as const })
+
+  it('names the hours the strips draw, gaps included, across every strip', () => {
+    // Climbing hours 6 AM to 3 PM: the API draws 5 AM to 4 PM, unread ends and all.
+    expect(marksSpan([[gap(5), score(9), gap(16)], null, [score(5), score(16)]])).toEqual({ from: 5, to: 16 })
+  })
+
+  it('falls back to 7 AM to 7 PM with nothing to read', () => {
+    expect(marksSpan([])).toEqual(FULL_STRIP_SPAN)
+    expect(marksSpan([null, []])).toEqual(FULL_STRIP_SPAN)
+    expect(FULL_STRIP_SPAN).toEqual({ from: 7, to: 19 })
   })
 })

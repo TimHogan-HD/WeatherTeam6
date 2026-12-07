@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { colorsV2 } from '@weatherteam6/design/tokens'
-import { EM_DASH, dayStrip, sunDayHours, type ForecastSnapshot, type HourlySample, type HourlySeries, type SkyDay } from '@weatherteam6/types'
+import { EM_DASH, dayStrip, stripHours, sunDayHours, type ClimbHours, type ForecastSnapshot, type HourlySample, type HourlySeries, type SkyDay } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton, sectionV2 } from '../theme/styles.js'
 import { formatTempDeg } from '../lib/format.js'
@@ -60,7 +60,13 @@ const FOOT_BAR = 'The bar spans each day from low to high, on one scale for the 
 const FOOT_CHANCE = 'Chance of rain is the highest hourly share of wet ensemble members.'
 const FOOT_TAP = 'Tap a day for its hours.'
 const FOOT_STRIP =
-  'Each strip is the day\u2019s hours, 7 AM to 7 PM: tall is a high score, short a low one, blue is rain, and a flat stub is dark or unread.'
+  'Each strip is the day\u2019s climbing hours, an hour either side: the fill is the hour\u2019s score, blue is rain, and an empty bar is no reading.'
+
+/** "7 AM to 7 PM": a strip's first and last hour. */
+function spanWords(span: { from: number; to: number }): string {
+  const word = (h: number) => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? 'AM' : 'PM'}`
+  return `${word(span.from)} to ${word(span.to)}`
+}
 const FOOT_SUN = 'Sun is the hours of bright sunshine.'
 
 /**
@@ -95,6 +101,11 @@ export type DailyListProps = {
    * keeps the low–high bar and the chance of rain.
    */
   series?: HourlySeries | null
+  /**
+   * The reader's climbing hours (Profile). The strips draw them plus one hour
+   * each side (owner, 2026-12-07); the default 8 AM to 6 PM draws 7 AM to 7 PM.
+   */
+  climbHours?: ClimbHours
 }
 
 /** One fixed name column, so every day's temperature track starts and ends at the same x: one scale down the list. */
@@ -148,7 +159,7 @@ function Stat({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDates, series = null }: DailyListProps) {
+export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDates, series = null, climbHours }: DailyListProps) {
   const rows = [...days].sort((a, b) => a.forecast_date.localeCompare(b.forecast_date))
   // Joined on the date inside `scoredDays`, never on position.
   const scored = new Map(scoredDays(rows, readings).map((d) => [d.local_date, d]))
@@ -169,16 +180,17 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
   const lo = temps.length === 0 ? 0 : Math.min(...temps)
   const span = temps.length === 0 ? 1 : Math.max(...temps) - lo || 1
   const pct = (c: number) => ((c - lo) / span) * 100
+  const hoursSpan = stripHours(climbHours)
   return (
     <section style={sectionV2}>
-      <Sect title="Seven days" aside={strips ? (onSelectDay === undefined ? '7 AM to 7 PM' : 'tap a day for its hours') : 'low–high · chance of rain'} />
+      <Sect title="Seven days" aside={strips ? (onSelectDay === undefined ? spanWords(hoursSpan) : 'tap a day for its hours') : 'low–high · chance of rain'} />
       {strips ? (
         <>
           {/* What a bar is (owner, 2026-12-07: no key for the colours, nothing saying which hour a bar is). */}
           <StripKey style={{ margin: '0 0 12px' }} />
           <div style={{ ...stripGrid, padding: '0 0 2px', borderBottom: 'none' }}>
             <span />
-            <StripScale />
+            <StripScale span={hoursSpan} />
             <span />
           </div>
         </>
@@ -209,7 +221,7 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
                 }}
               />
             )
-          const marks = series === null ? [] : dayStrip(series, day.forecast_date)
+          const marks = series === null ? [] : dayStrip(series, day.forecast_date, hoursSpan)
           const stripContent = !strips || series === null ? null : (
             <>
               {/* Beside both lines, so the strip and its stats sit together with no gap between (owner, 2026-12-07). */}
@@ -217,14 +229,13 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
                 <span style={typeV2.dailyDay}>{name}</span>
                 <span style={typeV2.statLabel}>{date}</span>
               </span>
-              {/* Sweeps in from 7 AM after its row, as the temperature bar grew from its low end. */}
+              {/* Sweeps in from its first hour after its row, as the temperature bar grew from its low end. */}
               <span className="wt6-grow-x" style={{ ...step, display: 'block', alignSelf: 'end' }}>
-                {/* The Conditions card's strip (owner, 2026-12-07): its height and its hollow bars,
-                    with today's current hour lit as the card lights it. */}
+                {/* The Conditions card's strip (owner, 2026-12-07), meters (look B), with
+                    today's current hour lit as the card lights it. */}
                 <DayStrip
                   marks={marks}
                   height={22}
-                  hollow
                   selectedHour={day.forecast_date === todayDate && readings !== null ? litHour(marks, readings.utcOffsetSeconds) : null}
                 />
               </span>

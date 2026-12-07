@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { colorsV2 } from '@weatherteam6/design/tokens'
-import { SCORE_BANDS, STRIP_FROM_HOUR, STRIP_TO_HOUR } from '@weatherteam6/types'
+import { SCORE_BANDS } from '@weatherteam6/types'
+import { FULL_STRIP_SPAN, type StripSpan } from '../../lib/listWeek.js'
 import { typeV2 } from '../../theme/tokens.css.js'
 import { scoreRampColor } from './chartStyle.js'
 
@@ -9,10 +10,9 @@ import { scoreRampColor } from './chartStyle.js'
  * 2026-12-07: "No legend for colors?", "no notable explanation of what each
  * bar is time wise"). The hour scale sits over the strip's own columns, so a
  * label stands over the bar it names; the key draws each swatch the way the
- * strip draws its mark (hollow with a cap, rain a blue bar, dark a stub).
+ * strip draws its mark (a filled meter, rain a blue bar, no reading an empty track).
  */
 
-const HOURS = STRIP_TO_HOUR - STRIP_FROM_HOUR + 1
 const LABEL_EVERY = 3
 
 /** "7a", "1p": the app's short hour, as in "Good 9a–4p". */
@@ -23,10 +23,30 @@ function shortHour(h: number): string {
 
 const small: CSSProperties = { ...typeV2.rowSmall, color: colorsV2.txtMuted, whiteSpace: 'nowrap' }
 
-/** Hour labels on a strip's columns from 7 AM to 7 PM, every third hour (or `every`). */
-export function StripScale({ every = LABEL_EVERY, style }: { every?: number; style?: CSSProperties }) {
+/**
+ * Hour labels on a strip's columns over `span`: every third hour (or `every`)
+ * from its first, or with `ends` its first, middle and last hour.
+ */
+export function StripScale({
+  span = FULL_STRIP_SPAN,
+  every = LABEL_EVERY,
+  ends = false,
+  style,
+}: {
+  span?: StripSpan
+  every?: number
+  ends?: boolean
+  style?: CSSProperties
+}) {
+  const HOURS = span.to - span.from + 1
   const labels: number[] = []
-  for (let i = 0; i < HOURS; i += every) labels.push(i)
+  if (ends) {
+    labels.push(0)
+    if (HOURS >= 5) labels.push(Math.floor((HOURS - 1) / 2))
+    if (HOURS >= 2) labels.push(HOURS - 1)
+  } else {
+    for (let i = 0; i < HOURS; i += every) labels.push(i)
+  }
   return (
     <span data-strip-scale="" aria-hidden="true" style={{ position: 'relative', display: 'block', height: '16px', ...style }}>
       {labels.map((i) => (
@@ -40,7 +60,7 @@ export function StripScale({ every = LABEL_EVERY, style }: { every?: number; sty
             transform: 'translateX(-50%)',
           }}
         >
-          {shortHour(STRIP_FROM_HOUR + i)}
+          {shortHour(span.from + i)}
         </span>
       ))}
     </span>
@@ -52,13 +72,16 @@ function Swatch({ kind, score = 0 }: { kind: 'score' | 'rain' | 'dark'; score?: 
     <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" style={{ flex: 'none' }}>
       {kind === 'score' ? (
         <>
-          <rect x="0" y="0" width="10" height="10" rx="1.5" fill={colorsV2.raised} />
-          <rect x="0" y="0" width="10" height="2" rx="1" fill={scoreRampColor(score)} />
+          <rect x="0" y="0" width="10" height="10" rx="2" fill={colorsV2.raised} />
+          <rect x="0" y="4" width="10" height="6" rx="2" fill={scoreRampColor(score)} />
         </>
       ) : kind === 'rain' ? (
-        <rect x="0" y="6" width="10" height="4" rx="1" fill={colorsV2.rainMark} />
+        <>
+          <rect x="0" y="0" width="10" height="10" rx="2" fill={colorsV2.raised} />
+          <rect x="0" y="7" width="10" height="3" rx="1" fill={colorsV2.rainMark} />
+        </>
       ) : (
-        <rect x="0" y="8" width="10" height="2" rx="1" fill={colorsV2.txtTab} fillOpacity={0.3} />
+        <rect x="0" y="0" width="10" height="10" rx="2" fill={colorsV2.raised} />
       )}
     </svg>
   )
@@ -73,12 +96,12 @@ function Item({ children, label }: { children: ReactNode; label: string }) {
   )
 }
 
-/** One line: each hour's bar is its score, coloured by band; rain; and the stub, a dark hour or one with no reading. */
+/** One line: each hour's fill is its score, coloured by band; rain; and an empty bar, an hour with no reading. */
 export function StripKey({ style }: { style?: CSSProperties }) {
   const { mostlyDry, mixed } = SCORE_BANDS
   return (
     <span data-strip-key="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: '12px', rowGap: '4px', ...style }}>
-      <span style={small}>Bar = hour’s score</span>
+      <span style={small}>Fill = hour’s score</span>
       <Item label={`${mostlyDry}+`}>
         <Swatch kind="score" score={90} />
       </Item>
@@ -91,7 +114,7 @@ export function StripKey({ style }: { style?: CSSProperties }) {
       <Item label="rain">
         <Swatch kind="rain" />
       </Item>
-      <Item label="dark or no reading">
+      <Item label="no reading">
         <Swatch kind="dark" />
       </Item>
     </span>
