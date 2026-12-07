@@ -88,15 +88,17 @@ export const FULL_STRIP_SPAN: StripSpan = { from: STRIP_FROM_HOUR, to: STRIP_TO_
  * The hours with light in any of these strips (owner, 2026-12-07: "what's with
  * the blank bars at the end of the 7pm range"). In December the sun is down by
  * 5 PM, so a fixed 7 AM to 7 PM strip ended in three dark stubs on every row.
- * One span for every strip on a screen keeps their columns in line; an hour
- * without a reading is not dark and stays. No light anywhere: the full span.
+ * One span for every strip on a screen keeps their columns in line. Only a read
+ * hour (a score or rain) counts as light: an unread hour is a gap whether or not
+ * the sun is up, so a day the readings stop short of, or a strip with no sky,
+ * would otherwise stretch every row back to 7 PM. Nothing read: the full span.
  */
 export function lightSpan(strips: readonly (readonly StripMark[] | null)[]): StripSpan {
   let from = Infinity
   let to = -Infinity
   for (const marks of strips) {
     for (const m of marks ?? []) {
-      if (m.kind === 'dark') continue
+      if (m.kind !== 'score' && m.kind !== 'rain') continue
       from = Math.min(from, m.hour)
       to = Math.max(to, m.hour)
     }

@@ -100,12 +100,16 @@ describe('lightSpan', () => {
     expect(lightSpan([a, null, b])).toEqual({ from: 7, to: 16 })
   })
 
-  it('keeps an hour with no reading, which is not dark', () => {
-    expect(lightSpan([[dark(7), gap(8), score(12), gap(17), dark(18)]])).toEqual({ from: 8, to: 17 })
+  it('does not let unread hours stretch the span', () => {
+    // A December day beside one the readings stop short of: all gaps, no dark marks.
+    const december = [dark(7), score(8), score(16), dark(17), dark(18), dark(19)]
+    const unread = [gap(7), gap(12), gap(19)]
+    expect(lightSpan([december, unread])).toEqual({ from: 8, to: 16 })
+    expect(lightSpan([[gap(7), score(9), { hour: 15, kind: 'rain' as const }, gap(18)]])).toEqual({ from: 9, to: 15 })
   })
 
   it('draws the full span when nothing is lit or nothing was given', () => {
-    expect(lightSpan([[dark(7), dark(19)]])).toEqual(FULL_STRIP_SPAN)
+    expect(lightSpan([[dark(7), gap(12), dark(19)]])).toEqual(FULL_STRIP_SPAN)
     expect(lightSpan([])).toEqual(FULL_STRIP_SPAN)
   })
 
