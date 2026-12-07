@@ -2,7 +2,7 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { colorsV2, motion, radius } from '@weatherteam6/design/tokens'
 import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton, wellV2 } from '../theme/styles.js'
-import { clockOfMinutes, lightLeft, type Daylight } from '../lib/daylight.js'
+import { clockOfMinutes, lightNote, type Daylight } from '../lib/daylight.js'
 
 /**
  * The Crag tab's sun dial (WT6 UI Fix mockup, owner 2026-12-06: "Crag page is
@@ -12,9 +12,11 @@ import { clockOfMinutes, lightLeft, type Daylight } from '../lib/daylight.js'
  * arrow keys, to read another time; the walls' marks follow (`onRead`).
  *
  * **It rests on now and never wanders by itself**: a reading that moves on its
- * own claims a time nobody chose. On another day, or before sunrise or after
- * sunset, there is no now on the arc, so it rests at the middle of the day and
- * offers no "Back to now".
+ * own claims a time nobody chose. Before sunrise or after sunset it still reads
+ * now (owner 2026-12-06: "It should default to current time"), lit to the
+ * arc's nearer end, with the wait for sunrise or "After sunset" under it. On
+ * another day there is no now, so it rests at the middle of the day and offers
+ * no "Back to now".
  */
 
 const TICKS = 61
@@ -35,7 +37,7 @@ export function SunDial({
   onRead,
 }: {
   daylight: Daylight
-  /** Minutes past local midnight now, on the day drawn; null when the day drawn is not today. */
+  /** Minutes past local midnight now, on the day drawn (on or off the arc); null when the day drawn is not today. */
   nowMin: number | null
   /** The time read, in minutes past local midnight. */
   value: number
@@ -48,7 +50,8 @@ export function SunDial({
   const toMin = (at: number) => riseMin + (at / (TICKS - 1)) * (setMin - riseMin)
   const nowOnArc = nowMin !== null && nowMin >= riseMin && nowMin <= setMin ? nowMin : null
   const at = Math.min(TICKS - 1, Math.max(0, toAt(value)))
-  const away = nowOnArc !== null && Math.abs(toAt(nowOnArc) - at) > 0.6
+  // Off the arc, a drag to its end still reads a different time from now.
+  const away = nowMin !== null && Math.abs(toAt(nowMin) - toAt(value)) > 0.6
 
   const read = (a: number) => onRead(Math.round(toMin(Math.min(TICKS - 1, Math.max(0, a)))))
   const atFrom = (e: PointerEvent) => {
@@ -80,7 +83,7 @@ export function SunDial({
 
   const nowTick = nowOnArc === null ? null : Math.round(toAt(nowOnArc))
   const time = clockOfMinutes(value)
-  const left = lightLeft(value, setMin)
+  const left = lightNote(value, daylight)
 
   return (
     <div
@@ -115,7 +118,7 @@ export function SunDial({
         aria-label="Time of day, sunrise to sunset"
         aria-valuemin={Math.round(riseMin)}
         aria-valuemax={Math.round(setMin)}
-        aria-valuenow={Math.round(value)}
+        aria-valuenow={Math.round(Math.min(setMin, Math.max(riseMin, value)))}
         aria-valuetext={`${time}, ${left}`}
         onKeyDown={onKey}
         style={{ position: 'absolute', inset: 0, borderRadius: `${radius.cardV2}px` }}
@@ -177,10 +180,10 @@ export function SunDial({
           ))}
         </span>
       </div>
-      {nowOnArc === null ? null : (
+      {nowMin === null ? null : (
         <button
           type="button"
-          onClick={() => onRead(nowOnArc)}
+          onClick={() => onRead(nowMin)}
           tabIndex={away ? 0 : -1}
           aria-hidden={!away}
           style={{

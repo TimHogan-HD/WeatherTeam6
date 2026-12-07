@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clockOfMinutes, dayOffsetSeconds, daylightOn, lightLeft } from './daylight.js'
+import { clockOfMinutes, dayOffsetSeconds, daylightOn, lightNote } from './daylight.js'
 
 // Red Wing, Minnesota; Central time.
 const LAT = 44.56
@@ -48,10 +48,17 @@ describe('clockOfMinutes', () => {
   })
 })
 
-describe('lightLeft', () => {
-  it('counts to sunset, and never below none', () => {
-    expect(lightLeft(10 * 60, 18 * 60 + 5)).toBe('8 h 05 min of light left')
-    expect(lightLeft(19 * 60, 18 * 60)).toBe('0 h 00 min of light left')
+describe('lightNote', () => {
+  const day = { riseMin: 7 * 60 + 32, setMin: 16 * 60 + 31 }
+  it('counts to sunset in daylight, down to none at sunset', () => {
+    expect(lightNote(10 * 60, day)).toBe('6 h 31 min of light left')
+    expect(lightNote(day.setMin, day)).toBe('0 h 00 min of light left')
+  })
+  it('counts to sunrise before it', () => {
+    expect(lightNote(6 * 60, day)).toBe('1 h 32 min to sunrise')
+  })
+  it('claims no light after sunset (10:17 PM read 4 h 30 min left, owner 2026-12-06)', () => {
+    expect(lightNote(22 * 60 + 17, day)).toBe('After sunset')
   })
 })
 

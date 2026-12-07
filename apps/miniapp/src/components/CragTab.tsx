@@ -368,12 +368,8 @@ export function CragTab({ rockType, identity, guidebook, sky, walls }: CragTabPr
   )
   const nowMin =
     sky === null || sky.utcOffsetSeconds === null || sky.day !== sky.today ? null : localMinutes(sky.nowMs, sky.utcOffsetSeconds)
-  const rest =
-    daylight === null
-      ? null
-      : nowMin !== null && nowMin >= daylight.riseMin && nowMin <= daylight.setMin
-        ? nowMin
-        : (daylight.riseMin + daylight.setMin) / 2
+  // Today rests on now, in the dark too; another day has no now, so its middle.
+  const rest = daylight === null ? null : nowMin ?? (daylight.riseMin + daylight.setMin) / 2
   const value = read !== null && sky !== null && read.day === sky.day ? read.min : rest
 
   return (

@@ -129,8 +129,18 @@ export function clockOfMinutes(min: number): string {
   return `${h % 12 || 12}:${String(mm).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
 }
 
-/** `8 h 05 min`, the dial's light left. */
-export function lightLeft(fromMin: number, setMin: number): string {
-  const d = Math.max(0, Math.round(setMin - fromMin))
-  return `${Math.floor(d / 60)} h ${String(d % 60).padStart(2, '0')} min of light left`
+const span = (min: number): string => {
+  const d = Math.max(0, Math.round(min))
+  return `${Math.floor(d / 60)} h ${String(d % 60).padStart(2, '0')} min`
+}
+
+/**
+ * The line under the dial's time: the light left between sunrise and sunset,
+ * the wait for sunrise before it, and no count after sunset (the dial knows
+ * only this day's sun, so it does not guess tomorrow's).
+ */
+export function lightNote(fromMin: number, { riseMin, setMin }: Daylight): string {
+  if (fromMin < riseMin) return `${span(riseMin - fromMin)} to sunrise`
+  if (fromMin > setMin) return 'After sunset'
+  return `${span(setMin - fromMin)} of light left`
 }
