@@ -473,12 +473,13 @@ function WeekGrid({
   onOpen: (id: string) => void
 }) {
   if (rows.length === 0) return null
-  const columns = `minmax(64px, 1.3fr) repeat(${labels.length}, minmax(0, 1fr))`
+  // The name on its own line above its week (owner, 2026-12-07: names cut to "He Mni Ca…" in a
+  // narrow first column), so the seven days take the full width under it.
+  const columns = `repeat(${labels.length}, minmax(0, 1fr))`
   return (
     <section style={{ ...sectionV2, padding: '0 2px' }}>
       <Sect title="Your crags this week" aside="tap a day" />
       <div style={{ display: 'grid', gridTemplateColumns: columns, columnGap: '4px', rowGap: '2px', alignItems: 'center' }}>
-        <span />
         {labels.map((l, i) => (
           <span key={i} style={{ ...typeV2.daySmall, color: colorsV2.txtMuted, textAlign: 'center' }}>
             {l}
@@ -507,7 +508,17 @@ function WeekRow({
 }) {
   return (
     <>
-      <span style={{ ...typeV2.rowSmall, color: colorsV2.txt1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+      <span
+        style={{
+          ...typeV2.rowSmall,
+          gridColumn: '1 / -1',
+          margin: '8px 0 0',
+          color: colorsV2.txt1,
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
+        }}
+      >
         {r.name}
       </span>
       {Array.from({ length: count }, (_, i) => {
