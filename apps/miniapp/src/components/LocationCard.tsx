@@ -152,8 +152,8 @@ export function LocationCard({
       ? markScore(picked?.marks ?? null, OTHER_DAY_HOUR) === null
         ? null
         : OTHER_DAY_HOUR
-      : // Now is lit only when it is a scored hour: after dark, or before 7 AM, every
-        // hour keeps its colour rather than dimming the day under a stub.
+      : // Now is lit only when it is a scored hour: after dark, or before 7 AM, none is
+        // lit and every hour stays hollow, as on Daily (owner, 2026-12-07).
         nowHour !== null && nowHour >= STRIP_FROM_HOUR && nowHour <= STRIP_TO_HOUR && markScore(picked?.marks ?? null, nowHour) !== null
         ? nowHour
         : null
@@ -161,7 +161,7 @@ export function LocationCard({
   const strip =
     picked === null || picked.marks === null || offset === null ? null : (
       <span data-list-strip={picked.local_date} style={{ gridColumn: '2 / 4', display: 'flex', flexDirection: 'column', gap: '3px' }}>
-        <DayStrip marks={picked.marks} height={18} selectedHour={stripHour} />
+        <DayStrip marks={picked.marks} height={18} hollow selectedHour={stripHour} />
         <span style={{ ...typeV2.rowSmall, display: 'flex', justifyContent: 'space-between', color: colorsV2.txtMuted }}>
           <span data-list-good>
             {(() => {
