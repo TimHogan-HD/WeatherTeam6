@@ -8,7 +8,7 @@ import { findToday } from '../lib/forecast.js'
 import { scoredDays, shortDay, type DayReadings } from '../lib/overview.js'
 import { scoreRampColor } from './charts/chartStyle.js'
 import { DayStrip } from './charts/DayStrip.js'
-import { runHours } from '../lib/listWeek.js'
+import { localHour, markScore, runHours } from '../lib/listWeek.js'
 import { Sect } from './charts/liquid.js'
 import { AboutNote } from './AboutNote.js'
 
@@ -24,6 +24,12 @@ import { AboutNote } from './AboutNote.js'
  * is not tappable: `onSelectDay` is omitted for it rather than opening an
  * empty drill-down.
  */
+
+/** The hour now on the crag's clock, when it is a scored hour of the strip; otherwise none is lit. */
+function litHour(marks: ReturnType<typeof dayStrip>, utcOffsetSeconds: number): number | null {
+  const h = localHour(Date.now(), utcOffsetSeconds)
+  return markScore(marks, h) === null ? null : h
+}
 
 /**
  * The day's chance of rain at its likeliest hour, 0-100, or `null`.
@@ -190,6 +196,7 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
                 }}
               />
             )
+          const marks = series === null ? [] : dayStrip(series, day.forecast_date)
           const stripContent = !strips || series === null ? null : (
             <>
               {/* Beside both lines, so the strip and its stats sit together with no gap between (owner, 2026-12-07). */}
@@ -199,8 +206,15 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
               </span>
               {/* Sweeps in from 7 AM after its row, as the temperature bar grew from its low end. */}
               <span className="wt6-grow-x" style={{ ...step, display: 'block', alignSelf: 'end' }}>
-                {/* The Conditions card's strip exactly (owner, 2026-12-07): its height and its good-hours underline. */}
-                <DayStrip marks={dayStrip(series, day.forecast_date)} height={22} run={d.span === null || readings === null ? null : runHours(readings.days.find((r) => r.local_date === day.forecast_date)?.window ?? null, readings.utcOffsetSeconds)} />
+                {/* The Conditions card's strip (owner, 2026-12-07): its height, its good-hours underline and its hollow
+                    bars, with today's current hour lit as the card lights it. */}
+                <DayStrip
+                  marks={marks}
+                  height={22}
+                  hollow
+                  selectedHour={day.forecast_date === todayDate && readings !== null ? litHour(marks, readings.utcOffsetSeconds) : null}
+                  run={d.span === null || readings === null ? null : runHours(readings.days.find((r) => r.local_date === day.forecast_date)?.window ?? null, readings.utcOffsetSeconds)}
+                />
               </span>
               <b
                 data-day-score=""

@@ -12,6 +12,8 @@ import { scoreRampColor } from './chartStyle.js'
  * - `selectedHour`: that hour is lit and the rest dimmed to the bar ink with a
  *   cap in their colour, so the hour the big figure reads stands out.
  * - `run`: the day's good hours underlined, first and last hour inclusive.
+ * - `hollow`: every hour drawn that dimmed way, the lit hour (if any) aside.
+ *   Daily uses it (owner, 2026-12-07: "I like the hollow design").
  *
  * Short by default (owner, 2026-12-07: the strips overpowered Daily and the
  * list), in the app's full score colours: a faded fill read as not the app.
@@ -27,6 +29,7 @@ export function DayStrip({
   gap: gapPx,
   selectedHour = null,
   run = null,
+  hollow = false,
 }: {
   marks: readonly StripMark[]
   height?: number
@@ -34,6 +37,7 @@ export function DayStrip({
   gap?: number
   selectedHour?: number | null
   run?: { from: number; to: number } | null
+  hollow?: boolean
 }) {
   if (marks.length === 0) return null
   const base = height - (run === null ? 0 : RUN_H)
@@ -50,7 +54,7 @@ export function DayStrip({
         if (m.kind === 'score') {
           const h = Math.max(2, (m.score / 100) * (base - TOP))
           const rx = Math.min(1.5, w / 4)
-          if (selectedHour === null || selectedHour === m.hour) {
+          if (selectedHour === m.hour || (selectedHour === null && !hollow)) {
             return <rect key={m.hour} data-strip="score" x={x} y={base - h} width={w} height={h} rx={rx} fill={scoreRampColor(m.score)} />
           }
           return (
