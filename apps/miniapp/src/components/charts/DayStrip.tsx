@@ -12,7 +12,7 @@ import { scoreRampColor } from './chartStyle.js'
  * - `selectedHour`: that hour is lit and the rest dimmed to the bar ink with a
  *   cap in their colour, so the hour the big figure reads stands out.
  * - `hollow`: every hour drawn that dimmed way, the lit hour (if any) aside.
- *   Daily uses it (owner, 2026-12-07: "I like the hollow design").
+ *   Daily and the list card use it (owner, 2026-12-07: "I like the hollow design").
  *
  * Short by default (owner, 2026-12-07: the strips overpowered Daily and the
  * list), in the app's full score colours: a faded fill read as not the app.

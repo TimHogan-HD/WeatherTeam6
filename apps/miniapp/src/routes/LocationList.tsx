@@ -26,6 +26,7 @@ import { scoresFreshness } from '../lib/pullToRefresh.js'
 import { PullToRefresh } from '../components/PullToRefresh.js'
 import { alertsQuery, conditionsQuery, coveredByList, forecastQuery, held, useListSettled } from '../hooks/useWeather.js'
 import { LocationCard } from '../components/LocationCard.js'
+import { StripKey } from '../components/charts/StripKey.js'
 import { Splash, useOpeningSplash } from '../components/Splash.js'
 import { EmptyState, InlineError, SkeletonCards } from '../components/States.js'
 import { ChevronDownIcon, PlusIcon } from '../components/Icons.js'
@@ -212,6 +213,11 @@ export function LocationList() {
           />
         ) : (
           <section style={{ ...sectionV2, padding: '0 2px' }}>
+            {pickerWeek === null ? null : (
+              // What a bar's colour is, once over the cards (owner, 2026-12-07: no key for the colours).
+              // Each card carries its own hour scale under its strip.
+              <StripKey style={{ paddingBottom: '8px' }} />
+            )}
             {ordered.map((location, i) => (
               <LocationCard
                 key={location.id}

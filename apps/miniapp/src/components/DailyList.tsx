@@ -8,6 +8,7 @@ import { findToday } from '../lib/forecast.js'
 import { scoredDays, shortDay, type DayReadings } from '../lib/overview.js'
 import { scoreRampColor } from './charts/chartStyle.js'
 import { DayStrip } from './charts/DayStrip.js'
+import { StripKey, StripScale } from './charts/StripKey.js'
 import { localHour, markScore } from '../lib/listWeek.js'
 import { Sect } from './charts/liquid.js'
 import { AboutNote } from './AboutNote.js'
@@ -112,9 +113,10 @@ const rowGrid: CSSProperties = {
 const stripGrid: CSSProperties = {
   ...rowGrid,
   gridTemplateColumns: '58px minmax(0, 1fr) 40px',
-  // Tight around the strip (owner, 2026-12-07: dead space around the charts).
-  rowGap: '3px',
-  padding: '8px 0',
+  // The strip close to its stats line (owner, 2026-12-07: dead space around the charts), with
+  // room between days now the page has it (owner, 2026-12-07: "can be more spread out").
+  rowGap: '6px',
+  padding: '14px 0',
 }
 
 /** One stat in a strip row's line: its label in the line's colour, its value brighter. */
@@ -170,6 +172,17 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
   return (
     <section style={sectionV2}>
       <Sect title="Seven days" aside={strips ? (onSelectDay === undefined ? '7 AM to 7 PM' : 'tap a day for its hours') : 'low–high · chance of rain'} />
+      {strips ? (
+        <>
+          {/* What a bar is (owner, 2026-12-07: no key for the colours, nothing saying which hour a bar is). */}
+          <StripKey style={{ margin: '0 0 12px' }} />
+          <div style={{ ...stripGrid, padding: '0 0 2px', borderBottom: 'none' }}>
+            <span />
+            <StripScale />
+            <span />
+          </div>
+        </>
+      ) : null}
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         {rows.map((day, i) => {
           const d = scored.get(day.forecast_date)
@@ -210,7 +223,7 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
                     with today's current hour lit as the card lights it. */}
                 <DayStrip
                   marks={marks}
-                  height={18}
+                  height={22}
                   hollow
                   selectedHour={day.forecast_date === todayDate && readings !== null ? litHour(marks, readings.utcOffsetSeconds) : null}
                 />
