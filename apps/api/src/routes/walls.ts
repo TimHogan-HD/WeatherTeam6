@@ -32,6 +32,12 @@ wallsRouter.get('/walls/:locationId', async (req: Request, res: Response) => {
   }
 
   try {
+    // Another account's location, or none, is a 404: an empty list would read as "no walls".
+    if (!(await ownsLocation(req.userId, locationId))) {
+      const response: ApiResponse<null> = { data: null, error: 'Location not found', status: 404 }
+      res.status(404).json(response)
+      return
+    }
     const rows = await db
       .select()
       .from(walls)
