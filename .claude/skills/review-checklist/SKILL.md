@@ -99,7 +99,7 @@ suite; reading the diff is what caught them.
 ## Verification
 - [ ] The change was **run**, not just compiled — an external-API call had its response read, a database write was made and read back
 - [ ] If the flow can only fail against real Postgres, a `check:*` script under `apps/api/src/scripts/` covers it and was run
-- [ ] What was *not* verified is stated explicitly, in the commit or the session notes
+- [ ] What was *not* verified is stated explicitly, in the PR body and the final message
 
 ## Docs
 - [ ] The handoff for the line of work being advanced records what shipped — `miniapp-design-v1.md` or the line's own handoff in `docs/handoffs/`; a scoring change goes in `scoring-algorithm.md`. A new external API goes in `.claude/docs/api-sources.md`
