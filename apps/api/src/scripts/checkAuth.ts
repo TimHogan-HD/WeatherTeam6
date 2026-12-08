@@ -11,6 +11,9 @@
  * locations.** That is the whole point of the schema change and it cannot be
  * asserted without two real rows and a real query.
  *
+ * Section 3c probes every other `/api/v1` route that takes an id, so a new
+ * id-taking route belongs on its list.
+ *
  * It creates two users and one location each, all under an obvious prefix, and
  * removes them in a `finally` block even when a step fails partway through. It
  * says so loudly if cleanup did not work.
@@ -90,7 +93,7 @@ async function run(): Promise<void> {
 
   const { createApp } = await import('../index.js')
   const { db, pool } = await import('../db/index.js')
-  const { users, locations, trips, tripLocations, walls, wallWatches, feedback, loginAttempts } = await import('../db/schema.js')
+  const { users, locations, trips, tripLocations, walls, wallWatches, feedback, loginAttempts, routeTicks } = await import('../db/schema.js')
   const { LOGIN_ATTEMPT_LIMIT, keyFor } = await import('../lib/auth/loginThrottle.js')
   const { hashPassword } = await import('../lib/auth/password.js')
   const { signToken, expiryFrom } = await import('../lib/auth/token.js')
@@ -370,6 +373,57 @@ async function run(): Promise<void> {
     const strayWalls = await db.select({ id: walls.id }).from(walls).where(eq(walls.location_id, locB))
     check('and none of them wrote a row', strayTrips.length === 0 && strayWalls.length === 0)
 
+    console.log("\n3c. Every other route that takes an id refuses B's rows to A")
+    // B's own trip, wall and tick, written directly so A has ids to aim at.
+    // Each request is valid apart from the owner, so a 400 cannot pass for a 404.
+    const [tripB] = await db
+      .insert(trips)
+      .values({ user_id: idB, name: `${PREFIX} trip`, start_date: '2026-10-01', end_date: '2026-10-03' })
+      .returning({ id: trips.id })
+    const [wallB] = await db
+      .insert(walls)
+      .values({ user_id: idB, location_id: locB, name: `${PREFIX} wall`, aspect_deg: 180, aspect_source: 'manual', angle_deg: 90, angle_band: 'vertical' })
+      .returning({ id: walls.id })
+    const [tickB] = await db
+      .insert(routeTicks)
+      .values({ user_id: idB, route_id: `${PREFIX}-route`, ticked_on: '2026-10-01', style: 'send' })
+      .returning({ id: routeTicks.id })
+    if (!tripB || !wallB || !tickB) throw new Error("could not create B's trip, wall and tick")
+
+    const probes: [method: string, path: string, body?: unknown][] = [
+      ['PATCH', `/locations/${locB}`, { aspect: 'N' }],
+      ...['conditions', 'forecast', 'hourly', 'recent-precip', 'alerts', 'river-gauges', 'rain-gauges', 'walls'].map(
+        (r): [string, string] => ['GET', `/${r}/${locB}`],
+      ),
+      ['DELETE', `/walls/${wallB.id}`],
+      ...['', '/forecast', '/trend', '/summary'].map((s): [string, string] => ['GET', `/trips/${tripB.id}${s}`]),
+      ['PATCH', `/trips/${tripB.id}`, { name: `${PREFIX} renamed` }],
+      ['DELETE', `/trips/${tripB.id}`],
+      ['DELETE', `/feedback/${fbB}`],
+      ['DELETE', `/logbook/ticks/${tickB.id}`],
+      ['POST', '/feedback', { kind: 'app', message: `${PREFIX} feedback`, location_id: locB }],
+    ]
+    for (const [method, path, body] of probes) {
+      const r = await call<null>(method, path, { auth: `Session ${token}`, body })
+      check(`${method} ${path.replace(/[0-9a-f-]{36}/g, ':id')} on B's row is 404 for A`, r.status === 404, `got ${r.status}`)
+    }
+
+    const [locBAfter] = await db.select({ name: locations.name }).from(locations).where(eq(locations.id, locB))
+    const [tripBAfter] = await db.select({ name: trips.name }).from(trips).where(eq(trips.id, tripB.id))
+    const wallBAfter = await db.select({ id: walls.id }).from(walls).where(eq(walls.id, wallB.id))
+    const tickBAfter = await db.select({ id: routeTicks.id }).from(routeTicks).where(eq(routeTicks.id, tickB.id))
+    const fbBAfter = await db.select({ id: feedback.id }).from(feedback).where(eq(feedback.id, fbB))
+    const fbA = await db.select({ id: feedback.id }).from(feedback).where(eq(feedback.user_id, idA))
+    check(
+      "and B's location, trip, wall, tick and feedback are untouched, with no feedback filed for A",
+      locBAfter?.name.startsWith('ZZ auth check crag') === true &&
+        tripBAfter?.name === `${PREFIX} trip` &&
+        wallBAfter.length === 1 &&
+        tickBAfter.length === 1 &&
+        fbBAfter.length === 1 &&
+        fbA.length === 0,
+    )
+
     console.log('\n3b. Sign-in attempts are capped per username')
     const tryLogin = (username: string, passphrase: string) =>
       call<AuthLoginResponse>('POST', '/auth/login', { body: { username, passphrase } })
@@ -455,8 +509,8 @@ async function run(): Promise<void> {
   } finally {
     let cleaned = true
     try {
-      // Only non-empty if a cross-user write above got through; a trip or wall
-      // left behind would block the location and user deletes below.
+      // B's trip, wall and tick from 3c, plus anything a cross-user write left;
+      // any of them would block the location and user deletes below.
       if (createdUserIds.length > 0) {
         const ownTrips = await db
           .select({ id: trips.id })
@@ -477,6 +531,7 @@ async function run(): Promise<void> {
       }
       if (createdUserIds.length > 0) {
         await db.delete(feedback).where(inArray(feedback.user_id, createdUserIds))
+        await db.delete(routeTicks).where(inArray(routeTicks.user_id, createdUserIds))
         await db.delete(users).where(inArray(users.id, createdUserIds))
       }
       await db.delete(loginAttempts).where(inArray(loginAttempts.key_hash, throttleKeys))
