@@ -722,12 +722,27 @@ async function run(): Promise<void> {
     async function rearrangeCards(): Promise<void> {
       // Precip: Hourly lost its cards when it became rows (#667). The last card moves up one,
       // whichever cards this crag has, so the check does not depend on the gauge card.
-      const open = async () => {
+      // The cards, and so the button, draw only once the precipitation history loads. Its fetch
+      // retries upstream for up to FETCH_BUDGET_MS (45 s), so the wait outlasts that; when it
+      // fails the tab shows its error card, a FAIL carrying the upstream tally rather than a
+      // locator timeout that stopped the run (2026-12-08, after Open-Meteo timed out on reload).
+      const open = async (when: string): Promise<boolean> => {
         await page.getByRole('tab', { name: 'Precip', exact: true }).click()
-        await page.getByRole('button', { name: 'Rearrange cards' }).click()
+        const button = page.getByRole('button', { name: 'Rearrange cards' })
+        const failed = page.getByText("Couldn't load the precipitation history.")
+        const shown = await button
+          .or(failed)
+          .first()
+          .waitFor({ timeout: 60_000 })
+          .then(() => true, () => false)
+        const ok = shown && !(await failed.isVisible())
+        if (!ok) check(`the Precip tab loads its cards ${when}`, false, shown ? 'error card shown' : 'neither cards nor error within 60 s')
+        else await button.click()
+        return ok
       }
+      const leave = () => page.getByRole('tab', { name: 'Crag', exact: true }).click()
       const rows = () => page.$$eval('[data-card-row]', (r) => r.map((e) => (e as HTMLElement).dataset['cardRow']).join())
-      await open()
+      if (!(await open('to rearrange'))) return leave()
       const before = await rows()
       const ids = before.split(',')
       const swapped = [...ids.slice(0, -2), ...ids.slice(-2).reverse()].join()
@@ -737,7 +752,7 @@ async function run(): Promise<void> {
       await page.getByRole('button', { name: 'Done' }).click()
       await page.reload()
       await page.getByRole('tab').first().waitFor({ timeout: 60_000 })
-      await open()
+      if (!(await open('after a reload'))) return leave()
       const kept = await rows()
       check('the card order survives a reload', kept === moved, kept)
       await page.getByRole('button', { name: 'Reset order' }).click()
@@ -745,7 +760,7 @@ async function run(): Promise<void> {
       check('Reset order restores Precip', reset === before, reset)
       await page.getByRole('button', { name: 'Done' }).click()
       // `cragWalls` runs next and starts on the tab `everyTab` ended on.
-      await page.getByRole('tab', { name: 'Crag', exact: true }).click()
+      await leave()
     }
 
     // A wall opens inside the Crag tab (#713): the dock stays with Crag chosen,
