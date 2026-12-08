@@ -9,7 +9,9 @@
  * Why a script: the migration and the insert only meet against Postgres.
  * Checks that an event is stored under its visit id and no account, that only
  * the owner's is marked as the owner's, that a
- * refused body writes nothing, and that the report reads it back. Creates one
+ * refused body writes nothing, that the account is marked active for the day
+ * in `account_days` once however many reports (with no screen or visit), and
+ * that the report reads it back. Creates one
  * throwaway user (the route is behind the sign-in gate) and its own random
  * visit ids, and removes all of them in `finally`. No upstream weather call,
  * so CI runs it with the database checks.
@@ -65,7 +67,7 @@ async function run(): Promise<void> {
 
   const { createApp } = await import('../index.js')
   const { db, pool } = await import('../db/index.js')
-  const { users, usageEvents } = await import('../db/schema.js')
+  const { accountDays, users, usageEvents } = await import('../db/schema.js')
   const { hashPassword } = await import('../lib/auth/password.js')
   const { signToken, expiryFrom } = await import('../lib/auth/token.js')
   const { summarizeUsage } = await import('../lib/usage/summarize.js')
@@ -110,6 +112,17 @@ async function run(): Promise<void> {
       JSON.stringify(stored[0]),
     )
     check('another account is not marked as the owner', stored.every((r) => !r.owner), JSON.stringify(stored))
+    const active = await db.select().from(accountDays).where(eq(accountDays.user_id, userId))
+    check(
+      'the account is active for one day, however many screens it opened',
+      active.length === 1 && /^\d{4}-\d{2}-\d{2}$/.test(active[0]?.day ?? ''),
+      JSON.stringify(active),
+    )
+    check(
+      'and that row carries no screen or visit',
+      active.every((r) => Object.keys(r).sort().join(',') === 'day,last_seen_at,user_id'),
+      JSON.stringify(active[0]),
+    )
 
     console.log('\nThe owner')
     // `isOwner` reads DEFAULT_USER_ID per call; naming the test user the owner in
@@ -153,7 +166,10 @@ async function run(): Promise<void> {
     let cleaned = true
     try {
       await db.delete(usageEvents).where(inArray(usageEvents.visit_id, [visit, otherVisit, ownerVisit]))
-      if (userId !== null) await db.delete(users).where(eq(users.id, userId))
+      if (userId !== null) {
+        await db.delete(accountDays).where(eq(accountDays.user_id, userId))
+        await db.delete(users).where(eq(users.id, userId))
+      }
     } catch (err) {
       cleaned = false
       console.log(`\n  CLEANUP FAILED — ${err instanceof Error ? err.message : String(err)}`)
@@ -161,7 +177,7 @@ async function run(): Promise<void> {
     console.log(
       cleaned
         ? '\n  cleaned up the test user and its usage rows'
-        : `\n  COULD NOT CLEAN UP — remove the user named "${PREFIX}-*" and usage_events rows for visits ${visit}, ${otherVisit}, ${ownerVisit} by hand`,
+        : `\n  COULD NOT CLEAN UP — remove the user named "${PREFIX}-*", its account_days rows, and usage_events rows for visits ${visit}, ${otherVisit}, ${ownerVisit} by hand`,
     )
     server.close()
     await pool.end()

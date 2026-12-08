@@ -33,6 +33,17 @@ never land in the log; `check:usage` covers the endpoint instead.
 Volume is small: a few rows each time someone opens the app. That is far inside Neon's 512 MB
 cap at this many accounts, so nothing prunes it.
 
+## Who has been using the app
+
+**Last seen per account** (owner, 2026-12-08). The same `POST /usage` report also marks
+the signed-in account active for that Central calendar day: one row in `account_days` per
+account per day, holding the account, the day and the last time that day, and nothing else.
+No screen, tab or visit id goes there, so no key joins it to `usage_events`. It is not
+airtight: `last_seen_at` is the time of that account's latest report, so with this few
+accounts a visit could be matched to a person by time. Nothing does that, and `npm run
+usage` stays anonymous. Recorded since 2026-12-08, so earlier activity
+reads as "—". Since the report is the only writer, an automated browser marks no account.
+
 ## Reading it
 
 From `apps/api`, with `DATABASE_URL` set in the shell:
@@ -44,8 +55,13 @@ npm run usage -- --owner       # the owner's use only
 npm run usage -- 7 --all       # everyone, the owner included
 ```
 
-It prints every screen and tab with how many times it was opened and a median time on it.
-There is no per-person view beyond the owner's mark. **The time is approximate.** The app reports when a
+```bash
+npm run users                  # every account: joined, last seen, active days in 30, crags, feedback
+npm run users -- 7             # active days over the last 7
+```
+
+`npm run usage` prints every screen and tab with how many times it was opened and a median time on it.
+No per-person view of screens beyond the owner's mark; `npm run users` says who, never what. **The time is approximate.** The app reports when a
 screen opens, not when the phone is put away, so time on a screen is the gap to the same
 visit's next event, counted only under five minutes (`MAX_GAP_MS`). The last screen of each
 visit gets no time.
@@ -65,10 +81,15 @@ Everything it adds, in one PR:
 7. `.github/workflows/ci.yml`: remove `usage` from the database checks' list.
 8. `packages/types/src/usage.ts` and `usage.test.ts`: delete, and remove the export from
    `packages/types/src/index.ts`.
-9. `apps/api/src/db/schema.ts`: delete `usageEvents`, then `npm run db:generate` (a migration
+9. **Last seen** rides on the same report. To keep it, move the `account_days` upsert from
+   `routes/usage.ts` to a route the app still calls on open, and keep `scripts/users.ts`,
+   `lib/usage/accounts.ts` and the `users` script. To drop it too: delete those, the
+   `accountDays` table (same migration as below), and the `account_days` lines in
+   `checkUsage.ts` go with that file.
+10. `apps/api/src/db/schema.ts`: delete `usageEvents`, then `npm run db:generate` (a migration
    that drops the table) and `npm run db:migrate`. Deploy the code first, so nothing writes to
    the table after it is gone. The table has no foreign keys, so nothing else changes.
-10. `.claude/docs/data-model.md`: remove the `usage_events` line. Delete this file.
+11. `.claude/docs/data-model.md`: remove the `usage_events` line (and `account_days`, if dropped). Delete this file.
 
 Then `grep -rnE "usageEvents|usage_events|UsageEvent|ScreenUsage|TabUsage|usageRouter" apps packages .github`
 should find only the drop migration.

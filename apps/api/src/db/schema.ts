@@ -916,6 +916,26 @@ export const usageEvents = pgTable(
 )
 
 /**
+ * **Who has been using the app** (owner, 2026-12-08): one row per account per
+ * Central day it opened a screen, written by `POST /usage` alongside the
+ * anonymous event, and read only by `npm run users`. It holds the account, the
+ * day and the last time that day, and nothing else: no screen, no visit id, so
+ * no key joins it to `usage_events`. An account delete must clear it
+ * (no route deletes accounts; `check:usage` does).
+ */
+export const accountDays = pgTable(
+  'account_days',
+  {
+    user_id: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    day: date('day').notNull(),
+    last_seen_at: timestamp('last_seen_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.user_id, t.day] })],
+)
+
+/**
  * **The owner's thermometer** (owner, 2026-11-25): one row per online reading
  * of each Govee thermometer on the owner's Govee account, collected by
  * `/api/cron/collect-sensors` for data building. Nothing scores from it.
