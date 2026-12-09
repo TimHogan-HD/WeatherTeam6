@@ -1,5 +1,5 @@
 import { colorsV2 } from '@weatherteam6/design/tokens'
-import type { StripMark } from '@weatherteam6/types'
+import type { StripMark, StripPrecip } from '@weatherteam6/types'
 import { scoreRampColor } from './chartStyle.js'
 
 /**
@@ -16,8 +16,36 @@ import { scoreRampColor } from './chartStyle.js'
  *
  * Short (owner, 2026-12-07: the strips overpowered Daily and the list), in the
  * app's full score colours: a faded fill read as not the app.
+ *
+ * - `precipLane` (Daily): a wet hour keeps its meter, and its precipitation is
+ *   a tick in a lane above it, taller for more (`PRECIP_STEPS_MM`), cyan as
+ *   rain, pale where the air is near freezing. A rain stub in place of the
+ *   score read as a near-zero hour (owner, 2026-12-09).
  */
 const W = 338
+
+/** The lane above the meters, and the gap between a tick and its meter. */
+export const PRECIP_LANE = 7
+const LANE_GAP = 1.5
+
+/**
+ * Where a tick steps up, ensemble mean mm in the hour: under 1 mm (0.04 in) the
+ * shortest, to 4 mm (0.16 in) the middle, above that the tallest. Daily's
+ * About note prints these, so the size of a tick has a scale.
+ */
+export const PRECIP_STEPS_MM = [1, 4] as const
+
+/** A tick's height in the lane: a third, two thirds or all of it. */
+export function precipTickHeight(mm: number): number {
+  const lane = PRECIP_LANE - LANE_GAP
+  const step = mm < PRECIP_STEPS_MM[0] ? 1 : mm < PRECIP_STEPS_MM[1] ? 2 : 3
+  return (lane * step) / 3
+}
+
+/** Near freezing (may be snow or a mix) is pale; rain, and rain at an unknown temperature, the rain-amount cyan. */
+export function precipColor(p: StripPrecip): string {
+  return p.cold === true ? colorsV2.precipSnow : colorsV2.rainAmount
+}
 
 export function DayStrip({
   marks,
@@ -25,32 +53,51 @@ export function DayStrip({
   width = W,
   gap: gapPx,
   selectedHour = null,
+  precipLane = false,
 }: {
   marks: readonly StripMark[]
+  /** The meters' height; `precipLane` adds its lane above. */
   height?: number
   width?: number
   gap?: number
   selectedHour?: number | null
+  precipLane?: boolean
 }) {
   if (marks.length === 0) return null
+  const top = precipLane ? PRECIP_LANE : 0
   const base = height
+  const total = top + base
   const cw = width / marks.length
   const gap = gapPx ?? Math.max(1, cw * 0.14)
   const w = cw - gap
   const rx = Math.min(2, w / 4)
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} width="100%" height={height} preserveAspectRatio="none" aria-hidden="true" style={{ display: 'block' }}>
+    <svg viewBox={`0 0 ${width} ${total}`} width="100%" height={total} preserveAspectRatio="none" aria-hidden="true" style={{ display: 'block' }}>
       {marks.map((m, i) => {
         const x = i * cw + gap / 2
-        const track = <rect x={x} y={0} width={w} height={base} rx={rx} fill={colorsV2.raised} />
+        const track = <rect x={x} y={top} width={w} height={base} rx={rx} fill={colorsV2.raised} />
+        const wet = precipLane && (m.kind === 'score' || m.kind === 'gap') && m.precip !== undefined ? m.precip : null
+        const tick =
+          wet === null ? null : (
+            <rect
+              data-strip-precip={wet.cold === true ? 'cold' : 'rain'}
+              x={x}
+              y={top - LANE_GAP - precipTickHeight(wet.mm)}
+              width={w}
+              height={precipTickHeight(wet.mm)}
+              rx={Math.min(1, rx)}
+              fill={precipColor(wet)}
+            />
+          )
         if (m.kind === 'score') {
           const h = Math.max(2, (m.score / 100) * base)
           const lit = selectedHour === m.hour
           return (
             <g key={m.hour} data-strip={lit ? 'score-lit' : 'score'}>
               {track}
-              <rect x={x} y={base - h} width={w} height={h} rx={rx} fill={scoreRampColor(m.score)} fillOpacity={lit || selectedHour === null ? 1 : 0.85} />
-              {lit ? <rect x={x} y={0} width={w} height={base} rx={rx} fill="none" stroke={colorsV2.txt1} strokeWidth={1.2} /> : null}
+              <rect x={x} y={top + base - h} width={w} height={h} rx={rx} fill={scoreRampColor(m.score)} fillOpacity={lit || selectedHour === null ? 1 : 0.85} />
+              {lit ? <rect x={x} y={top} width={w} height={base} rx={rx} fill="none" stroke={colorsV2.txt1} strokeWidth={1.2} /> : null}
+              {tick}
             </g>
           )
         }
@@ -58,13 +105,14 @@ export function DayStrip({
           return (
             <g key={m.hour} data-strip="rain">
               {track}
-              <rect x={x} y={base - 5} width={w} height={5} rx={1} fill={colorsV2.rainMark} />
+              <rect x={x} y={top + base - 5} width={w} height={5} rx={1} fill={colorsV2.rainMark} />
             </g>
           )
         }
         return (
           <g key={m.hour} data-strip={m.kind}>
             {track}
+            {tick}
           </g>
         )
       })}
