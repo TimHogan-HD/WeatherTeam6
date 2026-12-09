@@ -145,7 +145,12 @@ only tool. What still holds:
   are the current motion, not exceptions and not fixed. Any of them can be proposed
   differently.
 - **Every figure uses tabular digits** (`globals.css`), so a figure that updates does not
-  shift what sits beside it.
+  shift what sits beside it. Tabular digits keep a digit's width, not a value's: "9 AM" to
+  "12 PM", "61" to "100" or "Dry" to "Drying" still pushes its neighbours sideways (layout
+  shift). **A value that changes in place under the reader's finger, or on a timer, holds
+  its widest width through `Steady`** (`components/Steady.tsx`, `WIDEST`): the Today
+  bar's readout, every chart read chip, the list card's day score, the radar loop's time.
+  Numbers align to the end, words and times to the start.
 - **Nothing above a glass pane may be a backdrop root** (#694). In Chromium an ancestor
   with a `view-transition-name`, an opacity below 1, a filter, a mask, a clip-path, a
   `will-change` of one of those, or an animation still holding opacity confines the pane's

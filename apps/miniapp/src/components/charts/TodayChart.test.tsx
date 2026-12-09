@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { fToC, readingNow } from '@weatherteam6/types'
 import type { ChartHour, ChartWindow } from '../../lib/overview.js'
 import { TodayChart } from './TodayChart.js'
+import { withoutSizers } from '../../test/steady.js'
 
 // Saint Paul in September: UTC-5. 21:00 local is 02:00Z the next UTC day.
 const H = 3_600_000
@@ -23,7 +24,7 @@ const hours = [hour(21, '2026-10-01T02:00:00Z', 18.5), hour(22, '2026-10-01T03:0
 const win = (hs: ChartHour[], fromMs: number): ChartWindow => ({ fromMs, toMs: fromMs + 16 * H, hours: hs })
 
 function render(w: ChartWindow, nowMs: number): string {
-  return renderToStaticMarkup(<TodayChart window={w} nowMs={nowMs} todayDate="2026-09-30" sky={[]} />)
+  return withoutSizers(renderToStaticMarkup(<TodayChart window={w} nowMs={nowMs} todayDate="2026-09-30" sky={[]} />))
 }
 
 /** The readout's air figure, the one the reader takes for "Now". */

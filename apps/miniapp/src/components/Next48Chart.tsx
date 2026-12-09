@@ -8,6 +8,7 @@ import { weekdayOf } from '../lib/precipHistory.js'
 import { bleed } from './charts/DayCharts.js'
 import { chartColorsV2 } from './charts/chartStyle.js'
 import { Label, LiquidFrame, ScaleFigure, runsOf, scale, timeAxis } from './charts/liquid.js'
+import { WIDEST } from './Steady.js'
 
 /**
  * The Precip tab's next 48 hours (WT6 UI Fix mockup, owner 2026-12-06,
@@ -115,12 +116,13 @@ export function Next48Chart({
           snap="floor"
           title="Next 48 hours: chance of rain as a line, the ensemble mean's rain per hour as bars"
           readLabel={readHour === undefined ? undefined : hourName(Date.parse(readHour.valid_at))}
+          readLabelWidest={['Wed 12 AM', 'Wed 12 PM', 'Mon 12 AM', 'Mon 12 PM']}
           readout={
             readHour === undefined
               ? []
               : [
-                  { label: 'Chance', value: readHour.precip_chance_pct === null ? EM_DASH : `${readHour.precip_chance_pct}%`, color: colorsV2.rainMark },
-                  { label: 'Amount', value: formatPrecipIn(readHour.precip_mm_mean), color: colorsV2.rainAmount },
+                  { label: 'Chance', value: readHour.precip_chance_pct === null ? EM_DASH : `${readHour.precip_chance_pct}%`, color: colorsV2.rainMark, widest: WIDEST.percent },
+                  { label: 'Amount', value: formatPrecipIn(readHour.precip_mm_mean), color: colorsV2.rainAmount, widest: ['0.00 in', 'trace'] },
                 ]
           }
         >

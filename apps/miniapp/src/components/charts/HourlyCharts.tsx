@@ -28,6 +28,7 @@ import {
   type ReadoutItem,
   type TimeAxis,
 } from './liquid.js'
+import { WIDEST } from '../Steady.js'
 
 /**
  * Hourly as charts (owner, 2026-11-24: mockup
@@ -218,9 +219,9 @@ function TemperatureChart({ axis, instants, utcOffsetSeconds, nowMs, read, rows,
           rr === null
             ? []
             : [
-                { label: 'air', value: or(rr.tempF, '°'), color: airColor(rr) },
-                ...(hasDew ? [{ label: 'dew', value: or(rr.dewF, '°'), color: chartColorsV2.dewPoint }] : []),
-                ...(hasHumidity ? [{ label: 'humidity', value: or(rr.humidityPct, '%'), color: chartColorsV2.humidity }] : []),
+                { label: 'air', value: or(rr.tempF, '°'), color: airColor(rr), widest: WIDEST.temp },
+                ...(hasDew ? [{ label: 'dew', value: or(rr.dewF, '°'), color: chartColorsV2.dewPoint, widest: WIDEST.temp }] : []),
+                ...(hasHumidity ? [{ label: 'humidity', value: or(rr.humidityPct, '%'), color: chartColorsV2.humidity, widest: WIDEST.percent }] : []),
               ]
         }
       >
@@ -320,8 +321,8 @@ function SunChart({ axis, instants, utcOffsetSeconds, nowMs, read, rows, height:
             : [
                 rr.daylight === false
                   ? { label: '', value: 'night' }
-                  : { label: 'sun', value: or(rr.sunMin, ' min'), color: colorsV2.sun },
-                { label: 'cloud', value: or(rr.cloudPct, '%'), color: chartColorsV2.sunCloudKey },
+                  : { label: 'sun', value: or(rr.sunMin, ' min'), color: colorsV2.sun, widest: '60 min' },
+                { label: 'cloud', value: or(rr.cloudPct, '%'), color: chartColorsV2.sunCloudKey, widest: WIDEST.percent },
               ]
         }
       >
@@ -410,8 +411,8 @@ function RainChart({ axis, instants, utcOffsetSeconds, nowMs, read, rows, height
           rr === null
             ? []
             : [
-                { label: 'chance', value: or(rr.chancePct, '%'), color: colorsV2.rain },
-                { label: 'rain', value: rr.rainIn === null ? EM_DASH : `${rowInches(rr.rainIn)} in`, color: colorsV2.rainAmount },
+                { label: 'chance', value: or(rr.chancePct, '%'), color: colorsV2.rain, widest: WIDEST.percent },
+                { label: 'rain', value: rr.rainIn === null ? EM_DASH : `${rowInches(rr.rainIn)} in`, color: colorsV2.rainAmount, widest: '.00 in' },
               ]
         }
       >
@@ -498,8 +499,8 @@ function WindChart({ axis, instants, utcOffsetSeconds, nowMs, read, rows, height
           rr === null
             ? []
             : ([
-                { label: 'wind', value: rr.windMph === null ? EM_DASH : `${rr.windMph} mph${dir === null ? '' : ` ${dir}`}`, color: chartColorsV2.wind },
-                ...(hasGusts ? [{ label: 'gusts', value: or(rr.gustMph, ' mph'), color: chartColorsV2.gust }] : []),
+                { label: 'wind', value: rr.windMph === null ? EM_DASH : `${rr.windMph} mph${dir === null ? '' : ` ${dir}`}`, color: chartColorsV2.wind, widest: ['00 mph NW', '00 mph SW'] },
+                ...(hasGusts ? [{ label: 'gusts', value: or(rr.gustMph, ' mph'), color: chartColorsV2.gust, widest: '00 mph' }] : []),
               ] satisfies ReadoutItem[])
         }
       >

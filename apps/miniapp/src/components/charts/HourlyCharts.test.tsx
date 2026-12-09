@@ -6,6 +6,7 @@ import { HourlyRows } from '../HourlyRows.js'
 import { CHANCE_FIGURE_MIN, HourlyCharts, chanceOpacity } from './HourlyCharts.js'
 import { HOUR_MS } from './hourlySeries.js'
 import { floorInstant } from './liquid.js'
+import { withoutSizers } from '../../test/steady.js'
 
 /**
  * Hourly as charts (owner, 2026-11-24, `hourly-chart-view.html` variant A):
@@ -91,7 +92,7 @@ function chartSvg(html: string, title: string): string {
 }
 const visible = (html: string): string => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
 const count = (s: string, needle: string) => s.split(needle).length - 1
-const readouts = (html: string): string[] => [...html.matchAll(/<p data-readout=""[^>]*>(.*?)<\/p>/g)].map((m) => visible(m[1] ?? '').trim())
+const readouts = (html: string): string[] => [...html.matchAll(/<p data-readout=""[^>]*>(.*?)<\/p>/g)].map((m) => visible(withoutSizers(m[1] ?? '')).trim())
 
 const RAIN = 'Chance of rain by hour'
 const WIND = 'Wind by hour'

@@ -27,6 +27,7 @@ import { InlineError, Skeleton } from './States.js'
 import { FadeIn } from './FadeIn.js'
 import { RainNowPill } from './RainNowPill.js'
 import { RollingFigure, usePreviousFigure } from './RollingFigure.js'
+import { Steady, WIDEST } from './Steady.js'
 import type { RememberedCard } from '../lib/rememberedCards.js'
 import { CRAG_FLY_ATTR, CRAG_FLY_ID_ATTR, flyingCragId } from '../lib/cragFly.js'
 
@@ -184,7 +185,9 @@ export function LocationCard({
                 color: picked.score === null ? colorsV2.txtMuted : scoreRampColor(picked.score),
               }}
             >
-              {picked.score === null ? EM_DASH : picked.score}
+              <Steady widest={WIDEST.score} align="end">
+                {picked.score === null ? EM_DASH : picked.score}
+              </Steady>
             </span>
           </span>
         </span>

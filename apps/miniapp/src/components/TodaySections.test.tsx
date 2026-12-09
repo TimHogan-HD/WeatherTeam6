@@ -5,6 +5,7 @@ import type { TodayHour } from '../lib/todayView.js'
 import { BeforeYouGo, WindowCard } from './TodaySections.js'
 import { DayStrip } from './charts/DayStrip.js'
 import { scoreRampColor } from './charts/chartStyle.js'
+import { withoutSizers } from '../test/steady.js'
 
 // A 7 AM to 7 PM strip: rain 9–10 AM, the morning's rock wet, dry from noon.
 function hours(): TodayHour[] {
@@ -51,7 +52,7 @@ describe('WindowCard', () => {
   const scored = (): TodayHour[] =>
     hours().map((h, i) => ({ ...h, score: 61 + i * 3, reading: { ...h.reading, score: 61 + i * 3, held_back_by: [] } as unknown as HourlyReading }))
   const card = (nowHour: number | null): string =>
-    renderToStaticMarkup(<WindowCard hours={scored()} nowHour={nowHour} sunMin={null} summary={null} />)
+    withoutSizers(renderToStaticMarkup(<WindowCard hours={scored()} nowHour={nowHour} sunMin={null} summary={null} />))
 
   it('fills each hour in its own score’s colour, so the hour covering now matches the hero', () => {
     const html = card(16)
@@ -67,6 +68,12 @@ describe('WindowCard', () => {
     expect(html).toContain('Good · now')
     expect(html).toContain('role="slider"')
     expect(html).toContain('aria-valuetext="4 PM, score 88, Good"')
+  })
+
+  it('holds the read time and score at their widest, so the word after them does not hop as the reader slides', () => {
+    const html = renderToStaticMarkup(<WindowCard hours={scored()} nowHour={16} sunMin={null} summary={null} />)
+    const sizers = [...html.matchAll(/data-steady-sizer=""[^>]*>([^<]*)</g)].map((m) => m[1])
+    expect(sizers).toEqual(['12 AM', '12 PM', '100'])
   })
 
   it('says how to read an hour when none covers now', () => {

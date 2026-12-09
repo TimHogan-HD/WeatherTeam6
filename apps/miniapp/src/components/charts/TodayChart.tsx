@@ -1,6 +1,6 @@
 import { useId, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { colorsV2 } from '@weatherteam6/design/tokens'
-import { EM_DASH, clock12, cToF, fToC, readingNow, type SkyCondition, type SkyHour } from '@weatherteam6/types'
+import { EM_DASH, ROCK_LABELS, clock12, cToF, fToC, readingNow, type SkyCondition, type SkyHour } from '@weatherteam6/types'
 import { formatTempDeg } from '../../lib/format.js'
 import { chartHourAt, shortDay, type ChartHour, type ChartWindow } from '../../lib/overview.js'
 import { SkyIcon } from '../Icons.js'
@@ -28,6 +28,7 @@ import {
   type ReadoutItem,
 } from './liquid.js'
 import { StreamIn } from './StreamIn.js'
+import { WIDEST } from '../Steady.js'
 
 /**
  * The hours around now as one chart — six back, ten ahead, moving with the
@@ -291,15 +292,16 @@ function readItems(hour: ChartHour, scored: boolean, airColor: string, hasDew: b
           {
             label: '',
             value: hour.score === null ? EM_DASH : String(hour.score),
+            widest: WIDEST.score,
             valueColor: hour.score === null ? colorsV2.txtMuted : scoreRampColor(hour.score),
           },
         ]
       : []),
-    { label: 'air', value: hour.tempC === null ? EM_DASH : `${Math.round(cToF(hour.tempC))}°`, color: airColor },
-    ...(hasDew ? [{ label: 'dew', value: formatTempDeg(hour.dewC), color: chartColorsV2.dewPoint }] : []),
+    { label: 'air', value: hour.tempC === null ? EM_DASH : `${Math.round(cToF(hour.tempC))}°`, color: airColor, widest: WIDEST.temp },
+    ...(hasDew ? [{ label: 'dew', value: formatTempDeg(hour.dewC), color: chartColorsV2.dewPoint, widest: WIDEST.temp }] : []),
     ...(hasRain
-      ? [{ label: 'rain', value: hour.chancePct === null ? EM_DASH : `${Math.round(hour.chancePct)}%`, color: colorsV2.rainMark }]
+      ? [{ label: 'rain', value: hour.chancePct === null ? EM_DASH : `${Math.round(hour.chancePct)}%`, color: colorsV2.rainMark, widest: WIDEST.percent }]
       : []),
-    ...(hour.dryness === null ? [] : [{ label: '', value: hour.dryness }]),
+    ...(hour.dryness === null ? [] : [{ label: '', value: hour.dryness, widest: Object.values(ROCK_LABELS) }]),
   ]
 }
