@@ -482,6 +482,8 @@ function TodayBody({ props, now }: { props: OverviewTabProps; now: Now | null })
     const hours = todayHours(series, todayDate, span)
     const nowCol = hours.find((h) => Number.isFinite(h.startMs) && h.startMs <= clock && clock < h.startMs + 3_600_000) ?? null
     const nowHour = nowCol?.hour ?? null
+    const lastCol = hours[hours.length - 1]
+    const pastEnd = nowCol === null && lastCol !== undefined && Number.isFinite(lastCol.startMs) && clock >= lastCol.startMs + 3_600_000
     const skyDay = series.sky?.days.find((d) => d.local_date === todayDate) ?? null
     const window = liveWindow(now?.conditions.readings?.today?.window ?? null, clock)
     const summary = recentPrecip === undefined ? null : precipSummary(recentPrecip, clock)
@@ -505,6 +507,7 @@ function TodayBody({ props, now }: { props: OverviewTabProps; now: Now | null })
           <BeforeYouGo
             hours={hours}
             nowHour={nowHour}
+            pastEnd={pastEnd}
             rangeF={props.rangeF}
             sinceRealRainText={since === null ? null : `${formatSince(since)} since real rain`}
             nextRainText={nextText}

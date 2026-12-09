@@ -283,12 +283,15 @@ const WIND_SCALE_MPH = 40
 export function BeforeYouGo({
   hours,
   nowHour,
+  pastEnd = false,
   rangeF,
   sinceRealRainText,
   nextRainText,
 }: {
   hours: readonly TodayHour[]
   nowHour: number | null
+  /** Now is after the last hour drawn: nothing here is "now", and every hour is behind. */
+  pastEnd?: boolean
   rangeF: RangeF
   /** `14 h since real rain`, or null when it is not known. */
   sinceRealRainText: string | null
@@ -299,7 +302,8 @@ export function BeforeYouGo({
   const first = hours[0]?.hour ?? 0
   const at = (hour: number): number => (n === 0 ? 0 : (hour - first) / n)
   const nowTick = nowHour === null ? [] : [{ at: at(nowHour + 0.5), strong: true }]
-  const fromHour = nowHour ?? first
+  // Before the first hour, "from now" starts at it; after the last, every hour is behind.
+  const fromHour = nowHour ?? (pastEnd ? (hours[n - 1]?.hour ?? first) + 1 : first)
 
   // Rock: the hour's word, the day's rock hour by hour.
   const nowReading = hours.find((h) => h.hour === fromHour)?.reading ?? null
