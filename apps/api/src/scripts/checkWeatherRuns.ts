@@ -149,6 +149,8 @@ async function run(): Promise<void> {
              */
             shortwave_wm2: i === 0 ? 0 : i === 1 ? 512.5 : null,
             sunshine_s: i === 0 ? 0 : i === 1 ? 1800 : null,
+            snowfall_cm: null,
+            snow_depth_m: null,
           })),
         },
       ],
@@ -239,6 +241,8 @@ async function run(): Promise<void> {
             // the upsert is checked to overwrite rather than keep the first value.
             shortwave_wm2: i === 0 ? 0 : i === 1 ? 640 : null,
             sunshine_s: null,
+            snowfall_cm: null,
+            snow_depth_m: null,
           })),
         },
       ],
@@ -426,6 +430,8 @@ async function run(): Promise<void> {
               pressure_hpa: null,
               shortwave_wm2: null,
               sunshine_s: null,
+              snowfall_cm: null,
+              snow_depth_m: null,
             },
           ],
         },
@@ -434,7 +440,7 @@ async function run(): Promise<void> {
       utc_offset_seconds: -25200,
       model_elevation_m: 1147,
       fetched_at: laterAt,
-    }, { models: RAIN_MODELS_STORED, byLocal: new Map([[hour(0), 0.3]]) })
+    }, { models: RAIN_MODELS_STORED, byLocal: new Map([[hour(0), 0.3]]), snowByLocal: new Map([[hour(0), 0.1]]) })
     const recent = (): Promise<Awaited<ReturnType<typeof loadStoredDeterministic>>> =>
       loadStoredDeterministic(adHocKey, new Date(Date.now() - 60 * 60 * 1000))
     const byModel = (
@@ -651,6 +657,8 @@ function emptyHour(valid_at_local: string) {
     pressure_hpa: null as number | null,
     shortwave_wm2: null as number | null,
     sunshine_s: null as number | null,
+    snowfall_cm: null as number | null,
+    snow_depth_m: null as number | null,
   }
 }
 

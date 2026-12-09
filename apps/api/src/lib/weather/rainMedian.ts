@@ -37,6 +37,7 @@
 import { MEASURABLE_PRECIP_MM, type RecentPrecip, type RecentPrecipHour } from '@weatherteam6/types'
 import {
   GLOBAL_DETERMINISTIC_MODELS,
+  SNOW_CM_PER_WATER_MM,
   type DeterministicResult,
   type RecentPrecipByModel,
 } from './openMeteo.js'
@@ -54,6 +55,26 @@ export type RainMedian = {
   models: string[]
   /** Keyed by `valid_at_local`. Null when fewer than `MIN_RAIN_MODELS` answered that hour. */
   byLocal: ReadonlyMap<string, number | null>
+  /**
+   * **The snow inside `byLocal`, as water, mm** (2026-12-09): the same models'
+   * six-hour means of their `snowfall`, medianed the same way. Only the rest of
+   * the precipitation wets the face (`liquidShare`). A median of its own, so it
+   * need not be less than `byLocal`'s; null where fewer than `MIN_RAIN_MODELS`
+   * answered snowfall.
+   */
+  snowByLocal: ReadonlyMap<string, number | null>
+}
+
+/**
+ * **The share of an hour's precipitation that falls as rain**, 0-1, from the
+ * stored medians: snow falling on a vertical face does not wet it the way rain
+ * does (owner, 2026-12-09). Unknown snow is rain, the direction to be wrong in:
+ * a run stored before the column, or an hour too few models answered.
+ */
+export function liquidShare(totalMm: number | null, snowMm: number | null): number {
+  if (totalMm === null || snowMm === null || !Number.isFinite(totalMm) || !Number.isFinite(snowMm)) return 1
+  if (totalMm <= 0) return 1
+  return Math.min(1, Math.max(0, 1 - snowMm / totalMm))
 }
 
 function median(values: readonly number[]): number {
@@ -101,16 +122,26 @@ export function rainMedian(result: DeterministicResult, models: readonly string[
   const series = models.flatMap((name) => {
     const model = result.models.find((m) => m.model === name)
     if (!model || !model.hours.some((h) => h.precip_mm !== null)) return []
-    return [{ name, byLocal: new Map(model.hours.map((h) => [h.valid_at_local, h.precip_mm])) }]
+    return [
+      {
+        name,
+        byLocal: new Map(model.hours.map((h) => [h.valid_at_local, h.precip_mm])),
+        snowByLocal: new Map(
+          model.hours.map((h) => [h.valid_at_local, h.snowfall_cm == null ? null : h.snowfall_cm / SNOW_CM_PER_WATER_MM]),
+        ),
+      },
+    ]
   })
   if (series.length < MIN_RAIN_MODELS) return null
 
   const times = new Set(series.flatMap((s) => [...s.byLocal.keys()]))
   const byLocal = new Map<string, number | null>()
+  const snowByLocal = new Map<string, number | null>()
   for (const t of times) {
     byLocal.set(t, medianOf(series.map((s) => windowMean(s.byLocal, t))))
+    snowByLocal.set(t, medianOf(series.map((s) => windowMean(s.snowByLocal, t))))
   }
-  return { models: series.map((s) => s.name), byLocal }
+  return { models: series.map((s) => s.name), byLocal, snowByLocal }
 }
 
 /** The median of the values at least `MIN_RAIN_MODELS` models gave, else null. */

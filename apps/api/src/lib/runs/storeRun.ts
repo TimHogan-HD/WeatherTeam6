@@ -109,6 +109,7 @@ async function storeOneModel(
       // hour Open-Meteo answers with shortwave alone is a measured hour.
       h.shortwave_wm2,
       h.sunshine_s,
+      h.snow_depth_m,
     ]
     if (!hasAnyValue(values)) continue
 
@@ -127,6 +128,8 @@ async function storeOneModel(
       shortwave_wm2: h.shortwave_wm2,
       sunshine_s: h.sunshine_s,
       rain_median_mm: rain?.byLocal.get(h.valid_at_local) ?? null,
+      snow_median_mm: rain?.snowByLocal.get(h.valid_at_local) ?? null,
+      snow_depth_m: h.snow_depth_m,
     })
   }
 
@@ -163,6 +166,8 @@ async function storeOneModel(
             shortwave_wm2: sqlExcluded('shortwave_wm2'),
             sunshine_s: sqlExcluded('sunshine_s'),
             rain_median_mm: sqlExcluded('rain_median_mm'),
+            snow_median_mm: sqlExcluded('snow_median_mm'),
+            snow_depth_m: sqlExcluded('snow_depth_m'),
           },
         })
     }

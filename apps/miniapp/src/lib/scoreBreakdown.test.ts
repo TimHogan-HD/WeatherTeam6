@@ -64,6 +64,18 @@ describe('breakdownRows', () => {
     expect(rows[1]).toMatchObject({ label: 'Wet rock', figure: 'rock drying', eases: 'Eases ≈ Fri 2am' })
   })
 
+  it('names snow on the ground without a size, and when it eases (2026-12-09)', () => {
+    const rows = breakdownRows({
+      ...base,
+      readings: [reading(0, ['snow']), reading(7, [])],
+      limits: ['snow'],
+      now: reading(0, ['snow']),
+    })
+    expect(rows[0]).toMatchObject({ label: 'Snow', figure: 'snow on the ground' })
+    expect(rows[0]!.rule).not.toMatch(/\d/)
+    expect(rows[0]!.eases).not.toBeNull()
+  })
+
   it('quotes the range as unknown rather than guessing it', () => {
     const rows = breakdownRows({ ...base, rangeF: null, limits: ['heat'], now: reading(0, ['heat']) })
     expect(rows[0]?.rule).toBe('Points come off once the air is above your range.')

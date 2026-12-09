@@ -64,9 +64,11 @@ export const STORED_MODEL_MAX_AGE_MINUTES = 180
  *
  * `rain_median_mm` is **not this model's rain** — see `ModelRun.rain_models`.
  */
-export type RunHour = Omit<HourlyPoint, 'valid_at_local'> & {
+export type RunHour = Omit<HourlyPoint, 'valid_at_local' | 'snowfall_cm'> & {
   valid_at: Date
   rain_median_mm: number | null
+  /** The snow inside `rain_median_mm`, as water — see `RainMedian.snowByLocal`. */
+  snow_median_mm: number | null
 }
 
 export type ModelRun = {
@@ -243,6 +245,8 @@ export async function loadStoredDeterministic(
       shortwave_wm2: h.shortwave_wm2,
       sunshine_s: h.sunshine_s,
       rain_median_mm: h.rain_median_mm,
+      snow_median_mm: h.snow_median_mm,
+      snow_depth_m: h.snow_depth_m,
     }
     if (bucket) bucket.push(row)
     else byRun.set(h.run_id, [row])
@@ -380,8 +384,14 @@ function toRunHours(
   for (const h of hours) {
     const valid_at = localTimeToUtc(h.valid_at_local, utcOffsetSeconds)
     if (valid_at === null) continue
-    const { valid_at_local, ...values } = h
-    out.push({ valid_at, ...values, rain_median_mm: rain?.byLocal.get(valid_at_local) ?? null })
+    // Per-model snowfall is read only into the median, and never stored, so live and stored match.
+    const { valid_at_local, snowfall_cm: _snowfall, ...values } = h
+    out.push({
+      valid_at,
+      ...values,
+      rain_median_mm: rain?.byLocal.get(valid_at_local) ?? null,
+      snow_median_mm: rain?.snowByLocal.get(valid_at_local) ?? null,
+    })
   }
   return out
 }

@@ -39,6 +39,8 @@ function hour(
     shortwave_wm2,
     sunshine_s,
     rain_median_mm: null,
+    snow_median_mm: null,
+    snow_depth_m: null,
   }
 }
 

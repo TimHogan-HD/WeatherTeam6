@@ -163,6 +163,8 @@ describe('markSharedProbability', () => {
       pressure_hpa: null,
       shortwave_wm2: null,
       sunshine_s: null,
+      snowfall_cm: null,
+      snow_depth_m: null,
     })),
   })
 

@@ -365,6 +365,13 @@
       "when": 1796729776587,
       "tag": "0051_account_days",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796824735522,
+      "tag": "0052_snow",
+      "breakpoints": true
     }
   ]
 }

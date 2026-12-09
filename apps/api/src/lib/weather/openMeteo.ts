@@ -954,7 +954,21 @@ const DETERMINISTIC_HOURLY_VARS = [
    * shortwave horizon, so NBM and HRRR stop early and their tail is a gap.
    */
   'sunshine_duration',
+  /**
+   * **Snow, for the score (2026-12-09).** `snowfall` is the hour's snow in cm,
+   * which Open-Meteo derives from the model's own precipitation at 7 cm to
+   * 10 mm of water: it splits the rain median into the part that wets the face
+   * and the part that does not. `snow_depth` is the model's snowpack on flat
+   * ground, m, instantaneous: the model runs the melt, so the score never has
+   * to. Not probed per model (Open-Meteo answered 429 on the day they were
+   * added); a model that does not answer gives nulls, which read as no snow.
+   */
+  'snowfall',
+  'snow_depth',
 ] as const
+
+/** Open-Meteo's snowfall water equivalent: 7 cm of snow is 10 mm of water. */
+export const SNOW_CM_PER_WATER_MM = 0.7
 
 /** One hour of one model's deterministic output. Every field is nullable on purpose. */
 export type HourlyPoint = {
@@ -987,6 +1001,13 @@ export type HourlyPoint = {
    * measured dull or dark hour; null is no answer.**
    */
   sunshine_s: number | null
+  /**
+   * Snow in the hour before the stamp, cm (`snowfall`). Read only to split the
+   * rain median; never stored per model.
+   */
+  snowfall_cm: number | null
+  /** Snow on flat ground at the stamp, m (`snow_depth`). Null is no answer. */
+  snow_depth_m: number | null
 }
 
 export type ModelHourly = {
@@ -1083,6 +1104,8 @@ function hoursForModel(
   const pressure = col('surface_pressure')
   const shortwave = col('shortwave_radiation')
   const sunshine = col('sunshine_duration')
+  const snowfall = col('snowfall')
+  const snowDepth = col('snow_depth')
 
   const out: HourlyPoint[] = []
   for (let i = 0; i < times.length; i++) {
@@ -1106,6 +1129,8 @@ function hoursForModel(
       pressure_hpa: pressure[i] ?? null,
       shortwave_wm2: shortwave[i] ?? null,
       sunshine_s: sunshine[i] ?? null,
+      snowfall_cm: snowfall[i] ?? null,
+      snow_depth_m: snowDepth[i] ?? null,
     })
   }
   return out

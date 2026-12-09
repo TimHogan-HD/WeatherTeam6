@@ -21,7 +21,7 @@ How Crag A scores, and what may feed it.
 ## Scoring model
 
 - **The score on every screen is Crag A (`lib/scoring/cragModel.ts`), owner decision
-  2026-09-24.** `score = 100 × dryness × friction` (no exponent on either, #536), the drying clock on eight vertical
+  2026-09-24.** `score = 100 × dryness × friction × snow` (no exponent on any, #536; snow below), the drying clock on eight vertical
   walls, median taken. A location's score is always Crag A: its recorded aspect and angle are
   not inputs. **Wall A (`evaluateWallA`)** scores individual walls only, never a location:
   `HourlyReadings.walls` (#445) carries it per lidar wall beside Crag A (below). Friction is heat × humidity × cold from air temperature and dew point; condensation
@@ -142,6 +142,12 @@ How Crag A scores, and what may feed it.
   rain, adds the hour's rain and sizes it again. There is no storm total and no 24-hour gap:
   a shower after a partial dry-out never restarts the window and never erases a soak. Do not
   bring `model.ts`'s 24-hour storm grouping back.
+- **Snow is not rain, and it lowers the score without blanking it** (owner, 2026-12-09).
+  The drying clock reads only the rain in an hour (`liquidShare` of the models' precipitation
+  and snowfall medians; unknown snow is rain). Snow on the ground is its own factor,
+  `snowFactorA` of `THERMAL_MODEL`'s `snow_depth_m`, from 1 down to `SNOW_FLOOR` at
+  `SNOW_FULL_IN`, never 0, named `snow` in `held_back_by`. The weather model runs the
+  melt: do not bring back a melt rate or a snow store of our own. Null depth reads as no snow.
 - **Every dry hour credits at least one hour of drying** (owner, 2026-11-02, `drynessTrack`):
   rock reads dry within its `MAX_HOURS` of real time after rain, however cool, still or humid
   the weather. It relaxes F17: fragile rock now dries at exactly elapsed time, and weather
