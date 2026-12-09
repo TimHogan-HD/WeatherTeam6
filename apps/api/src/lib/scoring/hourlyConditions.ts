@@ -560,7 +560,14 @@ export type WeatherHour = {
   wind_kmh: number | null
   cloud_pct: number | null
   shortwave_wm2: number | null
+  /** The precipitation that wets the face: rain, never the snow in it (2026-12-09). */
   precip_mm: number | null
+  /**
+   * Snow on flat ground at the stamp, m, from the readings' own model. Crag A's
+   * snow factor. **Absent or null reads as no snow** — optional so every
+   * fixture and harness that never heard of snow keeps scoring as before.
+   */
+  snow_depth_m?: number | null
 }
 
 export type EvaluateSeriesOptions = {

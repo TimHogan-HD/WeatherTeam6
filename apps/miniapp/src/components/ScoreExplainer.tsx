@@ -76,6 +76,14 @@ export function ScoreExplainerParts({ rangeF, rockType = null }: { rangeF: Range
         {rangeF === null ? null : <GripBand rangeF={rangeF} />}
       </Part>
 
+      <Part title="Snow">
+        <P>
+          Snow falling doesn’t start the drying clock: only the rain in the forecast does. Snow on the ground
+          takes points off instead, more the deeper it is, up to {`${f.snowFullIn}" `}or more, and never the whole score.
+          The depth is the forecast model’s, for open ground, so a north face can hold snow after it reads clear.
+        </P>
+      </Part>
+
       <Part title="A day’s score">
         <P>
           It’s the lowest hour of the day’s best {f.dayRunHours} hours in a row inside your climbing hours,{' '}

@@ -158,6 +158,7 @@ export function shippedMedian(byModel: ByModel, models?: readonly string[]): Rea
   const blank = {
     temp_c: null, dewpoint_c: null, humidity_pct: null, wind_kmh: null, wind_gust_kmh: null,
     wind_dir_deg: null, cloud_pct: null, precip_prob_pct: null, pressure_hpa: null, shortwave_wm2: null, sunshine_s: null,
+    snowfall_cm: null, snow_depth_m: null,
   }
   return (
     rainMedian({

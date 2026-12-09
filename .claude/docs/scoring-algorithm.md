@@ -27,14 +27,15 @@ moves a result needs an argument, not a commit message. `scoring-findings.md` §
 ## Crag A
 
 ```
-score = round(100 × dryness × friction)        # both factors 0-1
+score = round(100 × dryness × friction × snow)   # each factor 0-1; snow never below 0.5
 ```
 
 Neither factor carries an exponent. Friction lost v2's `friction^0.45` because it let heat
 through. Dryness lost v2's `^0.55` on 2026-11-10 (#536, owner): on top of the squared ramp it
 made the score follow drying progress to the power 1.1, almost a straight line (a quarter,
 half and three quarters of the window scored 22, 47, 73; now 6, 25, 56). The 60-point line
-that starts good hours moved from 63% to 78% of the window. Either factor null → score null. There is no cap, veto or clamp beyond the 0-1
+that starts good hours moved from 63% to 78% of the window. Dryness or friction null → score null;
+snow depth null reads as no snow. There is no cap, veto or clamp beyond the 0-1
 domain guard.
 
 ### Inputs
@@ -93,9 +94,17 @@ domain guard.
   Barn Bluff scored 0 from noon on 2026-10-25 for about 0.03" forecast over a dry afternoon.
   Now a mist dips to ~90 and only a full soak reaches 0; the time to dry, and so the hour the
   rock reads `dry`, is unchanged.
-- **Snow:** rain at ≤ 0.5 °C builds snow water; melt `0.15 mm/h per °C + 0.0015 × shortwave`
-  wets the rock again; dryness ≤ 0.25 while ≥ 1 mm lies. The melt rates are a guess nothing
-  has checked.
+- **Snow** (owner, 2026-12-09, replacing a temperature rule and guessed melt rates). Falling snow
+  does not wet a face the way rain does, so the clock reads only the rain:
+  `toWeatherHours` multiplies the hour's (radar-checked) median by `liquidShare`, the share of
+  the four models' precipitation median that is not their snowfall median
+  (`weather_run_hours.snow_median_mm`, water at Open-Meteo's 7 cm : 10 mm). Unknown snow is
+  rain. Snow already lying is its own factor, `snowFactorA(snow_depth_m)`, from
+  `THERMAL_MODEL`'s snowpack on flat ground: 1 with none, falling in a straight line to
+  `SNOW_FLOOR` (0.5) at `SNOW_FULL_IN` (8 in) and deeper, named `snow` in `held_back_by`.
+  The model runs the melt, so the score keeps no snow of its own; the owner wanted snow to
+  lower the score, never blank it. Both numbers are guesses; melt water from ledges after the
+  depth reads zero, and a north face holding snow the open ground has lost, are not modelled.
 - **The first hour of the series is treated as fully soaked**, because the rain before it is
   unknown (issue #176). That is the direction to be wrong in.
 

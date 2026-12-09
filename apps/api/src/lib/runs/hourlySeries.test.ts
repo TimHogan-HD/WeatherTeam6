@@ -40,6 +40,8 @@ function det(overrides: Partial<RunHour> & { valid_at: Date }): RunHour {
     shortwave_wm2: null,
     sunshine_s: null,
     rain_median_mm: null,
+    snow_median_mm: null,
+    snow_depth_m: null,
     ...overrides,
   }
 }

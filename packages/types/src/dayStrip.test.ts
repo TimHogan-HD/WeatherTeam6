@@ -91,6 +91,35 @@ describe('dayStrip', () => {
     expect(marks.find((m) => m.hour === 11)).toEqual({ hour: 11, kind: 'score', score: 90 })
   })
 
+  it('overlays rain on the score it would have hidden, with its amount (owner, 2026-12-09)', () => {
+    const hours = Array.from({ length: 25 }, (_, h) => ({ ...sample(h, h === 11 ? 0.4 : h === 12 ? 0.2 : 0), temp_c_p50: h === 11 ? 3 : 0.5 }))
+    const marks = dayStrip(series({ hours, readings: [reading(10, 58), reading(11, null)] }), DAY, stripHours(), 'overlay')
+    // 10 to 11 AM: 0.4 mm at 3 °C keeps its 58 and says rain.
+    expect(marks.find((m) => m.hour === 10)).toEqual({ hour: 10, kind: 'score', score: 58, precip: { mm: 0.4, cold: false } })
+    // 11 to noon: unread stays a gap, and 0.5 °C reads near freezing.
+    expect(marks.find((m) => m.hour === 11)).toEqual({ hour: 11, kind: 'gap', precip: { mm: 0.2, cold: true } })
+    // A dry hour carries no precip at all.
+    expect(marks.find((m) => m.hour === 9)).toEqual({ hour: 9, kind: 'gap' })
+  })
+
+  it('leaves the cold flag unknown when the hour has no temperature', () => {
+    const hours = Array.from({ length: 25 }, (_, h) => sample(h, h === 11 ? 1 : 0))
+    const mark = dayStrip(series({ hours, readings: [reading(10, 80)] }), DAY, stripHours(), 'overlay').find((m) => m.hour === 10)
+    expect(mark).toEqual({ hour: 10, kind: 'score', score: 80, precip: { mm: 1, cold: null } })
+  })
+
+  it('reads exactly 1 °C as near freezing and 1.1 °C as not', () => {
+    const at1 = (t: number) =>
+      dayStrip(
+        series({ hours: Array.from({ length: 25 }, (_, h) => ({ ...sample(h, h === 11 ? 1 : 0), temp_c_p50: t })), readings: [reading(10, 80)] }),
+        DAY,
+        stripHours(),
+        'overlay',
+      ).find((m) => m.hour === 10)
+    expect(at1(1)).toMatchObject({ precip: { cold: true } })
+    expect(at1(1.1)).toMatchObject({ precip: { cold: false } })
+  })
+
   it('takes a trace under 0.1 mm as no rain', () => {
     const hours = Array.from({ length: 25 }, (_, h) => sample(h, h === 11 ? 0.09 : 0))
     expect(dayStrip(series({ hours, readings: [reading(10, 90)] }), DAY).find((m) => m.hour === 10)).toEqual({ hour: 10, kind: 'score', score: 90 })

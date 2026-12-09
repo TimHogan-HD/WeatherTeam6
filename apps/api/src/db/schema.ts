@@ -738,6 +738,18 @@ export const weatherRunHours = pgTable(
      * may head it with this run's model name.
      */
     rain_median_mm: doublePrecision('rain_median_mm'),
+    /**
+     * The snow inside `rain_median_mm`, as water, mm: the same models' median of
+     * their own `snowfall` (2026-12-09). Stored only beside `rain_median_mm`.
+     * Null is unknown, which the clock reads as all rain.
+     */
+    snow_median_mm: doublePrecision('snow_median_mm'),
+    /**
+     * This model's snow on flat ground at `valid_at`, m (`snow_depth`). The
+     * score's snow factor reads `THERMAL_MODEL`'s. Null is no answer, read as no
+     * snow; every row before 2026-12-09 is null.
+     */
+    snow_depth_m: doublePrecision('snow_depth_m'),
   },
   (t) => [primaryKey({ columns: [t.run_id, t.valid_at] })],
 )

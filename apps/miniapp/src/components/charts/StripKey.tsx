@@ -67,7 +67,17 @@ export function StripScale({
   )
 }
 
-function Swatch({ kind, score = 0 }: { kind: 'score' | 'rain' | 'dark'; score?: number }) {
+function Swatch({ kind, score = 0 }: { kind: 'score' | 'rain' | 'dark' | 'tickRain' | 'tickCold'; score?: number }) {
+  if (kind === 'tickRain' || kind === 'tickCold') {
+    // A tick over a meter, as the strip draws a wet hour that keeps its score.
+    return (
+      <svg width="10" height="14" viewBox="0 0 10 14" aria-hidden="true" style={{ flex: 'none' }}>
+        <rect x="0" y="0" width="10" height="3" rx="1" fill={kind === 'tickCold' ? colorsV2.precipSnow : colorsV2.rainAmount} />
+        <rect x="0" y="4" width="10" height="10" rx="2" fill={colorsV2.raised} />
+        <rect x="0" y="8" width="10" height="6" rx="2" fill={scoreRampColor(70)} />
+      </svg>
+    )
+  }
   return (
     <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" style={{ flex: 'none' }}>
       {kind === 'score' ? (
@@ -96,8 +106,12 @@ function Item({ children, label }: { children: ReactNode; label: string }) {
   )
 }
 
-/** One line: each hour's fill is its score, coloured by band; rain; and an empty bar, an hour with no reading. */
-export function StripKey({ style }: { style?: CSSProperties }) {
+/**
+ * One line: each hour's fill is its score, coloured by band; rain; and an empty
+ * bar, an hour with no reading. With `precip="lane"` (Daily) rain is a tick
+ * above the bar, which keeps its score, and near-freezing hours get their own.
+ */
+export function StripKey({ style, precip = 'stub' }: { style?: CSSProperties; precip?: 'stub' | 'lane' }) {
   const { mostlyDry, mixed } = SCORE_BANDS
   return (
     <span data-strip-key="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: '12px', rowGap: '4px', ...style }}>
@@ -111,9 +125,20 @@ export function StripKey({ style }: { style?: CSSProperties }) {
       <Item label={`under ${mixed}`}>
         <Swatch kind="score" score={20} />
       </Item>
-      <Item label="rain">
-        <Swatch kind="rain" />
-      </Item>
+      {precip === 'lane' ? (
+        <>
+          <Item label="rain">
+            <Swatch kind="tickRain" />
+          </Item>
+          <Item label="near freezing">
+            <Swatch kind="tickCold" />
+          </Item>
+        </>
+      ) : (
+        <Item label="rain">
+          <Swatch kind="rain" />
+        </Item>
+      )}
       <Item label="no reading">
         <Swatch kind="dark" />
       </Item>
