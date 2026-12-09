@@ -149,11 +149,11 @@ function ScoreCells({ hours }: { hours: readonly Hour[] }) {
   const n = hours.length
   const runs = windowRuns(hours.map((h) => h.t))
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, height: '34px' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, height: '28px' }}>
       {hours.map(({ t }, i) => {
         const run = runs.find((r) => t.hour >= r.from && t.hour <= r.to)
-        const s = run?.from === t.hour ? 8 : 0
-        const e = run?.to === t.hour ? 8 : 0
+        const s = run?.from === t.hour ? 5 : 0
+        const e = run?.to === t.hour ? 5 : 0
         return (
           <span
             key={t.hour}
@@ -176,12 +176,12 @@ type LaneFill = { v: number; color: string; cap?: number } | 'empty' | 'gap' | '
  */
 function Lane({ label, scale, hours, picked, fill }: { label: string; scale: string; hours: readonly Hour[]; picked: number; fill: (h: Hour) => LaneFill }) {
   return (
-    <div style={{ marginTop: '16px' }}>
-      <p style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px', margin: '0 0 6px' }}>
+    <div style={{ marginTop: '28px' }}>
+      <p style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px', margin: '0 0 9px' }}>
         <span style={{ ...typeV2.statLabel, fontWeight: 600, color: colorsV2.txt2 }}>{label}</span>
         <span style={{ ...typeV2.keyRow, fontSize: '12.5px', color: colorsV2.txtMuted, textAlign: 'right' }}>{scale}</span>
       </p>
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${hours.length}, minmax(0, 1fr))`, columnGap: '2px', height: '30px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${hours.length}, minmax(0, 1fr))`, columnGap: '5px', height: '22px' }}>
         {hours.map((h) => {
           const f = fill(h)
           const on = h.t.hour === picked
@@ -191,10 +191,10 @@ function Lane({ label, scale, hours, picked, fill }: { label: string; scale: str
               {...(f === 'gap' ? { 'data-gap': '' } : {})}
               style={{
                 position: 'relative',
-                borderRadius: '3px',
+                borderRadius: '2px',
                 overflow: 'hidden',
                 boxSizing: 'border-box',
-                background: f === 'none' || f === 'gap' ? 'transparent' : colorsV2.raised,
+                background: f === 'none' || f === 'gap' ? 'transparent' : colorsV2.surface,
                 border: f === 'gap' ? `1px dashed ${colorsV2.txtTab}` : 'none',
                 boxShadow: on ? `0 0 0 1.5px ${colorsV2.txt1}` : 'none',
               }}
@@ -264,8 +264,8 @@ function HourByHour({
   const temps = hours.flatMap((h) => (h.r?.tempF == null ? [] : [h.r.tempF]))
   const lo = temps.length === 0 ? null : Math.min(...temps)
   const hi = temps.length === 0 ? null : Math.max(...temps)
-  const airLo = lo === null ? 0 : lo - 4
-  const airHi = hi === null ? 1 : hi + 2
+  const airLo = lo === null ? 0 : lo - 8
+  const airHi = hi === null ? 1 : hi + 6
   const anyInRange = temps.some((t) => t >= range.low && t <= range.high)
   const pickedHour = hours.find((h) => h.t.hour === picked)!
 
@@ -299,10 +299,10 @@ function HourByHour({
       {showScore ? (
         <i
           aria-hidden="true"
-          style={{ position: 'absolute', top: '-6px', height: '46px', left: centre(picked), width: '3px', marginLeft: '-1.5px', borderRadius: '2px', background: colorsV2.txt1, boxShadow: `0 0 0 2px ${colorsV2.bg}`, pointerEvents: 'none' }}
+          style={{ position: 'absolute', top: '-6px', height: '40px', left: centre(picked), width: '3px', marginLeft: '-1.5px', borderRadius: '2px', background: colorsV2.txt1, boxShadow: `0 0 0 2px ${colorsV2.bg}`, pointerEvents: 'none' }}
         />
       ) : null}
-      <StripScale span={{ from: first, to: last }} style={{ marginTop: '8px' }} />
+      <StripScale span={{ from: first, to: last }} style={{ marginTop: '10px' }} />
       <Lane
         label="Air"
         scale={lo === null || hi === null ? `°F ${EM_DASH}` : `${lo}–${hi}°${anyInRange ? ` · light is your ${range.low}–${range.high}°` : ` · under or over your ${range.low}–${range.high}°`}`}
@@ -500,11 +500,11 @@ export function HourlyDay({ series, selectedDate, onSelectDate, readMs, onRead, 
       ) : (
         <>
           <Hero h={picked} dayLabel={dayLabel} dayLine={dayLine} isNow={picked.t.hour === nowHour} showScore={showScore} />
-          <section style={{ padding: '24px 2px 0' }}>
+          <section style={{ padding: '36px 2px 0' }}>
             <Sect title="Hour by hour" aside="Slide to read an hour" />
             <HourByHour hours={hours} picked={picked.t.hour} nowHour={nowHour} onPick={pick} showScore={showScore} scale={scale} rangeF={rangeF} />
           </section>
-          <section style={{ padding: '24px 2px 0' }}>
+          <section style={{ padding: '36px 2px 0' }}>
             <Sect title={`At ${clock12(picked.t.hour, 'upper')}`} aside={null} />
             <HourTiles h={picked} hours={hours} scale={scale} rangeF={rangeF} showScore={showScore} />
           </section>
