@@ -47,6 +47,8 @@ function runHours(
       shortwave_wm2: 0,
       sunshine_s: null,
       rain_median_mm: 0,
+      snow_median_mm: null,
+      snow_depth_m: null,
       ...over,
     })
   }
@@ -236,6 +238,37 @@ describe('the trailing history', () => {
     // ("it just rained"): wet or drying there would be the guess talking.
     const before = (out.rock_history ?? []).filter((h) => h.valid_at < '2026-09-19T08:00:00.000Z')
     expect(before.every((h) => h.rock === null || h.rock.level === 'dry')).toBe(true)
+  })
+
+  it('dries rock through precipitation the models call snow, and wets it through the same amount of rain (2026-12-09)', () => {
+    const storm = (snow: number | null) =>
+      runHours(120, 48).map((h) =>
+        h.valid_at.getTime() >= Date.parse('2026-09-19T08:00:00Z') && h.valid_at.getTime() <= Date.parse('2026-09-19T11:00:00Z')
+          ? { ...h, rain_median_mm: 3, snow_median_mm: snow, precip_mm: 3, humidity_pct: 95 }
+          : h,
+      )
+    const read = (snow: number | null) =>
+      buildHourlyReadings(
+        input({ deterministic: deterministic([model(THERMAL_MODEL, storm(snow), ['gfs_seamless', 'ecmwf_ifs025', 'icon_seamless'])]) }),
+      ).rock_history?.find((h) => h.valid_at === '2026-09-19T11:00:00.000Z')?.rock?.level
+    expect(read(0)).toBe('wet')
+    // Unknown snow is rain.
+    expect(read(null)).toBe('wet')
+    // All snow: the face is not wetted, so no wet reading rests on the storm.
+    expect(read(3)).not.toBe('wet')
+  })
+
+  it('passes the readings model’s snow depth to the score, and names snow as a cause', () => {
+    const hours = runHours(120, 48).map((h) => ({ ...h, snow_depth_m: 0.1 }))
+    const snowy = buildHourlyReadings(
+      input({ deterministic: deterministic([model(THERMAL_MODEL, hours, ['gfs_seamless', 'ecmwf_ifs025', 'icon_seamless'])]) }),
+    )
+    const bare = buildHourlyReadings(input())
+    const scored = snowy.hours.find((h) => h.score !== null)!
+    const same = bare.hours.find((h) => h.valid_at === scored.valid_at)!
+    expect(scored.held_back_by).toContain('snow')
+    expect(scored.score!).toBeLessThan(same.score!)
+    expect(scored.score!).toBeGreaterThan(0)
   })
 
   it('reads each whole day before the window by the forecast day rule, and leaves out the day the walk began in', () => {

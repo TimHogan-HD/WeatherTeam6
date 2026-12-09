@@ -59,7 +59,7 @@ import {
   type TempRangeC,
 } from '../scoring/cragModel.js'
 import { localDateString } from '../weather/openMeteo.js'
-import { MIN_RAIN_MODELS, RAIN_MODELS, radarChecked } from '../weather/rainMedian.js'
+import { MIN_RAIN_MODELS, RAIN_MODELS, liquidShare, radarChecked } from '../weather/rainMedian.js'
 import { buildWallReadings, type ScoringWall } from './wallReadings.js'
 import type { DeterministicRuns, ModelRun } from './latestRuns.js'
 
@@ -168,6 +168,10 @@ function toReading(h: CragAHour): HourlyReading {
  * **Radar then overrules the median where it can** (`radarChecked`, owner
  * 2026-11-02): only the median, because that is what `compare:mrms` measured
  * the rule against. `byRadar` says whether any hour was decided by it.
+ *
+ * **Then the snow comes out** (owner, 2026-12-09): snow does not wet a face the
+ * way rain does, so the clock reads only `liquidShare` of the hour, and the
+ * snow already lying reaches the score as `snow_depth_m` instead.
  */
 function toWeatherHours(
   model: ModelRun,
@@ -185,6 +189,9 @@ function toWeatherHours(
         precip_mm = checked.precip_mm
         byRadar ||= checked.byRadar
       }
+      // Only the rain wets the face (2026-12-09). Radar reads snow as its water
+      // too, so the models' share is taken after radar has had its say.
+      if (median && precip_mm !== null) precip_mm *= liquidShare(h.rain_median_mm, h.snow_median_mm)
       return {
         valid_at: h.valid_at.toISOString(),
         air_temp_c: h.temp_c,
@@ -193,6 +200,7 @@ function toWeatherHours(
         cloud_pct: h.cloud_pct,
         shortwave_wm2: h.shortwave_wm2,
         precip_mm,
+        snow_depth_m: h.snow_depth_m ?? null,
       }
     })
   return { hours, byRadar }

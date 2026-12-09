@@ -11,7 +11,9 @@ import {
   FULL_SOAK_IN,
   HEAT_SCALE_C,
   HEAT_START_C,
-  SNOW_DRYNESS_CAP,
+  SNOW_FLOOR,
+  SNOW_FULL_IN,
+  snowFactorA,
   condensationMarginA,
   dayRepresentative,
   evaluateCragA,
@@ -38,6 +40,7 @@ describe('SCORE_MODEL_FACTS', () => {
     expect(SCORE_MODEL_FACTS.fullSoakIn).toBe(FULL_SOAK_IN)
     expect(SCORE_MODEL_FACTS.fallingRainInPerHour).toBeCloseTo(FALLING_RAIN_MM / 25.4, 2)
     expect(SCORE_MODEL_FACTS.rainLeadHours).toBe(RAIN_WINDOW.after)
+    expect(SCORE_MODEL_FACTS.snowFullIn).toBe(SNOW_FULL_IN)
   })
 })
 
@@ -137,7 +140,7 @@ describe('condensation is published and never scored (owner, 2026-11-27)', () =>
     const h = out[night]!
     expect(h.friction?.condensing).toBe(true)
     const p = h.diagnostics.penalties!
-    expect(Object.keys(p).sort()).toEqual(['cold', 'heat', 'humidity', 'wet_rock'])
+    expect(Object.keys(p).sort()).toEqual(['cold', 'heat', 'humidity', 'snow', 'wet_rock'])
     expect(Object.keys(p)).not.toContain('condensation')
   })
 
@@ -394,12 +397,59 @@ describe('evaluateCragA — the drying clock', () => {
     }
   })
 
-  it('lets snow lie and caps dryness while it does', () => {
-    const cold = series(96, (i) =>
-      i >= 48 && i < 52 ? { precip_mm: 3, air_temp_c: -3 } : i >= 52 ? { air_temp_c: -3, shortwave_wm2: 0 } : {},
+})
+
+describe('snow (owner, 2026-12-09)', () => {
+  const fullM = (SNOW_FULL_IN * 2.54) / 100
+
+  it('takes nothing without snow, and unknown depth is no snow', () => {
+    expect(snowFactorA(0)).toBe(1)
+    expect(snowFactorA(null)).toBe(1)
+    expect(snowFactorA(undefined)).toBe(1)
+    expect(snowFactorA(Number.NaN)).toBe(1)
+  })
+
+  it('falls without a step from 1 to the floor at full depth, and never below it', () => {
+    let previous = 1
+    for (let k = 1; k <= 150; k++) {
+      const f = snowFactorA((fullM * k) / 100)
+      expect(previous - f).toBeLessThan(0.01)
+      expect(f).toBeLessThanOrEqual(previous)
+      previous = f
+    }
+    expect(snowFactorA(fullM)).toBeCloseTo(SNOW_FLOOR, 9)
+    expect(snowFactorA(fullM * 5)).toBeCloseTo(SNOW_FLOOR, 9)
+  })
+
+  it('takes points off a dry crag while snow lies, names it, and leaves the rock dry', () => {
+    // Dry for three days, with a model snowpack of half the full depth from hour 72.
+    const hours = series(120, (i) => (i >= 72 ? { snow_depth_m: fullM / 2 } : {}))
+    const out = crag(hours)
+    const bare = crag(series(120))
+    const at = 100
+    expect(bare[at]!.score).not.toBeNull()
+    expect(out[at]!.score).toBe(Math.round(bare[at]!.score! * snowFactorA(fullM / 2)))
+    expect(out[at]!.score!).toBeGreaterThan(0)
+    expect(out[at]!.diagnostics.wetness_factor).toBe(bare[at]!.diagnostics.wetness_factor)
+    expect(out[at]!.rock?.level).toBe(bare[at]!.rock?.level)
+    expect(heldBackBy(out[at]!.diagnostics.penalties)).toContain('snow')
+    expect(heldBackBy(bare[at]!.diagnostics.penalties) ?? []).not.toContain('snow')
+  })
+
+  it('no longer stores sub-freezing precipitation to melt back onto the rock at the thaw', () => {
+    // A wet hour at -3 °C, a day below freezing, then a sunny thaw. The melt
+    // model wetted the rock again at the thaw; now nothing does, so once the
+    // storm hour is past the rock only dries.
+    const hours = series(144, (i, h) =>
+      i === 48 ? { precip_mm: 3, air_temp_c: -3 } : i > 48 && i < 72 ? { air_temp_c: -3 } : i >= 72 ? { air_temp_c: h.air_temp_c! + 5 } : {},
     )
-    const out = crag(cold)
-    expect(out[90]!.diagnostics.wetness_factor!).toBeLessThanOrEqual(SNOW_DRYNESS_CAP)
+    const out = crag(hours)
+    for (let i = 50; i < 144; i++) {
+      const was = out[i - 1]!.diagnostics.wetness_factor
+      const now = out[i]!.diagnostics.wetness_factor
+      if (was === null || now === null) continue
+      expect(now).toBeGreaterThanOrEqual(was)
+    }
   })
 })
 
@@ -548,7 +598,7 @@ describe('dayRepresentative', () => {
 })
 
 describe('heldBackBy', () => {
-  const clear = { wet_rock: 1, heat: 1, humidity: 1, cold: 1 }
+  const clear = { wet_rock: 1, snow: 1, heat: 1, humidity: 1, cold: 1 }
 
   it('names the penalties most limiting first', () => {
     expect(heldBackBy({ ...clear, humidity: 0.8, heat: 0.6 })).toEqual(['heat', 'humidity'])
@@ -560,7 +610,7 @@ describe('heldBackBy', () => {
   })
 
   it('names the largest of several small penalties that together cost a point', () => {
-    const small = { wet_rock: 0.997, heat: 0.996, humidity: 0.998, cold: 0.999 }
+    const small = { wet_rock: 0.997, snow: 1, heat: 0.996, humidity: 0.998, cold: 0.999 }
     expect(heldBackBy(small)).toEqual(['heat'])
   })
 
@@ -585,7 +635,7 @@ describe('heldBackBy', () => {
         continue
       }
       expect(p).not.toBeNull()
-      const product = p!.wet_rock * p!.heat * p!.humidity * p!.cold
+      const product = p!.wet_rock * p!.snow * p!.heat * p!.humidity * p!.cold
       expect(Math.round(100 * product)).toBe(h.score)
       expect(heldBackBy(p)!.length > 0).toBe(h.score < 100)
       for (const l of heldBackBy(p) ?? []) named.add(l)

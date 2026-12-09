@@ -152,6 +152,7 @@ export const HELD_BACK_LABEL = 'Score breakdown';
 
 export const SCORE_LIMIT_LABELS: Record<ScoreLimit, string> = {
   wet_rock: 'Wet rock',
+  snow: 'Snow',
   heat: 'Heat',
   humidity: 'Humidity',
   cold: 'Cold',
@@ -188,6 +189,8 @@ export const SCORE_MODEL_FACTS = {
   fallingRainInPerHour: 0.02,
   /** The drying clock counts rain due up to this many hours ahead. */
   rainLeadHours: 2,
+  /** Snow on the ground at or past this many inches takes the most it can; less takes less. */
+  snowFullIn: 8,
 } as const;
 
 /** The reader's temperature range in °F, or null while it is not known. */
@@ -203,6 +206,8 @@ export function heldBackReason(limit: ScoreLimit, rock: RockReading | null, rang
   switch (limit) {
     case 'wet_rock':
       return rock?.level === 'wet' ? 'wet' : 'drying';
+    case 'snow':
+      return 'on the ground';
     case 'heat':
       return range === null ? 'above your range' : `above ${range.high}°F`;
     case 'humidity':

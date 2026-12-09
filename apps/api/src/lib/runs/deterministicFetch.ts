@@ -6,6 +6,7 @@ import {
 } from '../weather/openMeteo.js'
 import { RAIN_MODELS, rainMedian, type RainMedian } from '../weather/rainMedian.js'
 import { THERMAL_MODEL } from './hourlyReadings.js'
+import { logger } from '../logger.js'
 
 /**
  * **How a place's deterministic runs are fetched — by `collect-runs` and by a
@@ -86,6 +87,18 @@ function withoutShareFlag(result: DeterministicResult): DeterministicResult {
 }
 
 /**
+ * **True when the thermal model answered the hour but never its snow depth.**
+ * `snowFactorA` reads a null depth as no snow, so a model that stopped
+ * answering `snow_depth` would silently switch the factor off (defect class 9).
+ * Not probed per model when it was added (2026-12-09, Open-Meteo answered 429):
+ * this log line on every fetch is the signal if it never answers.
+ */
+export function snowDepthUnanswered(result: Pick<DeterministicResult, 'models'>): boolean {
+  const hours = result.models.find((m) => m.model === THERMAL_MODEL)?.hours ?? []
+  return hours.some((h) => h.temp_c !== null) && hours.every((h) => h.snow_depth_m === null)
+}
+
+/**
  * The thermal model's run with `TRAILING_DAYS` of history, and the rain median
  * of `RAIN_MODELS` over the same hours. Only the thermal model's run comes back
  * from the request; the others contributed only to the median.
@@ -96,6 +109,9 @@ export async function fetchThermalRun(point: ForecastLocation): Promise<FetchedR
     ...result,
     models: result.models.filter((m) => m.model === THERMAL_MODEL),
     unavailable_models: result.unavailable_models.filter((m) => m === THERMAL_MODEL),
+  }
+  if (snowDepthUnanswered(thermal)) {
+    logger.warn({ model: THERMAL_MODEL }, '[deterministicFetch] snow_depth unanswered: the score\'s snow factor reads no snow')
   }
   return { result: withoutShareFlag(thermal), rain: rainMedian(result) }
 }

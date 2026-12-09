@@ -1973,6 +1973,10 @@ Fund's own answer is a conditional on the weather since the rain, which is preci
 **6.12 Both rainfall sources hand the drying model snow disguised as rain, and neither asks for the
 variable that would separate them.** Verified in the code, not inferred:
 
+> **Addressed 2026-12-09:** the clock now reads only the rain share of the models' median, and
+> snow on the ground is a score factor from the model's own snow depth
+> (`scoring-algorithm.md` § Snow). Melt water is still unmodelled.
+
 > **Both functions below no longer exist** (2026-11-10): `fetchPrecipHistory` went with `acis.ts`
 > in scoring Phase 5b, and `fetchArchivePrecip` was deleted with no caller (#483). The point about
 > total vs liquid precipitation still applies to whatever replaces them.

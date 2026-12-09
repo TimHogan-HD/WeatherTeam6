@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DeterministicResult, HourlyPoint, RecentPrecipByModel } from './openMeteo.js'
-import { radarChecked, radarCheckedRecent, rainMedian, recentPrecipMedian } from './rainMedian.js'
+import { liquidShare, radarChecked, radarCheckedRecent, rainMedian, recentPrecipMedian } from './rainMedian.js'
 
 /** Hourly local stamps from 2026-09-25T04:00. */
 const stamp = (i: number) => new Date(Date.UTC(2026, 8, 25, 4 + i)).toISOString().slice(0, 16)
@@ -21,6 +21,8 @@ function hour(valid_at_local: string, precip_mm: number | null): HourlyPoint {
     pressure_hpa: 1010,
     shortwave_wm2: 0,
     sunshine_s: null,
+    snowfall_cm: null,
+    snow_depth_m: null,
   }
 }
 
@@ -38,7 +40,44 @@ function result(series: Record<string, (number | null)[]>): DeterministicResult 
   }
 }
 
+describe('liquidShare (2026-12-09)', () => {
+  it('is the part of the precipitation that is not snow', () => {
+    expect(liquidShare(2, 0)).toBe(1)
+    expect(liquidShare(2, 0.5)).toBeCloseTo(0.75)
+    expect(liquidShare(2, 2)).toBe(0)
+  })
+
+  it('never goes outside 0-1 when the two medians disagree', () => {
+    expect(liquidShare(1, 3)).toBe(0)
+    expect(liquidShare(1, -1)).toBe(1)
+  })
+
+  it('reads unknown snow as rain, the direction to be wrong in', () => {
+    expect(liquidShare(2, null)).toBe(1)
+    expect(liquidShare(null, 1)).toBe(1)
+    expect(liquidShare(0, 0)).toBe(1)
+  })
+})
+
 describe('rainMedian', () => {
+  it("medians each model's snow as water beside its total (7 cm of snow is 10 mm)", () => {
+    const withSnow = (snowCm: (number | null)[]) => (r: DeterministicResult, model: string) => {
+      const m = r.models.find((x) => x.model === model)!
+      m.hours.forEach((h, i) => (h.snowfall_cm = snowCm[i] ?? null))
+    }
+    const r = result({ gfs_seamless: [1, 1], ecmwf_ifs025: [1, 1], icon_seamless: [1, 1], gem_seamless: [1, 1] })
+    withSnow([0.7, 0.7])(r, 'gfs_seamless')
+    withSnow([0.7, 0.7])(r, 'ecmwf_ifs025')
+    withSnow([0.7, 0.7])(r, 'icon_seamless')
+    withSnow([null, null])(r, 'gem_seamless')
+    const out = rainMedian(r)!
+    expect(out.byLocal.get(T[0]!)).toBeCloseTo(1)
+    expect(out.snowByLocal.get(T[0]!)).toBeCloseTo(1)
+    // Two models answering snowfall is too few for a median: unknown, never 0.
+    withSnow([null, null])(r, 'icon_seamless')
+    expect(rainMedian(r)!.snowByLocal.get(T[0]!)).toBeNull()
+  })
+
   it("takes the middle of the four global models' means, over the hours a series has", () => {
     const out = rainMedian(
       result({

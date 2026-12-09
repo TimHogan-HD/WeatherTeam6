@@ -60,6 +60,7 @@ export type BreakdownInput = {
 
 const MEANING: Record<ScoreLimit, string> = {
   wet_rock: 'Wet holds are slick, and some rock is weaker until it dries.',
+  snow: 'Melt runs down from ledges and the top, and the base may be buried.',
   heat: 'Warm air makes hands sweat, and grip goes with it.',
   humidity: 'Air this wet keeps hands sweaty and stops chalk drying them.',
   cold: 'Cold numbs fingers and stiffens shoe rubber.',
@@ -69,6 +70,8 @@ function rule(limit: ScoreLimit, range: RangeF): string {
   switch (limit) {
     case 'wet_rock':
       return 'Points come off until the rock reads Dry.'
+    case 'snow':
+      return 'Points come off while the forecast has snow on the ground. More snow, more points.'
     case 'heat':
       return range === null ? 'Points come off once the air is above your range.' : `Points come off once the air is above your ${range.high}°F high.`
     case 'humidity':
@@ -113,7 +116,9 @@ export function breakdownRows(input: BreakdownInput): BreakdownRow[] {
     const figureNow =
       limit === 'wet_rock'
         ? `rock ${heldBackReason(limit, input.now.rock, input.rangeF)}`
-        : (figureAt(limit, byInstant.get(input.now.valid_at), input.sameModel)?.now ?? null)
+        : limit === 'snow'
+          ? 'snow on the ground'
+          : (figureAt(limit, byInstant.get(input.now.valid_at), input.sameModel)?.now ?? null)
 
     let eases: string | null = null
     const at = Number.isFinite(nowMs) ? easesAt(limit, input.readings, nowMs) : null
