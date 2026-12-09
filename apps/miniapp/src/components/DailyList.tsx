@@ -60,7 +60,7 @@ const FOOT_BAR = 'The bar spans each day from low to high, on one scale for the 
 const FOOT_CHANCE = 'Chance of rain is the highest hourly share of wet ensemble members.'
 const FOOT_TAP = 'Tap a day for its hours.'
 const FOOT_STRIP =
-  'Each strip is the day\u2019s climbing hours, an hour either side: the fill is the hour\u2019s score, and an empty bar is no reading. A tick above an hour is the forecasts\u2019 average rain or snow in it: short under 0.04 in, taller to 0.16 in, tallest above. A pale tick means the air is near freezing (34 \u00b0F or colder), so it may fall as snow or a mix.'
+  'Each strip is the day\u2019s climbing hours, an hour either side: the fill is the hour\u2019s score, and an empty bar is no reading. A tick above an hour is the forecasts\u2019 average rain or snow in it: short under 0.04 in, taller to 0.16 in, tallest above. A pale tick means the air is near freezing (34 \u00b0F or colder), so it may fall as snow or a mix; grey where the temperature is unknown.'
 
 /** "7 AM to 7 PM": a strip's first and last hour. */
 function spanWords(span: { from: number; to: number }): string {

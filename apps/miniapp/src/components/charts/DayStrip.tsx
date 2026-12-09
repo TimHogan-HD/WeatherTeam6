@@ -42,9 +42,12 @@ export function precipTickHeight(mm: number): number {
   return (lane * step) / 3
 }
 
-/** Near freezing (may be snow or a mix) is pale; rain, and rain at an unknown temperature, the rain-amount cyan. */
+/**
+ * Near freezing (may be snow or a mix) is pale, above it the rain-amount cyan.
+ * An unknown temperature is muted: cyan would claim the air is above freezing.
+ */
 export function precipColor(p: StripPrecip): string {
-  return p.cold === true ? colorsV2.precipSnow : colorsV2.rainAmount
+  return p.cold === null ? colorsV2.txtMuted : p.cold ? colorsV2.precipSnow : colorsV2.rainAmount
 }
 
 export function DayStrip({
@@ -80,7 +83,7 @@ export function DayStrip({
         const tick =
           wet === null ? null : (
             <rect
-              data-strip-precip={wet.cold === true ? 'cold' : 'rain'}
+              data-strip-precip={wet.cold === null ? 'unknown' : wet.cold ? 'cold' : 'rain'}
               x={x}
               y={top - LANE_GAP - precipTickHeight(wet.mm)}
               width={w}

@@ -25,11 +25,12 @@ describe('DayStrip — rain beside the score (owner, 2026-12-09)', () => {
     expect(wetRain).toBe(dry)
   })
 
-  it('draws a tick per wet hour, pale near freezing, cyan otherwise and when the temperature is unknown', () => {
+  it('draws a tick per wet hour, pale near freezing, cyan above it, muted when the temperature is unknown', () => {
     const html = renderToStaticMarkup(<DayStrip marks={marks} height={22} precipLane />)
-    expect([...html.matchAll(/data-strip-precip="(\w+)"/g)].map((m) => m[1])).toEqual(['cold', 'rain', 'rain'])
+    expect([...html.matchAll(/data-strip-precip="(\w+)"/g)].map((m) => m[1])).toEqual(['cold', 'rain', 'unknown'])
     expect(html).toContain(`fill="${colorsV2.precipSnow}"`)
     expect(html).toContain(`fill="${colorsV2.rainAmount}"`)
+    expect(html).toContain(`fill="${colorsV2.txtMuted}"`)
     // The lane sits above the meters: the svg grows by it.
     expect(html).toContain(`height="${22 + PRECIP_LANE}"`)
   })
