@@ -21,8 +21,14 @@ import { scoreRampColor } from './chartStyle.js'
  *   a tick in a lane above it, taller for more (`PRECIP_STEPS_MM`), cyan as
  *   rain, pale where the air is near freezing. A rain stub in place of the
  *   score read as a near-zero hour (owner, 2026-12-09).
+ * - `hourTicks` (Daily): a short mark under every `hourTicks`th hour from the
+ *   first, under the column `StripScale` labels, so each strip carries its own
+ *   time (owner, 2026-12-09: "some indication of time on the bar").
  */
 const W = 338
+
+/** The time marks' row under the meters. */
+const TIME_ROW = 5
 
 /** The lane above the meters, and the gap between a tick and its meter. */
 export const PRECIP_LANE = 7
@@ -57,6 +63,7 @@ export function DayStrip({
   gap: gapPx,
   selectedHour = null,
   precipLane = false,
+  hourTicks = null,
 }: {
   marks: readonly StripMark[]
   /** The meters' height; `precipLane` adds its lane above. */
@@ -65,17 +72,27 @@ export function DayStrip({
   gap?: number
   selectedHour?: number | null
   precipLane?: boolean
+  /** Mark every this-many hours under the meters, from the first; null draws none. */
+  hourTicks?: number | null
 }) {
   if (marks.length === 0) return null
   const top = precipLane ? PRECIP_LANE : 0
   const base = height
-  const total = top + base
+  const below = hourTicks === null ? 0 : TIME_ROW
+  const total = top + base + below
   const cw = width / marks.length
   const gap = gapPx ?? Math.max(1, cw * 0.14)
   const w = cw - gap
   const rx = Math.min(2, w / 4)
   return (
     <svg viewBox={`0 0 ${width} ${total}`} width="100%" height={total} preserveAspectRatio="none" aria-hidden="true" style={{ display: 'block' }}>
+      {hourTicks === null
+        ? null
+        : marks.map((m, i) =>
+            i % hourTicks !== 0 ? null : (
+              <rect key={`t-${m.hour}`} data-strip-time="" x={(i + 0.5) * cw - 0.75} y={top + base + 1.5} width={1.5} height={TIME_ROW - 1.5} fill={colorsV2.txtMuted} />
+            ),
+          )}
       {marks.map((m, i) => {
         const x = i * cw + gap / 2
         const track = <rect x={x} y={top} width={w} height={base} rx={rx} fill={colorsV2.raised} />

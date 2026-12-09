@@ -1,10 +1,11 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { colorsV2 } from '@weatherteam6/design/tokens'
 import {
   EM_DASH,
   SKY_DAY_LABEL,
   TEMP_RANGE_DEFAULT_F,
   cToF,
+  clock12,
   formatHumidity,
   kmhToMph,
   type RangeF,
@@ -12,9 +13,11 @@ import {
 import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton } from '../theme/styles.js'
 import { scoreRampColor } from './charts/chartStyle.js'
+import { StripScale } from './charts/StripKey.js'
 import {
   dayParts,
   dryFrom,
+  hourWord,
   rockWord,
   spanText,
   sunHoursText,
@@ -34,11 +37,10 @@ import {
 
 const mph = (kmh: number): number => Math.round(kmhToMph(kmh))
 
-/** A run's fill: a score run its worst hour's colour, rain the rain mark, an unread run the empty track. */
-function runFill(run: WindowRun): string {
-  if (run.tone === 'rain') return colorsV2.rainMark
-  if (run.tone === 'gap' || run.worst === null) return colorsV2.raised
-  return scoreRampColor(run.worst)
+/** An hour's fill: a scored hour its own score's colour, rain the rain mark, an unread hour the empty track. */
+function hourFill(h: TodayHour): string {
+  if (h.score !== null) return scoreRampColor(h.score)
+  return h.rain ? colorsV2.rainMark : colorsV2.raised
 }
 
 function runInk(run: WindowRun): string {
@@ -69,11 +71,23 @@ function sunSegments(hours: readonly TodayHour[]): { level: SunLevel; n: number 
 }
 
 /**
- * The day as a few runs of hours: a bar per run in its worst hour's colour,
- * its word and span under it, the sun on flat ground as a thin lane between.
- * With five or more runs only those of three hours or more are labelled, so
- * no label can push the row past the screen.
+ * The day hour by hour: each hour's cell in its own score's colour (so the hour
+ * the hero reads matches it), runs of hours that read alike set apart by a gap,
+ * the sun on flat ground as a thin lane under it, the hour scale, and each
+ * run's word and span. Slide along the bar, or use the arrow keys, to read any
+ * hour's score; it starts on the hour covering now.
+ *
+ * Every column is one hour, so a run's width is its length and the scale lines
+ * up with the bar. A run's label shows only where it fits its hours at the
+ * narrowest phone, so no label can run into the next.
  */
+const NARROWEST_PX = 320
+
+function labelFits(run: WindowRun, n: number): boolean {
+  const need = Math.max(run.label.length * 7.5, spanText(run.from, run.to).length * 6.5) + 8
+  return need <= ((run.to - run.from + 1) * NARROWEST_PX) / n
+}
+
 export function WindowCard({
   hours,
   nowHour,
@@ -87,77 +101,194 @@ export function WindowCard({
   sunMin: number | null
   summary: keyof typeof SKY_DAY_LABEL | null
 }) {
+  const [chosen, setChosen] = useState<number | null>(null)
+  const barRef = useRef<HTMLDivElement>(null)
+  const dragging = useRef(false)
+  const n = hours.length
+  if (n === 0) return null
+  const first = hours[0]!.hour
+  const last = hours[n - 1]!.hour
   const runs = windowRuns(hours)
-  const wide = runs.length <= 4
-  const columns = runs.map((r) => `minmax(${wide ? 'max-content' : '0'}, ${r.to - r.from + 1}fr)`).join(' ')
+  const columns = `repeat(${n}, minmax(0, 1fr))`
+  const runCol = (r: WindowRun): string => `${r.from - first + 1} / span ${r.to - r.from + 1}`
   const sunText = sunHoursText(sunMin)
   const anySun = hours.some((h) => h.sun !== null)
+
+  // Until the reader slides, the bar reads the hour covering now.
+  const pickedHour = chosen !== null && chosen >= first && chosen <= last ? chosen : nowHour
+  const picked = pickedHour === null ? null : (hours.find((h) => h.hour === pickedHour) ?? null)
+  const pickedWord = picked === null ? null : hourWord(picked).label
+  const pickedText =
+    picked === null
+      ? null
+      : [clock12(picked.hour, 'upper'), picked.score === null ? `no score` : `score ${picked.score}`, pickedWord].join(', ')
+
+  const pickAt = (clientX: number): void => {
+    const el = barRef.current
+    if (el === null) return
+    const box = el.getBoundingClientRect()
+    if (box.width <= 0) return
+    const i = Math.min(n - 1, Math.max(0, Math.floor(((clientX - box.left) / box.width) * n)))
+    setChosen(hours[i]!.hour)
+  }
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>): void => {
+    dragging.current = true
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+    pickAt(e.clientX)
+  }
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>): void => {
+    if (dragging.current) pickAt(e.clientX)
+  }
+  const stop = (): void => {
+    dragging.current = false
+  }
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {
+    const at = pickedHour ?? first - 1
+    const next =
+      e.key === 'ArrowRight' || e.key === 'ArrowUp'
+        ? Math.min(last, at + 1)
+        : e.key === 'ArrowLeft' || e.key === 'ArrowDown'
+          ? Math.max(first, at - 1)
+          : e.key === 'Home'
+            ? first
+            : e.key === 'End'
+              ? last
+              : null
+    if (next === null) return
+    e.preventDefault()
+    setChosen(next)
+  }
+
+  const centre = (hour: number): string => `${(((hour - first + 0.5) / n) * 100).toFixed(2)}%`
+
   return (
     <div>
+      {/* The read hour: its time, its own score and its word. */}
+      <p
+        aria-live="polite"
+        style={{ display: 'flex', alignItems: 'baseline', gap: '8px', minHeight: '26px', margin: '0 0 6px', ...typeV2.keyRow, fontSize: '13px', color: colorsV2.txt2 }}
+      >
+        {picked === null ? (
+          <span style={{ color: colorsV2.txtMuted }}>Slide along the bar for each hour’s score</span>
+        ) : (
+          <>
+            <b data-window-hour="" style={{ ...typeV2.whyFigure, fontSize: '15px', color: colorsV2.txt1 }}>
+              {clock12(picked.hour, 'upper')}
+            </b>
+            <b
+              data-window-score=""
+              style={{
+                ...typeV2.whyFigure,
+                fontSize: '22px',
+                fontVariantNumeric: 'tabular-nums',
+                color: picked.score === null ? colorsV2.txtMuted : scoreRampColor(picked.score),
+              }}
+            >
+              {picked.score ?? EM_DASH}
+            </b>
+            <span>{[pickedWord, picked.hour === nowHour ? 'now' : null].filter((s) => s !== null).join(' · ')}</span>
+          </>
+        )}
+      </p>
+      <div
+        ref={barRef}
+        role="slider"
+        tabIndex={0}
+        aria-label="Score by hour"
+        aria-valuemin={first}
+        aria-valuemax={last}
+        aria-valuenow={pickedHour ?? first}
+        aria-valuetext={pickedText ?? 'No hour picked'}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={stop}
+        onPointerCancel={stop}
+        onKeyDown={onKeyDown}
+        style={{ position: 'relative', display: 'grid', gridTemplateColumns: columns, height: '34px', touchAction: 'pan-y', cursor: 'pointer', userSelect: 'none' }}
+      >
+        {hours.map((h, i) => {
+          const run = runs.find((r) => h.hour >= r.from && h.hour <= r.to)
+          const startsRun = run?.from === h.hour
+          const endsRun = run?.to === h.hour
+          return (
+            <span
+              key={h.hour}
+              data-window-cell={h.score ?? ''}
+              style={{
+                height: '34px',
+                background: hourFill(h),
+                borderTopLeftRadius: startsRun ? '8px' : 0,
+                borderBottomLeftRadius: startsRun ? '8px' : 0,
+                borderTopRightRadius: endsRun ? '8px' : 0,
+                borderBottomRightRadius: endsRun ? '8px' : 0,
+                marginRight: endsRun && i < n - 1 ? '3px' : 0,
+              }}
+            />
+          )
+        })}
+        {nowHour !== null && nowHour !== pickedHour ? (
+          <i
+            aria-hidden="true"
+            style={{ position: 'absolute', top: '-9px', left: centre(nowHour), width: '5px', height: '5px', marginLeft: '-2.5px', borderRadius: '50%', background: colorsV2.txt1 }}
+          />
+        ) : null}
+        {pickedHour === null ? null : (
+          <i
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              top: '-6px',
+              bottom: '-6px',
+              left: centre(pickedHour),
+              width: '3px',
+              marginLeft: '-1.5px',
+              borderRadius: '2px',
+              background: colorsV2.txt1,
+              boxShadow: `0 0 0 2px ${colorsV2.bg}`,
+              pointerEvents: 'none',
+            }}
+          />
+        )}
+      </div>
+      {anySun ? (
+        <div style={{ display: 'grid', gridTemplateColumns: columns, columnGap: 0, marginTop: '6px' }}>
+          {runs.map((r, i) => (
+            <span key={`sun-${r.from}`} style={{ gridColumn: runCol(r), display: 'flex', gap: '2px', height: '4px', marginRight: i < runs.length - 1 ? '3px' : 0 }}>
+              {sunSegments(hours.filter((h) => h.hour >= r.from && h.hour <= r.to)).map((s, k) => {
+                const fill = SUN_FILL[s.level]
+                return (
+                  <i
+                    key={k}
+                    style={{
+                      flex: s.n,
+                      height: '4px',
+                      borderRadius: '2px',
+                      display: 'block',
+                      boxSizing: 'border-box',
+                      // A gap in the sun is a dashed mark, never an empty bar (`readings.md`).
+                      ...(s.level === 'gap'
+                        ? { borderTop: `1.5px dashed ${colorsV2.txtTab}`, height: '2px', alignSelf: 'center' }
+                        : { background: fill ?? 'transparent' }),
+                    }}
+                  />
+                )
+              })}
+            </span>
+          ))}
+        </div>
+      ) : null}
+      <StripScale span={{ from: first, to: last }} style={{ marginTop: '6px' }} />
       <div
         role="img"
         aria-label={runs.map((r) => `${r.label} ${spanText(r.from, r.to)}`).join(', ')}
-        style={{ display: 'grid', gridTemplateColumns: columns, columnGap: '3px', rowGap: '6px', marginTop: '4px' }}
+        style={{ display: 'grid', gridTemplateColumns: columns, marginTop: '6px' }}
       >
-        {runs.map((r, i) => {
-          const len = r.to - r.from + 1
-          const now = nowHour !== null && nowHour >= r.from && nowHour <= r.to ? ((nowHour - r.from + 0.5) / len) * 100 : null
-          return (
-            <span
-              key={`bar-${r.from}`}
-              style={{ gridRow: 1, gridColumn: i + 1, height: '34px', borderRadius: '8px', background: runFill(r), position: 'relative' }}
-            >
-              {now === null ? null : (
-                <i
-                  style={{
-                    position: 'absolute',
-                    top: '-6px',
-                    bottom: '-6px',
-                    left: `${now.toFixed(1)}%`,
-                    width: '3px',
-                    marginLeft: '-1.5px',
-                    borderRadius: '2px',
-                    background: colorsV2.txt1,
-                    boxShadow: `0 0 0 2px ${colorsV2.bg}`,
-                  }}
-                />
-              )}
-            </span>
-          )
-        })}
-        {anySun
-          ? runs.map((r, i) => (
-              <span key={`sun-${r.from}`} style={{ gridRow: 2, gridColumn: i + 1, display: 'flex', gap: '2px', height: '4px' }}>
-                {sunSegments(hours.filter((h) => h.hour >= r.from && h.hour <= r.to)).map((s, k) => {
-                  const fill = SUN_FILL[s.level]
-                  return (
-                    <i
-                      key={k}
-                      style={{
-                        flex: s.n,
-                        height: '4px',
-                        borderRadius: '2px',
-                        display: 'block',
-                        boxSizing: 'border-box',
-                        // A gap in the sun is a dashed mark, never an empty bar (`readings.md`).
-                        ...(s.level === 'gap'
-                          ? { borderTop: `1.5px dashed ${colorsV2.txtTab}`, height: '2px', alignSelf: 'center' }
-                          : { background: fill ?? 'transparent' }),
-                      }}
-                    />
-                  )
-                })}
-              </span>
-            ))
-          : null}
-        {runs.map((r, i) =>
-          !wide && r.to - r.from + 1 < 3 ? null : (
+        {runs.map((r) =>
+          !labelFits(r, n) ? null : (
             <span
               key={`lab-${r.from}`}
               style={{
-                gridRow: anySun ? 3 : 2,
-                gridColumn: i + 1,
-                paddingRight: '8px',
+                gridColumn: runCol(r),
                 ...typeV2.keyRow,
                 fontSize: '13px',
                 color: colorsV2.txt2,

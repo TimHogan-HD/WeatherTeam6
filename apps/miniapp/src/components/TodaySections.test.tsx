@@ -2,7 +2,9 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { HourlyReading, HourlySample } from '@weatherteam6/types'
 import type { TodayHour } from '../lib/todayView.js'
-import { BeforeYouGo } from './TodaySections.js'
+import { BeforeYouGo, WindowCard } from './TodaySections.js'
+import { DayStrip } from './charts/DayStrip.js'
+import { scoreRampColor } from './charts/chartStyle.js'
 
 // A 7 AM to 7 PM strip: rain 9–10 AM, the morning's rock wet, dry from noon.
 function hours(): TodayHour[] {
@@ -41,5 +43,49 @@ describe('BeforeYouGo', () => {
     expect(html).not.toContain('Wet')
     expect(html).not.toContain('chance now')
     expect(html).not.toContain('until ≈')
+  })
+})
+
+describe('WindowCard', () => {
+  // 7 AM to 7 PM, every hour Good, scores rising through the day.
+  const scored = (): TodayHour[] =>
+    hours().map((h, i) => ({ ...h, score: 61 + i * 3, reading: { ...h.reading, score: 61 + i * 3, held_back_by: [] } as unknown as HourlyReading }))
+  const card = (nowHour: number | null): string =>
+    renderToStaticMarkup(<WindowCard hours={scored()} nowHour={nowHour} sunMin={null} summary={null} />)
+
+  it('fills each hour in its own score’s colour, so the hour covering now matches the hero', () => {
+    const html = card(16)
+    const cells = [...html.matchAll(/data-window-cell="(\d+)" style="[^"]*background:([^;"]+)/g)].map((m) => [Number(m[1]), m[2]])
+    expect(cells).toHaveLength(13)
+    for (const [score, fill] of cells) expect(fill).toBe(scoreRampColor(score as number))
+  })
+
+  it('reads the hour covering now until the reader slides, and names it', () => {
+    const html = card(16)
+    expect(html).toMatch(/data-window-hour="" style="[^"]*">4 PM<\/b>/)
+    expect(html).toMatch(/data-window-score="[^"]*" style="[^"]*">88<\/b>/)
+    expect(html).toContain('Good · now')
+    expect(html).toContain('role="slider"')
+    expect(html).toContain('aria-valuetext="4 PM, score 88, Good"')
+  })
+
+  it('says how to read an hour when none covers now', () => {
+    const html = card(null)
+    expect(html).toContain('Slide along the bar')
+    expect(html).not.toContain('data-window-score')
+  })
+
+  it('labels the hours under the bar', () => {
+    const html = card(16)
+    for (const t of ['7a', '10a', '1p', '4p', '7p']) expect(html).toContain(`>${t}</span>`)
+  })
+})
+
+describe('DayStrip hourTicks', () => {
+  const marks = Array.from({ length: 13 }, (_, i) => ({ kind: 'score' as const, hour: 7 + i, score: 80 }))
+  it('marks every third hour from the first, under the scale’s labels', () => {
+    const html = renderToStaticMarkup(<DayStrip marks={marks} hourTicks={3} />)
+    expect(html.match(/data-strip-time/g)).toHaveLength(5)
+    expect(renderToStaticMarkup(<DayStrip marks={marks} />)).not.toContain('data-strip-time')
   })
 })

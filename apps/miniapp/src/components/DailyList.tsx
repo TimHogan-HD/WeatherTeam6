@@ -237,6 +237,7 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
                   marks={marks}
                   height={22}
                   precipLane
+                  hourTicks={3}
                   selectedHour={day.forecast_date === todayDate && readings !== null ? litHour(marks, readings.utcOffsetSeconds) : null}
                 />
               </span>
