@@ -42,7 +42,7 @@ Upstream fetches, ensemble statistics, and how runs are stored, read and pruned.
   step, day or header total; the mean often sits outside them, and that is not a fault.
 - **Hourly precipitation is stamped at the end of its hour**, so a bar owns the hour before
   its timestamp; an instantaneous reading is centred. The charts place each mark inline,
-  `valid_at - HOUR_MS` for an hour's span (`TodayChart.tsx`). Hourly's rows are the hour that
+  `valid_at - HOUR_MS` for an hour's span (`TodayChart.tsx`). Hourly's hours (`hourRows`) are the hour that
   starts at their label, so a row's chance, rain, sun and sky come from the stamp at its end
   (`lib/hourlyRows.ts`).
 - **A rain amount on screen has a printed scale** (owner, 2026-10-30: the old chart's hidden
