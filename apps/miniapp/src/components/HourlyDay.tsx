@@ -176,12 +176,12 @@ type LaneFill = { v: number; color: string; cap?: number } | 'empty' | 'gap' | '
  */
 function Lane({ label, scale, hours, picked, fill }: { label: string; scale: string; hours: readonly Hour[]; picked: number; fill: (h: Hour) => LaneFill }) {
   return (
-    <div style={{ marginTop: '28px' }}>
+    <div style={{ marginTop: '24px' }}>
       <p style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px', margin: '0 0 9px' }}>
         <span style={{ ...typeV2.statLabel, fontWeight: 600, color: colorsV2.txt2 }}>{label}</span>
         <span style={{ ...typeV2.keyRow, fontSize: '12.5px', color: colorsV2.txtMuted, textAlign: 'right' }}>{scale}</span>
       </p>
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${hours.length}, minmax(0, 1fr))`, columnGap: '5px', height: '22px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${hours.length}, minmax(0, 1fr))`, columnGap: '4px', height: '44px' }}>
         {hours.map((h) => {
           const f = fill(h)
           const on = h.t.hour === picked
@@ -194,7 +194,7 @@ function Lane({ label, scale, hours, picked, fill }: { label: string; scale: str
                 borderRadius: '2px',
                 overflow: 'hidden',
                 boxSizing: 'border-box',
-                background: f === 'none' || f === 'gap' ? 'transparent' : colorsV2.surface,
+                background: f === 'none' || f === 'gap' ? 'transparent' : colorsV2.raised,
                 border: f === 'gap' ? `1px dashed ${colorsV2.txtTab}` : 'none',
                 boxShadow: on ? `0 0 0 1.5px ${colorsV2.txt1}` : 'none',
               }}
@@ -264,8 +264,8 @@ function HourByHour({
   const temps = hours.flatMap((h) => (h.r?.tempF == null ? [] : [h.r.tempF]))
   const lo = temps.length === 0 ? null : Math.min(...temps)
   const hi = temps.length === 0 ? null : Math.max(...temps)
-  const airLo = lo === null ? 0 : lo - 8
-  const airHi = hi === null ? 1 : hi + 6
+  const airLo = lo === null ? 0 : lo - 5
+  const airHi = hi === null ? 1 : hi + 2
   const anyInRange = temps.some((t) => t >= range.low && t <= range.high)
   const pickedHour = hours.find((h) => h.t.hour === picked)!
 
@@ -354,10 +354,10 @@ function HourByHour({
 function Tile({ label, value, color, gauge, ticks = [], note }: { label: string; value: string; color?: string; gauge: { a: number; b: number; color: string }[]; ticks?: number[]; note: string | null }) {
   const pct = (x: number): string => `${(Math.min(1, Math.max(0, x)) * 100).toFixed(1)}%`
   return (
-    <div style={{ background: colorsV2.surface, borderRadius: '14px', padding: '12px 14px 13px', minWidth: 0 }}>
+    <div style={{ background: colorsV2.surface, borderRadius: '12px', padding: '10px 11px 10px', minWidth: 0 }}>
       <span style={{ ...typeV2.statLabel, color: colorsV2.txtMuted }}>{label}</span>
-      <b style={{ display: 'block', ...typeV2.statFigure, fontSize: '26px', lineHeight: '29px', marginTop: '2px', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: color ?? colorsV2.txt1 }}>{value}</b>
-      <span aria-hidden="true" style={{ position: 'relative', display: 'block', height: '4px', borderRadius: '2px', background: colorsV2.raised, margin: '9px 0 8px' }}>
+      <b style={{ display: 'block', ...typeV2.statFigure, fontSize: '21px', lineHeight: '24px', marginTop: '2px', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: color ?? colorsV2.txt1 }}>{value}</b>
+      <span aria-hidden="true" style={{ position: 'relative', display: 'block', height: '4px', borderRadius: '2px', background: colorsV2.raised, margin: '7px 0 6px' }}>
         {gauge.map((g, i) => (
           <i key={i} style={{ position: 'absolute', top: 0, bottom: 0, left: pct(g.a), width: `max(1.5%, ${pct(g.b - g.a)})`, borderRadius: '2px', background: g.color, display: 'block' }} />
         ))}
@@ -366,7 +366,7 @@ function Tile({ label, value, color, gauge, ticks = [], note }: { label: string;
         ))}
       </span>
       {/* Two lines held, so a longer note never moves the tiles under it. */}
-      <small style={{ display: 'block', ...typeV2.whyText, color: colorsV2.txt2, lineHeight: '17px', minHeight: '34px' }}>{note ?? ''}</small>
+      <small style={{ display: 'block', ...typeV2.whyText, color: colorsV2.txt2, fontSize: '12.5px', lineHeight: '16px', minHeight: '32px', whiteSpace: 'pre-line' }}>{note ?? ''}</small>
     </div>
   )
 }
@@ -401,7 +401,7 @@ function HourTiles({ h, hours, scale, rangeF, showScore }: { h: Hour; hours: rea
   const rock = h.t.reading?.rock?.level
   const dir = compass(r?.windFromDeg ?? null)
   return (
-    <div data-hour-tiles="" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '4px' }}>
+    <div data-hour-tiles="" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '6px', marginTop: '4px' }}>
       {showScore ? (
         <Tile label="Rock" value={rock == null ? EM_DASH : ROCK_LABELS[rock]} gauge={rockFills} ticks={[col(h.t.hour + 0.5)]} note={rockNote(h.t)} />
       ) : (
@@ -412,7 +412,7 @@ function HourTiles({ h, hours, scale, rangeF, showScore }: { h: Hour; hours: rea
         value={tempText(r?.tempF)}
         gauge={r?.lowF == null || r.highF == null ? [] : [{ a: sc(r.lowF), b: sc(r.highF), color: colorsV2.airNeutral }]}
         ticks={[sc(range.low), sc(range.high)]}
-        note={r?.lowF == null || r.highF == null ? null : `likely ${r.lowF}–${r.highF}° · yours ${range.low}–${range.high}°`}
+        note={r?.lowF == null || r.highF == null ? null : `likely ${r.lowF}–${r.highF}°\nyours ${range.low}–${range.high}°`}
       />
       <Tile
         label="Humidity"
@@ -438,14 +438,14 @@ function HourTiles({ h, hours, scale, rangeF, showScore }: { h: Hour; hours: rea
         value={pctText(r?.chancePct)}
         color={colorsV2.rain}
         gauge={r?.chancePct == null ? [] : [{ a: 0, b: r.chancePct / 100, color: colorsV2.rain }]}
-        note={r?.rainIn == null ? `${EM_DASH} in` : `chance · ${rowInches(r.rainIn)} in in the hour`}
+        note={r?.rainIn == null ? `${EM_DASH} in` : `${rowInches(r.rainIn)} in in the hour`}
       />
       <Tile
         label="Sun"
         value={sun === 'dark' ? 'Dark' : r?.sunMin == null ? EM_DASH : `${r.sunMin} min`}
         {...(sun === 'dark' || r?.sunMin == null ? {} : { color: colorsV2.sun })}
         gauge={sun === 'dark' || r?.sunMin == null ? [] : [{ a: 0, b: r.sunMin / 60, color: colorsV2.sun }]}
-        note={sun === 'dark' ? 'after sunset' : 'bright sun · flat ground, not a wall'}
+        note={sun === 'dark' ? 'after sunset' : 'bright sun, flat ground, not a wall'}
       />
     </div>
   )
