@@ -19,10 +19,12 @@ import {
  * The Today tab's reading of one day (WT6 UI Fix mockup, version K; owner
  * 2026-12-08 "K looks good", 2026-12-09 "push this live").
  *
- * **"Should I go, and when?"** — the day as a few runs of hours, never hour by
- * hour (Hourly keeps that). Every word comes from the readings: a run is named
- * by its hours' own cause (`held_back_by`, the rock), never by a band of the
- * number, and a span of hours is scored by its worst hour (`readings.md`).
+ * **"Should I go, and when?"** — the day as a few runs of hours, each hour's
+ * cell in its own score's colour, one hour read at a time by sliding along the
+ * bar (owner, 2026-12-09); Hourly keeps every reading per hour. Every word
+ * comes from the readings: a run is named by its hours' own cause
+ * (`held_back_by`, the rock), never by a band of the number, and a span of
+ * hours given a score is scored by its worst hour (`readings.md`).
  */
 
 const HOUR_MS = 3_600_000
