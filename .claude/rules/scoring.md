@@ -130,6 +130,9 @@ How Crag A scores, and what may feed it.
   is left out, never read as dry; under `MIN_RAIN_MODELS` the count is null. `/hourly`
   only. `compare:rain-spread` measured the threshold: from 70 up, two or more models wet
   was wet on the gauges six or seven times in ten. Display rules are in `readings.md`.
+  **Its clocks still read each model's snow as rain** (2026-12-09): per-model snowfall is not
+  stored, so a snowy day can gain a wet dot the score's own clock would not give it. Storing
+  it is a storage decision (`check:runs-storage`).
 - **There is one drying table, `MIN_HOURS`/`MAX_HOURS` in `packages/types/src/dryingWindow.ts`, and everything
   imports it.** Never reintroduce a copy. Not-recorded kinds (`sandstone`, `limestone`,
   `basalt`) take their family's slowest window and `unknown` is the slowest row.
