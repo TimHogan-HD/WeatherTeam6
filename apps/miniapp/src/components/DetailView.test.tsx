@@ -131,8 +131,8 @@ function redRockScore(): Conditions {
       now: readingHour(58),
       today: {
         local_date: TODAY,
-        // 13:00-16:00Z is 6am-9am locally.
-        window: { from: `${TODAY}T13:00:00.000Z`, to: `${TODAY}T16:00:00.000Z`, hours: 4, min_score: 62, qualified: false },
+        // 21:00-23:00Z is 2pm-4pm locally, an hour after now.
+        window: { from: `${TODAY}T21:00:00.000Z`, to: `${TODAY}T23:00:00.000Z`, hours: 3, min_score: 62, qualified: false },
         best: readingHour(71),
       },
     },
@@ -232,16 +232,48 @@ describe('DetailView — the Overview hero', () => {
     expect(h).toContain('>58<')
     const text = visible(h)
     expect(text).toContain('Score at 1pm')
-    expect(text).toContain('Dryness Dry')
-    expect(text).toContain('Rock Sandstone fragile when wet')
-    expect(text).toContain('Air 103°F high 103° · low 79°')
+    expect(text).toContain('Rock Dry')
+    expect(text).toContain('Air 103°F')
+    expect(text).toContain('Wind 10 mph')
+    // The chance in the hour now, from the stamp at its end.
+    expect(text).toContain('Rain 2%')
   })
 
-  it('names today’s good hours on the location’s clock, and shows one score: the hour’s (owner, 2026-10-29)', () => {
-    const text = visible(hero(overview()))
-    expect(text).toContain('Good hours 6a–9a 4 hours')
-    // The day's 71 lives only in Next days' Today column.
-    expect(text).not.toContain('71')
+  it('says when today’s good hours start on the location’s clock, and shows one score: the hour’s (owner, 2026-10-29)', () => {
+    const html = overview()
+    const text = visible(hero(html))
+    expect(text).toContain('Not in good hours Good from 2 PM, 3 hours.')
+    // The day's 71 is not on this tab.
+    expect(visible(html)).not.toContain('71')
+    expect(visible(card(html, 'Your window today'))).toContain('Good 2p–4p')
+  })
+
+  it('names the hour’s top cause when it is not in good hours, from the readings, never the number', () => {
+    const conditions = redRockScore()
+    const now = readingHour(58, { held_back_by: ['humidity', 'cold'] })
+    const text = visible(hero(overview({ conditions: ok({ ...conditions, readings: { ...conditions.readings!, now } }) })))
+    expect(text).toContain('Humidity now Good from 2 PM, 3 hours.')
+  })
+
+  it('says Climbable now only inside the good hours and at a good score', () => {
+    const conditions = redRockScore()
+    const inside = { ...conditions.readings!.today!, window: { ...conditions.readings!.today!.window!, from: `${TODAY}T20:00:00.000Z`, hours: 4 } }
+    const at = (score: number) =>
+      visible(hero(overview({ conditions: ok({ ...conditions, readings: { ...conditions.readings!, now: readingHour(score), today: inside } }) })))
+    expect(at(66)).toContain('Climbable now Good 1 PM to 4 PM, 4 hours.')
+    // A reading under the good line never headlines Climbable, whatever the window says.
+    expect(at(58)).not.toContain('Climbable')
+    expect(at(58)).toContain('Good 1 PM to 4 PM, 4 hours.')
+  })
+
+  it('reads a window already over as none left, in the hero and on the window card', () => {
+    const conditions = redRockScore()
+    // 13:00-16:00Z is 6am-9am locally, over by 1pm.
+    const past = { ...conditions.readings!.today!, window: { ...conditions.readings!.today!.window!, from: `${TODAY}T13:00:00.000Z`, to: `${TODAY}T16:00:00.000Z` } }
+    const html = overview({ conditions: ok({ ...conditions, readings: { ...conditions.readings!, today: past } }) })
+    expect(visible(hero(html))).toContain('No good hours left today.')
+    expect(visible(card(html, 'Your window today'))).toContain('No good hours left')
+    expect(visible(html)).not.toMatch(/6 AM|6a–9a/)
   })
 
   describe('radar rain now (#313)', () => {
@@ -252,6 +284,11 @@ describe('DetailView — the Overview hero', () => {
 
     it('names the band, the rate and the radar time on the crag’s clock', () => {
       expect(visible(hero(overview({ rainNow: radar(2.9) })))).toContain('Raining now · moderate, 0.11 in/hr · radar 1:06pm')
+    })
+
+    it('heads the verdict Raining now on radar rain, never the hour’s cause; drizzle does not', () => {
+      expect(visible(hero(overview({ rainNow: radar(2.9) })))).toContain('Raining now Good from 2 PM, 3 hours.')
+      expect(visible(hero(overview({ rainNow: radar(0.3) })))).toContain('Not in good hours')
     })
 
     it('says Drizzle below the line that zeroes the score', () => {
@@ -277,8 +314,9 @@ describe('DetailView — the Overview hero', () => {
   })
 
   it('gives the weather in imperial units', () => {
-    expect(visible(hero(overview()))).toContain('103°F')
-    expect(visible(card(overview(), 'Right now'))).toContain('Wind 10 mph gusts 20')
+    const html = overview()
+    expect(visible(hero(html))).toContain('103°F')
+    expect(visible(card(html, 'Before you go'))).toContain('Wind gusts 20 mph Under 25 mph all day')
   })
 
   it('never renders the old ladder word or the retired five-component score', () => {
@@ -293,7 +331,7 @@ describe('DetailView — the Overview hero', () => {
     const h = hero(html)
     expect(h).toContain('>58<')
     expect(visible(h)).not.toContain('Score hidden')
-    expect(visible(h)).toContain('Dryness Dry')
+    expect(visible(h)).toContain('Rock Dry')
     expect(html.indexOf('Extreme Heat Warning')).toBeLessThan(html.indexOf('<h1'))
   })
 
@@ -321,39 +359,51 @@ describe('DetailView — the Overview hero', () => {
   })
 })
 
-describe('DetailView — the Overview sections', () => {
-  it('is four sections: the hero, Today, Next days and Right now (owner, 2026-10-29)', () => {
+describe('DetailView — the Today sections', () => {
+  it('is the hero, then Your window today, Best part of the day and Before you go (owner, 2026-12-09)', () => {
     const html = overview()
     const titles = [...html.matchAll(/<h2[^>]*><span>([^<]+)<\/span>/g)].map((m) => m[1])
-    expect(titles).toEqual(['Today', 'Next days', 'Right now'])
-    // Friction's estimate note moved to the Crag tab; How the score works is on Profile.
+    expect(titles).toEqual(['Your window today', 'Best part of the day', 'Before you go'])
+    expect(html).not.toMatch(/>Next days<|>Right now<|>Today</)
+    // Friction's estimate note lives on How the score works, on Profile.
     expect(html).not.toContain(FRICTION_MECHANISM)
     expect(visible(html)).not.toMatch(/Rock vs dew point|drying table/)
     // 48.2 °C is 119 °F; a modelled rock temperature must not print.
     expect(visible(html)).not.toContain('119°')
   })
 
-  it('starts next rain an hour before its stamp, the hour it falls in', () => {
-    // i = 30 is stamped 6am Wednesday at Red Rock; that rain falls from 5am.
+  it('says Sun — on flat ground when no sun was answered, never No sun', () => {
+    const text = visible(card(overview(), 'Your window today'))
+    expect(text).toContain('Sun — on flat ground')
+    expect(text).not.toMatch(/No sun|None/)
+  })
+
+  it('gives a part of the day with an unread hour no score, never the worst of the rest', () => {
+    const text = visible(card(overview(), 'Best part of the day'))
+    expect(text).toContain('Afternoon — no reading · now')
+  })
+
+  it('names the next likely rain from the ensemble’s wet share in the Rain tile', () => {
     const wet = { ...hourlySeries, hours: hourlySeries.hours.map((h, i) => ({ ...h, precip_chance_pct: i >= 30 ? 60 : 2 })) }
-    expect(visible(card(overview({ hourly: wet }), 'Right now'))).toContain('Next rain Wed 60% · from 5am')
+    expect(visible(card(overview({ hourly: wet }), 'Before you go'))).toContain('Rain None today 2% chance now · Next Wed 60%')
   })
 
   it('dates the end of a dry outlook, so a weekday a week out never reads as yesterday', () => {
-    expect(visible(card(overview(), 'Right now'))).toContain('None likely through Wed 8/26')
+    expect(visible(card(overview(), 'Before you go'))).toContain('None likely through Wed 8/26')
   })
 
-  it('names the air model the figures came from under Right now', () => {
-    expect(visible(card(overview(), 'Right now'))).toContain('Air: GFS')
+  it('names the air model the figures came from under the Hourly link', () => {
+    const text = visible(overview())
+    expect(text).toContain('Every hour, in Hourly Air: GFS')
   })
 
-  it('says the forecast failed on the Overview, where Next days reads it', () => {
+  it('says the forecast failed, since today’s date comes from it', () => {
     const html = overview({ forecast: { data: undefined, isPending: false, isError: true, refetch: () => {} } })
     expect(html).toContain('load the forecast.')
   })
 })
 
-describe('DetailView — the Score breakdown', () => {
+describe('DetailView — Why it is N', () => {
   const at = (h: number) => new Date(Date.parse(`${TODAY}T20:00:00.000Z`) + h * HOUR_MS).toISOString()
   /** Humidity and cold now; humidity stops being named at 3pm local, cold never in the run. */
   const held = (model: string | null = 'gfs_seamless', extra: readonly string[] = []): Over => {
@@ -374,14 +424,16 @@ describe('DetailView — the Score breakdown', () => {
     }
   }
 
-  it('starts closed, inside the hero, and counts the causes', () => {
-    const h = hero(overview(held()))
-    expect(h).toMatch(/<details class="wt6-why"(?![^>]*open)/)
-    expect(visible(h)).toContain('Score breakdown 2 things cost points')
+  it('is its own card, titled for the hour’s score, biggest cost first', () => {
+    const html = overview(held())
+    expect(html).not.toContain('<details')
+    const text = visible(card(html, 'Why it is 58'))
+    expect(text).toContain('Biggest cost first')
+    expect(text.indexOf('Humidity')).toBeLessThan(text.indexOf('Cold'))
   })
 
   it('gives each cause its figure, its rule, its meaning and when it eases, never a penalty size', () => {
-    const text = visible(hero(overview(held())))
+    const text = visible(card(overview(held()), 'Why it is 58'))
     expect(text).toContain('Humidity dew point 28°F Points come off once the dew point is above 54°F.')
     // 22:00Z is 3pm at Red Rock.
     expect(text).toContain('Eases ≈ 3pm, when the dew point drops to 28°F')
@@ -389,31 +441,37 @@ describe('DetailView — the Score breakdown', () => {
   })
 
   it('omits an eases the run does not reach', () => {
-    const text = visible(hero(overview(held())))
+    const text = visible(card(overview(held()), 'Why it is 58'))
     expect(text).toContain('Cold')
     expect(text.match(/Eases/g)).toHaveLength(1)
   })
 
   it('skips condensation from an API older than 2026-11-27 rather than printing undefined', () => {
-    const text = visible(hero(overview(held('gfs_seamless', ['condensation']))))
-    expect(text).toContain('Score breakdown 2 things cost points')
+    const text = visible(card(overview(held('gfs_seamless', ['condensation'])), 'Why it is 58'))
     expect(text).not.toContain('undefined')
     expect(text).not.toContain('Condensation')
   })
 
   it('prints no dew point beside the rule when the weather columns are another model’s', () => {
-    const text = visible(hero(overview(held('icon_seamless'))))
+    const text = visible(card(overview(held('icon_seamless')), 'Why it is 58'))
     expect(text).not.toContain('dew point 28°F')
     expect(text).toContain('Eases ≈ 3pm')
     expect(text).not.toContain('when the dew point')
   })
 
   it('links to How the score works on Profile', () => {
-    expect(hero(overview(held()))).toMatch(/href="\/profile#score"[^>]*>How the score works ›/)
+    expect(card(overview(held()), 'Why it is 58')).toMatch(/href="\/profile#score"[^>]*>How the score works ›/)
   })
 
-  it('is absent when nothing costs a point', () => {
-    expect(hero(overview())).not.toContain('Score breakdown')
+  it('says nothing costs points when the readings name no cause', () => {
+    const conditions = redRockScore()
+    const now = readingHour(100, { held_back_by: [] })
+    const html = overview({ conditions: ok({ ...conditions, readings: { ...conditions.readings!, now } }) })
+    expect(visible(card(html, 'Why it is 100'))).toContain('Nothing is costing this hour points.')
+  })
+
+  it('is absent when the readings carry no order, an older API', () => {
+    expect(overview()).not.toMatch(/>Why it is/)
   })
 })
 
@@ -451,11 +509,6 @@ describe('DetailView — sun and shade walls (#445)', () => {
   it('draws nothing for a crag without walls, or an older API', () => {
     expect(visible(hero(overview()))).not.toContain('◐')
     expect(visible(hero(overview(withWalls([]))))).not.toContain('◐')
-  })
-
-  it('shows a day’s pair in Next days in place of the crag’s day score', () => {
-    const days = card(overview(withWalls([wall('Winter Wall', 20, true, 35), wall('Large Roof', 100, false, 96)])), 'Next days')
-    expect(visible(days)).toContain('☀ 35 ◐ 96')
   })
 })
 

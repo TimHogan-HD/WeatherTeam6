@@ -185,7 +185,7 @@ function render(tabs: Partial<Tabs> = {}): string {
 
 describe('DetailView — tabs', () => {
   it('offers five tabs to a crag and four to a city: Rock folded into Crag (#713)', () => {
-    expect(detailTabs(true).map((t) => t.label)).toEqual(['Overview', 'Daily', 'Hourly', 'Precip', 'Crag'])
+    expect(detailTabs(true).map((t) => t.label)).toEqual(['Today', 'Daily', 'Hourly', 'Precip', 'Crag'])
     // A city has no rock and no walls: a tab opening onto an empty panel is a
     // promise the screen cannot keep.
     expect(detailTabs(false).map((t) => t.label)).toEqual(['Overview', 'Daily', 'Hourly', 'Precip'])
@@ -406,8 +406,9 @@ describe('DetailView — the Overview tab', () => {
     hours: series.hours.map((h, i) => ({
       ...h,
       temp_c: 15,
-      // Only DAY_2 afternoon is likely to rain.
+      // Only DAY_2 afternoon is likely to rain, and none falls today.
       precip_chance_pct: h.local_date === DAY_2 && i >= 40 ? 64 : 10,
+      precip_mm_mean: h.local_date === DAY_2 && i >= 40 ? 0.4 : 0,
     })),
     readings: {
       model: 'gfs_seamless',
@@ -471,50 +472,47 @@ describe('DetailView — the Overview tab', () => {
   }
   const scoreRow = (today: string) => [...today.matchAll(/font-weight="700"[^>]*>([0-9]+|—)<\/text>/g)].map((m) => m[1])
 
-  // Now is 07:00 local, so the window runs 01:00-17:00: both scored hours, 09:00 and 12:00, are in it.
-  it('draws the hours around now as a chart, with each hour’s score under it', () => {
-    const today = card(overview(), 'Today')
-    expect(today).toContain('>9a<')
-    expect(today).toContain('>12p<')
-    expect(today).toContain('>now<')
-    // Both scored hours read 80; the rest have no reading and show a dash, never a number.
-    const row = scoreRow(today)
-    expect(row.filter((s) => s === '80')).toHaveLength(2)
-    expect(row.filter((s) => s !== '80' && s !== '—')).toHaveLength(0)
-  })
+  /** The window bars' runs, as the chart's label reads them. */
+  const runs = (html: string) => /role="img" aria-label="([^"]*)"/.exec(card(html, 'Your window today'))?.[1] ?? null
 
-  it('scores the next days from the Crag A readings, never the forecast row', () => {
-    const next = card(overview(), 'Next days')
-    expect(next).toMatch(/>91<\/b>/)
-    expect(next).toMatch(/>44<\/b>/)
-    expect(next).not.toMatch(/>13</)
+  // Now is 07:00 local. Hours 09:00 and 12:00 are read, 80 each; the rest of the strip has no reading.
+  it('draws today as runs of hours named from the readings, and leaves an unread hour unread', () => {
+    expect(runs(overview())).toBe('No reading 7a–8a, Good 9a, No reading 10a–11a, Good 12p, No reading 1p–7p')
   })
 
   it('keeps every score under a Severe+ alert (owner, 2026-10-29)', () => {
     const html = overview({ alerts: [heatWarning] })
-    const next = card(html, 'Next days')
-    expect(next).toContain('>Tue<')
-    expect(next).toMatch(/>91<\/b>/)
-    expect(scoreRow(card(html, 'Today'))).toEqual(scoreRow(card(overview(), 'Today')))
-    expect(scoreRow(card(html, 'Today')).length).toBeGreaterThan(0)
+    expect(runs(html)).toBe(runs(overview()))
+    expect(html).not.toContain('Score hidden')
   })
 
-  it('dots a good day whose weather models split on rain, and keys them once (owner, 2026-11-02)', () => {
-    const next = card(overview({ splits: true }), 'Next days')
-    expect(next.match(/aria-label="Tue[^"]*2 of 4 weather models say it&#x27;ll be wet"/g) ?? []).toHaveLength(1)
-    // Three of four on a day scored 44: the score already says it, so no dots.
-    expect(next).not.toContain('3 of 4')
-    expect(visibleText(next)).toMatch(/weather models that say it(&#x27;|')ll be wet/)
+  it('never prints the forecast row’s retired score', () => {
+    expect(visibleText(overview())).not.toMatch(/\b13\b/)
   })
 
-  it('shows no dots and no key when no good day splits', () => {
-    const next = card(overview(), 'Next days')
-    expect(next).not.toContain('weather models')
+  it('names the next likely rain from the ensemble’s wet share in the Rain tile', () => {
+    expect(visibleText(card(overview(), 'Before you go'))).toContain('Rain None today 10% chance now · Next Tue 64%')
   })
 
-  it('names the next likely rain from the ensemble’s wet share', () => {
-    const rain = visibleText(card(overview(), 'Right now'))
-    expect(rain).toContain('Next rain Tue 64% · from')
+  it('keeps a scored hour’s score through rain, and names an unread rain hour Rain (owner, 2026-12-09)', () => {
+    // The fixture's own series rains 0.4 mm every hour.
+    const html = renderInRouter(
+      <DetailView
+        isClimbingLocation
+        forecast={ok([day(DAY_1)])}
+        alerts={{ data: [], isError: false }}
+        conditions={ok(score)}
+        hourly={{
+          ...ok({ ...series, readings: withReadings.readings }),
+          tabs: { active: 'overview', onTabChange: () => {}, selectedDate: DAY_1, onSelectDate: () => {}, readMs: null, onRead: () => {}, panelId: 'panel' },
+        }}
+      />,
+    )
+    expect(runs(html)).toBe('Rain 7a–8a, Good 9a, Rain 10a–11a, Good 12p, Rain 1p–7p')
+  })
+
+  it('gives a split-rain day no mark on Today: the week is on Daily', () => {
+    expect(overview({ splits: true })).not.toContain('weather models')
   })
 
   it('gives a city a neutral chart, day ranges and no score', () => {

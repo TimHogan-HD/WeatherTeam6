@@ -102,11 +102,11 @@ How Crag A scores, and what may feed it.
   never a sum, so totals keep. Measured per day at 0-2 days' lead; a model that did not
   answer an hour is left out of it, never filled from its neighbours. HRRR and NBM are left
   out so a crag abroad gets the same statistic. `readings.rain_models` names the models and
-  the Overview's Right now source line prints them. A thermal run stored
+  the Overview's source line prints them. A thermal run stored
   without a median reads its own rain whole and names only itself; an hour with fewer than
   three models is a gap, never a fallback to GFS. **The Precip tab draws the same four
   models' median hour by hour** (`recentPrecipMedian`), never `best_match` and never
-  smoothed — a chart of past rain keeps its hours. The Overview's "Last rain", and the
+  smoothed — a chart of past rain keeps its hours. A city's Right now "Last rain", and the
   Precip tab's headline where it draws no drying line (a city, or no rock type), is the last
   rain of any size (owner, 2026-11-02); the last real rain,
   `REWETTING_PRECIP_MM` (`packages/types`, re-exported as
@@ -118,7 +118,7 @@ How Crag A scores, and what may feed it.
   rain there gives the larger of radar's hour and the median, never less than the models.
   Any hour of the window without radar (outside the US, not collected yet, the newest three
   or four hours) leaves the median. Only a median-carrying run is checked. `readings.rain_radar`
-  is true when radar decided an hour, and the Right now source line then says
+  is true when radar decided an hour, and the Overview's source line then says
   "checked against NOAA radar". **The Precip tab goes through the same check** (#468,
   `radarCheckedRecent`), applied to its per-hour median; an hour radar changed carries the
   median as `model_precip_mm`, and the tab names radar only when `rain_radar` is true.
