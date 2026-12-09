@@ -19,7 +19,14 @@ import { CLIMB_HOURS_DEFAULT, type ClimbHours } from './preferences.js';
  *   2026-12-07); a dark hour now shows its score like any other. Kept in the
  *   type for a response from an older API.
  * - `rain`: the ensemble mean puts measurable rain (`MEASURABLE_PRECIP_MM`) in
- *   the hour. A short blue bar.
+ *   the hour, drawn as a short blue bar in place of the score. Only with
+ *   `precip: 'replace'`, the default, which `/conditions` and `/list` still send
+ *   the Conditions list. On Daily it read as a near-zero score: Saturday
+ *   2026-12-12 at Barn Bluff scored 100 for the day with its afternoon all blue
+ *   stubs, for a trace of near-freezing precipitation (owner, 2026-12-09).
+ * - With `precip: 'overlay'` (Daily) a wet hour keeps its score, or its gap,
+ *   and carries `precip`: the ensemble mean in mm and whether the air is near
+ *   freezing, for a mark beside the bar sized by amount.
  * - `gap`: no reading for the hour, or no row at all. A stub, never a bar a
  *   reader could take for a score (defect class 1).
  * - `score`: Crag A's score at the hour, read through `summarizeReadings`.
@@ -38,11 +45,29 @@ export const STRIP_TO_HOUR = stripHours().to;
 
 const HOUR_MS = 3_600_000;
 
+/**
+ * Measurable precipitation in an hour: the ensemble mean (`precip_mm_mean`) and
+ * whether the air at the hour's end is at or below `NEAR_FREEZING_C`, so it may
+ * fall as snow or a mix. `cold` is null when the temperature is unknown.
+ */
+export type StripPrecip = { mm: number; cold: boolean | null };
+
+/**
+ * 1 °C (about 34 °F): the 2 m air temperature where rain and snow are about
+ * equally likely over land, a rough line that varies with humidity (Jennings
+ * et al. 2018, Nature Communications). The strip says "may be snow or a mix",
+ * never "snow": the hourly run carries no precipitation type.
+ */
+export const NEAR_FREEZING_C = 1;
+
 export type StripMark =
-  | { hour: number; kind: 'score'; score: number }
+  | { hour: number; kind: 'score'; score: number; precip?: StripPrecip }
   | { hour: number; kind: 'rain' }
   | { hour: number; kind: 'dark' }
-  | { hour: number; kind: 'gap' };
+  | { hour: number; kind: 'gap'; precip?: StripPrecip };
+
+/** How a wet hour draws: a rain stub in place of its score (the API's default), or its score with the rain beside it. */
+export type StripPrecipMode = 'replace' | 'overlay';
 
 /** One day's strip, joined on the location's local date, never on position. */
 export type DayStrip = { local_date: string; marks: StripMark[] };
@@ -51,6 +76,7 @@ export function dayStrip(
   series: Pick<HourlySeries, 'hours' | 'readings' | 'sky' | 'utc_offset_seconds'>,
   localDate: string,
   hours: StripHours = stripHours(),
+  precip: StripPrecipMode = 'replace',
 ): StripMark[] {
   const byMs = new Map<number, HourlySeries['hours'][number]>();
   for (const h of series.hours) {
@@ -76,16 +102,23 @@ export function dayStrip(
       out.push({ hour, kind: 'gap' });
       continue;
     }
-    const rainMm = byMs.get(ms + HOUR_MS)?.precip_mm_mean ?? null;
+    const end = byMs.get(ms + HOUR_MS);
+    const rainMm = end?.precip_mm_mean ?? null;
     const score = summarizeReadings({
       reading: readingByMs.get(ms) ?? null,
       window: null,
       utcOffsetSeconds: series.utc_offset_seconds,
       unavailableReason: series.readings.unavailable_reason,
     }).score;
-    if (rainMm !== null && rainMm >= MEASURABLE_PRECIP_MM) out.push({ hour, kind: 'rain' });
-    else if (score === null) out.push({ hour, kind: 'gap' });
-    else out.push({ hour, kind: 'score', score });
+    const wet = rainMm !== null && rainMm >= MEASURABLE_PRECIP_MM;
+    if (wet && precip === 'replace') {
+      out.push({ hour, kind: 'rain' });
+      continue;
+    }
+    const tempC = end?.temp_c_p50 ?? null;
+    const extra = wet ? { precip: { mm: rainMm, cold: tempC === null ? null : tempC <= NEAR_FREEZING_C } } : {};
+    if (score === null) out.push({ hour, kind: 'gap', ...extra });
+    else out.push({ hour, kind: 'score', score, ...extra });
   }
   return out;
 }
