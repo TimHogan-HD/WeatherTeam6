@@ -3,8 +3,6 @@ import { colorsV2 } from '@weatherteam6/design/tokens'
 import {
   DRYNESS_LABEL,
   EM_DASH,
-  HELD_BACK_LABEL,
-  WET_STRENGTH_LABEL,
   formatElevationFt,
   formatHumidity,
   formatLocalHour,
@@ -13,12 +11,14 @@ import {
   kmhToMph,
   knownScoreLimits,
   modelName,
+  rainNowIsCurrent,
+  rainNowKind,
   readingNow,
   seamlessModelName,
-  rockGuide,
-  rockTypeLabel,
   skyDayIcon,
   summarizeReadings,
+  stripHours,
+  type ClimbHours,
   type Conditions,
   type ForecastSnapshot,
   type HourlySeries,
@@ -49,7 +49,8 @@ import {
   shortSpan,
 } from '../lib/overview.js'
 import { formatSince, precipDays, precipSummary } from '../lib/precipHistory.js'
-import { breakdownCount, breakdownRows, type BreakdownRow } from '../lib/scoreBreakdown.js'
+import { breakdownRows, type BreakdownRow } from '../lib/scoreBreakdown.js'
+import { liveWindow, todayHours, todayVerdict } from '../lib/todayView.js'
 import { wallDayPair, type WallDayPair } from '../lib/wallLine.js'
 import { useNow } from '../hooks/useNow.js'
 import { useNavigate } from '../hooks/useNavigate.js'
@@ -63,26 +64,29 @@ import { SkyIcon } from './Icons.js'
 import { RollingFigure, usePreviousFigure } from './RollingFigure.js'
 import { SCORE_EXPLAINER_PATH } from './ScoreExplainer.js'
 import { InlineError, Skeleton } from './States.js'
+import { BeforeYouGo, HourlyLink, PartsRow, WindowCard } from './TodaySections.js'
 import { WallLineRow } from './WallSunShade.js'
 
 /**
- * The crag Overview (owner, 2026-10-29, the overview rework's "A · revised"):
- * four sections — the hero, Today, Next days, Right now.
+ * The Overview tab, named **Today at a crag** (owner, 2026-12-09, WT6 UI Fix
+ * version K: "push this live"). A city keeps the 2026-10-29 layout: the hero,
+ * Today, Next days, Right now.
+ *
+ * **At a crag: "should I go, and when?"** The hero shows one score, the hour
+ * covering now ("Score at 2pm"), beside a verdict from the readings, then Rock,
+ * Air, Wind and Rain now and the sun and shade walls line (#445). Below it:
+ * Your window today (runs of hours named by their own cause, with a sun lane),
+ * Best part of the day, Before you go, Why it is N (the causes, biggest first,
+ * never a penalty size) and the link to Hourly over the sources line. No week:
+ * the day's score and the next days are Daily's.
  *
  * **Open sections, not cards** (owner, 2026-11-23, #644 variant C): space and a
- * hairline set each section off; Next days is a list, one day per row; Right
- * now is label and value rows.
- *
- * **The hero shows one score, the hour covering now**, named beside it ("Score
- * at 2pm"). The day's score is only in Next days' Today column. To the score's
- * right sit four readings — Dryness, Rock, Air, Good hours — and under it the
- * Score breakdown, closed, which explains each cause and when it eases.
+ * hairline set each section off.
  *
  * **Every reading comes from `/conditions`**, the response the list card
  * reads, so a crag never shows one reading there and another here; the charts
  * and the weather figures read `/hourly`. **Sections fail independently** (§5).
- * How the score works is on Profile, reached from the breakdown; friction's
- * estimate note is on the Crag tab.
+ * How the score works is on Profile, reached from Why it is N.
  */
 
 export type OverviewTabProps = {
@@ -113,8 +117,10 @@ export type OverviewTabProps = {
   /** Days the hourly charts can draw. `undefined` until `/hourly` answers. */
   drawableDates: ReadonlySet<string> | undefined
   onOpenDay: (localDate: string) => void
-  /** Right now's figures open the tab that draws them. */
+  /** Right now's figures open the tab that draws them; Today's last row opens Hourly. */
   onOpenTab: (tab: 'precip' | 'hourly') => void
+  /** The reader's climbing hours: Today draws them plus one hour each side (`stripHours`). The default until preferences load. */
+  climbHours?: ClimbHours
 }
 
 /** The hero sits on the ground with no hairline above it; the sections under it are `sectionV2`. */
@@ -188,16 +194,6 @@ function Hero({ props, now }: { props: OverviewTabProps; now: Now | null }) {
   const rainDue =
     hourly.data === undefined || lastRain === 'Now' ? null : rainDueText(hourly.data.hours, clock, hourly.data.utc_offset_seconds)
   const today = findToday(forecast.data)
-  const air: Cell = {
-    label: 'Air',
-    value: hour?.temp_c == null ? EM_DASH : formatTempF(hour.temp_c),
-    // The day's extremes, labelled: unlabelled, the pair reads as now the moment the hour is absent.
-    note:
-      today === null || (today.temp_c_max === null && today.temp_c_min === null)
-        ? null
-        : `high ${formatTempDeg(today.temp_c_max)} · low ${formatTempDeg(today.temp_c_min)}`,
-  }
-
   if (!props.isClimbingLocation) {
     // A city has no score: the hour's air temperature takes the figure, and the day's labelled high and low sit beside it.
     const weather = [
@@ -258,34 +254,38 @@ function Hero({ props, now }: { props: OverviewTabProps; now: Now | null }) {
   }
 
   const at = now.readingAt === null ? null : formatLocalHour(now.readingAt, now.utcOffsetSeconds)
-  const since = summary?.hoursSinceReal ?? null
-  const rockType = location?.rock_type ?? null
-  const guide = rockType === null ? null : rockGuide(rockType)
-  const todayWindow = now.conditions.readings?.today?.window ?? null
-  const cells: Cell[] = [
-    {
-      label: DRYNESS_LABEL,
-      value: now.dryness ?? EM_DASH,
-      // "Last rain" names any shower; the drying runs from real rain, so this says that one.
-      note:
-        since !== null
-          ? `${formatSince(since)} since real rain`
-          : summary === null || summary.endingLocal === null || recentPrecip === undefined
-            ? null
-            : `no real rain in ${precipDays(recentPrecip.hours).length} days`,
-    },
-    {
-      label: 'Rock',
-      value: rockType === null || rockType === 'unknown' ? 'Not recorded' : rockTypeLabel(rockType),
-      note: guide === null ? null : `${WET_STRENGTH_LABEL[guide.whenWet].toLowerCase()} when wet`,
-    },
-    air,
-    {
-      label: 'Good hours',
-      // Through the summary, so the window is said exactly where the readings say it.
-      value: now.summary.window === null ? EM_DASH : shortSpan(todayWindow, now.utcOffsetSeconds),
-      note: now.summary.window === null || todayWindow === null ? null : `${todayWindow.hours} ${todayWindow.hours === 1 ? 'hour' : 'hours'}`,
-    },
+  const reading = now.conditions.readings?.now ?? null
+  // Rain in the hour covering now, by the same rule as the window's runs (`todayView.ts`).
+  const nowCol =
+    hourly.data === undefined || props.todayDate === null
+      ? null
+      : (todayHours(hourly.data, props.todayDate, { from: 0, to: 23 }).find((h) => h.startMs <= clock && clock < h.startMs + 3_600_000) ?? null)
+  const nowChance =
+    nowCol === null || !Number.isFinite(nowCol.startMs)
+      ? null
+      : (hourly.data?.hours.find((h) => Date.parse(h.valid_at) === nowCol.startMs + 3_600_000)?.precip_chance_pct ?? null)
+  const radarPlace = location === undefined ? undefined : props.rainNow?.places.find((p) => p.location_id === location.id)
+  const radarRaining =
+    props.rainNow != null &&
+    radarPlace !== undefined &&
+    rainNowIsCurrent(props.rainNow.valid_at, clock) &&
+    // Drizzle sits under the line that zeroes the score, so it is not "Raining now".
+    ![null, 'Drizzle'].includes(rainNowKind(radarPlace.rate_mm_h))
+  const verdict = todayVerdict({
+    nowMs: clock,
+    score: now.summary.score,
+    reading,
+    window: now.conditions.readings?.today?.window ?? null,
+    // Radar's own word wins over the forecast's hour: the pill above says Raining (#313).
+    rainingNow: nowCol?.rain === true || radarRaining,
+    utcOffsetSeconds: now.utcOffsetSeconds,
+  })
+  const facts: { label: string; value: string; color?: string }[] = [
+    { label: 'Rock', value: now.dryness ?? EM_DASH },
+    { label: 'Air', value: hour?.temp_c == null ? EM_DASH : formatTempF(hour.temp_c) },
+    { label: 'Wind', value: hour?.wind_kmh == null ? EM_DASH : `${mph(hour.wind_kmh)} mph` },
+    // The hour's chance, from the stamp at its end (`weather.md`), as Hourly's row reads it.
+    { label: 'Rain', value: nowChance == null ? EM_DASH : formatHumidity(nowChance), color: colorsV2.rain },
   ]
   const caveats = [rainDue, ...now.summary.notes].filter((s): s is string => s !== null)
   // Sun and shade walls (#445): only a crag with `sun_confirmed` carries any; absent is an older API.
@@ -293,20 +293,21 @@ function Hero({ props, now }: { props: OverviewTabProps; now: Now | null }) {
 
   return (
     <HeroFrame name={name} rain={rain} when={at === null ? null : `Score at ${at}`}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', alignItems: 'center', columnGap: '18px', marginTop: '8px' }}>
-        <HeroScore score={now.summary.score} />
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-            gap: '12px',
-          }}
-        >
-          {cells.map((c) => (
-            <ReadingCell key={c.label} cell={c} />
-          ))}
+      <div style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', alignItems: 'center', columnGap: '16px', marginTop: '10px' }}>
+        <HeroScore score={now.summary.score} size={72} />
+        <div style={{ minWidth: 0 }}>
+          <b style={{ display: 'block', ...typeV2.heroName, fontSize: '26px', lineHeight: '28px', textWrap: 'pretty' }}>{verdict.head}</b>
+          {verdict.line === null ? null : <p style={{ ...typeV2.lead, fontSize: '14px', color: colorsV2.txt2, margin: '5px 0 0', textWrap: 'pretty' }}>{verdict.line}</p>}
         </div>
       </div>
+      <p style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 16px', margin: '14px 0 0', ...typeV2.lead, fontSize: '14px', color: colorsV2.txtMuted }}>
+        {facts.map((f) => (
+          <span key={f.label}>
+            {f.label}
+            <b style={{ ...typeV2.whyFigure, fontSize: '17px', color: f.color ?? colorsV2.txt1, marginLeft: '5px', fontVariantNumeric: 'tabular-nums' }}>{f.value}</b>
+          </span>
+        ))}
+      </p>
       {location === undefined || now.readingAt === null || walls.length === 0 ? null : (
         <WallLineRow
           key={location.id}
@@ -318,20 +319,7 @@ function Hero({ props, now }: { props: OverviewTabProps; now: Now | null }) {
         />
       )}
       {caveats.length === 0 ? null : <p style={{ ...typeV2.keyRow, margin: '12px 0 0' }}>{caveats.join(' · ')}</p>}
-      <Breakdown props={props} now={now} />
     </HeroFrame>
-  )
-}
-
-type Cell = { label: string; value: string; note: string | null }
-
-function ReadingCell({ cell }: { cell: Cell }) {
-  return (
-    <div style={{ display: 'grid', gap: '1px', minWidth: 0 }}>
-      <span style={typeV2.statLabel}>{cell.label}</span>
-      <b style={{ ...typeV2.readFigure, lineHeight: '22px' }}>{cell.value}</b>
-      {cell.note === null ? null : <small style={{ ...typeV2.heroSideSm, color: colorsV2.txtMuted }}>{cell.note}</small>}
-    </div>
   )
 }
 
@@ -351,7 +339,7 @@ function HeroFrame({ name, rain, when = null, children }: { name: string | null;
 }
 
 /** The hour's score, rolling to a new value; a dash in the score's place while it is withheld. */
-function HeroScore({ score }: { score: number | null }) {
+function HeroScore({ score, size = null }: { score: number | null; size?: number | null }) {
   const value = score === null ? EM_DASH : String(score)
   const was = usePreviousFigure(value)
   return (
@@ -359,7 +347,11 @@ function HeroScore({ score }: { score: number | null }) {
       {...{ [FLIP_ATTR]: 'score', [CRAG_FLY_ATTR]: 'score' }}
       style={{
         ...typeV2.heroScore,
-        ...(value.length >= 3 ? { fontSize: 'clamp(72px, 24vw, 108px)' } : {}),
+        ...(size !== null
+          ? { fontSize: `${size}px`, lineHeight: 0.9 }
+          : value.length >= 3
+            ? { fontSize: 'clamp(72px, 24vw, 108px)' }
+            : {}),
         color: score === null ? colorsV2.txtMuted : scoreRampColor(score),
         display: 'inline-block',
         fontVariantNumeric: 'tabular-nums',
@@ -371,42 +363,52 @@ function HeroScore({ score }: { score: number | null }) {
 }
 
 /**
- * What is costing the hour's score points, closed until asked. Absent with the
- * score (`heldBack` is null whenever the score is), and when nothing costs a
- * point. Each cause's rule and when it eases; never how much it costs.
+ * Why it is N (WT6 UI Fix, version K): the hour's score on a 0–100 bar, then
+ * each cause costing it points, biggest first, with its rule and when it
+ * eases. **Never how much a cause costs** (`readings.md`; owner kept words only
+ * on 2026-12-09). Absent with the score; a score nothing holds back says so.
  */
-function Breakdown({ props, now }: { props: OverviewTabProps; now: Now }) {
+function WhySection({ props, now }: { props: OverviewTabProps; now: Now }) {
   const navigate = useNavigate()
-  const held = now.summary.heldBack
+  const score = now.summary.score
   const reading = now.conditions.readings?.now ?? null
-  const limits = reading?.held_back_by == null ? null : knownScoreLimits(reading.held_back_by)
-  if (held === null || held.length === 0 || reading === null || limits == null) return null
+  if (score === null || reading === null) return null
+  const limits = reading.held_back_by == null ? null : knownScoreLimits(reading.held_back_by)
   const series = props.hourly.data
-  const rows = breakdownRows({
-    limits,
-    now: reading,
-    readings: series?.readings?.hours ?? [],
-    hours: series?.hours ?? [],
-    sameModel: series !== undefined && series.model !== null && series.model === now.conditions.readings?.model,
-    rangeF: props.rangeF,
-    utcOffsetSeconds: now.utcOffsetSeconds,
-    todayDate: props.todayDate,
-  })
+  const rows =
+    limits === null || limits.length === 0
+      ? []
+      : breakdownRows({
+          limits,
+          now: reading,
+          readings: series?.readings?.hours ?? [],
+          hours: series?.hours ?? [],
+          sameModel: series !== undefined && series.model !== null && series.model === now.conditions.readings?.model,
+          rangeF: props.rangeF,
+          utcOffsetSeconds: now.utcOffsetSeconds,
+          todayDate: props.todayDate,
+        })
+  // An older API sends no order: the section says nothing it cannot back.
+  if (limits === null) return null
   return (
-    <details className="wt6-why" style={{ marginTop: '16px' }}>
-      <summary
-        style={{ display: 'flex', alignItems: 'center', gap: '10px', minHeight: '32px', cursor: 'pointer', ...typeV2.whyFigure }}
-      >
-        <span>{HELD_BACK_LABEL}</span>
-        <span style={{ ...typeV2.heroSideSm, color: colorsV2.txtMuted, marginLeft: 'auto' }}>{breakdownCount(rows.length)}</span>
-      </summary>
-      <ol style={{ listStyle: 'none', padding: 0, margin: '8px 0 0', display: 'grid', gap: '10px' }}>
-        {rows.map((row, i) => (
-          <WhyRow key={row.limit} n={i + 1} row={row} />
-        ))}
-      </ol>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', marginTop: '8px', ...typeV2.note }}>
-        <span>Biggest cost first</span>
+    <Card title={`Why it is ${score}`} aside={rows.length === 0 ? null : 'Biggest cost first'}>
+      <span aria-hidden="true" style={{ display: 'block', height: '6px', borderRadius: '3px', background: colorsV2.raised, overflow: 'hidden' }}>
+        <i style={{ display: 'block', height: '100%', width: `${score}%`, borderRadius: '3px', background: scoreRampColor(score) }} />
+      </span>
+      <span aria-hidden="true" style={{ display: 'flex', justifyContent: 'space-between', ...typeV2.keyRow, color: colorsV2.txtMuted, marginTop: '4px' }}>
+        <span>0</span>
+        <span>100</span>
+      </span>
+      {rows.length === 0 ? (
+        <p style={{ ...typeV2.lead, fontSize: '14px', color: colorsV2.txt2, margin: '10px 0 0' }}>Nothing is costing this hour points.</p>
+      ) : (
+        <ol style={{ listStyle: 'none', padding: 0, margin: '6px 0 0' }}>
+          {rows.map((row) => (
+            <WhyRow key={row.limit} row={row} />
+          ))}
+        </ol>
+      )}
+      <p style={{ margin: '4px 0 0', paddingTop: '10px', borderTop: `1px solid ${colorsV2.line}`, ...typeV2.note }}>
         <a
           href={SCORE_EXPLAINER_PATH}
           onClick={(e) => {
@@ -417,34 +419,136 @@ function Breakdown({ props, now }: { props: OverviewTabProps; now: Now }) {
         >
           How the score works ›
         </a>
-      </div>
-    </details>
+      </p>
+    </Card>
   )
 }
 
-function WhyRow({ n, row }: { n: number; row: BreakdownRow }) {
+/** One cause: its name and today's figure, the rule and what it means, and when it eases. */
+function WhyRow({ row }: { row: BreakdownRow }) {
   return (
-    <li
-      style={{
-        display: 'grid',
-        gridTemplateColumns: '22px minmax(0, 1fr)',
-        columnGap: '10px',
-        rowGap: '4px',
-        padding: '10px 12px',
-        borderRadius: '16px',
-        background: colorsV2.raised,
-      }}
-    >
-      <span style={{ ...typeV2.whyFigure, color: colorsV2.txtMuted, gridRow: 'span 4' }}>{n}</span>
-      <p style={{ ...typeV2.whyTitle, margin: 0, display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-        <span>{row.label}</span>
-        {row.figure === null ? null : <span style={typeV2.whyFigure}>{row.figure}</span>}
-      </p>
-      <p style={{ ...typeV2.whyText, margin: 0 }}>{row.rule}</p>
-      <p style={{ ...typeV2.whyText, margin: 0 }}>{row.meaning}</p>
-      {row.eases === null ? null : <p style={{ ...typeV2.whyText, color: colorsV2.brandInk, margin: 0 }}>{row.eases}</p>}
+    <li style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', columnGap: '10px', rowGap: '3px', padding: '11px 0', borderTop: `1px solid ${colorsV2.line}` }}>
+      <b style={{ ...typeV2.lead, fontWeight: 600, color: colorsV2.txt1 }}>{row.label}</b>
+      <span style={{ ...typeV2.whyFigure, fontSize: '17px', color: colorsV2.txt1, fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>{row.figure ?? ''}</span>
+      <span style={{ gridColumn: '1 / -1', ...typeV2.whyText, fontSize: '13.5px', color: colorsV2.txt2 }}>
+        {row.rule} · {row.meaning}
+      </span>
+      {row.eases === null ? null : <span style={{ gridColumn: '1 / -1', ...typeV2.whyText, color: colorsV2.brandInk }}>{row.eases}</span>}
     </li>
   )
+}
+
+/**
+ * The Today tab under the hero, at a crag (WT6 UI Fix, version K; owner
+ * 2026-12-08, live 2026-12-09): Your window today with the sun under it, Best
+ * part of the day, Before you go, Why it is N, and the way into Hourly.
+ * **Today only, no week** (owner, 2026-12-08: Daily has the week). Every
+ * section reads `/hourly` for the day's hours and `/conditions` for now.
+ */
+function TodayBody({ props, now }: { props: OverviewTabProps; now: Now | null }) {
+  const clock = useNow()
+  const { hourly, todayDate, recentPrecip } = props
+  let day: ReactNode
+  if (hourly.isPending) {
+    day = (
+      <section style={sectionV2}>
+        <Skeleton height={230} />
+      </section>
+    )
+  } else if (hourly.isError) {
+    day = (
+      <section style={sectionV2}>
+        <InlineError message="Couldn't load the hour-by-hour forecast." onRetry={hourly.refetch} />
+      </section>
+    )
+  } else if (todayDate === null && props.forecast.isPending) {
+    // Today's date comes from the daily forecast's `is_today` row.
+    day = (
+      <section style={sectionV2}>
+        <Skeleton height={230} />
+      </section>
+    )
+  } else if (todayDate === null && props.forecast.isError) {
+    day = (
+      <section style={sectionV2}>
+        <InlineError message="Couldn't load the forecast." onRetry={props.forecast.refetch} />
+      </section>
+    )
+  } else if (hourly.data === undefined || todayDate === null) {
+    day = null
+  } else {
+    const series = hourly.data
+    const span = stripHours(props.climbHours)
+    const hours = todayHours(series, todayDate, span)
+    const nowCol = hours.find((h) => Number.isFinite(h.startMs) && h.startMs <= clock && clock < h.startMs + 3_600_000) ?? null
+    const nowHour = nowCol?.hour ?? null
+    const lastCol = hours[hours.length - 1]
+    const pastEnd = nowCol === null && lastCol !== undefined && Number.isFinite(lastCol.startMs) && clock >= lastCol.startMs + 3_600_000
+    const skyDay = series.sky?.days.find((d) => d.local_date === todayDate) ?? null
+    const window = liveWindow(now?.conditions.readings?.today?.window ?? null, clock)
+    const summary = recentPrecip === undefined ? null : precipSummary(recentPrecip, clock)
+    const since = summary?.hoursSinceReal ?? null
+    const next = nextLikelyRain(series.hours, clock)
+    const nextText =
+      next.kind === 'likely' && next.local_date !== todayDate
+        ? `Next ${shortDay(next.local_date, todayDate)} ${next.chancePct}%`
+        : next.kind === 'none'
+          ? `None likely through ${shortDate(next.throughDate, todayDate)}`
+          : null
+    day = (
+      <>
+        <Card title="Your window today" aside={now === null ? null : window === null ? 'No good hours left' : `Good ${shortSpan(window, now.utcOffsetSeconds)}`}>
+          <WindowCard hours={hours} nowHour={nowHour} sunMin={skyDay?.sun_min ?? null} summary={skyDay?.summary ?? null} />
+        </Card>
+        <Card title="Best part of the day" aside="Each part's worst hour">
+          <PartsRow hours={hours} nowHour={nowHour} />
+        </Card>
+        <Card title="Before you go">
+          <BeforeYouGo
+            hours={hours}
+            nowHour={nowHour}
+            pastEnd={pastEnd}
+            rangeF={props.rangeF}
+            sinceRealRainText={since === null ? null : `${formatSince(since)} since real rain`}
+            nextRainText={nextText}
+          />
+        </Card>
+      </>
+    )
+  }
+  const sources = sourcesLine(props, clock)
+  return (
+    <>
+      {day}
+      {now === null ? null : <WhySection props={props} now={now} />}
+      <section style={{ ...sectionV2, borderTop: 'none' }}>
+        <HourlyLink onOpen={() => props.onOpenTab('hourly')} />
+        {sources === null ? null : <p style={{ ...typeV2.keyRow, margin: '12px 2px 0' }}>{sources}</p>}
+      </section>
+    </>
+  )
+}
+
+/**
+ * Where the figures came from: the air model `/hourly` chose for the hour, and
+ * the drying clock's rain models by name, since the Rock reading rests on them
+ * (`dryingRainMechanism`'s rule). Radar only when the response says it decided an hour.
+ */
+function sourcesLine(props: OverviewTabProps, clock: number): string | null {
+  const series = props.hourly.data
+  const hour = series === undefined ? null : readingNow(series.hours, clock)
+  const rainModels = props.conditions?.data?.readings?.rain_models ?? null
+  const rainNames = rainModels === null ? [] : [...new Set(rainModels.map(modelName))]
+  const radar = props.conditions?.data?.readings?.rain_radar === true ? ', checked against NOAA radar' : ''
+  const parts = [
+    series?.model == null || hour === null
+      ? null
+      : `Air: ${seamlessModelName(series.model, series.hrrr_through, hour.valid_at, hour.valid_at)}`,
+    rainNames.length === 0
+      ? null
+      : `${rainNames.length === 1 ? `rain: ${rainNames[0]}` : `rain: median of ${rainNames.join(', ')}`}${radar}`,
+  ].filter((s): s is string => s !== null)
+  return parts.length === 0 ? null : parts.join(' · ')
 }
 
 /**
@@ -736,6 +840,14 @@ function RightNowCard({ props }: { props: OverviewTabProps }) {
 
 export function OverviewTab(props: OverviewTabProps) {
   const now = props.isClimbingLocation ? readNow(props) : null
+  if (props.isClimbingLocation) {
+    return (
+      <>
+        <Hero props={props} now={now} />
+        <TodayBody props={props} now={now} />
+      </>
+    )
+  }
   return (
     <>
       <Hero props={props} now={now} />

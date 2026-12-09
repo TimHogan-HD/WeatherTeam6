@@ -211,7 +211,8 @@ export type DetailTab = DetailTabKey
  */
 export function detailTabs(isClimbingLocation: boolean): readonly HeaderTab<DetailTab>[] {
   const all: HeaderTab<DetailTab>[] = [
-    { value: 'overview', label: 'Overview' },
+    // A crag's first tab is Today (owner, 2026-12-08, WT6 UI Fix version K): now and this one day. A city keeps Overview.
+    { value: 'overview', label: isClimbingLocation ? 'Today' : 'Overview' },
     { value: 'daily', label: 'Daily' },
     { value: 'hourly', label: 'Hourly' },
     { value: 'precip', label: 'Precip' },
@@ -401,6 +402,7 @@ export function DetailView({
           drawableDates={drawableDates}
           onOpenDay={(localDate) => openDayInHourly(tabs, localDate)}
           onOpenTab={(tab) => tabs.onTabChange(tab)}
+          climbHours={climbHours}
         />
       )
   } else if (active === 'daily') {

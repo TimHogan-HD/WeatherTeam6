@@ -171,18 +171,23 @@ does not carry.
 - **The reader orders each tab's cards** on this device (`CardStack.tsx`; rules in
   `readings.md`).
 
-**Overview** (`OverviewTab.tsx`): Hero, Today, Next days, Right now. Every rule for it is
-in `readings.md`: the hero's one score is the hour covering now; the day's score is only in
-Next days' Today column; Score breakdown never states a penalty's size; the rain-split
-dots; sun and shade walls under the hero (#445). **Open sections, not cards** (owner,
+**Overview** (`OverviewTab.tsx`). **At a crag the tab is named Today** (owner, 2026-12-09,
+WT6 UI Fix version K, "push this live"): the hero (the hour's score beside a verdict from
+the readings, then Rock, Air, Wind and Rain now, and the sun and shade walls line, #445),
+then Your window today (the day's hours as runs named by their own cause, worst hour per
+run, with a sun lane under them), Best part of the day (four parts, each its worst hour),
+Before you go (Rock, Air, Wind and Rain tiles), Why it is N (the hour's causes, biggest
+first, no penalty size) and a link to Hourly over the sources line. No week: Next days,
+its sun/shade day pair and its rain-split dots are not drawn at a crag. **A city keeps
+Hero, Today, Next days and Right now.** Every rule for it is in `readings.md`. **Open sections, not cards** (owner,
 2026-11-23, #644 variant C, `look-variants-644.html`): the hero sits on the ground and each
 section below is set off by space and one hairline; Next days is a list, one day per row
 (day, sky, high/low, chance of rain, score); Right now is label and value rows, each still
 opening its tab. Every other screen has the same open sections since 2026-11-24 (owner:
 "make this update to all other pages"). **A hairline sits between sections and between
 list rows, never twice around one thing** (owner, 2026-11-24: "a lot of these double
-lines"): a list's first row under its heading has none, and Score breakdown belongs to
-the hero with no rule of its own. **The ground is tonal steps on a flat `#121416`**
+lines"): a list's first row under its heading has none. At a crag the causes are their own
+section, Why it is N (2026-12-09); before that, Score breakdown sat in the hero. **The ground is tonal steps on a flat `#121416`**
 (owner's pick G, 2026-11-24, `design-mockups/background-variants.html`): each surface a
 fixed step lighter, the teal glow removed.
 

@@ -187,6 +187,13 @@ export const colorsV2 = {
    * score. 12.5:1 on `card`, 13.7:1 on `surface`. Clouds take `txtMuted`.
    */
   sun: '#f3e08a',
+  /**
+   * The Today tab's sun lane (WT6 UI Fix, owner 2026-12-09): an hour with some
+   * bright sun, and an hour with little, beside `sun` for a sunny one. Greys,
+   * so a dull hour never reads as a score colour.
+   */
+  sunSome: '#c9cdd3',
+  sunLittle: '#5b6068',
   /** A chart's value gridlines, on the Hourly tab. */
   grid: '#232e3b',
   /** A chart legend's words, and the sustained-wind line. */

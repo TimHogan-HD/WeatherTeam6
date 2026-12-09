@@ -41,22 +41,28 @@ What a reading may say, where it comes from, and what the client may assume of t
 - **A reading is a label and a value, never a sentence** (owner decision 2026-09-21):
   `Dryness: Dry`, then `Score: 100`, from `ReadingField`. Labels
   live in `readingsCopy.ts`; `fieldLine` punctuates one for text. Caveats are fragments on one
-  line. Which inputs a reading came from belongs on the Overview's Right now source line.
-- **The Overview's layout is `OverviewTab.tsx`'s** (Hero, Today, Next days, Right now; owner,
-  2026-10-29). What it must not do: **Score breakdown never states a penalty's size.** Each
+  line. Which inputs a reading came from belongs on the Overview's source line (Right now's
+  at a city, under the Hourly link at a crag).
+- **The Overview's layout is `OverviewTab.tsx`'s.** At a crag the tab is **Today** (owner,
+  2026-12-09, WT6 UI Fix version K): the hero, Your window today, Best part of the day,
+  Before you go, Why it is N, the Hourly link (`lib/todayView.ts`, `TodaySections.tsx`). A
+  city keeps Hero, Today, Next days, Right now (owner, 2026-10-29). Today's runs and parts
+  are named by their hours' own cause, never a band of the number, and each is its worst
+  hour; rain never hides a scored hour (it is a mark on the sun lane, as on Daily). What it must not do: **Why it is N never states a penalty's size.** Each
   cause row (`lib/scoreBreakdown.ts`) gives today's figure, the rule from
   `SCORE_MODEL_FACTS` or the reader's range, and `Eases ≈`; a gap in the readings, or their
-  end, omits the line; the disclosure is absent with the score and when `held_back_by` is
-  empty. A dew point or air figure prints only when `HourlySeries.model` is the readings'
+  end, omits the line; the section is absent with the score or with no `held_back_by`, and
+  says nothing costs points when it is empty. A dew point or air figure prints only when `HourlySeries.model` is the readings'
   model. Condensation is no cause (2026-11-27, `scoring.md`); a `condensation` an older API
   still sends is dropped by `knownScoreLimits`, never printed.
 - **The reader orders a tab's cards, on this device** (owner, 2026-11-03; `CardStack.tsx`,
-  `lib/cardOrder.ts`, `wt6.cardOrder`). Overview and Precip each keep one order
-  for every crag. **The Crag tab has none** (owner, 2026-11-29, variant B of
+  `lib/cardOrder.ts`, `wt6.cardOrder`). A city's Overview and Precip each keep one order
+  for every place; Today at a crag has none since 2026-12-09 (K's order is the mockup's). **The Crag tab has none** (owner, 2026-11-29, variant B of
   `crag-tab-focus.html`: with four cards the order is the design). It is a mode with up and down arrows, never a drag on a card, because a drag
   on a chart reads an hour. The Overview's hero stays put. A saved order only arranges: no card is hidden, and what a card says never depends on
   its place, so a note that speaks for several cards sits under the stack, not in one of them.
-- **Next days' rain-split dots** (the count is `scoring.md`'s; mockup
+- **Next days' rain-split dots** (drawn nowhere since 2026-12-09: Today at a crag has no
+  week, and a city has no score; the count is `scoring.md`'s; mockup
   `docs/handoffs/design-mockups/rain-split.html`) show only through `rainSplitShown`: a day
   at `RAIN_SPLIT_MIN_SCORE` or more with at least two models wet. Never a sentence about
   the rock. **Daily shows no dots** (owner, 2026-11-24, superseding 2026-11-23's #644
@@ -117,11 +123,10 @@ What a reading may say, where it comes from, and what the client may assume of t
   (`scoring.md`). Any other block of hours is the
   same rule, and a block with any hour unread has no score — the worst of the
   rest could be better than the missing one. **An hour's score may headline only beside
-  the hour it is** (owner, 2026-10-19, superseding 2026-10-05's "never"): the Overview hero
-  prints the hour covering now as its one score, named `Score at <hour>`, with the Today
-  chart below it, one hourly chart starting at now (owner, 2026-10-20: the score bars
-  repeated it and were removed). **The day's score is only in Next days' Today column**
-  (owner, 2026-10-29), never in the hero or Today's aside. Hourly's slim header follows
+  the hour it is** (owner, 2026-10-19, superseding 2026-10-05's "never"): the Today
+  hero prints the hour covering now as its one score, named `Score at <hour>`, with the
+  day's window below it. **The day's score is Daily's** (owner, 2026-12-09, Today K; Next
+  days' Today column from 2026-10-29), never in the hero or a Today card's aside. Hourly's slim header follows
   the hour opened, or read on its charts (`Today 7 PM`). **Hourly's header is the crag's name as its headline
   and that score, with no line of figures** (owner, 2026-10-20): the opened row lists the
   hour's figures, each labelled; in Chart mode each chart's chip does. **Under the
