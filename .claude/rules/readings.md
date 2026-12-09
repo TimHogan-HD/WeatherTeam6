@@ -127,9 +127,9 @@ What a reading may say, where it comes from, and what the client may assume of t
   hero prints the hour covering now as its one score, named `Score at <hour>`, with the
   day's window below it. **The day's score is Daily's** (owner, 2026-12-09, Today K; Next
   days' Today column from 2026-10-29), never in the hero or a Today card's aside. Hourly's slim header follows
-  the hour opened, or read on its charts (`Today 7 PM`). **Hourly's header is the crag's name as its headline
-  and that score, with no line of figures** (owner, 2026-10-20): the opened row lists the
-  hour's figures, each labelled; in Chart mode each chart's chip does. **Under the
+  the hour read on its slider (`Today 7 PM`). **Hourly's header is the crag's name as its headline
+  and that score, with no line of figures** (owner, 2026-10-20): the page's hero and the
+  hour's tiles list its figures, each labelled (owner, 2026-12-09, `HourlyDay.tsx`). **Under the
   saved-place switcher no slim header prints the name again** (owner, 2026-12-06): the
   switcher's underlined choice names the crag, and the name stays only for a screen reader.
 - **A figure printed beside a chart is the series the chart draws.** Hourly's rows print

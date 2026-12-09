@@ -51,10 +51,9 @@ Upstream fetches, ensemble statistics, and how runs are stored, read and pruned.
   ensemble mean per hour as bars on a printed scale, the chance per hour as a line, and
   three figures over them, the total withheld over any unread hour.
   **Hourly prints rain per hour** (owner, 2026-11-24, superseding 2026-10-30's threes there;
-  mockup `hourly-rows.html`): each row prints its inches, and the Rain view's bar runs on a
-  scale printed in its column head (0 to 0.10 in, growing to hold the wettest hour). Its
-  Chart mode draws the same per-hour inches on that same scale, under a row of chance cells
-  (owner's pick C, `hourly-chart-view.html`).
+  since 2026-12-09 `HourlyDay.tsx`): the hour read's Rain tile prints its inches as a figure,
+  and the Rain lane draws only the chance, on its printed 0 to 100% scale, in the rain colour
+  when the hour's mean is measurable. No bar is sized by an amount there.
 - **A deterministic multi-model response labels its columns only while more than one model
   has coverage.** `parseDeterministicHourly` trusts a bare column only when exactly one model
   was requested; otherwise it reports `ambiguous` and `fetchDeterministicHourly` re-asks one

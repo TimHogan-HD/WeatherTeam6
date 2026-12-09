@@ -41,7 +41,7 @@ import type { HeaderTab } from './DetailHeader.js'
 import { OverviewTab } from './OverviewTab.js'
 import { PrecipTab } from './PrecipTab.js'
 import type { GaugeQuery } from './GaugesCard.js'
-import { HourlyRows } from './HourlyRows.js'
+import { HourlyDay } from './HourlyDay.js'
 import { dayIsDrawable } from './charts/hourlySeries.js'
 import { TEMP_VIEW_H } from './charts/chartStyle.js'
 
@@ -54,8 +54,9 @@ import { TEMP_VIEW_H } from './charts/chartStyle.js'
  * - **Overview** — the crag's name and the hour's score, then a card per
  *   section (`OverviewTab`), built to the hybrid mockup (owner, 2026-10-19).
  * - **Daily** — the seven days as tinted rows, built to its V2 frame.
- * - **Hourly** — the open day's hours as rows, one reading at a time
- *   (`HourlyRows`, owner 2026-11-24).
+ * - **Hourly** — the open day hour by hour, built like Today: a hero for the
+ *   hour read, one slide across the score bar and its lanes, and tiles for that
+ *   hour (`HourlyDay`, owner 2026-12-09).
  * - **Precip** — the past week's precipitation: its total, its events and a
  *   bar per day, from the Figma "Precipitation history" frame. Every saved
  *   location has one; a city had rain too.
@@ -424,13 +425,15 @@ export function DetailView({
         // days — distinct from a failed request, which is the branch above.
         <p style={type.bodyMd}>No hour-by-hour forecast for this location yet.</p>
       ) : (
-        <HourlyRows
+        <HourlyDay
           series={hourly.data}
           selectedDate={tabs.selectedDate}
           onSelectDate={tabs.onSelectDate}
           readMs={tabs.readMs}
           onRead={tabs.onRead}
           showScore={showScore}
+          climbHours={climbHours}
+          rangeF={rangeF}
         />
       )
   } else if (active === 'precip') {

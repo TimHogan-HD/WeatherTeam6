@@ -218,24 +218,20 @@ dots.
   score 28, day 22, stat values 18, figures 17, labels and footnote 14. The stats span the
   row's full width, Sun widest; a Sun range prints "forecasts differ" under it.
 
-**Hourly** (`HourlyRows.tsx`, decisions in `lib/hourlyRows.ts`; owner 2026-11-24, mockup
-`design-mockups/hourly-rows.html`, variant B): the days, five view chips (All, Temp, Rain,
-Wind, Sun) and the column heads stick under the slim header; then one row per hour. Hour,
-sky and score stand still when the view changes. Each single view draws a bar on a scale
-printed in its column head. The good hours are shaded and named once above the list; hours
-already over today fold behind "Show earlier hours". Tapping a row opens every figure for
-it, labelled, and the slim header reads that hour. The view is remembered on the device
-(`wt6.hourlyView`). `readings.md` and `weather.md` hold which series a figure may come
-from and which stamp a row reads. There is no seven-day chart here.
-
-**List or Chart** (owner 2026-11-24, mockup `design-mockups/hourly-chart-view.html`,
-variant A; `charts/HourlyCharts.tsx`): a two-icon switch at the end of the chip row draws
-the same rows as charts, remembered on the device (`wt6.hourlyMode`). The chips keep their
-meaning: All stacks temperature and humidity, sun, rain and wind; any other view draws its
-one chart taller with the read hour's tiles under it. Rain is the 2026-11-24 pick C, a row
-of chance cells over per-hour inch bars on the Rain column's scale. A tap or drag reads the
-hour the pointer is inside, and the slim header follows it; the hour read is shared with
-the list, so switching keeps the place. The charts are not reorderable.
+**Hourly** (`HourlyDay.tsx`, figures from `lib/hourlyRows.ts`, scores and words from
+`lib/todayView.ts`; owner 2026-12-09, layout "A with C's tiles", superseding 2026-11-24's rows
+and List or Chart): any forecast day read like Today, one hour at a time. The days stick
+under the slim header. Then a hero for the hour read (day and hour, its score large in its
+own colour and `hourWord`, the day's good hours or "No good hours" only when the readings
+found none, then Rock, Air, Wind and Rain); "Hour by hour", Today's score bar over the
+reader's climbing hours plus one each side (`stripHours`) with Air, Rain, Wind and Sun as
+meter lanes on the same columns, each with its scale printed; one slider covers the bar and
+lanes (drag, or arrows/Home/End), and the slim header follows the hour read. "At <hour>"
+then gives that hour's tiles: Rock (a city: Cloud), Air with its likely range against the
+reader's, Humidity with dew point, Wind with gusts and direction, Rain, Sun. A gap is a dash
+or a dashed lane, never zero. Night hours outside the span are not drawn (Precip has the next
+48 hours). `readings.md` and `weather.md` hold which series a figure may come from and which
+stamp an hour reads. Every changing readout sits in `Steady`.
 
 **Precip** (`PrecipTab.tsx`; the whole page from the WT6 UI Fix mockup, owner 2026-12-06):
 Dryness and the hours since real rain over the drying line (`DryingComet.tsx`), then today,

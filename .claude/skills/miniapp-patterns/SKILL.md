@@ -129,14 +129,13 @@ renders wrong-but-plausible if broken:
   Overview share it, so one day cannot wear two numbers or two colours there. The trip
   screen is the exception: `tripDayTiles` (`lib/trips.ts`) calls `summarizeReadings`
   itself, so a change to `scoredDays` does not reach trips.
-- **The Hourly tab (`HourlyRows.tsx`, decisions in `lib/hourlyRows.ts`) prints two models
-  in one row.** Air, rain, chance and wind are the ensemble; dew point, humidity, gusts and
+- **The Hourly tab (`HourlyDay.tsx`, figures from `lib/hourlyRows.ts`) prints two models
+  in one hour.** Air, rain, chance and wind are the ensemble; dew point, humidity, gusts and
   wind direction are `HourlySeries.model`'s deterministic columns, and the footnote names
   that model from the response. A row is the hour starting at its label: its chance, rain,
   sun and sky come from the stamp an hour later, the 11 PM row's from the next midnight.
-  Its Chart mode (`charts/HourlyCharts.tsx`) draws those same `HourRow`s, never the raw
-  samples, so a chart and its row cannot disagree; a line marks a row's start, a bar covers
-  its hour, and the frame reads with `snap="floor"`.
+  Its lanes and tiles draw those same `HourRow`s, never the raw samples, joined to
+  `todayHours`' scores on the hour's start, so a lane and its tile cannot disagree.
 - **The Precip tab (`PrecipTab.tsx`, decisions in `lib/precipHistory.ts`) is model
   estimates, checked against NOAA radar at a US crag, and says so.** It names radar only
   when `rain_radar` is true and says what radar dried or added (#468, `scoring.md`); it

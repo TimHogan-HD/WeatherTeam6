@@ -2180,11 +2180,10 @@ async function run(): Promise<void> {
       rescore = false
       await tp.goto(`${WEB}/location/${locationId}`)
       await tp.getByRole('tab', { name: 'Hourly' }).click()
-      // Hourly opens as rows (#676), and this context's storage is fresh, so it is
-      // in List mode: the wait below then stalled every night from 2026-11-25 (#629).
-      // Chart mode, because the scrub below needs a chart under the finger.
-      await tp.getByRole('group', { name: 'Show as' }).getByRole('button', { name: 'Chart' }).click({ timeout: 60_000 })
-      await tp.getByRole('img', { name: /^Wind by hour/ }).first().waitFor({ timeout: 60_000 })
+      // Hourly is one slider across its score bar and lanes (owner, 2026-12-09); the
+      // scrub below needs it under the finger.
+      const hourSlider = tp.getByRole('slider', { name: 'Hour' })
+      await hourSlider.waitFor({ timeout: 60_000 })
       const hourlyPull = await dragPanel({ x: 240, y: 400 }, { x: 240, y: 700 })
       check(
         'pulling a crag’s Hourly tab offers a refresh and says how old the forecast is',
@@ -2200,8 +2199,10 @@ async function run(): Promise<void> {
       check('the Hourly refresh finishes', hourlyRefreshed, 'still refreshing after 90 s')
       await tp.getByText(/Up to date|Couldn’t refresh/).waitFor({ timeout: 5_000 }).catch(() => undefined)
       await tp.waitForTimeout(1_500)
-      const scrub = await dragPanel({ x: 100, y: 700 }, { x: 400, y: 760 })
-      check('a sideways scrub across a chart does not pull', scrub === '', scrub)
+      const lanes = await hourSlider.boundingBox()
+      const laneY = lanes === null ? 700 : Math.round(lanes.y + lanes.height / 2)
+      const scrub = await dragPanel({ x: 100, y: laneY }, { x: 400, y: laneY + 60 })
+      check('a sideways scrub across the hour lanes does not pull', scrub === '', scrub)
       await tp.getByRole('tab', { name: 'Crag' }).click()
       await tp.waitForTimeout(300)
       const rockPull = await dragPanel({ x: 240, y: 400 }, { x: 240, y: 700 })
