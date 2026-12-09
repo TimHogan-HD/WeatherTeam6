@@ -14,6 +14,7 @@ import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton } from '../theme/styles.js'
 import { scoreRampColor } from './charts/chartStyle.js'
 import { StripScale } from './charts/StripKey.js'
+import { Steady, WIDEST } from './Steady.js'
 import {
   dayParts,
   dryFrom,
@@ -163,7 +164,8 @@ export function WindowCard({
 
   return (
     <div>
-      {/* The read hour: its time, its own score and its word. */}
+      {/* The read hour: its time, its own score and its word. The time and the
+          score hold their widest width, so the word does not hop as you slide. */}
       <p
         aria-live="polite"
         style={{ display: 'flex', alignItems: 'baseline', gap: '8px', minHeight: '26px', margin: '0 0 6px', ...typeV2.keyRow, fontSize: '13px', color: colorsV2.txt2 }}
@@ -173,7 +175,7 @@ export function WindowCard({
         ) : (
           <>
             <b data-window-hour="" style={{ ...typeV2.whyFigure, fontSize: '15px', color: colorsV2.txt1 }}>
-              {clock12(picked.hour, 'upper')}
+              <Steady widest={WIDEST.hour}>{clock12(picked.hour, 'upper')}</Steady>
             </b>
             <b
               data-window-score=""
@@ -184,7 +186,9 @@ export function WindowCard({
                 color: picked.score === null ? colorsV2.txtMuted : scoreRampColor(picked.score),
               }}
             >
-              {picked.score ?? EM_DASH}
+              <Steady widest={WIDEST.score} align="end">
+                {picked.score ?? EM_DASH}
+              </Steady>
             </b>
             <span>{[pickedWord, picked.hour === nowHour ? 'now' : null].filter((s) => s !== null).join(' · ')}</span>
           </>

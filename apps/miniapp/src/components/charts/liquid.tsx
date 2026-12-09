@@ -4,6 +4,7 @@ import { typeV2, withOpacity } from '../../theme/tokens.css.js'
 import { formatLocalHour, formatLocalHourShort } from '../../lib/format.js'
 import type { SeriesDatum } from './hourlySeries.js'
 import { StreamIn } from './StreamIn.js'
+import { Steady, WIDEST } from '../Steady.js'
 
 /**
  * The hybrid look's charts (`docs/handoffs/design-mockups/weatherteam6-hybrid.html`,
@@ -249,8 +250,13 @@ export function timeAxis(fromMs: number, toMs: number, chars: ScaleChars = { lef
   return { fromMs, toMs, left, right, x: scale(fromMs, toMs, left, right) }
 }
 
-/** One figure in a read chip. `color` is its series' dot; without one the figure stands alone, as Dryness does. */
-export type ReadoutItem = { label: string; value: string; color?: string; valueColor?: string }
+/**
+ * One figure in a read chip. `color` is its series' dot; without one the figure
+ * stands alone, as Dryness does. `widest` is the widest text the figure can
+ * show (`Steady`): the chip then keeps one width as the read line moves, and
+ * the figures after it stay put.
+ */
+export type ReadoutItem = { label: string; value: string; color?: string; valueColor?: string; widest?: string | readonly string[] }
 
 /**
  * The read hour's figures as a chip above a chart, following the read line.
@@ -261,12 +267,15 @@ export type ReadoutItem = { label: string; value: string; color?: string; valueC
  */
 export function ReadChip({
   hour,
+  hourWidest = WIDEST.hour,
   items,
   at,
   span,
   large = false,
 }: {
   hour: string
+  /** The widest `hour` can be, held so the figures after it stay put. */
+  hourWidest?: string | readonly string[]
   items: readonly ReadoutItem[]
   at: number
   /** The plot's edges in viewBox units, which the chip's track spans. */
@@ -301,7 +310,9 @@ export function ReadChip({
           fontVariantNumeric: 'tabular-nums',
         }}
       >
-        <b style={{ color: colorsV2.txt1 }}>{hour}</b>
+        <b style={{ color: colorsV2.txt1 }}>
+          <Steady widest={hourWidest}>{hour}</Steady>
+        </b>
         {items.map((r, i) => (
           <span key={i} style={{ marginLeft: large ? '12px' : '10px' }}>
             {r.color === undefined ? null : (
@@ -319,7 +330,9 @@ export function ReadChip({
               />
             )}
             {r.label === '' ? null : `${r.label} `}
-            <b style={{ color: r.valueColor ?? colorsV2.txt1 }}>{r.value}</b>
+            <b style={{ color: r.valueColor ?? colorsV2.txt1 }}>
+              {r.widest === undefined ? r.value : <Steady widest={r.widest}>{r.value}</Steady>}
+            </b>
           </span>
         ))}
       </p>
@@ -375,6 +388,7 @@ export function LiquidFrame({
   title,
   readout,
   readLabel,
+  readLabelWidest,
   snap = 'nearest',
   children,
 }: {
@@ -398,6 +412,8 @@ export function LiquidFrame({
   readout?: readonly ReadoutItem[]
   /** The readout's heading when it reads more than the hour, as a span of hours does. */
   readLabel?: string
+  /** The widest `readLabel` can be; an hour's by default. */
+  readLabelWidest?: string | readonly string[]
   /**
    * How a pointer picks an hour: the nearest instant, or the hour the pointer is
    * inside (`floor`), for a chart whose hours are spans starting at their instant,
@@ -432,6 +448,7 @@ export function LiquidFrame({
       {bare || read.ms === null || readout === undefined || readout.length === 0 ? null : (
         <ReadChip
           hour={readLabel ?? formatLocalHour(read.ms, utcOffsetSeconds) ?? ''}
+          hourWidest={readLabelWidest}
           items={readout}
           at={((axis.x(read.ms) - axis.left) / (axis.right - axis.left)) * 100}
           span={axis}

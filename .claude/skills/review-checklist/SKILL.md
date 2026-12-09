@@ -82,6 +82,7 @@ suite; reading the diff is what caught them.
 - [ ] A swallowed upstream error does not become a favourable input — an unmeasurable value withholds the score (a null factor, `READINGS_UNAVAILABLE`) rather than scoring as its best case
 - [ ] "The call failed" and "the call returned nothing" are handled separately — a genuine empty result still scores
 - [ ] No interactive element is nested inside another (`LocationCard` is a `div` with `role="button"` for exactly this reason)
+- [ ] Text that changes in place (a slider's readout, a chart's read chip, a timer) holds its widest width through `Steady`, so nothing beside it shifts sideways (`CLAUDE.md` § Rules)
 - [ ] No credential is a build-time value — `API_SHARED_SECRET` and `AUTH_TOKEN_SECRET` never reach the client bundle, and no `VITE_*` variable carries one
 
 ## Weather data surfaces

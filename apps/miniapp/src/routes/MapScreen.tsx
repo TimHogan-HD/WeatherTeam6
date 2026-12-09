@@ -65,6 +65,7 @@ import {
   type TimelineFrame,
 } from '../lib/radar.js'
 import { InlineError } from '../components/States.js'
+import { Steady } from '../components/Steady.js'
 import { ChevronDownIcon, CrossIcon, LayersIcon, LocateIcon, PauseIcon, PlayIcon } from '../components/Icons.js'
 
 // MapLibre 6 finds its worker beside its own module, which a bundle moves;
@@ -1050,11 +1051,18 @@ function RadarTimeline({ loop, drawn }: { loop: RadarLoop; drawn: TimelineFrame 
         </span>
       </div>
       <span aria-live={playing ? 'off' : 'polite'} style={{ ...typeV2.legendSm, color: colorsV2.txt1, whiteSpace: 'nowrap', flex: 'none' }}>
-        {shortLabel}
+        <Steady widest={TIME_LABEL_WIDEST}>{shortLabel}</Steady>
       </span>
     </div>
   )
 }
+
+/**
+ * The widest the loop's time label gets, in this device's own clock format: a
+ * forecast frame at twelve, still loading. Held so the slider beside it keeps
+ * its length while the loop plays (`Steady`).
+ */
+const TIME_LABEL_WIDEST = [0, 12].map((h) => `${frameLabel({ kind: 'forecast', validAt: new Date(2026, 0, 1, h, 0).toISOString() })} …`)
 
 /** The spot a long-press picked, until it is added or dismissed. */
 function DroppedMarker({ map, point }: { map: MapLibreMap; point: MapPoint }) {
