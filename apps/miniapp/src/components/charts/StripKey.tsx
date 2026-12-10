@@ -3,6 +3,7 @@ import { colorsV2 } from '@weatherteam6/design/tokens'
 import { SCORE_BANDS } from '@weatherteam6/types'
 import { FULL_STRIP_SPAN, type StripSpan } from '../../lib/listWeek.js'
 import { typeV2 } from '../../theme/tokens.css.js'
+import { barPath } from './DayStrip.js'
 import { scoreRampColor } from './chartStyle.js'
 
 /**
@@ -10,7 +11,7 @@ import { scoreRampColor } from './chartStyle.js'
  * 2026-12-07: "No legend for colors?", "no notable explanation of what each
  * bar is time wise"). The hour scale sits over the strip's own columns, so a
  * label stands over the bar it names; the key draws each swatch the way the
- * strip draws its mark (a filled meter, rain a blue bar, no reading an empty track).
+ * strip draws its mark (a score bar, rain a short blue bar, no reading a dashed column).
  */
 
 const LABEL_EVERY = 3
@@ -68,13 +69,14 @@ export function StripScale({
 }
 
 function Swatch({ kind, score = 0 }: { kind: 'score' | 'rain' | 'dark' | 'tickRain' | 'tickCold'; score?: number }) {
+  const base = <rect x="0" y="9" width="10" height="1" fill={colorsV2.line} />
   if (kind === 'tickRain' || kind === 'tickCold') {
-    // A tick over a meter, as the strip draws a wet hour that keeps its score.
+    // A tick over a bar, as the strip draws a wet hour that keeps its score.
     return (
       <svg width="10" height="14" viewBox="0 0 10 14" aria-hidden="true" style={{ flex: 'none' }}>
-        <rect x="0" y="0" width="10" height="3" rx="1" fill={kind === 'tickCold' ? colorsV2.precipSnow : colorsV2.rainAmount} />
-        <rect x="0" y="4" width="10" height="10" rx="2" fill={colorsV2.raised} />
-        <rect x="0" y="8" width="10" height="6" rx="2" fill={scoreRampColor(70)} />
+        <rect x="2" y="0" width="6" height="3" rx="1" fill={kind === 'tickCold' ? colorsV2.precipSnow : colorsV2.rainAmount} />
+        <rect x="0" y="13" width="10" height="1" fill={colorsV2.line} />
+        <path d={barPath(2, 7, 6, 6, 2)} fill={scoreRampColor(70)} />
       </svg>
     )
   }
@@ -82,16 +84,16 @@ function Swatch({ kind, score = 0 }: { kind: 'score' | 'rain' | 'dark' | 'tickRa
     <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" style={{ flex: 'none' }}>
       {kind === 'score' ? (
         <>
-          <rect x="0" y="0" width="10" height="10" rx="2" fill={colorsV2.raised} />
-          <rect x="0" y="4" width="10" height="6" rx="2" fill={scoreRampColor(score)} />
+          {base}
+          <path d={barPath(2, 3, 6, 6, 2)} fill={scoreRampColor(score)} />
         </>
       ) : kind === 'rain' ? (
         <>
-          <rect x="0" y="0" width="10" height="10" rx="2" fill={colorsV2.raised} />
-          <rect x="0" y="7" width="10" height="3" rx="1" fill={colorsV2.rainMark} />
+          {base}
+          <path d={barPath(2, 6, 6, 3, 1)} fill={colorsV2.rainMark} />
         </>
       ) : (
-        <rect x="0" y="0" width="10" height="10" rx="2" fill={colorsV2.raised} />
+        <rect x="0.5" y="0.5" width="9" height="9" rx="2" fill="none" stroke={colorsV2.txtTab} strokeDasharray="2 2" />
       )}
     </svg>
   )

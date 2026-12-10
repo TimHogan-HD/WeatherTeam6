@@ -1,6 +1,7 @@
 import { colorsV2 } from '@weatherteam6/design/tokens'
 import { cToF, mmToIn, type TripTrendPoint } from '@weatherteam6/types'
 import { typeV2 } from '../../theme/tokens.css.js'
+import { barPath } from '../charts/DayStrip.js'
 import { chartColors, chartColorsV2, BAR_MIN_H, BAR_RADIUS, LINE_W, WHISKER_W } from '../charts/chartStyle.js'
 import { extent, linearScale, linePath, padExtent } from '../charts/geometry.js'
 import { niceTicks } from '../../lib/chartTicks.js'
@@ -118,12 +119,9 @@ export function TripTrendChart({ points }: { points: readonly TripTrendPoint[] }
         const cx = x(m.ms)
         return (
           <g key={m.ms}>
-            <rect
-              x={cx - barW / 2}
-              y={top}
-              width={barW}
-              height={PLOT_B - top}
-              rx={Math.min(BAR_RADIUS, barW / 2)}
+            <path
+              data-rain-bar=""
+              d={barPath(cx - barW / 2, top, barW, PLOT_B - top, BAR_RADIUS)}
               fill={m.partial ? 'none' : RAIN_COLOR}
               fillOpacity={m.partial ? undefined : m === last ? 0.9 : 0.55}
               stroke={m.partial ? RAIN_COLOR : 'none'}

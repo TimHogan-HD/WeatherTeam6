@@ -333,12 +333,12 @@ function DayAmounts({ tiles }: { tiles: TripDayTile[] }) {
         const mm = amounts[i] ?? null
         return (
           <div key={t.local_date} style={{ ...stack(2), alignItems: 'center', minWidth: 0 }}>
-            <span style={{ height: '36px', width: '60%', display: 'flex', alignItems: 'flex-end' }}>
+            <span style={{ height: '36px', width: '100%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', borderBottom: `1px solid ${colorsV2.line}` }}>
               {mm === null ? null : (
                 <span
                   aria-hidden
                   style={{
-                    width: '100%',
+                    width: '56%',
                     height: `${Math.max(2, (mm / top) * 36)}px`,
                     backgroundColor: colorsV2.rainMark,
                     borderRadius: '3px 3px 1px 1px',

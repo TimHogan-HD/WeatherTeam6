@@ -1,6 +1,7 @@
 import { colorsV2, spacing } from '@weatherteam6/design/tokens'
 import { cToF, mmToIn, type TripDayTrend } from '@weatherteam6/types'
 import { typeV2 } from '../../theme/tokens.css.js'
+import { barPath } from '../charts/DayStrip.js'
 import { chartColors, chartColorsV2, BAR_MIN_H, BAR_RADIUS, WHISKER_W } from '../charts/chartStyle.js'
 import { extent, linearScale, padExtent } from '../charts/geometry.js'
 import { niceTicks } from '../../lib/chartTicks.js'
@@ -97,12 +98,8 @@ export function TripDayTrendChart({ days }: { days: readonly TripDayTrend[] }) {
           return (
             <g key={m.localDate}>
               {m.firstRainMm === null ? null : (
-                <rect
-                  x={firstX}
-                  y={barTop(m.firstRainMm)}
-                  width={barW}
-                  height={PLOT_B - barTop(m.firstRainMm)}
-                  rx={Math.min(BAR_RADIUS, barW / 2)}
+                <path
+                  d={barPath(firstX, barTop(m.firstRainMm), barW, PLOT_B - barTop(m.firstRainMm), BAR_RADIUS)}
                   fill="none"
                   stroke={RAIN_COLOR}
                   strokeWidth={1.2}
@@ -111,12 +108,8 @@ export function TripDayTrendChart({ days }: { days: readonly TripDayTrend[] }) {
                 />
               )}
               {m.lastRainMm === null ? null : (
-                <rect
-                  x={lastX}
-                  y={barTop(m.lastRainMm)}
-                  width={barW}
-                  height={PLOT_B - barTop(m.lastRainMm)}
-                  rx={Math.min(BAR_RADIUS, barW / 2)}
+                <path
+                  d={barPath(lastX, barTop(m.lastRainMm), barW, PLOT_B - barTop(m.lastRainMm), BAR_RADIUS)}
                   fill={RAIN_COLOR}
                   fillOpacity={0.9}
                   data-mark="last-rain"
