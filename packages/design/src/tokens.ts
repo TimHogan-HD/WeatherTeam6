@@ -2055,8 +2055,8 @@ export const glass = {
   card: { fillTop: 0.36, fillBottom: 0.52, blurPx: 30, saturatePct: 190 },
   header: { fillTop: 0.52, fillBottom: 0.3, blurPx: 24, saturatePct: 200 },
   dock: { fillTop: 0.5, fillBottom: 0.5, blurPx: 18, saturatePct: 170 },
-  /** Both bottom bars, as Construct's `tab-bar` sets its glass (owner, 2026-12-10). */
-  bar: { fillTop: 0.8, fillBottom: 0.8, blurPx: 26, saturatePct: 125 },
+  /** Both bottom bars: Construct's `tab-bar` glass (owner, 2026-12-10), made more solid at the owner's ask ("a little less glass"). */
+  bar: { fillTop: 0.92, fillBottom: 0.92, blurPx: 20, saturatePct: 115 },
   /** The Map's radar legend: the dock's fill with a light blur, so the radar under it still shows (owner, 2026-11-10). */
   legend: { fillTop: 0.5, fillBottom: 0.5, blurPx: 3, saturatePct: 100 },
   /** A card's hairline rim (alpha of `light`), a real border so a chosen card can recolour it. */
