@@ -226,11 +226,10 @@ function Lane({ label, scale, hours, picked, fill }: { label: string; scale: str
   )
 }
 
-/** The bar and the lanes, one slider: slide anywhere on it to read an hour. */
 /**
  * A small hour slider under the hour's tiles (owner, 2026-12-10: slide there
  * rather than reach back up to the bars). The same hour as the bar above, on
- * a thin strip in each hour's score colour. Pointer only: the bar above is the
+ * a thin neutral line with a small dot (owner, 2026-12-10: "more minimal"). Pointer only: the bar above is the
  * one keyboard and screen-reader slider, so the page has one control per job.
  */
 function HourScrubber({ hours, picked, onPick }: { hours: readonly Hour[]; picked: number; onPick: (hour: number) => void }) {
@@ -260,22 +259,17 @@ function HourScrubber({ hours, picked, onPick }: { hours: readonly Hour[]; picke
         onPointerCancel={() => (dragging.current = false)}
         style={{ position: 'relative', height: '32px', touchAction: 'pan-y', cursor: 'pointer', userSelect: 'none' }}
       >
-        <div style={{ position: 'absolute', left: 0, right: 0, top: '13px', height: '6px', display: 'grid', gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, columnGap: '2px' }}>
-          {hours.map(({ t }) => (
-            <span key={t.hour} style={{ borderRadius: '3px', background: cellFill(t), opacity: 0.55 }} />
-          ))}
-        </div>
+        <div style={{ position: 'absolute', left: 0, right: 0, top: '15px', height: '2px', borderRadius: '1px', background: colorsV2.raised }} />
         <i
           style={{
             position: 'absolute',
-            top: '6px',
+            top: '10px',
             left: `${(((picked - first + 0.5) / n) * 100).toFixed(2)}%`,
-            width: '20px',
-            height: '20px',
-            marginLeft: '-10px',
+            width: '12px',
+            height: '12px',
+            marginLeft: '-6px',
             borderRadius: '50%',
             background: colorsV2.txt1,
-            boxShadow: `0 0 0 3px ${colorsV2.bg}`,
             display: 'block',
             pointerEvents: 'none',
           }}
@@ -286,6 +280,7 @@ function HourScrubber({ hours, picked, onPick }: { hours: readonly Hour[]; picke
   )
 }
 
+/** The bar and the lanes, one slider: slide anywhere on it to read an hour. */
 function HourByHour({
   hours,
   picked,
