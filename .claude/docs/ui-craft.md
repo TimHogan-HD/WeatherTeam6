@@ -93,9 +93,10 @@ not, and were removed on 2026-10-01; the rest carry a time, a source or a rock. 
 are sentence case. Since 2026-12-06 (the interim cleanup) no text is monospace: IBM Plex
 Mono is retired, figures take Barlow Condensed and small labels Barlow.
 
-`npx impeccable detect apps/miniapp/src` found one thing: the bottom bar pill's
+`npx impeccable detect apps/miniapp/src` once found one thing: the bottom bar pill's
 `cubic-bezier(.3, 1.25, .45, 1)` overshoot, which it calls bounce easing. The owner picked
-a plain ease-out on 2026-10-01. **The detector is written for CSS and Tailwind**, so it
+a plain ease-out on 2026-10-01; the pill left on 2026-12-10, and the bar's glyph now lands
+on Construct's `tab-bar` spring (`motion.tabHop`), which it may flag the same way. **The detector is written for CSS and Tailwind**, so it
 misses most problems in inline styles. A clean result here says little.
 
 ## 5. Candidates on the current screens

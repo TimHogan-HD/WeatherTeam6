@@ -1291,11 +1291,13 @@ export const typeV2 = {
     fontSize: 15,
     fontWeight: '600' as const,
   },
-  /** The bottom bar's lit label — "Conditions": Barlow 14/600. Colour is the tab's state. */
+  /** A bottom bar tab's word under its glyph — "Conditions": Barlow 11/13, 500 (Construct `tab-bar`). Colour is the tab's state. */
   navLabel: {
     fontFamily: fonts.body,
-    fontSize: 14,
-    fontWeight: '600' as const,
+    fontSize: 11,
+    lineHeight: 13,
+    fontWeight: '500' as const,
+    letterSpacing: 0.11,
   },
   /** A small line over a figure — "Conditions now · 13:00": Barlow 13/500, as written (#644: no tracked caps). */
   kicker: {
@@ -1589,8 +1591,8 @@ export const spacing = {
   setupBodyTop: 22,
   /** Bottom nav inset (home indicator clearance) */
   bottomInset: 24,
-  /** Bottom nav height above the home indicator: `bottomNav`'s pill plus its padding and hairline. */
-  bottomNavH: 53,
+  /** Bottom bar height above the home indicator: `bottomNav`'s row plus its bottom padding. */
+  bottomNavH: 62,
   /** Micro gap — tight stack spacing (2px) */
   micro: 2,
   /** Tight gap — 4px nudges */
@@ -1895,25 +1897,33 @@ export const layout = {
 // ─────────────────────────────────────────────
 
 /**
- * The web app's four sections, left to right (owner, 2026-10-01): Conditions,
- * the home screen, first, then Trips beside it. `icon` is a Tabler icon name;
- * `pillW` is the lit pill's width with its label showing — the other three tabs
- * share what the row has left.
+ * The bottom bars: the app's four sections, and a crag's own tabs in the same
+ * bar while one is open (owner, 2026-12-10: Construct's `tab-bar`, option A).
+ * Every tab is an equal slot with its glyph over its word; the chosen one's
+ * glyph fills and its word brightens, so nothing moves sideways when the
+ * choice changes. Sections run left to right as the owner set them
+ * (2026-10-01): Conditions, the home screen, first, then Trips beside it.
+ * `icon` names a glyph in `TabGlyph` (`Icons.tsx`).
  */
 export const bottomNav = {
   tabs: [
-    { key: 'conditions', icon: 'sun', label: 'Conditions', route: '/', pillW: 134 },
-    { key: 'trips', icon: 'calendar', label: 'Trips', route: '/trips', pillW: 94 },
-    { key: 'map', icon: 'map', label: 'Map', route: '/map', pillW: 88 },
-    { key: 'profile', icon: 'user', label: 'Profile', route: '/profile', pillW: 104 },
+    { key: 'conditions', icon: 'sun', label: 'Conditions', route: '/' },
+    { key: 'trips', icon: 'calendar', label: 'Trips', route: '/trips' },
+    { key: 'map', icon: 'map', label: 'Map', route: '/map' },
+    { key: 'profile', icon: 'user', label: 'Profile', route: '/profile' },
   ],
-  /** The pill's height; the bar is this plus `padTop` and `padBottom`. */
-  pillH: 42,
-  padTop: 4,
-  padBottom: 6,
-  /** Space between tabs. */
-  gap: 2,
-  iconSize: 22,
+  /** A crag's tabs' glyphs, by `DetailTab` (`DetailView.tsx`). */
+  detailIcons: { overview: 'sun', daily: 'week', hourly: 'clock', precip: 'drop', crag: 'mountain' },
+  /** The row of tabs; the bar is this plus `padBottom` and the home-indicator inset. */
+  rowH: 58,
+  padTop: 9,
+  padBottom: 4,
+  /** Either side of the row, inside the bar. */
+  padX: 6,
+  iconSize: 26,
+  iconStroke: 1.8,
+  /** Between a glyph and its word. */
+  labelGap: 4,
 } as const;
 
 /**
@@ -1942,10 +1952,14 @@ export const motion = {
   disclosureOpenMs: 240,
   disclosureCloseMs: 180,
   fadeMs: 280,
-  /** The bottom bar's pill: the leading edge, then the trailing edge a beat later. */
-  pillLeadMs: 220,
-  pillTrailMs: 300,
-  pillTrailDelayMs: 40,
+  /**
+   * A bottom bar tab's glyph landing as it is chosen: from `tabHopFrom` of its
+   * size, on Construct's `tab-bar` spring (owner, 2026-12-10), which settles
+   * faster than `spring`.
+   */
+  tabHopMs: 500,
+  tabHop: 'cubic-bezier(0.3, 1.4, 0.5, 1)',
+  tabHopFrom: 0.72,
   /** A pulled list springing back to rest, on `drawer`. */
   pullReturnMs: 380,
   /** A score's digits rolling to a new run's value. */
@@ -1959,12 +1973,12 @@ export const motion = {
   locatingPulseMs: 900,
   /**
    * The hybrid look's spring (owner, 2026-10-19): it overshoots and settles, for
-   * the crag's dock rising into place. Not for a control answering a tap.
+   * the crag's own bar rising into place. Not for a control answering a tap.
    */
   spring: 'cubic-bezier(0.2, 1.5, 0.4, 1)',
   /** The app bar sliding away as a crag opens, and back as it closes. */
   barMs: 340,
-  /** The crag's dock rising on `spring`, a beat after the bar starts to leave. */
+  /** The crag's own bar rising on `spring`, a beat after the app bar starts to leave. */
   dockRiseMs: 460,
   dockRiseDelayMs: 120,
   /** The score flying between the Overview's hero and the slim header. */
@@ -2041,7 +2055,8 @@ export const glass = {
   card: { fillTop: 0.36, fillBottom: 0.52, blurPx: 30, saturatePct: 190 },
   header: { fillTop: 0.52, fillBottom: 0.3, blurPx: 24, saturatePct: 200 },
   dock: { fillTop: 0.5, fillBottom: 0.5, blurPx: 18, saturatePct: 170 },
-  bar: { fillTop: 0.74, fillBottom: 0.74, blurPx: 18, saturatePct: 160 },
+  /** Both bottom bars, as Construct's `tab-bar` sets its glass (owner, 2026-12-10). */
+  bar: { fillTop: 0.8, fillBottom: 0.8, blurPx: 26, saturatePct: 125 },
   /** The Map's radar legend: the dock's fill with a light blur, so the radar under it still shows (owner, 2026-11-10). */
   legend: { fillTop: 0.5, fillBottom: 0.5, blurPx: 3, saturatePct: 100 },
   /** A card's hairline rim (alpha of `light`), a real border so a chosen card can recolour it. */
@@ -2058,8 +2073,6 @@ export const glass = {
   tileDash: 0.22,
   /** Any pane's fill when the reader asks for less transparency: near-opaque, with no blur. */
   opaqueFill: 0.92,
-  /** How far above the screen's bottom edge the dock floats. */
-  dockLift: 16,
   /**
    * Light and shadow on each pane, as box-shadow layers in px: the lit top
    * edge, the bottom edge, the inner glow, and the shadow cast on the ground.
@@ -2081,7 +2094,8 @@ export const glass = {
     { inset: true, y: 0, blur: 0, spread: 1, of: 'light', alpha: 0.08 },
     { inset: false, y: 12, blur: 30, spread: 0, of: 'shade', alpha: 0.5 },
   ],
-  barLayers: [{ inset: false, y: -1, blur: 0, spread: 0, of: 'light', alpha: 0.08 }],
+  /** A half-pixel hairline along the bar's top edge. */
+  barLayers: [{ inset: true, y: 0.5, blur: 0, spread: 0, of: 'light', alpha: 0.1 }],
 } as const;
 
 /**

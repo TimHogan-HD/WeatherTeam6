@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bottomNav } from '@weatherteam6/design/tokens'
-import { arrivalScrollY, barGivesWay, navGeometry, sectionFor } from './bottomNav.js'
+import { arrivalScrollY, barGivesWay, sectionFor } from './bottomNav.js'
 
 describe('barGivesWay', () => {
   it('sends the bar away on a saved location, where its dock takes over', () => {
@@ -68,34 +67,5 @@ describe('sectionFor', () => {
 
   it('keeps the bar on a guidebook screen whose ids merely contain "edit"', () => {
     expect(sectionFor('/location/abc/wall/edit')).toBe('conditions')
-  })
-})
-
-describe('navGeometry', () => {
-  const ROW = 460
-
-  it('gives the lit tab its pill width and shares the rest equally', () => {
-    const { widths } = navGeometry(ROW, 'map')
-    const map = bottomNav.tabs.find((t) => t.key === 'map')?.pillW
-    expect(widths[2]).toBe(map)
-    const others = widths.filter((_, i) => i !== 2)
-    expect(new Set(others).size).toBe(1)
-    const total = widths.reduce((s, w) => s + w, 0) + bottomNav.gap * (widths.length - 1)
-    expect(total).toBeCloseTo(ROW)
-  })
-
-  it('puts the pill exactly over the lit tab, at either end of the row', () => {
-    for (const key of ['map', 'conditions', 'profile'] as const) {
-      const { widths, pill } = navGeometry(ROW, key)
-      const i = bottomNav.tabs.findIndex((t) => t.key === key)
-      const left = widths.slice(0, i).reduce((s, w) => s + w + bottomNav.gap, 0)
-      expect(pill.left).toBeCloseTo(left)
-      expect(ROW - pill.left - pill.right).toBeCloseTo(widths[i] ?? -1)
-    }
-  })
-
-  it('never gives an unlit tab a negative width', () => {
-    const { widths } = navGeometry(100, 'conditions')
-    for (const w of widths) expect(w).toBeGreaterThanOrEqual(0)
   })
 })

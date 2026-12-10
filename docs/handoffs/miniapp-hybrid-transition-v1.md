@@ -46,7 +46,8 @@ the mockup are sample data. Only the crag names are real.
 - **Navigation.** A crag is a screen you open from the list. Opening it slides the
   app bar away and brings up a floating glass dock holding the crag's tabs (Overview, Daily,
   Hourly, Precip, Rock, Crag) within thumb reach. Back, or a swipe in from the left edge,
-  brings the app bar back.
+  brings the app bar back. (Since 2026-12-10 the dock is a full-width tab bar matching the
+  app bar, icon over word; see `miniapp-design-v1.md`.)
 - **Header.** The large Overview score shrinks into a slim sticky header when you leave
   Overview, and the header follows the tab: the best day on Daily, the hour being read on
   Hourly, today's chance of rain on Precip, the margin above dew point on Rock.
@@ -196,7 +197,8 @@ drops one is a regression:
    figure at the other were hard to read together. The list's rows gain the mockup's sky
    glyph, as **today's** sky from the crag's `/hourly` run (the query opening the crag
    reads), and Daily's `good 7a–11p · today 89`. A crag's screen now clears its floating
-   dock plus the home-indicator inset (`dockClearance`); the bar's clearance left the last
+   dock plus the home-indicator inset (`dockClearance`, since 2026-12-10 `navClearance`, the
+   two bars being one height); the bar's clearance left the last
    line under the dock on a phone with one.
    **3d, built 2026-10-20: Precip and Rock drawn to the mockup.** Precip opens on the
    drying clock beside the last real rain (whole days past 48 h, as the mockup's `2 days

@@ -2,24 +2,35 @@ import {
   IconArrowDown,
   IconArrowUp,
   IconCalendar,
+  IconCalendarFilled,
+  IconCalendarWeek,
+  IconCalendarWeekFilled,
   IconCheck,
   IconChevronDown,
   IconChevronLeft,
   IconChevronRight,
   IconCloudRain,
+  IconClock,
+  IconClockFilled,
   IconCurrentLocation,
   IconDroplet,
+  IconDropletFilled,
   IconHelpCircle,
   IconPlayerPause,
   IconPlayerPlay,
-  IconMap,
+  IconMapPin,
+  IconMapPinFilled,
+  IconMountain,
+  IconMountainFilled,
   IconMoon,
   IconPlus,
   IconRipple,
   IconStack2,
   IconSun,
+  IconSunFilled,
   IconTemperature,
   IconUser,
+  IconUserFilled,
   IconWind,
   IconX,
 } from '@tabler/icons-react'
@@ -115,7 +126,6 @@ export const NightIcon = () => <IconMoon size={16} stroke={1.75} color={colorsV2
 export const CheckIcon = ({ color }: IconProps) => <IconCheck {...props(color)} size={14} stroke={2.25} />
 export const CrossIcon = ({ color }: IconProps) => <IconX {...props(color)} size={14} stroke={2.25} />
 
-/** The Map tab's locate-me control: a control on its own, so the bar's icon size. */
 /** The Map radar loop's play and pause. */
 export const PlayIcon = ({ color }: IconProps) => <IconPlayerPlay {...props(color)} size={18} stroke={2} />
 export const PauseIcon = ({ color }: IconProps) => <IconPlayerPause {...props(color)} size={18} stroke={2} />
@@ -123,21 +133,38 @@ export const PauseIcon = ({ color }: IconProps) => <IconPlayerPause {...props(co
 /** The Map layer pill's glyph: the same size as its label, so the pill reads as a control at a glance. */
 export const LayersIcon = ({ color }: IconProps) => <IconStack2 {...props(color)} size={18} stroke={2} />
 
+/** The Map tab's locate-me control, and the add screen's. */
 export const LocateIcon = ({ color }: IconProps) => (
-  <IconCurrentLocation {...props(color)} size={bottomNav.iconSize} stroke={1.8} />
+  <IconCurrentLocation {...props(color)} size={22} stroke={1.8} />
 )
 
-/** The bottom bar's four glyphs, keyed by the Tabler name `bottomNav` gives each tab. */
-const NAV_ICONS = {
-  sun: IconSun,
-  map: IconMap,
-  calendar: IconCalendar,
-  user: IconUser,
-} as const satisfies Record<(typeof bottomNav.tabs)[number]['icon'], unknown>
+/**
+ * A bottom bar tab's glyph, keyed by `bottomNav`'s icon names (the app's four
+ * sections and a crag's tabs): Tabler's line and filled pair stacked in one
+ * box, so a tab chosen fills in place without moving (Construct `tab-bar`,
+ * owner 2026-12-10). The `.wt6-tab` rules in `globals.css` swap them.
+ */
+const TAB_GLYPHS = {
+  sun: [IconSun, IconSunFilled],
+  calendar: [IconCalendar, IconCalendarFilled],
+  week: [IconCalendarWeek, IconCalendarWeekFilled],
+  clock: [IconClock, IconClockFilled],
+  drop: [IconDroplet, IconDropletFilled],
+  mountain: [IconMountain, IconMountainFilled],
+  map: [IconMapPin, IconMapPinFilled],
+  user: [IconUser, IconUserFilled],
+} as const
 
-export const NavIcon = ({ name }: { name: keyof typeof NAV_ICONS }) => {
-  const Glyph = NAV_ICONS[name]
-  return <Glyph size={bottomNav.iconSize} stroke={1.8} color="currentColor" aria-hidden />
+export type TabGlyphName = keyof typeof TAB_GLYPHS
+
+export const TabGlyph = ({ name }: { name: TabGlyphName }) => {
+  const [Line, Fill] = TAB_GLYPHS[name]
+  return (
+    <span className="wt6-tab-glyph" aria-hidden style={{ width: bottomNav.iconSize, height: bottomNav.iconSize }}>
+      <Line size={bottomNav.iconSize} stroke={bottomNav.iconStroke} className="wt6-tab-line" />
+      <Fill size={bottomNav.iconSize} className="wt6-tab-fill" />
+    </span>
+  )
 }
 
 /** The sun's eight rays, as one path: from radius 6.4 to 8.6 around (12, 12). */

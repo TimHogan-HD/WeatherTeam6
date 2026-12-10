@@ -56,32 +56,3 @@ export function arrivalScrollY(pathname: string, navigation: 'POP' | 'PUSH' | 'R
   if (saved === undefined) return 0
   return navigation === 'POP' || isSectionRoot(pathname) ? saved : 0
 }
-
-export type NavGeometry = {
-  /** Each tab's width, in `bottomNav.tabs` order. */
-  widths: number[]
-  /** The lit pill's left and right insets inside the row. */
-  pill: { left: number; right: number }
-}
-
-/**
- * The lit tab is exactly as wide as its pill — icon, label and padding
- * (`pillW`) — and the other three share what is left. So the pill has somewhere
- * definite to slide to, which a row of equal tabs would not give it: an equal
- * slot is too narrow for "Conditions" and too wide for "Map".
- *
- * A row too narrow for the pill leaves the unlit tabs at zero rather than
- * negative; nothing that narrow is a phone this app supports.
- */
-export function navGeometry(rowWidth: number, active: SectionKey): NavGeometry {
-  const tabs = bottomNav.tabs
-  const lit = tabs.find((t) => t.key === active) ?? tabs[0]
-  const rest = Math.max(0, (rowWidth - lit.pillW - bottomNav.gap * (tabs.length - 1)) / (tabs.length - 1))
-  const widths = tabs.map((t) => (t.key === lit.key ? lit.pillW : rest))
-  let left = 0
-  for (const t of tabs) {
-    if (t.key === lit.key) break
-    left += rest + bottomNav.gap
-  }
-  return { widths, pill: { left, right: rowWidth - left - lit.pillW } }
-}

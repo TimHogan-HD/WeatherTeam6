@@ -70,7 +70,39 @@ body {
 }
 
 
-/* The crag's dock rising into place as the app bar slides away. */
+/* A bottom bar's tab (`TabStrip.tsx`; Construct `tab-bar`, owner 2026-12-10):
+   the glyph's line and filled shapes share one box, and the chosen tab shows
+   the fill. Its glyph lands from smaller as it is chosen; the word only
+   brightens, so nothing beside it moves. */
+.wt6-tab-glyph {
+  position: relative;
+  display: block;
+}
+.wt6-tab-glyph svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.wt6-tab-fill,
+.wt6-tab[data-on='true'] .wt6-tab-line {
+  opacity: 0;
+}
+.wt6-tab[data-on='true'] .wt6-tab-fill {
+  opacity: 1;
+}
+.wt6-tab[data-on='true'] .wt6-tab-glyph {
+  animation: wt6-tab-hop var(--wt6-motion-tab-hop-ms) var(--wt6-motion-tab-hop);
+}
+@keyframes wt6-tab-hop {
+  from {
+    transform: scale(var(--wt6-motion-tab-hop-from));
+  }
+}
+.wt6-tab:focus-visible {
+  outline-offset: -3px;
+}
+
+/* The crag's own bar rising into place as the app bar slides away. */
 @keyframes wt6-dock-rise {
   from {
     transform: translateY(150%);

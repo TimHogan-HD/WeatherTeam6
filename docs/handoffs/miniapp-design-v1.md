@@ -70,7 +70,7 @@ rewriting the contrast rules with it; reopen this only then.
 
 ## 2. Navigation
 
-**Client-side routes, an in-app back control, a bottom bar, and a dock on a crag.** The
+**Client-side routes, an in-app back control, and a bottom bar that a crag's tabs take over.** The
 route list is `App.tsx`; `vercel.json` rewrites every path to `index.html`.
 
 ```
@@ -105,11 +105,15 @@ route list is `App.tsx`; `vercel.json` rewrites every path to `index.html`.
 
   A swipe in from the left edge is back too (`lib/edgeSwipe.ts`).
 - **The bottom bar** holds **Conditions · Trips · Map · Profile** (`bottomNav` in
-  `packages/design`; `TabBar.tsx`). The lit tab carries its name in a sliding aqua pill.
+  `packages/design`; `TabBar.tsx`). Since 2026-12-10 (owner, Construct's `tab-bar`) it is
+  one full-width bar shared with a crag's tabs (`TabStrip.tsx`): every tab an equal slot,
+  its glyph over its name; the chosen one's glyph fills and its name brightens, so nothing
+  moves sideways when the choice changes.
   Tapping a tab goes to its section's first screen; a section's first screen keeps its
   scroll position, and tapping its lit tab there scrolls to the top (`lib/bottomNav.ts`).
-- **A crag replaces the bar with a dock** (`Dock.tsx`, hybrid look): opening a location
-  slides the bar away and brings up its tabs within thumb reach. Back brings the bar back.
+- **A crag's tabs take the bar over** (`Dock.tsx`): opening a location slides the app's
+  sections away and brings up the crag's tabs (Today, Daily, Hourly, Precip, Crag) in the
+  same bar, within thumb reach. Back brings the sections back.
 - **Tasks you finish and leave** — `/add`, `/feedback`, a location's editor, the trip
   forms — have no bar and carry their own back control.
 - **After a save, replace history**: a new location opens `/location/:id` with `/`
