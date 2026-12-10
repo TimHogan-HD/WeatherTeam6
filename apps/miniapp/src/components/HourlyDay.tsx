@@ -36,8 +36,8 @@ import { Steady, WIDEST } from './Steady.js'
  *   own colour, the hour's word (`hourWord`, Today's rule), the day's good
  *   hours, then Rock, Air, Wind and Rain.
  * - **Hour by hour** is Today's score bar over the reader's climbing hours plus
- *   one each side (`stripHours`), with air, rain, wind and sun as meter lanes
- *   on the bar's own hour columns. Slide anywhere on it, or use the arrow keys,
+ *   one each side (`stripHours`), with air, rain, wind and sun as guide-line
+ *   bar lanes on the bar's own hour columns. Slide anywhere on it, or use the arrow keys,
  *   to read an hour; the slim header follows (`onRead`).
  * - **The tiles** are that hour's every figure: rock, air with its likely
  *   range, humidity and dew point, wind and gusts, rain, sun.
@@ -182,10 +182,12 @@ type LaneFill = { v: number; color: string; cap?: number } | 'empty' | 'gap'
 const SUN_TOP_WM2 = 500
 
 /**
- * A lane of meter cells on the bar's columns (the strips' Meter look, owner
- * 2026-12-07): a full-height track, a fill from the bottom, the read hour
- * outlined. `gap` is an unanswered hour, dashed, never an empty track; `empty`
- * is a reading of nothing (no chance, no sun, night).
+ * A lane of guide-line bars on the bar's columns (owner, 2026-12-10, picked
+ * from ten bar styles: Apple Weather's hourly bars). A narrow rounded bar per
+ * hour on a baseline, two faint guides at a third and two thirds of the
+ * printed scale, and a soft column behind the hour read. `gap` is an
+ * unanswered hour, dashed, never an empty bar; `empty` is a reading of
+ * nothing (no chance, no sun, night), drawn as no bar over the baseline.
  */
 function Lane({ label, scale, hours, picked, fill }: { label: string; scale: string; hours: readonly Hour[]; picked: number; fill: (h: Hour) => LaneFill }) {
   return (
@@ -194,7 +196,16 @@ function Lane({ label, scale, hours, picked, fill }: { label: string; scale: str
         <span style={{ ...typeV2.statLabel, fontWeight: 600, color: colorsV2.txt2 }}>{label}</span>
         <span style={{ ...typeV2.keyRow, fontSize: '12.5px', color: colorsV2.txtMuted, textAlign: 'right' }}>{scale}</span>
       </p>
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${hours.length}, minmax(0, 1fr))`, columnGap: '6px', height: '30px' }}>
+      <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: `repeat(${hours.length}, minmax(0, 1fr))`, columnGap: '2px', height: '30px' }}>
+        {/* Guides first, so the bars paint over them. */}
+        {[1 / 3, 2 / 3].map((y) => (
+          <i
+            key={y}
+            aria-hidden="true"
+            style={{ position: 'absolute', left: 0, right: 0, bottom: `${(y * 100).toFixed(2)}%`, height: 0, borderTop: `1px dashed ${colorsV2.line}`, display: 'block', pointerEvents: 'none' }}
+          />
+        ))}
+        <i aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '1px', background: colorsV2.line, display: 'block', pointerEvents: 'none' }} />
         {hours.map((h) => {
           const f = fill(h)
           const on = h.t.hour === picked
@@ -204,16 +215,26 @@ function Lane({ label, scale, hours, picked, fill }: { label: string; scale: str
               {...(f === 'gap' ? { 'data-gap': '' } : {})}
               style={{
                 position: 'relative',
-                borderRadius: '2px',
-                overflow: 'hidden',
+                borderRadius: '3px',
                 boxSizing: 'border-box',
-                background: f === 'gap' ? 'transparent' : colorsV2.raised,
+                background: on ? `color-mix(in srgb, ${colorsV2.txt1} 7%, transparent)` : 'transparent',
                 border: f === 'gap' ? `1px dashed ${colorsV2.txtTab}` : 'none',
-                boxShadow: on ? `0 0 0 1.5px ${colorsV2.txt1}` : 'none',
               }}
             >
               {typeof f === 'string' || f.v <= 0 ? null : (
-                <i style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${Math.max(8, Math.min(1, f.v) * 100)}%`, background: f.color, display: 'block' }} />
+                <i
+                  style={{
+                    position: 'absolute',
+                    left: '22%',
+                    right: '22%',
+                    bottom: 0,
+                    height: `${Math.max(8, Math.min(1, f.v) * 100)}%`,
+                    borderRadius: '3px 3px 1px 1px',
+                    background: f.color,
+                    opacity: on ? 1 : 0.85,
+                    display: 'block',
+                  }}
+                />
               )}
               {typeof f === 'string' || f.cap === undefined ? null : (
                 <i style={{ position: 'absolute', left: 0, right: 0, bottom: `${Math.min(1, f.cap) * 100}%`, height: '2px', marginBottom: '-1px', background: colorsV2.gust, display: 'block' }} />
