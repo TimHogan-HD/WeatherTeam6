@@ -227,6 +227,65 @@ function Lane({ label, scale, hours, picked, fill }: { label: string; scale: str
 }
 
 /** The bar and the lanes, one slider: slide anywhere on it to read an hour. */
+/**
+ * A small hour slider under the hour's tiles (owner, 2026-12-10: slide there
+ * rather than reach back up to the bars). The same hour as the bar above, on
+ * a thin strip in each hour's score colour. Pointer only: the bar above is the
+ * one keyboard and screen-reader slider, so the page has one control per job.
+ */
+function HourScrubber({ hours, picked, onPick }: { hours: readonly Hour[]; picked: number; onPick: (hour: number) => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const dragging = useRef(false)
+  const n = hours.length
+  const first = hours[0]!.t.hour
+  const at = (x: number): void => {
+    const box = ref.current?.getBoundingClientRect()
+    if (box === undefined || box.width <= 0) return
+    const i = Math.min(n - 1, Math.max(0, Math.floor(((x - box.left) / box.width) * n)))
+    onPick(hours[i]!.t.hour)
+  }
+  return (
+    <div data-hour-scrubber="" aria-hidden="true" style={{ marginTop: '18px' }}>
+      <div
+        ref={ref}
+        onPointerDown={(e: PointerEvent<HTMLDivElement>) => {
+          dragging.current = true
+          e.currentTarget.setPointerCapture?.(e.pointerId)
+          at(e.clientX)
+        }}
+        onPointerMove={(e) => {
+          if (dragging.current) at(e.clientX)
+        }}
+        onPointerUp={() => (dragging.current = false)}
+        onPointerCancel={() => (dragging.current = false)}
+        style={{ position: 'relative', height: '32px', touchAction: 'pan-y', cursor: 'pointer', userSelect: 'none' }}
+      >
+        <div style={{ position: 'absolute', left: 0, right: 0, top: '13px', height: '6px', display: 'grid', gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, columnGap: '2px' }}>
+          {hours.map(({ t }) => (
+            <span key={t.hour} style={{ borderRadius: '3px', background: cellFill(t), opacity: 0.55 }} />
+          ))}
+        </div>
+        <i
+          style={{
+            position: 'absolute',
+            top: '6px',
+            left: `${(((picked - first + 0.5) / n) * 100).toFixed(2)}%`,
+            width: '20px',
+            height: '20px',
+            marginLeft: '-10px',
+            borderRadius: '50%',
+            background: colorsV2.txt1,
+            boxShadow: `0 0 0 3px ${colorsV2.bg}`,
+            display: 'block',
+            pointerEvents: 'none',
+          }}
+        />
+      </div>
+      <StripScale span={{ from: first, to: hours[n - 1]!.t.hour }} style={{ marginTop: '2px' }} />
+    </div>
+  )
+}
+
 function HourByHour({
   hours,
   picked,
@@ -520,6 +579,7 @@ export function HourlyDay({ series, selectedDate, onSelectDate, readMs, onRead, 
           <section style={{ padding: '36px 2px 0' }}>
             <Sect title={`At ${clock12(picked.t.hour, 'upper')}`} aside={null} />
             <HourTiles h={picked} hours={hours} scale={scale} rangeF={rangeF} showScore={showScore} />
+            <HourScrubber hours={hours} picked={picked.t.hour} onPick={pick} />
           </section>
         </>
       )}
