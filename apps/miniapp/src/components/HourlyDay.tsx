@@ -194,7 +194,7 @@ function Lane({ label, scale, hours, picked, fill }: { label: string; scale: str
         <span style={{ ...typeV2.statLabel, fontWeight: 600, color: colorsV2.txt2 }}>{label}</span>
         <span style={{ ...typeV2.keyRow, fontSize: '12.5px', color: colorsV2.txtMuted, textAlign: 'right' }}>{scale}</span>
       </p>
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${hours.length}, minmax(0, 1fr))`, columnGap: '4px', height: '44px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${hours.length}, minmax(0, 1fr))`, columnGap: '6px', height: '30px' }}>
         {hours.map((h) => {
           const f = fill(h)
           const on = h.t.hour === picked

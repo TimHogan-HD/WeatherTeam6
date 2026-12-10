@@ -136,7 +136,7 @@ does not carry.
   `lib/listWeek.ts`): a day picker under the header (Today and six days, each with its date
   and a good-colour dot when any crag has good hours that day), counted from each crag's own
   today. A crag's row draws the picked day's hour strip under its text (Daily's strip at
-  Hourly's lane size, 44 px meters 4 px apart, owner 2026-12-10, the hour the big figure reads outlined; no good-hours
+  22 px, owner 2026-12-10: Hourly's 44 px lanes felt bulky there, the hour the big figure reads outlined; no good-hours
   underline, owner 2026-12-07: the line under it says them), then "Good 9a–4p" and the day's score. Today reads the hour covering
   now (lit only when it is a scored hour on the strip, owner 2026-12-07); another day reads 1 PM, and Dryness, being now's,
   leaves the line. Under the list, **Your crags this week**: a crag × day grid of small
