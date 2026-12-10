@@ -50,6 +50,8 @@ export type HourRow = {
   windFromDeg: number | null
   /** Minutes of bright sun in the hour; null is no answer. */
   sunMin: number | null
+  /** Sunlight on flat ground over the hour, W/m² (`THERMAL_MODEL`'s); null at night and for no answer. */
+  sunWm2: number | null
   /** Share of the sky in cloud over the hour, 0–100 (`THERMAL_MODEL`'s, beside the sun). */
   cloudPct: number | null
   /** The sun is up for some of the hour. Null when the sky series has no such hour. */
@@ -161,6 +163,7 @@ export function hourRows(
         windFromDeg: h.wind_dir_deg ?? null,
         // Night is `daylight: false`, said as a word; no minutes figure stands in for it.
         sunMin: sun === undefined || !sun.daylight ? null : round(sun.sun_min),
+        sunWm2: sun === undefined || !sun.daylight ? null : round(sun.shortwave_wm2),
         daylight: sun === undefined ? null : sun.daylight,
         cloudPct: round(sun?.cloud_pct ?? null),
         sky: skyByMs.get(ms + HOUR_MS) ?? null,

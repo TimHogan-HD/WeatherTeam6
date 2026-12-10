@@ -264,7 +264,7 @@ describe('HourlyDay — on screen', () => {
   it('names the model only for the figures it answered', () => {
     const html = render(series(full), false, Date.parse(at(37)))
     expect(html).toContain('dew point, gusts and wind direction are')
-    expect(html).not.toContain('minutes of bright sun, on flat ground')
+    expect(html).not.toContain('sunlight on flat ground: the lane')
   })
 })
 

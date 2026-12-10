@@ -225,7 +225,9 @@ under the slim header. Then a hero for the hour read (day and hour, its score la
 own colour and `hourWord`, the day's good hours or "No good hours" only when the readings
 found none, then Rock, Air, Wind and Rain); "Hour by hour", Today's score bar over the
 reader's climbing hours plus one each side (`stripHours`) with Air, Rain, Wind and Sun as
-meter lanes on the same columns, each with its scale printed; one slider covers the bar and
+meter lanes on the same columns, each with its scale printed (Sun is strength on 0–500 W/m²,
+owner 2026-12-10, its tile minutes); the score bar carries a faint tick between hours of one
+run (owner, 2026-12-10: so it does not read as one pastel stick); one slider covers the bar and
 lanes (drag, or arrows/Home/End), and the slim header follows the hour read. "At <hour>"
 then gives that hour's tiles: Rock (a city: Cloud), Air with its likely range against the
 reader's, Humidity with dew point, Wind with gusts and direction, Rain, Sun. A gap is a dash

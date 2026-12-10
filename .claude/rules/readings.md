@@ -70,7 +70,8 @@ What a reading may say, where it comes from, and what the client may assume of t
   2026-12-06, `packages/types/src/dayStrip.ts`).
 - **Sun is minutes of bright sunshine, from `THERMAL_MODEL`** (#469–#472;
   `lib/runs/skySeries.ts`, `packages/types/src/sky.ts`; Daily's Sun stat is `sunDayHours`, hours only, a range with "forecasts differ" under it, and Hourly's
-  Sun lane and tile). "Forecasts differ" compares GFS, ECMWF and ICON (`SUN_DIFFER_MIN`,
+  Sun tile; Hourly's Sun lane draws strength instead, `shortwave_wm2` on a printed 0–500 W/m²
+  scale, owner 2026-12-10, so a weak winter hour of full sun is not a full bar). "Forecasts differ" compares GFS, ECMWF and ICON (`SUN_DIFFER_MIN`,
   `compare:sky`), never GEM. **A gap is `Sun —` or a dashed mark, never "No sun", "None" or an
   empty bar.** Flat ground only, said on the card. The Sources footer names the model only
   once an hour of sunshine was answered.

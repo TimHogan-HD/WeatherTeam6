@@ -7,6 +7,7 @@ import {
   clock12,
   seamlessModelName,
   stripHours,
+  sunStrength,
   windowValue,
   type ClimbHours,
   type HourlySeries,
@@ -158,8 +159,13 @@ function ScoreCells({ hours }: { hours: readonly Hour[] }) {
           <span
             key={t.hour}
             data-hour-cell={t.score ?? ''}
-            style={{ background: cellFill(t), borderRadius: `${s}px ${e}px ${e}px ${s}px`, marginRight: e > 0 && i < n - 1 ? '3px' : 0 }}
-          />
+            style={{ position: 'relative', background: cellFill(t), borderRadius: `${s}px ${e}px ${e}px ${s}px`, marginRight: e > 0 && i < n - 1 ? '3px' : 0 }}
+          >
+            {/* A faint hour tick between hours of one run, so the bar reads as hours. */}
+            {e === 0 && i < n - 1 ? (
+              <i aria-hidden="true" style={{ position: 'absolute', right: 0, top: '22%', bottom: '22%', width: '1px', background: colorsV2.bg, opacity: 0.28, display: 'block' }} />
+            ) : null}
+          </span>
         )
       })}
     </div>
@@ -167,6 +173,13 @@ function ScoreCells({ hours }: { hours: readonly Hour[] }) {
 }
 
 type LaneFill = { v: number; color: string; cap?: number } | 'empty' | 'gap' | 'none'
+
+/**
+ * Top of the Sun lane's printed scale, W/m² on flat ground (owner, 2026-12-10:
+ * strength, not minutes, sized so winter sun reads). Stronger sun fills the cell;
+ * the tile prints the figure and its word.
+ */
+const SUN_TOP_WM2 = 500
 
 /**
  * A lane of meter cells on the bar's columns (the strips' Meter look, owner
@@ -335,15 +348,14 @@ function HourByHour({
       />
       <Lane
         label="Sun"
-        scale="minutes of bright sun, 0–60"
+        scale={`sunlight on flat ground, 0–${SUN_TOP_WM2} W/m²`}
         hours={hours}
         picked={picked}
         fill={(h) => {
-          const l = sunLevel(h.t)
-          if (l === 'dark') return 'none'
-          if (h.r?.sunMin == null) return 'gap'
-          if (h.r.sunMin === 0) return 'empty'
-          return { v: h.r.sunMin / 60, color: l === 'some' ? colorsV2.sunSome : l === 'little' ? colorsV2.sunLittle : colorsV2.sun }
+          if (sunLevel(h.t) === 'dark') return 'none'
+          if (h.r?.sunWm2 == null) return 'gap'
+          if (h.r.sunWm2 <= 0) return 'empty'
+          return { v: Math.min(1, h.r.sunWm2 / SUN_TOP_WM2), color: colorsV2.sun }
         }}
       />
     </div>
@@ -445,7 +457,7 @@ function HourTiles({ h, hours, scale, rangeF, showScore }: { h: Hour; hours: rea
         value={sun === 'dark' ? 'Dark' : r?.sunMin == null ? EM_DASH : `${r.sunMin} min`}
         {...(sun === 'dark' || r?.sunMin == null ? {} : { color: colorsV2.sun })}
         gauge={sun === 'dark' || r?.sunMin == null ? [] : [{ a: 0, b: r.sunMin / 60, color: colorsV2.sun }]}
-        note={sun === 'dark' ? 'after sunset' : 'bright sun, flat ground, not a wall'}
+        note={sun === 'dark' ? 'after sunset' : `${sunStrength(r?.sunWm2 ?? null) ?? EM_DASH} sun, ${r?.sunWm2 == null ? EM_DASH : r.sunWm2} W/m²`}
       />
     </div>
   )
@@ -514,7 +526,7 @@ export function HourlyDay({ series, selectedDate, onSelectDate, readMs, onRead, 
         An hour is the one that starts at its time. Temperature, rain and wind are the ensemble: the middle of its members, the likely range under
         Air, rain as their mean. Chance of rain is the share of members wet in the hour.
         {model === null ? '' : ` Humidity, dew point, gusts and wind direction are ${model}’s.`}
-        {sunModel === null ? '' : ` Sun is ${sunModel}’s minutes of bright sun, on flat ground.`}
+        {sunModel === null ? '' : ` Sun is ${sunModel}’s sunlight on flat ground: the lane is its strength, the tile its minutes of bright sun.`}
       </AboutNote>
     </div>
   )

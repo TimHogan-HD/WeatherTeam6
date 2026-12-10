@@ -64,7 +64,8 @@ Upstream fetches, ensemble statistics, and how runs are stored, read and pruned.
   `probability_is_shared` false.
 - **`shortwave_wm2` has three states: a number, 0 (night, a measurement) and null (no
   answer).** Never `?? 0` on this path. On `/hourly` only as `sky.sun[].shortwave_wm2`
-  (`THERMAL_MODEL`'s), read as a strength word.
+  (`THERMAL_MODEL`'s), read as a strength word, and drawn as Hourly's Sun lane on a printed
+  0–500 W/m² scale (owner, 2026-12-10; stronger fills the cell).
 - **`sunshine_s` is seconds of bright sun (direct ≥ 120 W/m², WMO) in the hour before the
   stamp; 0 is a dull hour, null no answer** (`weather_run_hours`, 2026-11-03). Every
   deterministic model answers it; it shares the shortwave horizon, so NBM and HRRR stop
