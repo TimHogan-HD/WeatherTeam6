@@ -102,7 +102,7 @@ describe('TripTrendChart', () => {
     const html = renderToStaticMarkup(
       <TripTrendChart points={[point('2026-10-01T12:00:00Z', 2), point('2026-10-02T12:00:00Z', 3)]} />,
     )
-    const rects = html.match(/<rect[^>]*>/g) ?? []
+    const rects = html.match(/<path data-rain-bar[^>]*>/g) ?? []
     expect(rects).toHaveLength(2)
     expect(rects[0]).toContain('data-partial="true"')
     expect(rects[0]).toContain('fill="none"')

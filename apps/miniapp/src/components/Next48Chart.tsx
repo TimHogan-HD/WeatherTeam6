@@ -6,6 +6,7 @@ import { formatLocalHour } from '../lib/format.js'
 import { HOUR_MS, next48Figures } from '../lib/next48.js'
 import { weekdayOf } from '../lib/precipHistory.js'
 import { bleed } from './charts/DayCharts.js'
+import { barPath } from './charts/DayStrip.js'
 import { chartColorsV2 } from './charts/chartStyle.js'
 import { Label, LiquidFrame, ScaleFigure, runsOf, scale, timeAxis } from './charts/liquid.js'
 import { WIDEST } from './Steady.js'
@@ -14,7 +15,8 @@ import { WIDEST } from './Steady.js'
  * The Precip tab's next 48 hours (WT6 UI Fix mockup, owner 2026-12-06,
  * superseding 2026-10-30's six-hour blocks there): the likeliest hour's chance,
  * the total and the wettest hour, then the chance of rain as a line over the
- * rain per hour as bars, one cursor through both.
+ * rain per hour as guide-line bars (owner, 2026-12-10: Hourly's lane style,
+ * narrow rounded bars over dashed guides at thirds), one cursor through both.
  *
  * Both series are stamped at the end of the hour they cover (`weather.md`):
  * a bar spans the hour before its stamp and the chance sits mid-hour. The
@@ -155,28 +157,29 @@ export function Next48Chart({
           })}
           <Label x={axis.left} y={RAIN_BASE - RAIN_H - 10} anchor="start">Rain per hour</Label>
           <Label x={axis.right} y={RAIN_BASE - RAIN_H - 10} anchor="end">{`to ${mmToIn(topMm).toFixed(2)} in`}</Label>
-          <line x1={axis.left} x2={axis.right} y1={RAIN_BASE + 0.5} y2={RAIN_BASE + 0.5} stroke={chartColorsV2.grid} />
+          {[1 / 3, 2 / 3].map((f) => (
+            <line key={f} x1={axis.left} x2={axis.right} y1={RAIN_BASE - f * RAIN_H} y2={RAIN_BASE - f * RAIN_H} stroke={colorsV2.line} strokeDasharray="3 3" />
+          ))}
+          <line x1={axis.left} x2={axis.right} y1={RAIN_BASE + 0.5} y2={RAIN_BASE + 0.5} stroke={colorsV2.line} />
           {pts.map(({ h, t }) => {
             const mm = h.precip_mm_mean
             const x0 = axis.x(t - HOUR_MS) + 0.6
             const w = Math.max(1, axis.x(t) - axis.x(t - HOUR_MS) - 1.2)
+            const lit = start(t) === read
+            // The hour read gets a soft column behind it, as Hourly's lanes.
+            const column = lit ? <rect x={x0} y={RAIN_BASE - RAIN_H} width={w} height={RAIN_H} rx={2} fill={colorsV2.txt1} fillOpacity={0.07} /> : null
             if (mm === null) {
               // An hour nobody answered: ruled, never an empty (dry) one.
               return <rect key={t} x={x0} y={RAIN_BASE - RAIN_H} width={w} height={RAIN_H} fill={chartColorsV2.grid} fillOpacity={0.35} />
             }
-            if (mm <= 0) return null
+            if (mm <= 0) return column === null ? null : <g key={t}>{column}</g>
             const top = Math.min(yR(Math.min(mm, topMm)), RAIN_BASE - 2)
+            const bw = Math.max(1.5, w * 0.56)
             return (
-              <rect
-                key={t}
-                x={x0}
-                y={top}
-                width={w}
-                height={RAIN_BASE - top}
-                rx={1.5}
-                fill={colorsV2.rainAmount}
-                fillOpacity={start(t) === read ? 1 : 0.7}
-              />
+              <g key={t}>
+                {column}
+                <path d={barPath(x0 + (w - bw) / 2, top, bw, RAIN_BASE - top, 2)} fill={colorsV2.rainAmount} fillOpacity={lit ? 1 : 0.85} />
+              </g>
             )
           })}
         </LiquidFrame>

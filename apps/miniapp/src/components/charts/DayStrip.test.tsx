@@ -4,10 +4,9 @@ import { colorsV2 } from '@weatherteam6/design/tokens'
 import type { StripMark } from '@weatherteam6/types'
 import { DayStrip, PRECIP_LANE, precipTickHeight } from './DayStrip.js'
 
-/** The fill rect's height in each score group, in order. */
+/** The bar's height in each score group, in order. */
 function fillHeights(html: string): number[] {
-  // Each score group is its track, then its fill: the fill is the group's second height.
-  return [...html.matchAll(/<g data-strip="score[^"]*">(.*?)<\/g>/g)].map((g) => Number([...(g[1] ?? '').matchAll(/ height="([\d.]+)"/g)][1]?.[1]))
+  return [...html.matchAll(/<g data-strip="score[^"]*">(.*?)<\/g>/g)].map((g) => Number(/data-h="([\d.]+)"/.exec(g[1] ?? '')?.[1]))
 }
 
 describe('DayStrip — rain beside the score (owner, 2026-12-09)', () => {
@@ -31,7 +30,7 @@ describe('DayStrip — rain beside the score (owner, 2026-12-09)', () => {
     expect(html).toContain(`fill="${colorsV2.precipSnow}"`)
     expect(html).toContain(`fill="${colorsV2.rainAmount}"`)
     expect(html).toContain(`fill="${colorsV2.txtMuted}"`)
-    // The lane sits above the meters: the svg grows by it.
+    // The lane sits above the bars: the svg grows by it.
     expect(html).toContain(`height="${22 + PRECIP_LANE}"`)
   })
 
@@ -47,5 +46,32 @@ describe('DayStrip — rain beside the score (owner, 2026-12-09)', () => {
     const html = renderToStaticMarkup(<DayStrip marks={marks} height={18} />)
     expect(html).not.toContain('data-strip-precip')
     expect(html).toContain('height="18"')
+  })
+})
+
+describe('DayStrip — guide-line bars (owner, 2026-12-10)', () => {
+  const marks: StripMark[] = [
+    { hour: 9, kind: 'score', score: 0 },
+    { hour: 10, kind: 'score', score: 90 },
+    { hour: 11, kind: 'gap' },
+  ]
+
+  it('draws no track, guides at thirds on a strip tall enough, and a dashed column for an unread hour', () => {
+    const html = renderToStaticMarkup(<DayStrip marks={marks} height={22} />)
+    expect(html).not.toContain(`fill="${colorsV2.raised}"`)
+    expect(html.match(/data-strip-guide/g)?.length).toBe(2)
+    expect(html).toMatch(/<g data-strip="gap"><rect[^>]*fill="none"[^>]*stroke-dasharray/)
+    // A 0 still draws a sliver, so it never reads as the unread hour.
+    expect(fillHeights(html)[0]).toBe(2)
+  })
+
+  it('draws only the baseline on the week grid’s 16 px strip', () => {
+    expect(renderToStaticMarkup(<DayStrip marks={marks} width={40} height={16} gap={0.8} />)).not.toContain('data-strip-guide')
+  })
+
+  it('puts a soft column behind the selected hour, not an outline', () => {
+    const html = renderToStaticMarkup(<DayStrip marks={marks} height={22} selectedHour={10} />)
+    expect(html).toMatch(/<g data-strip="score-lit"><rect data-strip-column=""[^>]*fill-opacity="0.07"/)
+    expect(html).not.toContain(`stroke="${colorsV2.txt1}"`)
   })
 })

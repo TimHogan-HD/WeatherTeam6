@@ -8,7 +8,8 @@ import { dayLabel, type HourCell, type PrecipDay } from '../lib/precipHistory.js
 /**
  * The Precip tab's past week (WT6 UI Fix mockup, owner 2026-12-06: "This chart
  * is good and should be in the live app"): a gauge per day, filled to the day's
- * rain on one scale, and the picked day by hour under them.
+ * rain on one scale, and the picked day by hour under them as guide-line bars
+ * (owner, 2026-12-10: Hourly's lane style, narrow bars over dashed guides).
  *
  * Every figure is the tab's own past-week series (the four models' median,
  * checked against radar), so the day totals add up to the This week tile. A
@@ -123,26 +124,32 @@ export function PastWeekGauges({ days, grid, today }: { days: readonly PrecipDay
             {onDay?.totalMm == null ? EM_DASH : formatPrecipIn(onDay.totalMm)} · bars to {formatPrecipIn(hourMax)}
           </span>
         </div>
-        <div aria-hidden="true" style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: HOURS_H, marginTop: 12 }}>
+        <div aria-hidden="true" style={{ position: 'relative', display: 'flex', gap: 3, height: HOURS_H, marginTop: 12 }}>
+          {[1 / 3, 2 / 3].map((f) => (
+            <i key={f} style={{ position: 'absolute', left: 0, right: 0, bottom: `${(f * 100).toFixed(2)}%`, borderTop: `1px dashed ${colorsV2.line}`, display: 'block' }} />
+          ))}
+          <i style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 1, background: colorsV2.line, display: 'block' }} />
           {onHours.map((c, i) => {
             const mm = c.state === 'value' ? c.hour.precip_mm : 0
             const wet = mm > 0
             return (
-              <i
-                key={i}
-                style={{
-                  flex: 1,
-                  borderRadius: `3px 3px 1px 1px`,
-                  height: c.state === 'missing' ? '100%' : wet ? `${Math.max(6, Math.min(1, mm / hourMax) * 100)}%` : 3,
-                  background:
-                    c.state === 'missing'
-                      ? MISSING
-                      : wet
-                        ? `linear-gradient(180deg, ${colorsV2.rainCapsuleTop}, ${colorsV2.rainMark})`
-                        : colorsV2.line,
-                  opacity: c.state === 'ahead' ? 0.3 : 1,
-                }}
-              />
+              <span key={i} style={{ position: 'relative', flex: 1, height: '100%', ...(c.state === 'missing' ? { background: MISSING, borderRadius: 3 } : {}) }}>
+                {c.state === 'missing' ? null : (
+                  <i
+                    style={{
+                      position: 'absolute',
+                      left: '22%',
+                      right: '22%',
+                      bottom: 0,
+                      display: 'block',
+                      borderRadius: `3px 3px 1px 1px`,
+                      height: wet ? `${Math.max(6, Math.min(1, mm / hourMax) * 100)}%` : 3,
+                      background: wet ? colorsV2.rainMark : colorsV2.line,
+                      opacity: c.state === 'ahead' ? 0.3 : 1,
+                    }}
+                  />
+                )}
+              </span>
             )
           })}
         </div>

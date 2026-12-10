@@ -5,6 +5,7 @@ import { formatTempDeg } from '../../lib/format.js'
 import { chartHourAt, shortDay, type ChartHour, type ChartWindow } from '../../lib/overview.js'
 import { SkyIcon } from '../Icons.js'
 import { niceTicks } from '../../lib/chartTicks.js'
+import { barPath } from './DayStrip.js'
 import { chartColorsV2, scoreRampColor } from './chartStyle.js'
 import {
   BEAD_RING_R,
@@ -36,7 +37,7 @@ import { WIDEST } from '../Steady.js'
  * 2026-10-19): the air temperature as a glowing line coloured by each hour's
  * score, the dew point dashed on the same °F scale (where the two meet, the
  * air is saturated; the rock's own temperature is not drawn), gridlines for that scale labelled at the right end, the
- * chance of rain as filled capsules underneath, the sky every three hours along the top, and the hour's score under its label. Tap
+ * chance of rain as guide-line bars underneath (owner, 2026-12-10: Hourly's lane style), the sky every three hours along the top, and the hour's score under its label. Tap
  * or drag to read an hour; a chip above the plot, Hourly's a size up, follows it.
  *
  * **Without scores the line is neutral ink**: a city, or hours the model did
@@ -67,7 +68,6 @@ export function TodayChart({
 }) {
   const gradient = useId()
   const fade = useId()
-  const capsule = useId()
   // The instant the reader picked, epoch ms. `null` follows now.
   const [picked, setPicked] = useState<number | null>(null)
 
@@ -127,7 +127,7 @@ export function TodayChart({
   })
 
   const labelled = hours.filter((p) => p.hour % 3 === 0 || (nowCell !== null && p.ms === nowCell.ms))
-  const label = `Today: air temperature${scored ? ' coloured by score' : ''}, dew point dashed, chance of rain as filled capsules, from now to sixteen hours ahead`
+  const label = `Today: air temperature${scored ? ' coloured by score' : ''}, dew point dashed, chance of rain as bars, from now to sixteen hours ahead`
 
   return (
     <div>
@@ -155,11 +155,6 @@ export function TodayChart({
         >
           <defs>
             <XGradient id={gradient} stops={hours.map((p) => ({ at: x(p.ms) / LIQUID_W, color: lineColor(p) }))} />
-            <linearGradient id={capsule} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor={colorsV2.rainCapsuleTop} />
-              <stop offset="0.25" stopColor={colorsV2.rainMark} />
-              <stop offset="1" stopColor={colorsV2.rainCapsuleBottom} />
-            </linearGradient>
             <linearGradient id={fade} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stopColor={colorsV2.txt1} stopOpacity={0.22} />
               <stop offset="1" stopColor={colorsV2.txt1} stopOpacity={0} />
@@ -198,22 +193,24 @@ export function TodayChart({
             <Tube key={i} d={smoothPath(pts)} stroke={`url(#${gradient})`} width={7} />
           ))}
 
+          {[1 / 3, 2 / 3].map((g) => (
+            <line key={`rg${g}`} x1={span.left} x2={span.right} y1={RAIN_TOP + RAIN_H - g * RAIN_H} y2={RAIN_TOP + RAIN_H - g * RAIN_H} stroke={colorsV2.line} strokeDasharray="3 3" />
+          ))}
+          <line x1={span.left} x2={span.right} y1={RAIN_TOP + RAIN_H + 0.5} y2={RAIN_TOP + RAIN_H + 0.5} stroke={colorsV2.line} />
           {hours.map((p) => {
-            const w = 11
+            const col = 11
+            const w = 6
             const cx = x(p.ms)
+            const lit = selected !== null && selected.ms === p.ms
+            const h = p.chancePct === null ? 0 : Math.max(1.5, (p.chancePct / 100) * RAIN_H)
             return (
               <g key={`c${p.valid_at}`}>
-                <rect x={cx - w / 2} y={RAIN_TOP} width={w} height={RAIN_H} rx={5.5} fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.18)" />
-                {p.chancePct === null ? null : (
-                  <rect
-                    x={cx - w / 2 + 1}
-                    y={RAIN_TOP + RAIN_H - Math.max(1.5, (p.chancePct / 100) * RAIN_H)}
-                    width={w - 2}
-                    height={Math.max(1.5, (p.chancePct / 100) * RAIN_H)}
-                    rx={4.5}
-                    fill={`url(#${capsule})`}
-                    data-chance=""
-                  />
+                {lit ? <rect x={cx - col / 2} y={RAIN_TOP} width={col} height={RAIN_H} rx={3} fill={colorsV2.txt1} fillOpacity={0.07} /> : null}
+                {p.chancePct === null ? (
+                  // No answer for the hour: a dashed empty column, never a dry one.
+                  <rect x={cx - col / 2 + 0.5} y={RAIN_TOP + 0.5} width={col - 1} height={RAIN_H - 1} rx={3} fill="none" stroke={colorsV2.txtTab} strokeDasharray="2 2" />
+                ) : (
+                  <path d={barPath(cx - w / 2, RAIN_TOP + RAIN_H - h, w, h, 3)} fill={colorsV2.rainMark} fillOpacity={lit ? 1 : 0.85} data-chance="" />
                 )}
               </g>
             )

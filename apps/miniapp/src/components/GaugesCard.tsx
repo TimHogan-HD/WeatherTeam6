@@ -37,6 +37,7 @@ import {
 } from '../lib/gaugeGrid.js'
 import { changeLine, formatFt, readingClock, readingWhen, riverTabWord, spotLine, worstRiverState } from '../lib/riverGauge.js'
 import { riverChartModel } from '../lib/riverChart.js'
+import { barPath } from './charts/DayStrip.js'
 import {
   formatVwc,
   groundChartModel,
@@ -894,13 +895,9 @@ function GroundChart({
         {model.rain.map((r) => {
           const h = Math.max(1.5, rainH(r.mm))
           return (
-            <rect
+            <path
               key={r.midMs}
-              x={x(r.midMs) - dayW * 0.18}
-              y={CT + ph - h}
-              width={dayW * 0.36}
-              height={h}
-              rx={1.5}
+              d={barPath(x(r.midMs) - dayW * 0.18, CT + ph - h, dayW * 0.36, h, 3)}
               fill={colorsV2.rainAmount}
               fillOpacity={0.35}
             />

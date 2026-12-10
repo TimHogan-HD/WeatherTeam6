@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { colors, colorsV2, spacing } from '@weatherteam6/design/tokens'
 import { MAX_HOURS, MIN_HOURS, SCORE_MODEL_FACTS, clock12, rockTypeLabel, type RockType } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
+import { barPath } from './charts/DayStrip.js'
 import { scoreColor } from './charts/chartStyle.js'
 import { DISPLAY, LIQUID_W, LABEL_FONT, scale } from './charts/liquid.js'
 
@@ -240,12 +241,16 @@ export function DayScoreExample() {
           </text>
         </g>
       )}
+      {[1 / 3, 2 / 3].map((g) => (
+        <line key={g} x1={left} x2={right} y1={y(g * 100)} y2={y(g * 100)} stroke={colorsV2.line} strokeDasharray="3 3" />
+      ))}
+      <line x1={left} x2={right} y1={base + 0.5} y2={base + 0.5} stroke={colorsV2.line} />
       {EXAMPLE_DAY.map((s, i) => {
         const cx = left + i * slot + slot / 2
         const lowest = run !== null && i >= run.start && i < run.start + f.dayRunHours && s === run.score
         return (
           <g key={i}>
-            <rect x={cx - slot * 0.3} y={y(s)} width={slot * 0.6} height={base - y(s)} rx={4} fill={scoreColor(s)} opacity={0.85} />
+            <path d={barPath(cx - slot * 0.28, y(s), slot * 0.56, base - y(s), 3)} fill={scoreColor(s)} opacity={0.85} />
             <text x={cx} y={y(s) - 5} textAnchor="middle" fontFamily={DISPLAY} fontSize={12} fontWeight={lowest ? 700 : 400} fill={lowest ? colorsV2.txt1 : colorsV2.txt2}>
               {s}
             </text>
