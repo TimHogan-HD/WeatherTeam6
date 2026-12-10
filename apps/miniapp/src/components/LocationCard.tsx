@@ -162,7 +162,7 @@ export function LocationCard({
   const strip =
     picked === null || picked.marks === null || offset === null ? null : (
       <span data-list-strip={picked.local_date} style={{ gridColumn: '2 / 4', display: 'flex', flexDirection: 'column', gap: '3px' }}>
-        <DayStrip marks={picked.marks} height={18} selectedHour={stripHour} />
+        <DayStrip marks={picked.marks} height={44} gap={4} selectedHour={stripHour} />
         {/* Each card's own hours (owner, 2026-12-07): a scale above the list sat too far from most strips. */}
         <StripScale span={marksSpan([picked.marks])} ends />
         <span style={{ ...typeV2.rowSmall, display: 'flex', justifyContent: 'space-between', color: colorsV2.txtMuted }}>

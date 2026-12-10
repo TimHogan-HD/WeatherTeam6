@@ -208,7 +208,7 @@ export function WindowCard({
         onPointerUp={stop}
         onPointerCancel={stop}
         onKeyDown={onKeyDown}
-        style={{ position: 'relative', display: 'grid', gridTemplateColumns: columns, height: '34px', touchAction: 'pan-y', cursor: 'pointer', userSelect: 'none' }}
+        style={{ position: 'relative', display: 'grid', gridTemplateColumns: columns, height: '28px', touchAction: 'pan-y', cursor: 'pointer', userSelect: 'none' }}
       >
         {hours.map((h, i) => {
           const run = runs.find((r) => h.hour >= r.from && h.hour <= r.to)
@@ -219,15 +219,21 @@ export function WindowCard({
               key={h.hour}
               data-window-cell={h.score ?? ''}
               style={{
-                height: '34px',
+                position: 'relative',
+                height: '28px',
                 background: hourFill(h),
-                borderTopLeftRadius: startsRun ? '8px' : 0,
-                borderBottomLeftRadius: startsRun ? '8px' : 0,
-                borderTopRightRadius: endsRun ? '8px' : 0,
-                borderBottomRightRadius: endsRun ? '8px' : 0,
+                borderTopLeftRadius: startsRun ? '5px' : 0,
+                borderBottomLeftRadius: startsRun ? '5px' : 0,
+                borderTopRightRadius: endsRun ? '5px' : 0,
+                borderBottomRightRadius: endsRun ? '5px' : 0,
                 marginRight: endsRun && i < n - 1 ? '3px' : 0,
               }}
-            />
+            >
+              {/* Hourly's bar (owner, 2026-12-10): a faint tick between hours of one run. */}
+              {!endsRun && i < n - 1 ? (
+                <i aria-hidden="true" style={{ position: 'absolute', right: 0, top: '18%', bottom: '18%', width: '1px', background: colorsV2.bg, opacity: 0.5, display: 'block' }} />
+              ) : null}
+            </span>
           )
         })}
         {nowHour !== null && nowHour !== pickedHour ? (

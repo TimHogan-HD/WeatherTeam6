@@ -136,7 +136,7 @@ does not carry.
   `lib/listWeek.ts`): a day picker under the header (Today and six days, each with its date
   and a good-colour dot when any crag has good hours that day), counted from each crag's own
   today. A crag's row draws the picked day's hour strip under its text (Daily's strip at
-  18 px, the hour the big figure reads outlined; no good-hours
+  Hourly's lane size, 44 px meters 4 px apart, owner 2026-12-10, the hour the big figure reads outlined; no good-hours
   underline, owner 2026-12-07: the line under it says them), then "Good 9a–4p" and the day's score. Today reads the hour covering
   now (lit only when it is a scored hour on the strip, owner 2026-12-07); another day reads 1 PM, and Dryness, being now's,
   leaves the line. Under the list, **Your crags this week**: a crag × day grid of small
@@ -174,7 +174,8 @@ does not carry.
 **Overview** (`OverviewTab.tsx`). **At a crag the tab is named Today** (owner, 2026-12-09,
 WT6 UI Fix version K, "push this live"): the hero (the hour's score beside a verdict from
 the readings, then Rock, Air, Wind and Rain now, and the sun and shade walls line, #445),
-then Your window today (one column per hour, each in its own score's colour so the hour
+then Your window today (one column per hour, each in its own score's colour, Hourly's 28 px
+bar with its faint hour ticks, owner 2026-12-10 so the hour
 the hero reads matches it, runs that read alike set apart and named by their own cause,
 a sun lane and the hour scale under them; the reader slides along it, or uses the arrow
 keys, to read any hour's score, starting on now; owner, 2026-12-09), Best part of the day (four parts, each its worst hour),
