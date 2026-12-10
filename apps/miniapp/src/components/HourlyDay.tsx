@@ -163,7 +163,7 @@ function ScoreCells({ hours }: { hours: readonly Hour[] }) {
           >
             {/* A faint hour tick between hours of one run, so the bar reads as hours. */}
             {e === 0 && i < n - 1 ? (
-              <i aria-hidden="true" style={{ position: 'absolute', right: 0, top: '22%', bottom: '22%', width: '1px', background: colorsV2.bg, opacity: 0.28, display: 'block' }} />
+              <i aria-hidden="true" style={{ position: 'absolute', right: 0, top: '18%', bottom: '18%', width: '1px', background: colorsV2.bg, opacity: 0.5, display: 'block' }} />
             ) : null}
           </span>
         )
@@ -172,7 +172,7 @@ function ScoreCells({ hours }: { hours: readonly Hour[] }) {
   )
 }
 
-type LaneFill = { v: number; color: string; cap?: number } | 'empty' | 'gap' | 'none'
+type LaneFill = { v: number; color: string; cap?: number } | 'empty' | 'gap'
 
 /**
  * Top of the Sun lane's printed scale, W/m² on flat ground (owner, 2026-12-10:
@@ -184,8 +184,8 @@ const SUN_TOP_WM2 = 500
 /**
  * A lane of meter cells on the bar's columns (the strips' Meter look, owner
  * 2026-12-07): a full-height track, a fill from the bottom, the read hour
- * outlined. `gap` is an unanswered hour, dashed, never an empty track; `none`
- * is an hour the lane has nothing to say about (sun after dark).
+ * outlined. `gap` is an unanswered hour, dashed, never an empty track; `empty`
+ * is a reading of nothing (no chance, no sun, night).
  */
 function Lane({ label, scale, hours, picked, fill }: { label: string; scale: string; hours: readonly Hour[]; picked: number; fill: (h: Hour) => LaneFill }) {
   return (
@@ -207,7 +207,7 @@ function Lane({ label, scale, hours, picked, fill }: { label: string; scale: str
                 borderRadius: '2px',
                 overflow: 'hidden',
                 boxSizing: 'border-box',
-                background: f === 'none' || f === 'gap' ? 'transparent' : colorsV2.raised,
+                background: f === 'gap' ? 'transparent' : colorsV2.raised,
                 border: f === 'gap' ? `1px dashed ${colorsV2.txtTab}` : 'none',
                 boxShadow: on ? `0 0 0 1.5px ${colorsV2.txt1}` : 'none',
               }}
@@ -352,7 +352,8 @@ function HourByHour({
         hours={hours}
         picked={picked}
         fill={(h) => {
-          if (sunLevel(h.t) === 'dark') return 'none'
+          // After dark the track stays, empty: no sun is a reading, and a lane that stops reads broken (owner, 2026-12-10).
+          if (sunLevel(h.t) === 'dark') return 'empty'
           if (h.r?.sunWm2 == null) return 'gap'
           if (h.r.sunWm2 <= 0) return 'empty'
           return { v: Math.min(1, h.r.sunWm2 / SUN_TOP_WM2), color: colorsV2.sun }
