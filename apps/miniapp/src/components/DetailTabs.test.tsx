@@ -196,7 +196,7 @@ describe('DetailView — tabs', () => {
     expect(html).toContain('id="panel" role="tabpanel"')
   })
 
-  it('shows the daily rows on Daily and the hours as rows on Hourly', () => {
+  it('shows the daily rows on Daily and the day hour by hour on Hourly', () => {
     const daily = render({ active: 'daily' })
     expect(daily).toMatch(/<span>Seven days</)
     // The seven-day strip was removed from Daily on 2026-09-28 (owner): the
@@ -205,10 +205,10 @@ describe('DetailView — tabs', () => {
 
     const hourly = render({ active: 'hourly' })
     expect(hourly).not.toMatch(/<span>Seven days</)
-    // The day strip, the view chips, then a row per hour (owner, 2026-11-24).
+    // The day strip, the hour read, then one slider across the bar and lanes (owner, 2026-12-09).
     expect(hourly).toMatch(/aria-pressed="true" aria-label="Today, /)
-    expect(hourly).toMatch(/role="group" aria-label="Show"/)
-    expect(hourly).toContain('aria-expanded=')
+    expect(hourly).toContain('data-hourly-hero')
+    expect(hourly).toMatch(/role="slider"[^>]*aria-label="Hour"/)
   })
 
   it('makes only the days the ensemble reached tappable', () => {

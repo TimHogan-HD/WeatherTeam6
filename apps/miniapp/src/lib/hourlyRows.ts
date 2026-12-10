@@ -12,9 +12,7 @@ import { HOUR_MS } from '../components/charts/hourlySeries.js'
 import { dryHours } from './hourlyDay.js'
 
 /**
- * The Hourly tab as rows (owner, 2026-11-24; mockup
- * `docs/handoffs/design-mockups/hourly-rows.html`, chips picker, rain per hour).
- * One row per hour of the open day, and a picker for which reading the rows show.
+ * Every figure the Hourly tab draws (`HourlyDay`): one row per hour of the open day.
  *
  * **A row is the hour that starts at its label.** `6 AM` is 6 to 7 AM. The
  * instantaneous figures (temperature, humidity, dew point, wind, the score) are
@@ -25,16 +23,6 @@ import { dryHours } from './hourlyDay.js'
  *
  * Every figure is `null` when its input is: a row prints a dash, never a zero.
  */
-
-export type HourlyView = 'all' | 'temp' | 'rain' | 'wind' | 'sun'
-
-export const HOURLY_VIEWS: readonly { key: HourlyView; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'temp', label: 'Temp' },
-  { key: 'rain', label: 'Rain' },
-  { key: 'wind', label: 'Wind' },
-  { key: 'sun', label: 'Sun' },
-]
 
 export type HourRow = {
   /** The hour's start, epoch ms: the stamp the instantaneous figures carry. */
@@ -62,6 +50,8 @@ export type HourRow = {
   windFromDeg: number | null
   /** Minutes of bright sun in the hour; null is no answer. */
   sunMin: number | null
+  /** Sunlight on flat ground over the hour, W/m² (`THERMAL_MODEL`'s); null at night and for no answer. */
+  sunWm2: number | null
   /** Share of the sky in cloud over the hour, 0–100 (`THERMAL_MODEL`'s, beside the sun). */
   cloudPct: number | null
   /** The sun is up for some of the hour. Null when the sky series has no such hour. */
@@ -173,6 +163,7 @@ export function hourRows(
         windFromDeg: h.wind_dir_deg ?? null,
         // Night is `daylight: false`, said as a word; no minutes figure stands in for it.
         sunMin: sun === undefined || !sun.daylight ? null : round(sun.sun_min),
+        sunWm2: sun === undefined || !sun.daylight ? null : round(sun.shortwave_wm2),
         daylight: sun === undefined ? null : sun.daylight,
         cloudPct: round(sun?.cloud_pct ?? null),
         sky: skyByMs.get(ms + HOUR_MS) ?? null,
@@ -225,12 +216,6 @@ export function hourRows(
   }
 }
 
-/** The first row still ahead: the one whose hour covers now. Rows before it fold away on today. */
-export function firstAhead(rows: readonly HourRow[], nowMs: number): number {
-  const i = rows.findIndex((r) => r.ms + HOUR_MS > nowMs)
-  return i === -1 ? rows.length : i
-}
-
 /** A row's rain as a figure: `0`, `tr` under a hundredth, else `.04` or `1.2`. Null is a dash. */
 export function rowInches(inches: number | null): string | null {
   if (inches === null) return null
@@ -243,45 +228,4 @@ const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const
 export function compass(deg: number | null): string | null {
   if (deg === null || !Number.isFinite(deg)) return null
   return COMPASS[((Math.round(deg / 45) % 8) + 8) % 8] ?? null
-}
-
-const VIEW_KEY = 'wt6.hourlyView'
-const MODE_KEY = 'wt6.hourlyMode'
-
-/** Hourly as rows or as charts (owner, 2026-11-24: mockup `hourly-chart-view.html`, variant A). */
-export type HourlyMode = 'list' | 'chart'
-
-/** The List / Chart switch, remembered on this device; anything else reads as the list. */
-export function savedMode(): HourlyMode {
-  try {
-    return window.localStorage.getItem(MODE_KEY) === 'chart' ? 'chart' : 'list'
-  } catch {
-    return 'list'
-  }
-}
-
-export function saveMode(mode: HourlyMode): void {
-  try {
-    window.localStorage.setItem(MODE_KEY, mode)
-  } catch {
-    // Unavailable storage costs only the mode on the next open.
-  }
-}
-
-/** The picker's view, remembered on this device; storage that throws or holds junk reads as `all`. */
-export function savedView(): HourlyView {
-  try {
-    const v = window.localStorage.getItem(VIEW_KEY)
-    return HOURLY_VIEWS.some((o) => o.key === v) ? (v as HourlyView) : 'all'
-  } catch {
-    return 'all'
-  }
-}
-
-export function saveView(view: HourlyView): void {
-  try {
-    window.localStorage.setItem(VIEW_KEY, view)
-  } catch {
-    // Unavailable storage costs only the view on the next open.
-  }
 }

@@ -1,22 +1,21 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   windowValue,
-  type HourlyDay,
+  type HourlyDay as HourlyDayInfo,
   type HourlyReading,
   type HourlySample,
   type HourlySeries,
   type ReadingsDay,
   type SunHour,
 } from '@weatherteam6/types'
-import { HourlyRows, windNote } from '../components/HourlyRows.js'
+import { HourlyDay, defaultHour, type Hour } from '../components/HourlyDay.js'
 import { HOUR_MS } from '../components/charts/hourlySeries.js'
-import { chartColorsV2 } from '../components/charts/chartStyle.js'
-import { compass, firstAhead, hourRows, rowInches, scaleTop } from './hourlyRows.js'
+import { compass, hourRows, rowInches, scaleTop } from './hourlyRows.js'
 
 /**
- * The Hourly tab as rows (owner, 2026-11-24, `hourly-rows.html`): which sample
- * each figure comes from, what a gap prints, and what a city does not get.
+ * The Hourly tab's figures (`hourRows`) and the page built on them (`HourlyDay`):
+ * which sample each figure comes from, what a gap prints, and what a city does not get.
  */
 
 // UTC offset 0, so stamp n is n o'clock local.
@@ -53,7 +52,7 @@ function hour(h: number, over: Partial<HourlySample> = {}): HourlySample {
   }
 }
 
-const day = (local_date: string): HourlyDay => ({ local_date, has_deterministic: true, has_ensemble: true })
+const day = (local_date: string): HourlyDayInfo => ({ local_date, has_deterministic: true, has_ensemble: true })
 
 function series(hours: HourlySample[], over: Partial<HourlySeries> = {}): HourlySeries {
   return {
@@ -195,12 +194,6 @@ describe('hourRows — scales printed in the heads', () => {
 })
 
 describe('row helpers', () => {
-  it('folds only the hours already over, keeping the one covering now', () => {
-    const { rows } = hourRows(series(twoDays), DAY_1, CITY, label)
-    expect(firstAhead(rows, T0 + 9.5 * HOUR_MS)).toBe(9)
-    expect(firstAhead(rows, T0 - HOUR_MS)).toBe(0)
-  })
-
   it('prints rain as a figure, a trace as tr, a gap as null', () => {
     expect([rowInches(null), rowInches(0), rowInches(0.002), rowInches(0.04), rowInches(1.23)]).toEqual([null, '0', 'tr', '.04', '1.2'])
   })
@@ -210,72 +203,86 @@ describe('row helpers', () => {
   })
 })
 
-describe('HourlyRows — on screen', () => {
+describe('HourlyDay — on screen', () => {
+  const CLIMB = { first: 8, last: 18 }
   const render = (s: HourlySeries, showScore: boolean, readMs: number | null = null) =>
     renderToStaticMarkup(
-      <HourlyRows series={s} selectedDate={DAY_2} onSelectDate={() => {}} readMs={readMs} onRead={() => {}} showScore={showScore} />,
+      <HourlyDay
+        series={s}
+        selectedDate={DAY_2}
+        onSelectDate={() => {}}
+        readMs={readMs}
+        onRead={() => {}}
+        showScore={showScore}
+        climbHours={CLIMB}
+        rangeF={null}
+      />,
     )
+  // DAY_2 and the morning after, so the 11 PM hour has the stamp that closes it.
+  const full = [...twoDays, hour(48, { local_date: '2026-09-17' })]
 
-  it('offers the five views as pressed buttons, All first', () => {
-    const html = render(scored(), true)
-    for (const v of ['All', 'Temp', 'Rain', 'Wind', 'Sun']) expect(html).toContain(`>${v}</button>`)
-    expect(html).toMatch(/aria-pressed="true"[^>]*>All</)
+  it('draws the score bar, the hero score and the Rock tile for a crag, and none of them for a city', () => {
+    const crag = render(scored(full), true, Date.parse(at(37)))
+    expect(crag).toContain('data-hour-cell="80"')
+    expect(crag).toContain('data-hourly-score')
+    expect(crag).toContain('>Rock<')
+    const city = render(scored(full), false, Date.parse(at(37)))
+    expect(city).not.toContain('data-hour-cell')
+    expect(city).not.toContain('>Rock<')
+    expect(city).toContain('>Cloud<')
   })
 
-  it('has a score column for a crag and none for a city', () => {
-    expect(render(scored(), true)).toContain('>Score<')
-    expect(render(scored(), false)).not.toContain('>Score<')
+  it('shows the climbing hours plus one each side, not the night', () => {
+    const html = render(scored(full), true, Date.parse(at(37)))
+    // 7 AM to 7 PM: thirteen cells.
+    expect(html.match(/data-hour-cell=/g)?.length).toBe(13)
   })
 
-  it('prints a gap as a dash', () => {
-    const gaps = twoDays.map((h) => (h.local_date === DAY_2 ? { ...h, temp_c_p50: null } : h))
-    expect(render(series(gaps), false)).toContain('>—<')
+  it('reads the hour the header holds, and names it over the tiles', () => {
+    expect(render(scored(full), true, Date.parse(at(37)))).toContain('At 1 PM')
+    expect(render(scored(full), true, Date.parse(at(40)))).toContain('At 4 PM')
   })
 
-  it('draws an unanswered hour’s track dashed, and a measured zero solid', () => {
-    // The day after, so the 11 PM row has the stamp that closes its hour.
-    const full = [...twoDays, hour(48, { local_date: '2026-09-17' })]
-    // The All view draws no bars; open the Temp view as a remembered choice.
-    vi.stubGlobal('window', { localStorage: { getItem: () => 'temp', setItem: () => {} } })
-    expect(render(series(full), false)).not.toContain('data-gap')
+  it('prints a gap as a dash and draws an unanswered hour dashed, a measured zero solid', () => {
+    // Sun answered for every hour, a measured 0 at night: nothing is dashed.
+    const sun: SunHour[] = full.map((h) => ({ valid_at: h.valid_at, local_date: h.local_date, daylight: true, sun_min: 0, shortwave_wm2: 0, cloud_pct: 90 }))
+    const sky = { sky: { model: 'gfs_seamless', hours: [], sun, days: [] } }
+    expect(render(series(full, sky), false, Date.parse(at(37)))).not.toContain('data-gap')
+    // No sun answered at all is a dashed lane, never an empty one.
+    expect(render(series(full), false, Date.parse(at(37)))).toContain('data-gap')
     const gaps = full.map((h) => (h.local_date === DAY_2 ? { ...h, temp_c_p50: null } : h))
-    expect(render(series(gaps), false)).toContain('data-gap')
-    vi.unstubAllGlobals()
-  })
-
-  it('opens the hour the header reads, with every figure labelled', () => {
-    const html = render(scored(), true, Date.parse(at(30)))
-    expect(html).toContain('aria-expanded="true"')
-    expect(html).toContain('Dew point')
-    expect(html).toContain('from W')
-    // On a crag Score takes Gusts' tile, so gusts ride in Wind's note.
-    expect(html).toContain('from W, gusts')
-    expect(html).not.toContain('>Gusts<')
-    const city = render(scored(), false, Date.parse(at(30)))
-    expect(city).toContain('Gusts')
-    expect(city).not.toContain('from W, gusts')
-  })
-
-  it('shades a good hour’s row, never the figures opened under it', () => {
-    // 13:00 sits inside the fixture's good window (13:00–16:00).
-    const html = render(scored(twoDays, [readingsDay(DAY_2, 80)]), true, Date.parse(at(37)))
-    const shade = chartColorsV2.goodHours
-    expect(html).toMatch(new RegExp(`<button[^>]*aria-expanded="true"[^>]*background:${shade.replace(/[()]/g, '\\$&')}`))
-    expect(html).not.toMatch(/<li[^>]*background/)
-    // A row outside the window keeps bareButton's none, not the browser's grey button face.
-    expect(html).toMatch(/aria-label="5 PM"[^>]*background:none/)
-  })
-
-  it('writes Wind’s note with a dash for an unanswered gust, never dropping it', () => {
-    expect(windNote('SW', 9)).toBe('from SW, gusts\u00a09')
-    expect(windNote('SW', null)).toBe('from SW, gusts\u00a0—')
-    expect(windNote(null, null)).toBe('gusts\u00a0—')
-    expect(windNote('SW', undefined)).toBe('from SW')
-    expect(windNote(null, undefined)).toBeNull()
+    const html = render(series(gaps, sky), false, Date.parse(at(37)))
+    expect(html).toContain('>—<')
+    expect(html).toContain('data-gap')
   })
 
   it('says when a scored day has no good hours, and nothing for a day the readings never reached', () => {
-    expect(render(scored(twoDays, [{ ...readingsDay(DAY_2, 30), window: null }]), true)).toContain('No good hours on')
-    expect(render(scored(twoDays, []), true)).not.toContain('good hours')
+    expect(render(scored(full, [{ ...readingsDay(DAY_2, 30), window: null }]), true)).toContain('No good hours on')
+    expect(render(scored(full, []), true)).not.toContain('good hours')
+  })
+
+  it('names the model only for the figures it answered', () => {
+    const html = render(series(full), false, Date.parse(at(37)))
+    expect(html).toContain('dew point, gusts and wind direction are')
+    expect(html).not.toContain('sunlight on flat ground: the lane')
+  })
+})
+
+describe('defaultHour', () => {
+  const h = (hr: number, score: number | null, figures = true): Hour =>
+    ({ t: { hour: hr, startMs: T0 + hr * HOUR_MS, score }, r: figures ? {} : null }) as unknown as Hour
+  const hours = [h(7, 40, false), h(8, 60), h(9, 90), h(10, 70)]
+
+  it('takes the hour the route holds, then now, then the good window, then the best score', () => {
+    expect(defaultHour(hours, T0 + 10 * HOUR_MS, T0 + 8.5 * HOUR_MS, null)?.t.hour).toBe(10)
+    expect(defaultHour(hours, null, T0 + 8.5 * HOUR_MS, T0 + 10 * HOUR_MS)?.t.hour).toBe(8)
+    expect(defaultHour(hours, null, null, T0 + 10 * HOUR_MS)?.t.hour).toBe(10)
+    expect(defaultHour(hours, null, null, null)?.t.hour).toBe(9)
+  })
+
+  it('ignores a held hour on another day, and opens a city on its first hour with figures', () => {
+    expect(defaultHour(hours, T0 + 40 * HOUR_MS, null, null)?.t.hour).toBe(9)
+    const city = [h(7, null, false), h(8, null), h(9, null)]
+    expect(defaultHour(city, null, null, null)?.t.hour).toBe(8)
   })
 })

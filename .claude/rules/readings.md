@@ -70,7 +70,8 @@ What a reading may say, where it comes from, and what the client may assume of t
   2026-12-06, `packages/types/src/dayStrip.ts`).
 - **Sun is minutes of bright sunshine, from `THERMAL_MODEL`** (#469–#472;
   `lib/runs/skySeries.ts`, `packages/types/src/sky.ts`; Daily's Sun stat is `sunDayHours`, hours only, a range with "forecasts differ" under it, and Hourly's
-  Sun view). "Forecasts differ" compares GFS, ECMWF and ICON (`SUN_DIFFER_MIN`,
+  Sun tile; Hourly's Sun lane draws strength instead, `shortwave_wm2` on a printed 0–500 W/m²
+  scale, owner 2026-12-10, so a weak winter hour of full sun is not a full bar). "Forecasts differ" compares GFS, ECMWF and ICON (`SUN_DIFFER_MIN`,
   `compare:sky`), never GEM. **A gap is `Sun —` or a dashed mark, never "No sun", "None" or an
   empty bar.** Flat ground only, said on the card. The Sources footer names the model only
   once an hour of sunshine was answered.
@@ -127,14 +128,14 @@ What a reading may say, where it comes from, and what the client may assume of t
   hero prints the hour covering now as its one score, named `Score at <hour>`, with the
   day's window below it. **The day's score is Daily's** (owner, 2026-12-09, Today K; Next
   days' Today column from 2026-10-29), never in the hero or a Today card's aside. Hourly's slim header follows
-  the hour opened, or read on its charts (`Today 7 PM`). **Hourly's header is the crag's name as its headline
-  and that score, with no line of figures** (owner, 2026-10-20): the opened row lists the
-  hour's figures, each labelled; in Chart mode each chart's chip does. **Under the
+  the hour read on its slider (`Today 7 PM`). **Hourly's header is the crag's name as its headline
+  and that score, with no line of figures** (owner, 2026-10-20): the page's hero and the
+  hour's tiles list its figures, each labelled (owner, 2026-12-09, `HourlyDay.tsx`). **Under the
   saved-place switcher no slim header prints the name again** (owner, 2026-12-06): the
   switcher's underlined choice names the crag, and the name stays only for a screen reader.
-- **A figure printed beside a chart is the series the chart draws.** Hourly's rows print
-  the ensemble medians (`temp_c_p50`, `wind_kmh_p50`; gusts as `max(wind_gust_kmh, p50)`),
-  so Hourly's charts (drawn from the same rows) and a city's figure in its slim header use
+- **A figure printed beside a chart is the series the chart draws.** Hourly's hero and tiles print
+  the ensemble medians (`temp_c_p50`, `wind_kmh_p50`; gusts as `max(wind_gust_kmh, p50)`,
+  through `hourRows`), so Hourly's lanes (drawn from the same rows) and a city's figure in its slim header use
   those too. On
   2026-10-20 the header printed deterministic `temp_c` (47°) over a chart reading 50°.
   Before adding a figure near a chart, grep which field the chart plots.
