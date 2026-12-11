@@ -68,6 +68,11 @@ function goodText(tile: TripDayTile): string {
   return w == null ? 'None' : w.value
 }
 
+/** The good hours in the band's own green; no window, or no reading, stays plain. */
+function goodColor(tile: TripDayTile): string | undefined {
+  return tile.kind === 'scored' && tile.summary.score !== null && tile.summary.window != null ? colors.good : undefined
+}
+
 function rockText(tile: TripDayTile): string {
   return tile.kind === 'scored' ? (tile.summary.readings[0]?.value ?? EM_DASH) : EM_DASH
 }
@@ -90,13 +95,13 @@ const dayNum = (iso: string): string => String(dateParts(iso)?.day ?? '')
 function Stat({ label, children, color }: { label: string; children: ReactNode; color?: string }) {
   return (
     <span style={{ whiteSpace: 'nowrap' }}>
-      <span style={{ color: colorsV2.txtMuted }}>{label} </span>
-      <span style={{ color: color ?? colorsV2.txt2 }}>{children}</span>
+      <span style={{ color: colorsV2.txtTab }}>{label} </span>
+      <span style={{ color: color ?? colorsV2.txt1, fontWeight: 600 }}>{children}</span>
     </span>
   )
 }
 
-const statLine: CSSProperties = { ...typeV2.statLabel, color: colorsV2.txtTab, display: 'flex', flexWrap: 'wrap', columnGap: '10px', rowGap: '2px' }
+const statLine: CSSProperties = { ...typeV2.statLabel, fontSize: '14px', lineHeight: '18px', color: colorsV2.txt2, display: 'flex', flexWrap: 'wrap', columnGap: '12px', rowGap: '2px' }
 
 // ---------------------------------------------------------------------------
 // A: the trip as Daily's rows.
@@ -142,7 +147,7 @@ export function TripDays({ crag, span, onOpenDay }: { crag: TripCrag; span: Stri
             <span style={{ ...statLine, gridColumn: '2 / -1' }}>
               {scored ? (
                 <>
-                  <Stat label="Good">{goodText(tile)}</Stat>
+                  <Stat label="Good" color={goodColor(tile)}>{goodText(tile)}</Stat>
                   <Stat label="Rock">{rockText(tile)}</Stat>
                 </>
               ) : tile.scoredFrom !== null ? (
@@ -283,7 +288,7 @@ export function TripCrags({
               <span style={{ ...statLine, gridColumn: '1 / -1' }}>
                 {tile.kind === 'scored' ? (
                   <>
-                    <Stat label="Good">{goodText(tile)}</Stat>
+                    <Stat label="Good" color={goodColor(tile)}>{goodText(tile)}</Stat>
                     <Stat label="Rock">{rockText(tile)}</Stat>
                   </>
                 ) : tile.scoredFrom !== null ? (
@@ -347,7 +352,7 @@ export function TripRain({ crag, tripDays }: { crag: TripCrag; tripDays: number 
         </span>
         {crag.tiles.map((t, i) => (
           <span key={t.local_date} style={{ ...typeV2.rowSmall, textAlign: 'center', lineHeight: '15px', marginTop: '4px' }}>
-            <span style={{ color: colorsV2.txtMuted }}>{dayName(t.local_date)}</span>
+            <span style={{ color: colorsV2.txt2 }}>{dayName(t.local_date)}</span>
             <br />
             <span style={{ color: colorsV2.rain }}>{formatPrecipIn(amounts[i] ?? null)}</span>
           </span>
@@ -428,7 +433,7 @@ export function TripRainByCrag({ crags }: { crags: readonly TripCrag[] }) {
               borderTop: i === 0 ? 'none' : `1px solid ${colorsV2.line}`,
             }}
           >
-            <span style={{ ...typeV2.lineLabel, overflowWrap: 'anywhere' }}>{c.name}</span>
+            <span style={{ ...typeV2.lineLabel, color: colorsV2.txt1, overflowWrap: 'anywhere' }}>{c.name}</span>
             <span style={{ ...typeV2.lineFigure, color: parts === null ? colorsV2.txtMuted : colorsV2.txt1 }}>
               {parts === null ? (c.forecastFailed ? 'Couldn’t load' : 'No total yet') : parts.likely}
             </span>
