@@ -161,6 +161,9 @@ export function TripScreen() {
   }
 
   const span = stripHours(climbHours ?? effectiveClimbHours(prefs.data ?? DEFAULT_PREFERENCES))
+  // Profile hours shape the strips of a trip without its own; drawing the default
+  // first would jump once they load. A failed read falls back to the default.
+  const spanReady = climbHours !== null || !prefs.isPending
   const tripCrag = (id: string) =>
     buildTripCrag({
       locationId: id,
@@ -207,6 +210,8 @@ export function TripScreen() {
         names={new Map(ids.map((id) => [id, byId.get(id)?.name ?? 'Crag']))}
         onOpenCrag={(id) => void navigate(tripCragPath(trip.data.id, id))}
       />
+    ) : !spanReady ? (
+      <Skeleton height={220} />
     ) : focus !== null ? (
       <TripCragView
         crag={tripCrag(focus)}
