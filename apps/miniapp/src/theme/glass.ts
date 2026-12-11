@@ -106,22 +106,12 @@ export const glassLegend: CSSProperties = {
   boxShadow: layers(glass.dockLayers),
 }
 
-/** The crag's floating dock. */
+/** A floating pill on the Map: its locate, layer and radar controls. */
 export const glassDock: CSSProperties = {
   ...pane('dock'),
   borderRadius: `${radius.full}px`,
   boxShadow: layers(glass.dockLayers),
 }
 
-/**
- * What is chosen, in the mockup's aqua (owner, 2026-10-19): a tab's pill in the
- * dock and the app bar. The words on it take `colorsV2.brandInk` when lit in
- * the bar, `txt1` in the dock, as the mockup has them.
- */
-export const selection = {
-  fill: withOpacity(colorsV2.brand, 0.2),
-  ring: withOpacity(colorsV2.brandInk, 0.3),
-} as const
-
-/** The app's bottom bar. */
+/** Both bottom bars: the app's sections, and a crag's tabs while one is open. */
 export const glassBar: CSSProperties = { ...pane('bar'), boxShadow: layers(glass.barLayers) }

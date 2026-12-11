@@ -136,7 +136,8 @@ only tool. What still holds:
 - **Durations and curves are the `motion` tokens** (`packages/design`), and
   `globals.css` settles every transition at once under `prefers-reduced-motion`.
 - Motion answers something: a person's action, or data arriving. The behaviours shipped
-  (owner picks, 2026-10-01) — the bottom bar's sliding pill (no overshoot); the press,
+  (owner picks, 2026-10-01) — the bottom bar's chosen glyph filling and landing on
+  Construct's `tab-bar` spring (2026-12-10, which replaced the sliding pill); the press,
   which dims at once so a tap shows before a slow screen arrives and shrinks to 97% over
   160 ms; the location tabs' underline and the Hourly day strip's underline sliding to the
   choice; Measurements growing open; a score that a new run changes rolling to its new
@@ -155,5 +156,5 @@ only tool. What still holds:
   with a `view-transition-name`, an opacity below 1, a filter, a mask, a clip-path, a
   `will-change` of one of those, or an animation still holding opacity confines the pane's
   blur to that ancestor, so the page behind reads sharp through the fill. Put such
-  properties on the pane itself (the dock carries its own `view-transition-name` and rise),
+  properties on the pane itself (a crag's bar carries its own `view-transition-name` and rise),
   and fill entrance animations `backwards`, never `both` or `forwards`.
