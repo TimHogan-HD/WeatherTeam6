@@ -115,8 +115,7 @@ Trip outlooks, recorded trends, editing, and the ended-trip summary.
 - **The trip screen joins two sources on `local_date`, one per figure** (`lib/trips.ts`,
   `tripDayTiles`): score, Dryness and Friction from the crag's `/hourly` readings through
   `summarizeReadings`, as everywhere;
-  high, low, chance and amount from the trip outlook for every day, so no tile mixes two
-  sources for one figure. **Agreement** is `agreementShare` (`packages/types/tripCopy.ts`),
-  the majority side of `members_wet` against the rest, withheld when either is unknown, and
-  never called confidence. A trend point with `days_covered < trip_days` is drawn hollow, and
+  high, low, chance and amount from the trip outlook for every day, so no row mixes two
+  sources for one figure. No trip screen shows agreement since the trips redesign (owner,
+  2026-12-11, option A); if it returns it is a count of runs, never called confidence. A trend point with `days_covered < trip_days` is drawn hollow, and
   a change chip compares only points that covered the same days.

@@ -392,7 +392,7 @@ The windows are `scoring.md` § State machine: days 0–6 scored from the readin
 weather only from the outlook (Trips), nothing beyond. There are no climate normals.
 
 **p10/p50/p90 never appear in prose.** A spread is labelled **Range**, not "8 in 10 runs"
-(owner, 2026-10-02); agreement is said in plain words (`AGREEMENT_MEANING`).
+(owner, 2026-10-02). No trip screen draws an agreement figure since 2026-12-11.
 
 ---
 
@@ -568,13 +568,15 @@ crags as a grid. The data rules are `trips.md`; this is the screen.
   what changed.
 - **`/trips/:tripId` with one crag** opens on that crag (`TripCragView.tsx`). The eyebrow is
   the crag, the title the trip, the meta its dates, timing and rock.
-  - A tile per trip day, three to a row. A scored tile is the score in its rung's colour,
-    Dryness, then high, chance and amount. A day not scored yet is dashed, "—", "scored
-    from 3 Oct", and the weather.
-  - A tile opens its card: Dryness and Score pills, good hours, high and low, rain chance and
-    amount, "Hourly ›" (that day on the crag's Hourly tab), and a small **Agreement** chip.
-  - **Rain over the trip**: the likely total, its **Range** as a bar, each day's amount, and
-    "All 3 days" or "2 of 3 days".
+  - **Your days** (owner, 2026-12-11, option A of the trips redesign; `TripDays.tsx`): one
+    row per trip day as Daily's, the day and date, an hour strip over the trip's climbing
+    hours (guide-line bars, rain lane, hour ticks) and the day's score, then a line of Good
+    hours, Rock, Air high/low and Rain chance and amount. A scored row opens that day on the
+    crag's Hourly tab. A day past the readings has gaps in its strip, no score, "Scored from
+    3 Oct" and its weather. No Agreement chip.
+  - **Rain over the trip**: the likely total, its **Range** as text, each day's amount as a
+    guide-line bar on a printed scale (0 to at least 0.10 in), and "All 3 days" or "2 of 3
+    days". A dry day draws no bar.
   - **Forecast trend**, behind "By day" / "Whole trip" chips (owner, 2026-10-13), each
     opening with a line saying what it compares, no score in either. *By day*: per trip day,
     the first recorded forecast as a dashed bar and the latest as a solid one (rain, inches,
@@ -583,10 +585,11 @@ crags as a grid. The data rules are `trips.md`; this is the screen.
     as a line, x the recording time ("Forecast made on →"), with change chips. Before any
     recording: "Trend starts after the next forecast update."
   - "Edit trip"; "Delete trip", then "Tap again to delete" (no `confirm()`).
-- **With several crags**, a crag-by-day grid (`TripCragGrid.tsx`; a scored cell: score,
-  Dryness, amount; a dashed one: high, chance, amount), each crag's likely total and range,
-  and Delete. A crag opens `/trips/:tripId/crag/:locationId`. The grid scrolls sideways
-  inside its card on a long trip.
+- **With several crags**, the Conditions list's form (`TripCrags`): a picker of the trip's
+  days (a dot on a day some crag scores 60 or more), then a row per crag for the picked day,
+  best first, each with its hour strip and the same line as a one-crag row; a crag whose
+  forecast or scores failed is named under them. Then each crag's likely total and range.
+  A crag opens `/trips/:tripId/crag/:locationId`.
 - **An ended trip is a look back** (`TripLookBack.tsx`): per day, how it turned out beside
   what was forecast, the nearest gauges' rain, a quiet **How was it?**, and **Plan again**.
   Ended trips are kept, never nudged toward deletion (`trips.md`).

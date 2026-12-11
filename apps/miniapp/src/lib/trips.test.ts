@@ -12,7 +12,6 @@ import {
   outlookState,
   planAgainDraft,
   rainChangeChip,
-  readingWords,
   splitTrips,
   tripDates,
   tripDayTiles,
@@ -81,7 +80,7 @@ describe('tripDayTiles', () => {
     expect(sat?.weather?.highC).toBe(14)
   })
 
-  it('takes its words from the readings, and the chance and agreement from the members', () => {
+  it('takes its words from the readings, and the chance from the members', () => {
     const [thu] = tripDayTiles({
       dates: ['2026-10-08'],
       today: TODAY,
@@ -89,9 +88,8 @@ describe('tripDayTiles', () => {
       outlook: [outlookDay('2026-10-08')],
       readings: readings([readingsDay('2026-10-08', 86)]),
     })
-    expect(thu?.kind === 'scored' && readingWords(thu.summary)).toBe('Dry')
+    expect(thu?.kind === 'scored' && thu.summary.readings.map((f) => f.value).join(' · ')).toBe('Dry')
     expect(thu?.weather?.chance).toBe(0.18)
-    expect(thu?.weather?.agreement).toBe(0.82)
   })
 
 

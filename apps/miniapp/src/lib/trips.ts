@@ -1,5 +1,4 @@
 import {
-  agreementShare,
   ROCK_LABELS,
   cToFDelta,
   formatPrecipIn,
@@ -153,8 +152,6 @@ export type DayWeather = {
   /** `members_wet / member_count`, 0-1. */
   chance: number | null
   precipMm: number | null
-  /** `agreementShare`, 0.5-1. `null` withholds the chip. */
-  agreement: number | null
 }
 
 export function dayWeather(day: OutlookDay): DayWeather {
@@ -163,7 +160,6 @@ export function dayWeather(day: OutlookDay): DayWeather {
     lowC: day.temp_c_min,
     chance: rainChanceShare(day),
     precipMm: day.precip_mm_mean,
-    agreement: agreementShare(day),
   }
 }
 
@@ -215,12 +211,6 @@ export function tripDayTiles(input: {
     const from = addDays(local_date, -SCORED_DAYS_AHEAD)
     return { kind: 'unscored', local_date, weather, scoredFrom: input.isCrag && from > input.today ? from : null }
   })
-}
-
-/** `Dry · Great`, the day's two words. `null` when neither was read. */
-export function readingWords(summary: ReadingsSummary): string | null {
-  if (summary.readings.length === 0) return null
-  return summary.readings.map((f) => f.value).join(' · ')
 }
 
 /** A share as `18%`. */
