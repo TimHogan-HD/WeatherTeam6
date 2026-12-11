@@ -234,7 +234,10 @@ export function TripCrags({
   onOpenCrag: (id: string) => void
 }) {
   const firstScored = dates.find((d) => bestScore(crags, d) !== null) ?? dates[0] ?? ''
-  const [picked, setPicked] = useState(firstScored)
+  // Unpicked, the day follows the first scored one, so readings that land after
+  // the outlook move it there (defect class 7); a tap then holds the reader's day.
+  const [chosen, setPicked] = useState<string | null>(null)
+  const picked = chosen ?? firstScored
   const rows = crags
     .map((c) => ({ c, tile: c.tiles.find((t) => t.local_date === picked) }))
     .sort((a, b) => (scoreOf(b.tile) ?? -1) - (scoreOf(a.tile) ?? -1))
