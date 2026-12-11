@@ -110,7 +110,7 @@ drops one is a regression:
 - "How the score works" (`ScoreExplainer`)
 - Sources (`SourcesFooter`)
 - Feedback
-- Agreement on trip days (`agreementShare`, `AGREEMENT_MEANING`)
+- ~~Agreement on trip days~~: removed by the owner's trips pick (2026-12-11, option A, PR #756)
 - rain amount and peak wind on Daily
 - alerts beside the score, which no alert withholds (owner, 2026-10-29)
 - the location identity facts

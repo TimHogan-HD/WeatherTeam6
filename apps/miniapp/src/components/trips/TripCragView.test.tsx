@@ -1,8 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { OutlookDay, TripDayTrend, TripOutlook, TripTrendPoint } from '@weatherteam6/types'
+import type { TrendSeries } from '../../lib/trips.js'
 import { renderInRouter } from '../../test/renderInRouter.js'
-import { rainTotalParts, TripCragView, TrendCard } from './TripCragView.js'
+import { TripCragView, TrendCard } from './TripCragView.js'
+import { buildTripCrag, rainTotalParts } from './TripDays.js'
 import { TripDayTrendChart } from './TripDayTrendChart.js'
 import { TripTrendChart } from './TripTrendChart.js'
 
@@ -24,20 +26,25 @@ function day(local_date: string): OutlookDay {
 const DATES = ['2026-10-08', '2026-10-09', '2026-10-10']
 const base = { locationId: 'loc', trip_days: 3 }
 
-function view(outlook: TripOutlook, trend: readonly TripTrendPoint[] = [], days: readonly TripDayTrend[] | null = null): string {
+const SPAN = { from: 8, to: 18 }
+
+function cragView(outlook: TripOutlook, dates: readonly string[], startDate: string, trend = settled<TrendSeries>({ points: [], days: null })): string {
+  const crag = buildTripCrag({ locationId: 'loc', name: 'Crag', dates, today: '2026-10-02', outlook, readings: null, series: null, isCrag: true, scoresFailed: null })
   return renderInRouter(
     <TripCragView
-      locationId="loc"
-      startDate="2026-10-08"
-      dates={DATES}
+      crag={crag}
+      startDate={startDate}
       today="2026-10-02"
       outlook={settled(outlook)}
-      readings={null}
-      isCrag
-      scoresFailed={null}
-      trend={settled({ points: trend, days })}
+      span={SPAN}
+      onOpenDay={() => {}}
+      trend={trend}
     />,
   )
+}
+
+function view(outlook: TripOutlook, trend: readonly TripTrendPoint[] = [], days: readonly TripDayTrend[] | null = null): string {
+  return cragView(outlook, DATES, '2026-10-08', settled({ points: trend, days }))
 }
 
 describe('TripCragView — the outlook states', () => {
@@ -46,18 +53,10 @@ describe('TripCragView — the outlook states', () => {
     expect(failed).toContain('Couldn&#x27;t load the forecast for this crag.')
     expect(failed).not.toContain('Forecast opens')
 
-    const notYet = renderInRouter(
-      <TripCragView
-        locationId="loc"
-        startDate="2026-10-30"
-        dates={['2026-10-30']}
-        today="2026-10-02"
-        outlook={settled<TripOutlook>({ ...base, utc_offset_seconds: 0, days: [], rain_total: null, high_c_range: null })}
-        readings={null}
-        isCrag
-        scoresFailed={null}
-        trend={settled({ points: [], days: null })}
-      />,
+    const notYet = cragView(
+      { ...base, utc_offset_seconds: 0, days: [], rain_total: null, high_c_range: null },
+      ['2026-10-30'],
+      '2026-10-30',
     )
     expect(notYet).toContain('Forecast opens 15 Oct.')
     expect(notYet).not.toContain('Couldn&#x27;t load')
@@ -73,7 +72,9 @@ describe('TripCragView — the outlook states', () => {
     })
     expect(html).toContain('2 of 3 days')
     expect(html).toContain('0.18 in')
-    expect(html).toContain('Agreement 82%')
+    // Past the readings a day is weather only, and says when it will be scored.
+    expect(html).toContain('Scored from')
+    expect(html).not.toContain('Agreement')
     expect(html).toContain('Trend starts after the next forecast update.')
   })
 
@@ -82,7 +83,7 @@ describe('TripCragView — the outlook states', () => {
     const total = { mean_mm: 0.05, p10_mm: -0.0004, p90_mm: 0.1, member_count: 50, days_covered: 3 }
     const outlook: TripOutlook = { ...base, utc_offset_seconds: 0, days: DATES.map(day), rain_total: total, high_c_range: { min: 16, max: 16 } }
     const html = view(outlook)
-    expect(html).toContain('Range 0.00–0.00 in')
+    expect(html).toContain('range 0.00–0.00 in')
     expect(html).not.toContain('-0.00')
     expect(rainTotalParts(outlook)?.range).toBe('0.00–0.00 in')
   })

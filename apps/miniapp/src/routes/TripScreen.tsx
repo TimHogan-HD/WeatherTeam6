@@ -5,6 +5,8 @@ import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { colorsV2, spacing } from '@weatherteam6/design/tokens'
 import {
   climbHoursLabel,
+  effectiveClimbHours,
+  stripHours,
   rockTypeLabel,
   type HourlySeries,
   type Location,
@@ -17,7 +19,9 @@ import { GuideCard } from '../components/guidebook/parts.js'
 import { InlineError, Skeleton } from '../components/States.js'
 import { SourcesNote, TripCragView, outlookModels, type QueryState } from '../components/trips/TripCragView.js'
 import { TripHead } from './Trips.js'
-import { TripCragGrid } from '../components/trips/TripCragGrid.js'
+import { TripCrags, TripRainByCrag, buildTripCrag } from '../components/trips/TripDays.js'
+import { usePreferences } from '../hooks/usePreferences.js'
+import { DEFAULT_PREFERENCES } from '@weatherteam6/types'
 import { TripLookBackGrid, TripLookBackView } from '../components/trips/TripLookBack.js'
 import { hourlyQuery } from '../hooks/useHourly.js'
 import { alertsQuery } from '../hooks/useWeather.js'
@@ -26,7 +30,7 @@ import { AlertBanner } from '../components/Alerts.js'
 import { useLocations } from '../hooks/useLocations.js'
 import { forgetTrip, useDeleteTrip, useTrip, useTripForecast, useTripSummary, useTripTrend } from '../hooks/useTrips.js'
 import { useNow } from '../hooks/useNow.js'
-import { NEW_TRIP_PATH, backTarget, checkInPath, editTripPath, tripCragPath } from '../lib/backTarget.js'
+import { NEW_TRIP_PATH, backTarget, checkInPath, editTripPath, hourlyDayPath, tripCragPath } from '../lib/backTarget.js'
 import type { DayReadings } from '../lib/overview.js'
 import {
   cragCount,
@@ -71,6 +75,7 @@ export function TripScreen() {
   const trend = useTripTrend(tripId)
   const locations = useLocations()
   const remove = useDeleteTrip()
+  const prefs = usePreferences()
   const [confirmingDelete, setConfirmingDelete] = useState(false)
 
   const ids = (trip.data?.locations ?? []).map((l) => l.locationId)
@@ -155,6 +160,23 @@ export function TripScreen() {
     }
   }
 
+  const span = stripHours(climbHours ?? effectiveClimbHours(prefs.data ?? DEFAULT_PREFERENCES))
+  // Profile hours shape the strips of a trip without its own; drawing the default
+  // first would jump once they load. A failed read falls back to the default.
+  const spanReady = climbHours !== null || !prefs.isPending
+  const tripCrag = (id: string) =>
+    buildTripCrag({
+      locationId: id,
+      name: byId.get(id)?.name ?? 'Crag',
+      dates: trip.data === undefined ? [] : tripDates(trip.data.startDate, trip.data.endDate),
+      today,
+      outlook: findOutlook(id),
+      readings: readingsFor(id),
+      series: hourly[ids.indexOf(id)]?.data ?? null,
+      isCrag: isCrag(id),
+      scoresFailed: scoresFailed(id),
+    })
+
   const body =
     trip.isPending ? (
       <Skeleton height={200} />
@@ -188,16 +210,16 @@ export function TripScreen() {
         names={new Map(ids.map((id) => [id, byId.get(id)?.name ?? 'Crag']))}
         onOpenCrag={(id) => void navigate(tripCragPath(trip.data.id, id))}
       />
+    ) : !spanReady ? (
+      <Skeleton height={220} />
     ) : focus !== null ? (
       <TripCragView
-        locationId={focus}
+        crag={tripCrag(focus)}
         startDate={trip.data.startDate}
-        dates={tripDates(trip.data.startDate, trip.data.endDate)}
         today={today}
         outlook={outlookQuery(focus)}
-        readings={readingsFor(focus)}
-        isCrag={isCrag(focus)}
-        scoresFailed={scoresFailed(focus)}
+        span={span}
+        onOpenDay={(date) => void navigate(hourlyDayPath(focus, date))}
         trend={trendFor(focus)}
       />
     ) : forecast.isPending ? (
@@ -207,19 +229,15 @@ export function TripScreen() {
         <InlineError message="Couldn't load the trip forecast." onRetry={() => void forecast.refetch()} />
       </GuideCard>
     ) : (
-      <TripCragGrid
-        dates={tripDates(trip.data.startDate, trip.data.endDate)}
-        today={today}
-        crags={ids.map((id) => ({
-          locationId: id,
-          name: byId.get(id)?.name ?? 'Crag',
-          outlook: findOutlook(id),
-          readings: readingsFor(id),
-          isCrag: isCrag(id),
-          scoresFailed: scoresFailed(id),
-        }))}
-        onOpenCrag={(id) => void navigate(tripCragPath(trip.data.id, id))}
-      />
+      <div style={stack(spacing.listGapLg)}>
+        <TripCrags
+          crags={ids.map(tripCrag)}
+          dates={tripDates(trip.data.startDate, trip.data.endDate)}
+          span={span}
+          onOpenCrag={(id) => void navigate(tripCragPath(trip.data.id, id))}
+        />
+        <TripRainByCrag crags={ids.map(tripCrag)} />
+      </div>
     )
 
   return (
@@ -239,7 +257,6 @@ export function TripScreen() {
               <SourcesNote
                 // One crag's screen names only the models its own outlook read.
                 models={outlookModels(focus === null ? forecast.data : forecast.data?.filter((o) => o.locationId === focus))}
-                agreement
               />
             )}
             <div style={{ ...row(spacing.sectionGap), justifyContent: 'space-between', flexWrap: 'wrap' }}>
