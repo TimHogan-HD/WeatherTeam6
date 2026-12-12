@@ -72,7 +72,8 @@ domain guard.
   against 149 for the unsmoothed median (five crags, 14 days, #533).
   On rock that breaks when wet, any wetting rain still falling also labels the hour `wet`
   (`fallingOn`), so drizzle under that line never reads Drying or joins a best window on
-  that rock; its score keeps the scaled dent.
+  that rock; from `WET_MM` (0.05 mm) up that hour scores 0 (owner, 2026-12-12, `finish`),
+  so it never reads Wet beside a climbable number. The clock's own dent stands once it stops.
 - **Rain size:** rain of `x` inches on dry rock needs
   `MAX_HOURS[rock] × min(1, √(x / 0.4))` hours, so 0.4" needs the rock type's full window
   and a small shower needs less.
