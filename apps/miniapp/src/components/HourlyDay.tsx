@@ -188,21 +188,39 @@ const SUN_TOP_WM2 = 500
  * printed scale, and a soft column behind the hour read. `gap` is an
  * unanswered hour, dashed, never an empty bar; `empty` is a reading of
  * nothing (no chance, no sun, night), drawn as no bar over the baseline.
+ * Each hour's figure sits over its bar, the hour read in bold (owner,
+ * 2026-12-12, option C: bars with no values could not be read), so the lane
+ * needs no axis; its header still names the unit and scale.
  */
-function Lane({ label, scale, hours, picked, fill }: { label: string; scale: string; hours: readonly Hour[]; picked: number; fill: (h: Hour) => LaneFill }) {
+function Lane({
+  label,
+  scale,
+  hours,
+  picked,
+  fill,
+  figure,
+}: {
+  label: string
+  scale: string
+  hours: readonly Hour[]
+  picked: number
+  fill: (h: Hour) => LaneFill
+  /** The hour's own figure, printed over its bar (owner, 2026-12-12: the lanes had no values); null prints nothing. */
+  figure: (h: Hour) => string | null
+}) {
   return (
     <div style={{ marginTop: '24px' }}>
       <p style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px', margin: '0 0 9px' }}>
         <span style={{ ...typeV2.statLabel, fontWeight: 600, color: colorsV2.txt2 }}>{label}</span>
         <span style={{ ...typeV2.keyRow, fontSize: '12.5px', color: colorsV2.txtMuted, textAlign: 'right' }}>{scale}</span>
       </p>
-      <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: `repeat(${hours.length}, minmax(0, 1fr))`, columnGap: '2px', height: '30px' }}>
+      <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: `repeat(${hours.length}, minmax(0, 1fr))`, columnGap: '2px', height: '30px', marginTop: '14px' }}>
         {/* Guides first, so the bars paint over them. */}
-        {[1 / 3, 2 / 3].map((y) => (
+        {[1 / 3, 2 / 3].map((at) => (
           <i
-            key={y}
+            key={at}
             aria-hidden="true"
-            style={{ position: 'absolute', left: 0, right: 0, bottom: `${(y * 100).toFixed(2)}%`, height: 0, borderTop: `1px dashed ${colorsV2.line}`, display: 'block', pointerEvents: 'none' }}
+            style={{ position: 'absolute', left: 0, right: 0, bottom: `${(at * 100).toFixed(2)}%`, height: 0, borderTop: `1px dashed ${colorsV2.line}`, display: 'block', pointerEvents: 'none' }}
           />
         ))}
         <i aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '1px', background: colorsV2.line, display: 'block', pointerEvents: 'none' }} />
@@ -235,6 +253,27 @@ function Lane({ label, scale, hours, picked, fill }: { label: string; scale: str
                     display: 'block',
                   }}
                 />
+              )}
+              {figure(h) === null ? null : (
+                <span
+                  data-lane-figure=""
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    left: '-4px',
+                    right: '-4px',
+                    bottom: `calc(${typeof f === 'string' ? 0 : Math.max(f.v <= 0 ? 0 : Math.max(8, Math.min(1, f.v) * 100), f.cap === undefined ? 0 : Math.min(1, f.cap) * 100)}% + ${typeof f !== 'string' && f.cap !== undefined ? 4 : 2}px)`,
+                    textAlign: 'center',
+                    fontSize: '10.5px',
+                    lineHeight: 1,
+                    fontWeight: on ? 700 : 500,
+                    color: on ? colorsV2.txt1 : colorsV2.txt2,
+                    fontVariantNumeric: 'tabular-nums',
+                    pointerEvents: 'none',
+                  }}
+                >
+                  {figure(h)}
+                </span>
               )}
               {typeof f === 'string' || f.cap === undefined ? null : (
                 <i style={{ position: 'absolute', left: 0, right: 0, bottom: `${Math.min(1, f.cap) * 100}%`, height: '2px', marginBottom: '-1px', background: colorsV2.gust, display: 'block' }} />
@@ -359,7 +398,6 @@ function HourByHour({
 
   return (
     <div
-      ref={ref}
       role="slider"
       tabIndex={0}
       aria-label="Hour"
@@ -380,6 +418,7 @@ function HourByHour({
       onKeyDown={onKeyDown}
       style={{ position: 'relative', touchAction: 'pan-y', cursor: 'pointer', userSelect: 'none', outlineOffset: '6px' }}
     >
+      <div ref={ref} style={{ position: 'relative' }}>
       {showScore ? <ScoreCells hours={hours} /> : null}
       {nowHour !== null && nowHour !== picked && showScore ? (
         <i aria-hidden="true" style={{ position: 'absolute', top: '-9px', left: centre(nowHour), width: '5px', height: '5px', marginLeft: '-2.5px', borderRadius: '50%', background: colorsV2.txt1 }} />
@@ -393,6 +432,7 @@ function HourByHour({
       <StripScale span={{ from: first, to: last }} style={{ marginTop: '10px' }} />
       <Lane
         label="Air"
+        figure={(h) => (h.r?.tempF == null ? null : `${Math.round(h.r.tempF)}°`)}
         scale={lo === null || hi === null ? `°F ${EM_DASH}` : `${lo}–${hi}°${anyInRange ? ` · light is your ${range.low}–${range.high}°` : ` · under or over your ${range.low}–${range.high}°`}`}
         hours={hours}
         picked={picked}
@@ -406,6 +446,7 @@ function HourByHour({
       <Lane
         label="Rain"
         scale="chance in the hour, 0–100%"
+        figure={(h) => (h.r?.chancePct == null || h.r.chancePct <= 0 ? null : `${Math.round(h.r.chancePct)}`)}
         hours={hours}
         picked={picked}
         fill={(h) => (h.r?.chancePct == null ? 'gap' : { v: h.r.chancePct / 100, color: h.t.rain ? colorsV2.rain : colorsV2.rainLine })}
@@ -413,6 +454,7 @@ function HourByHour({
       <Lane
         label="Wind"
         scale={`0–${scale.windTopMph} mph · line is the gust`}
+        figure={(h) => (h.r?.windMph == null ? null : `${Math.round(h.r.windMph)}`)}
         hours={hours}
         picked={picked}
         fill={(h) =>
@@ -424,6 +466,7 @@ function HourByHour({
       <Lane
         label="Sun"
         scale={`sunlight on flat ground, 0–${SUN_TOP_WM2} W/m²`}
+        figure={(h) => (h.r?.sunWm2 == null || h.r.sunWm2 <= 0 || sunLevel(h.t) === 'dark' ? null : `${Math.round(h.r.sunWm2)}`)}
         hours={hours}
         picked={picked}
         fill={(h) => {
@@ -434,6 +477,7 @@ function HourByHour({
           return { v: Math.min(1, h.r.sunWm2 / SUN_TOP_WM2), color: colorsV2.sun }
         }}
       />
+      </div>
     </div>
   )
 }
@@ -499,7 +543,6 @@ function HourTiles({ h, hours, scale, rangeF, showScore }: { h: Hour; hours: rea
         label="Air"
         value={tempText(r?.tempF)}
         gauge={r?.lowF == null || r.highF == null ? [] : [{ a: sc(r.lowF), b: sc(r.highF), color: colorsV2.airNeutral }]}
-        ticks={[sc(range.low), sc(range.high)]}
         note={r?.lowF == null || r.highF == null ? null : `likely ${r.lowF}–${r.highF}°\nyours ${range.low}–${range.high}°`}
       />
       <Tile

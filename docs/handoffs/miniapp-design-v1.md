@@ -231,7 +231,7 @@ own colour and `hourWord`, the day's good hours or "No good hours" only when the
 found none, then Rock, Air, Wind and Rain); "Hour by hour", Today's score bar over the
 reader's climbing hours plus one each side (`stripHours`) with Air, Rain, Wind and Sun as
 guide-line bar lanes on the same columns (owner, 2026-12-10: narrow rounded bars, faint guides at
-thirds of the scale, a soft column behind the hour read), each with its scale printed (Sun is strength on 0–500 W/m²,
+thirds of the scale, a soft column behind the hour read; owner, 2026-12-12: each hour's figure printed over its bar, the hour read in bold), each with its scale printed (Sun is strength on 0–500 W/m²,
 owner 2026-12-10, its tile minutes); the score bar carries a faint tick between hours of one
 run (owner, 2026-12-10: so it does not read as one pastel stick); one slider covers the bar and
 lanes (drag, or arrows/Home/End), and the slim header follows the hour read. "At <hour>"
