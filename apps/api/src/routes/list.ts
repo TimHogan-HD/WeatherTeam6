@@ -47,11 +47,14 @@ listRouter.get('/list', async (req: Request, res: Response) => {
     const readerOnce = () => (reader ??= readerScoringFor(req.userId))
 
     const now = new Date()
+    // One radar read serves the rain pills and every card's hour covering now.
+    let rainNow: ReturnType<typeof rainNowFor> | undefined
+    const rainNowOnce = () => (rainNow ??= rainNowFor(rows, now))
     const data = await buildList(rows, {
       forecast: (location) => windowedForecastFor(location, now),
       alerts: (locationId) => activeAlertsFor(locationId, now),
-      conditions: (location) => conditionsFor(location, readerOnce, now),
-      rainNow: (places) => rainNowFor(places, now),
+      conditions: (location) => conditionsFor(location, readerOnce, now, rainNowOnce),
+      rainNow: () => rainNowOnce(),
     })
     const response: ApiResponse<ListResponse> = { data, error: null, status: 200 }
     res.status(200).json(response)

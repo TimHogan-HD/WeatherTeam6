@@ -7,7 +7,7 @@ import type {
   HourlySeries,
 } from '@weatherteam6/types'
 import { localDateString } from '../weather/openMeteo.js'
-import { buildHourlyReadings } from './hourlyReadings.js'
+import { buildHourlyReadings, type RainRateNow } from './hourlyReadings.js'
 import { buildSkySeries } from './skySeries.js'
 import type { ScoringLocation } from './scoringLocation.js'
 import type {
@@ -258,6 +258,8 @@ export type BuildInput = {
   now: Date
   /** NOAA radar rain at the crag for the drying clock (`loadRadarRain`); absent or null reads the models alone. */
   radarRain?: ReadonlyMap<number, number | null> | null
+  /** Radar's live rate at the crag for the hour covering now (`toWeatherHours`); absent or null reads the median. */
+  rainNow?: RainRateNow | null
   /**
    * The crag facts the v2 readings need, or **null for a location that is not a
    * crag**.
@@ -353,6 +355,7 @@ export function buildHourlySeries(input: BuildInput): HourlySeries {
           ...(input.scoring.climbHours === undefined ? {} : { climbHours: input.scoring.climbHours }),
           walls: input.scoring.walls,
           radarRain: input.radarRain ?? null,
+          rainNow: input.rainNow ?? null,
           ...(input.scoring.rainSplit === true ? { rainSplit: true } : {}),
         })
 

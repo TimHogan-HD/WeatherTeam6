@@ -19,6 +19,13 @@ const REUSE_MS = 2 * 60_000
 
 type Frame = { validAt: Date; file: Buffer; fetchedAt: number }
 let cached: Frame | null = null
+/**
+ * Points already read from the cached frame. A crag's screen asks for its rate
+ * three times (the pill, `/conditions` and `/hourly`, whose hour covering now
+ * takes it), and decoding the frame costs ~150 ms of CPU each time.
+ */
+let readPoints: { validAt: number; values: Map<string, number | null> } | null = null
+const pointKey = (p: LatLon): string => `${p.lat},${p.lon}`
 
 const KEY_TIME = /_(\d{8})-(\d{6})\.grib2\.gz$/
 
@@ -100,12 +107,22 @@ export async function fetchRainRates(points: readonly LatLon[], now: Date = new 
     return null
   }
   if (frame === null || now.getTime() - frame.validAt.getTime() > RAIN_NOW_MAX_AGE_MS) return null
+  if (readPoints === null || readPoints.validAt !== frame.validAt.getTime()) {
+    readPoints = { validAt: frame.validAt.getTime(), values: new Map() }
+  }
+  const memo = readPoints.values
+  const missing = points.filter((p) => !memo.has(pointKey(p)))
   let values: (number | null)[]
   try {
-    values = readMrmsPoints(frame.file, points)
+    if (missing.length > 0) {
+      const read = readMrmsPoints(frame.file, missing)
+      missing.forEach((p, i) => memo.set(pointKey(p), read[i] ?? null))
+    }
+    values = points.map((p) => memo.get(pointKey(p)) ?? null)
   } catch (err) {
     logger.warn({ err: err instanceof Error ? err.message : String(err) }, '[mrmsRate] frame unreadable')
     cached = null
+    readPoints = null
     return null
   }
   // MRMS marks "no coverage" and "missing" with negatives.
@@ -115,6 +132,7 @@ export async function fetchRainRates(points: readonly LatLon[], now: Date = new 
 /** Tests only. */
 export function clearRainRateCache(): void {
   cached = null
+  readPoints = null
 }
 
 /**
@@ -136,4 +154,14 @@ export async function rainNowFor(
     valid_at: rates.validAt.toISOString(),
     places: places.map((p, i) => ({ location_id: p.id, rate_mm_h: rates.ratesMmH[i] ?? null })),
   }
+}
+
+/**
+ * One place's live rate out of `rainNowFor`'s answer, for the drying clock's
+ * hour covering now (`toWeatherHours`). Null when there was no recent frame
+ * or the place is not in it.
+ */
+export function placeRate(rainNow: RainNow | null, locationId: string): { valid_at: string; rate_mm_h: number | null } | null {
+  const place = rainNow?.places.find((p) => p.location_id === locationId)
+  return rainNow == null || place === undefined ? null : { valid_at: rainNow.valid_at, rate_mm_h: place.rate_mm_h }
 }
