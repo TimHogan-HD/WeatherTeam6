@@ -24,6 +24,7 @@ import {
   scoreA,
   shelterScale,
   sunWarmingC,
+  WET_MM,
 } from './cragModel.js'
 import { CONDENSATION_CLEAR_MARGIN_C, dryingWindowHours, type HourlyConditions, type WeatherHour } from './hourlyConditions.js'
 import { DEFAULT_WINDOW_MIN_SCORE } from '../runs/hourlyReadings.js'
@@ -272,16 +273,30 @@ describe('evaluateCragA — the drying clock', () => {
     expect(out[131]!.diagnostics.wetness_factor!).toBeGreaterThan(0.5)
   })
 
-  it('reads rock that breaks when wet as Wet under any rain, and other rock as Drying', () => {
+  it('reads rock that breaks when wet as Wet and 0 under any rain, and other rock as Drying', () => {
     // Six hours of 0.4 mm/h drizzle, just under the falling-rain line.
     const drizzle = series(144, (i) => (i >= 124 && i < 130 ? { precip_mm: FALLING_RAIN_MM - 0.1 } : {}))
     const arenite = crag(drizzle, 'sandstone_quartz_arenite')
     const granite = crag(drizzle, 'granite')
-    for (let i = 124; i < 130; i++) expect(arenite[i]!.rock?.level).toBe('wet')
-    // The dent is the score's; only the word changed.
-    expect(arenite[129]!.score!).toBeGreaterThan(0)
+    for (let i = 124; i < 130; i++) {
+      expect(arenite[i]!.rock?.level).toBe('wet')
+      // Owner, 2026-12-12: never Wet and climbable at once (Sandstone read 62 and Wet).
+      expect(arenite[i]!.score).toBe(0)
+      expect(arenite[i]!.diagnostics.penalties?.wet_rock).toBe(0)
+    }
+    // Once it stops the clock's own dent stands, not a zero.
     expect(arenite[130]!.rock?.level).toBe('drying')
+    expect(arenite[130]!.score!).toBeGreaterThan(0)
+    // Rock that does not break when wet keeps its drizzle score.
     expect(granite[127]!.rock?.level).toBe('drying')
+    expect(granite[127]!.score!).toBeGreaterThan(0)
+  })
+
+  it('zeroes fragile rock only from WET_MM of rain up', () => {
+    const at = (mm: number) =>
+      crag(series(144, (i) => (i === 127 ? { precip_mm: mm } : {})), 'sandstone_quartz_arenite')[127]!
+    expect(at(WET_MM).score).toBe(0)
+    expect(at(WET_MM - 0.01).score!).toBeGreaterThan(0)
   })
 
   it('reaches zero only on a full soak', () => {
