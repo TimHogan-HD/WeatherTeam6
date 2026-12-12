@@ -543,6 +543,7 @@ function HourTiles({ h, hours, scale, rangeF, showScore }: { h: Hour; hours: rea
         label="Air"
         value={tempText(r?.tempF)}
         gauge={r?.lowF == null || r.highF == null ? [] : [{ a: sc(r.lowF), b: sc(r.highF), color: colorsV2.airNeutral }]}
+        ticks={[sc(range.low), sc(range.high)]}
         note={r?.lowF == null || r.highF == null ? null : `likely ${r.lowF}–${r.highF}°\nyours ${range.low}–${range.high}°`}
       />
       <Tile
