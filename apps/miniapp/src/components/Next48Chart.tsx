@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { colorsV2 } from '@weatherteam6/design/tokens'
-import { EM_DASH, formatPrecipIn, mmToIn, type HourlySample } from '@weatherteam6/types'
+import { EM_DASH, formatPrecipIn, mmToIn, spanPrecipNoun, type HourlySample } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
 import { formatLocalHour } from '../lib/format.js'
 import { HOUR_MS, next48Figures } from '../lib/next48.js'
@@ -105,6 +105,10 @@ export function Next48Chart({
   const line = (run: readonly { t: number; pct: number | null }[]) =>
     run.map((p, i) => `${i === 0 ? 'M' : 'L'}${axis.x(mid(p.t)).toFixed(1)} ${yC(p.pct ?? 0).toFixed(1)}`).join('')
 
+  // Snow is not rain (owner, 2026-12-12): one noun for the 48 hours, from the models' split.
+  const noun = spanPrecipNoun(pts.map((p) => p.h.precip_kind))
+  const amountLabel = noun === 'rain' ? 'Rain per hour' : `${noun.charAt(0).toUpperCase()}${noun.slice(1)} per hour, as water`
+
   // The local days the window touches, split at each midnight it crosses.
   // Counted on the clock, not found among the hours, so a missing hour cannot hide one.
   const DAY_MS = 24 * HOUR_MS
@@ -136,7 +140,7 @@ export function Next48Chart({
           nowMs={nowMs}
           read={{ ms: read, onRead: setReadMs }}
           snap="floor"
-          title="Next 48 hours: chance of rain as a line, the ensemble mean's rain per hour as bars"
+          title={`Next 48 hours: chance of ${noun} as a line, the ensemble mean's ${noun} per hour as bars`}
           readLabel={readHour === undefined ? undefined : hourName(Date.parse(readHour.valid_at))}
           readLabelWidest={['Wed 12 AM', 'Wed 12 PM', 'Mon 12 AM', 'Mon 12 PM']}
           readout={
@@ -165,7 +169,7 @@ export function Next48Chart({
           {midnights.map((ms) => (
             <line key={ms} x1={axis.x(ms)} x2={axis.x(ms)} y1={DAY_ROW} y2={RAIN_BASE} stroke={colorsV2.txt1} strokeOpacity={0.18} strokeDasharray="2 3" />
           ))}
-          <Label x={axis.left} y={10 + HEAD} anchor="start">Chance of rain</Label>
+          <Label x={axis.left} y={10 + HEAD} anchor="start">{`Chance of ${noun}`}</Label>
           {[0, 50, 100].map((v) => (
             <g key={v}>
               <line x1={axis.left} x2={axis.right} y1={yC(v)} y2={yC(v)} stroke={chartColorsV2.grid} />
@@ -192,7 +196,7 @@ export function Next48Chart({
               </g>
             )
           })}
-          <Label x={axis.left} y={RAIN_BASE - RAIN_H - 10} anchor="start">Rain per hour</Label>
+          <Label x={axis.left} y={RAIN_BASE - RAIN_H - 10} anchor="start">{amountLabel}</Label>
           <Label x={axis.right} y={RAIN_BASE - RAIN_H - 10} anchor="end">{`to ${mmToIn(topMm).toFixed(2)} in`}</Label>
           {[1 / 3, 2 / 3].map((f) => (
             <line key={f} x1={axis.left} x2={axis.right} y1={RAIN_BASE - f * RAIN_H} y2={RAIN_BASE - f * RAIN_H} stroke={colorsV2.line} strokeDasharray="3 3" />

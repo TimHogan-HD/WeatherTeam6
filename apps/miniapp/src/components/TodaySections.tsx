@@ -22,6 +22,7 @@ import {
   rockWord,
   spanText,
   sunHoursText,
+  spanPrecipLabel,
   sunLevel,
   tick,
   windowRuns,
@@ -548,7 +549,7 @@ export function BeforeYouGo({
         note={gust === null ? null : gust >= GUSTY_MPH ? `Gusty: over ${GUSTY_MPH} mph` : `Under ${GUSTY_MPH} mph all day`}
       />
       <Tile
-        label="Rain"
+        label={spanPrecipLabel(hours)}
         value={comingRain !== null ? `From ${tick(comingRain.hour)}` : earlierRain ? 'Over' : 'None today'}
         {...(comingRain !== null ? { valueColor: colorsV2.rain } : {})}
         gauge={<Gauge fills={rainFills} ticks={nowTick} />}

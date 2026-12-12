@@ -1,4 +1,7 @@
 import {
+  FALLING_NOW,
+  PRECIP_NOUN,
+  spanPrecipNoun,
   MEASURABLE_PRECIP_MM,
   ROCK_LABELS,
   SCORE_LIMIT_LABELS,
@@ -10,6 +13,7 @@ import {
   type HourlyReading,
   type HourlySample,
   type HourlySeries,
+  type PrecipKind,
   type RockLevel,
   type StripHours,
   type SunHour,
@@ -43,6 +47,8 @@ export type TodayHour = {
   rain: boolean
   /** The ensemble's chance of rain in the hour, from the same end stamp as `rain`. Null is no answer. */
   chance: number | null
+  /** Rain, snow or a mix by the models, from the same end stamp. Null is unknown (`precipKindOf`). */
+  kind: PrecipKind | null
   /** The weather row at the hour's start, for air and wind. */
   sample: HourlySample | null
   /** The sun over the hour (`SunHour` is stamped at the end of the hour it covers). */
@@ -81,7 +87,7 @@ export function todayHours(series: Series, localDate: string, span: StripHours):
   for (let hour = span.from; hour <= span.to; hour++) {
     const ms = startByHour.get(hour)
     if (ms === undefined) {
-      out.push({ hour, startMs: Number.NaN, reading: null, score: null, rain: false, chance: null, sample: null, sun: null })
+      out.push({ hour, startMs: Number.NaN, reading: null, score: null, rain: false, chance: null, kind: null, sample: null, sun: null })
       continue
     }
     const reading = readingByMs.get(ms) ?? null
@@ -102,6 +108,7 @@ export function todayHours(series: Series, localDate: string, span: StripHours):
       score,
       rain: rainMm !== null && rainMm >= MEASURABLE_PRECIP_MM,
       chance: byMs.get(ms + HOUR_MS)?.precip_chance_pct ?? null,
+      kind: byMs.get(ms + HOUR_MS)?.precip_kind ?? null,
       sample: byMs.get(ms) ?? null,
       sun: sunByMs.get(ms + HOUR_MS) ?? null,
     })
@@ -130,6 +137,22 @@ export type WindowRun = {
 }
 
 /**
+ * A label for a span of hours: `Rain`, `Snow`, or `Rain or snow` when the
+ * models put both in it. One word for the span, so a label beside a slider
+ * never changes as the slider moves (`CLAUDE.md`: nothing shifts sideways).
+ */
+export function spanPrecipLabel(hours: readonly Pick<TodayHour, 'kind'>[]): string {
+  const noun = spanPrecipNoun(hours.map((h) => h.kind))
+  return noun.charAt(0).toUpperCase() + noun.slice(1)
+}
+
+/** An hour's precipitation as a label: `Rain`, `Snow`, `Rain and snow`. Unknown is `Rain`, the word it had before. */
+export function precipLabel(kind: PrecipKind | null): string {
+  const noun = PRECIP_NOUN[kind ?? 'rain']
+  return noun.charAt(0).toUpperCase() + noun.slice(1)
+}
+
+/**
  * What one hour is, in a word, from its own reading. Good is the model's own
  * line for good hours (`SCORE_MODEL_FACTS.goodHoursMinScore`, the rule behind
  * the Good hours window); below it, the hour's biggest cost names it.
@@ -137,7 +160,7 @@ export type WindowRun = {
 export function hourWord(h: TodayHour): { label: string; tone: RunTone } {
   // Rain never hides a score (owner, 2026-12-09, on Daily: a trace read a 100 hour as dead).
   // A scored hour keeps its word and colour; its rain is on the lane under it.
-  if (h.score === null) return h.rain ? { label: 'Rain', tone: 'rain' } : { label: 'No reading', tone: 'gap' }
+  if (h.score === null) return h.rain ? { label: precipLabel(h.kind), tone: 'rain' } : { label: 'No reading', tone: 'gap' }
   if (h.score >= SCORE_MODEL_FACTS.goodHoursMinScore) return { label: 'Good', tone: 'score' }
   const top = knownScoreLimits(h.reading?.held_back_by ?? [])[0]
   if (top === undefined) return { label: 'Held back', tone: 'score' }
@@ -224,7 +247,7 @@ export function dayParts(hours: readonly TodayHour[]): DayPart[] {
     const rainAt = inPart.find((h) => h.rain)
     const note =
       rainAt !== undefined
-        ? `rain ${tick(rainAt.hour)}`
+        ? `${PRECIP_NOUN[rainAt.kind ?? 'rain']} ${tick(rainAt.hour)}`
         : score === null || worst === null
           ? 'no reading'
           : hourWord(worst).label.toLowerCase()
@@ -257,6 +280,8 @@ export function todayVerdict(input: {
   reading: HourlyReading | null
   window: ConditionsWindow | null
   rainingNow: boolean
+  /** What is falling now by the models, for the head's word: snow is not rain (owner, 2026-12-12). Unknown says Raining. */
+  fallingKind?: PrecipKind | null
   utcOffsetSeconds: number
 }): Verdict {
   const { utcOffsetSeconds } = input
@@ -297,7 +322,7 @@ export function todayVerdict(input: {
         : input.nowMs >= fromMs
           ? `Good ${span}, ${hours}.`
           : `Good from ${from}, ${hours}.`
-  if (input.rainingNow) return { head: 'Raining now', line: later }
+  if (input.rainingNow) return { head: FALLING_NOW[input.fallingKind ?? 'rain'], line: later }
   const top = knownScoreLimits(input.reading?.held_back_by ?? [])[0]
   const cause =
     top === undefined

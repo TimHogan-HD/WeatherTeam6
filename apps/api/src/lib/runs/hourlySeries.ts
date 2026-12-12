@@ -6,8 +6,9 @@ import type {
   HourlyReadings,
   HourlySeries,
 } from '@weatherteam6/types'
+import { precipKindOf } from '@weatherteam6/types'
 import { localDateString } from '../weather/openMeteo.js'
-import { buildHourlyReadings, type RainRateNow } from './hourlyReadings.js'
+import { THERMAL_MODEL, buildHourlyReadings, type RainRateNow } from './hourlyReadings.js'
 import { buildSkySeries } from './skySeries.js'
 import type { ScoringLocation } from './scoringLocation.js'
 import type {
@@ -186,6 +187,7 @@ function toSample(
   localDate: string,
   det: RunHour | undefined,
   ens: EnsembleRunHour | undefined,
+  thermal: RunHour | undefined,
 ): HourlySample {
   return {
     valid_at: validAt.toISOString(),
@@ -216,6 +218,9 @@ function toSample(
     precip_chance_pct:
       ens === undefined ? null : precipChancePct(ens.members_wet, ens.member_count),
     member_count: ens?.member_count ?? null,
+    // The models' split, from the run that carries their medians (the drying
+    // clock's), whichever model draws the rest of the hour.
+    precip_kind: precipKindOf(thermal?.rain_median_mm, thermal?.snow_median_mm),
   }
 }
 
@@ -302,6 +307,11 @@ export function buildHourlySeries(input: BuildInput): HourlySeries {
   const detByInstant = new Map<number, RunHour>()
   if (chosen !== null) for (const h of chosen.hours) detByInstant.set(h.valid_at.getTime(), h)
 
+  const thermalByInstant = new Map<number, RunHour>()
+  for (const h of deterministic.models.find((m) => m.model === THERMAL_MODEL)?.hours ?? []) {
+    thermalByInstant.set(h.valid_at.getTime(), h)
+  }
+
   const ensByInstant = new Map<number, EnsembleRunHour>()
   for (const h of ensemble.hours) ensByInstant.set(h.valid_at.getTime(), h)
 
@@ -331,7 +341,7 @@ export function buildHourlySeries(input: BuildInput): HourlySeries {
     if (det !== undefined && hourHasModelData(det)) detDates.add(localDate)
     if (ens !== undefined && ensembleHourHasData(ens)) ensDates.add(localDate)
 
-    hours.push(toSample(at, localDate, det, ens))
+    hours.push(toSample(at, localDate, det, ens, thermalByInstant.get(t)))
   }
 
   const days: HourlyDay[] = dates.map((local_date) => ({

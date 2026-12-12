@@ -18,7 +18,7 @@ import { bareButton } from '../theme/styles.js'
 import { useNow } from '../hooks/useNow.js'
 import { dayChips } from '../lib/hourlyDay.js'
 import { compass, hourRows, rowInches, type HourRow } from '../lib/hourlyRows.js'
-import { hourWord, sunLevel, todayHours, windowRuns, type TodayHour } from '../lib/todayView.js'
+import { hourWord, spanPrecipLabel, sunLevel, todayHours, windowRuns, type TodayHour } from '../lib/todayView.js'
 import { chartColorsV2, scoreRampColor } from './charts/chartStyle.js'
 import { Sect } from './charts/liquid.js'
 import { StripScale } from './charts/StripKey.js'
@@ -87,14 +87,14 @@ export function defaultHour(hours: readonly Hour[], readMs: number | null, nowMs
 }
 
 /** The read hour, large. */
-function Hero({ h, dayLabel, dayLine, isNow, showScore }: { h: Hour; dayLabel: string; dayLine: string | null; isNow: boolean; showScore: boolean }) {
+function Hero({ h, dayLabel, dayLine, isNow, showScore, precipLabel }: { h: Hour; dayLabel: string; dayLine: string | null; isNow: boolean; showScore: boolean; precipLabel: string }) {
   const rock = h.t.reading?.rock?.level
   const facts: { label: string; value: string; widest: string | readonly string[]; color?: string }[] = [
     ...(showScore ? [{ label: 'Rock', value: rock == null ? EM_DASH : ROCK_LABELS[rock], widest: ['Drying', 'Wet', 'Dry'] }] : []),
     { label: 'Air', value: tempText(h.r?.tempF), widest: WIDEST.temp },
     { label: 'Wind', value: h.r?.windMph == null ? EM_DASH : `${h.r.windMph} mph`, widest: '88 mph' },
     {
-      label: 'Rain',
+      label: precipLabel,
       value: `${pctText(h.r?.chancePct)} · ${h.r?.rainIn == null ? EM_DASH : rowInches(h.r.rainIn)} in`,
       widest: '100% · .88 in',
       color: colorsV2.rain,
@@ -468,7 +468,7 @@ function HourByHour({
         }}
       />
       <Lane
-        label="Rain"
+        label={spanPrecipLabel(hours.map((x) => x.t))}
         scale="% chance over the bar · inches under it"
         figure={(h) => (h.r?.chancePct == null || h.r.chancePct <= 0 ? null : `${Math.round(h.r.chancePct)}`)}
         hours={hours}
@@ -591,7 +591,7 @@ function HourTiles({ h, hours, scale, rangeF, showScore }: { h: Hour; hours: rea
         note={[dir === null ? null : `from ${dir}`, `gusts ${r?.gustMph ?? EM_DASH}`].filter((s) => s !== null).join(' · ')}
       />
       <Tile
-        label="Rain"
+        label={spanPrecipLabel(hours.map((x) => x.t))}
         value={pctText(r?.chancePct)}
         color={colorsV2.rain}
         gauge={r?.chancePct == null ? [] : [{ a: 0, b: r.chancePct / 100, color: colorsV2.rain }]}
@@ -656,7 +656,7 @@ export function HourlyDay({ series, selectedDate, onSelectDate, readMs, onRead, 
         <p style={{ ...typeV2.daySub, margin: '16px 0' }}>No hour-by-hour forecast for this day.</p>
       ) : (
         <>
-          <Hero h={picked} dayLabel={dayLabel} dayLine={dayLine} isNow={picked.t.hour === nowHour} showScore={showScore} />
+          <Hero h={picked} dayLabel={dayLabel} dayLine={dayLine} isNow={picked.t.hour === nowHour} showScore={showScore} precipLabel={spanPrecipLabel(hours.map((x) => x.t))} />
           <section style={{ padding: '36px 2px 0' }}>
             <Sect title="Hour by hour" aside="Slide to read an hour" />
             <HourByHour hours={hours} picked={picked.t.hour} nowHour={nowHour} onPick={pick} showScore={showScore} scale={scale} rangeF={rangeF} />

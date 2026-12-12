@@ -185,6 +185,7 @@ function Hero({ props, now }: { props: OverviewTabProps; now: Now | null }) {
         locationId={location.id}
         utcOffsetSeconds={props.conditions?.data?.readings?.utc_offset_seconds ?? hourly.data?.utc_offset_seconds ?? null}
         size="hero"
+        precipKind={props.conditions?.data?.readings?.now?.precip_kind}
       />
     )
 
@@ -278,6 +279,8 @@ function Hero({ props, now }: { props: OverviewTabProps; now: Now | null }) {
     window: now.conditions.readings?.today?.window ?? null,
     // Radar's own word wins over the forecast's hour: the pill above says Raining (#313).
     rainingNow: nowCol?.rain === true || radarRaining,
+    // The pill's own word, so the two never disagree; the hour's column when the reading has none.
+    fallingKind: reading?.precip_kind ?? nowCol?.kind ?? null,
     utcOffsetSeconds: now.utcOffsetSeconds,
   })
   const facts: { label: string; value: string; color?: string }[] = [

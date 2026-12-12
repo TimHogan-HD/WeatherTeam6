@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { colorsV2 } from '@weatherteam6/design/tokens'
-import { EM_DASH, dayStrip, stripHours, sunDayHours, type ClimbHours, type ForecastSnapshot, type HourlySample, type HourlySeries, type SkyDay } from '@weatherteam6/types'
+import { EM_DASH, dayStrip, spanPrecipNoun, stripHours, sunDayHours, type ClimbHours, type ForecastSnapshot, type HourlySample, type HourlySeries, type SkyDay } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton, sectionV2 } from '../theme/styles.js'
 import { formatTempDeg } from '../lib/format.js'
@@ -57,7 +57,8 @@ export function dayRainChance(
 const FOOT_SCORE =
   'A day score is the worst hour of the best three-hour run inside your climbing hours (8 AM to 6 PM unless you change them on Profile); today counts only hours still ahead.'
 const FOOT_BAR = 'The bar spans each day from low to high, on one scale for the week.'
-const FOOT_CHANCE = 'Chance of rain is the highest hourly share of wet ensemble members.'
+/** Snow is not rain (owner, 2026-12-12): the noun is the week's, from the models' split. */
+const footChance = (noun: string) => `Chance of ${noun} is the highest hourly share of wet ensemble members.`
 const FOOT_TAP = 'Tap a day for its hours.'
 const FOOT_STRIP =
   'Each strip is the day\u2019s climbing hours, an hour either side: the fill is the hour\u2019s score, and an empty bar is no reading. A tick above an hour is the forecasts\u2019 average rain or snow in it: short under 0.04 in, taller to 0.16 in, tallest above. A pale tick means the air is near freezing (34 \u00b0F or colder), so it may fall as snow or a mix; grey where the temperature is unknown.'
@@ -73,8 +74,8 @@ const FOOT_SUN = 'Sun is the hours of bright sunshine.'
  * The note under the rows: the score's rule only where scores show, the sun's
  * meaning only where it shows, and "tap" only where a row opens.
  */
-export function dailyFoot(scored: boolean, tappable: boolean, sun = false, strip = false): string {
-  return [strip ? FOOT_STRIP : null, scored ? FOOT_SCORE : null, strip ? null : FOOT_BAR, strip ? null : FOOT_CHANCE, sun ? FOOT_SUN : null, tappable ? FOOT_TAP : null]
+export function dailyFoot(scored: boolean, tappable: boolean, sun = false, strip = false, noun = 'rain'): string {
+  return [strip ? FOOT_STRIP : null, scored ? FOOT_SCORE : null, strip ? null : FOOT_BAR, strip ? null : footChance(noun), sun ? FOOT_SUN : null, tappable ? FOOT_TAP : null]
     .filter((s) => s !== null)
     .join(' ')
 }
@@ -183,7 +184,7 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
   const hoursSpan = stripHours(climbHours)
   return (
     <section style={sectionV2}>
-      <Sect title="Seven days" aside={strips ? (onSelectDay === undefined ? spanWords(hoursSpan) : 'tap a day for its hours') : 'low–high · chance of rain'} />
+      <Sect title="Seven days" aside={strips ? (onSelectDay === undefined ? spanWords(hoursSpan) : 'tap a day for its hours') : `low–high · chance of ${spanPrecipNoun(hours.map((h) => h.precip_kind))}`} />
       {strips ? (
         <>
           {/* What a bar is (owner, 2026-12-07: no key for the colours, nothing saying which hour a bar is). */}
@@ -202,6 +203,7 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
           const open = onSelectDay !== undefined && drawableDates?.has(day.forecast_date) === true ? () => onSelectDay(day.forecast_date) : null
           const sun = sunShown ? (sunByDate.get(day.forecast_date) ?? { value: EM_DASH, gap: true, differ: false }) : null
           const chance = dayRainChance(hours, day.forecast_date)
+          const dayNoun = spanPrecipNoun(hours.filter((h) => h.local_date === day.forecast_date).map((h) => h.precip_kind))
           const { name, date } = dayHeading(day.forecast_date, todayDate)
           // Each row rises a step after the one above, and its bar grows out after it.
           const step = { '--wt6-i': i } as CSSProperties
@@ -328,7 +330,7 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
           )
           const spoken = stripContent !== null
             ? `${[name, date].filter((s) => s !== '').join(' ')}: ${d.score === null ? 'no score' : `score ${d.score}`}${d.score === null || d.span === null ? '' : d.span === 'None' ? ', no good hours' : `, good ${d.span}`}${d.dryness === null ? '' : `, rock ${d.dryness}`}${sun === null ? '' : sun.gap ? ', sun unknown' : `, sun ${sun.value}${sun.differ ? ', forecasts differ' : ''}`}`
-            : `${[name, date].filter((s) => s !== '').join(' ')}: ${!crag ? '' : d.score === null ? 'no score, ' : `score ${d.score}, `}low ${formatTempDeg(day.temp_c_min)}, high ${formatTempDeg(day.temp_c_max)}, ${chance === null ? 'chance of rain unknown' : `${chance}% chance of rain`}${!crag || d.score === null || d.span === null ? '' : d.span === 'None' ? ', no good hours' : `, good ${d.span}`}${!crag || d.dryness === null ? '' : `, rock ${d.dryness}`}${sun === null ? '' : sun.gap ? ', sun unknown' : `, sun ${sun.value}${sun.differ ? ', forecasts differ' : ''}`}`
+            : `${[name, date].filter((s) => s !== '').join(' ')}: ${!crag ? '' : d.score === null ? 'no score, ' : `score ${d.score}, `}low ${formatTempDeg(day.temp_c_min)}, high ${formatTempDeg(day.temp_c_max)}, ${chance === null ? `chance of ${dayNoun} unknown` : `${chance}% chance of ${dayNoun}`}${!crag || d.score === null || d.span === null ? '' : d.span === 'None' ? ', no good hours' : `, good ${d.span}`}${!crag || d.dryness === null ? '' : `, rock ${d.dryness}`}${sun === null ? '' : sun.gap ? ', sun unknown' : `, sun ${sun.value}${sun.differ ? ', forecasts differ' : ''}`}`
           const grid = stripContent === null ? rowGrid : stripGrid
           const style = { ...step, ...(i === rows.length - 1 ? { ...grid, borderBottom: 'none' } : grid) }
           const body = stripContent ?? content
@@ -351,7 +353,7 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
         })}
       </div>
       <AboutNote label="About these days">
-        {dailyFoot(crag, onSelectDay !== undefined && rows.some((d) => drawableDates?.has(d.forecast_date) === true), sunShown, strips)}
+        {dailyFoot(crag, onSelectDay !== undefined && rows.some((d) => drawableDates?.has(d.forecast_date) === true), sunShown, strips, spanPrecipNoun(hours.map((h) => h.precip_kind)))}
       </AboutNote>
       {onSelectDay === undefined ||
       drawableDates === undefined ||

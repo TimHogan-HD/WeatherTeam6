@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { HourlyReading, HourlySample, HourlySeries, ScoreLimit, SunHour } from '@weatherteam6/types'
-import { dayParts, liveWindow, sunHoursText, sunLevel, todayHours, todayVerdict, windowRuns } from './todayView.js'
+import type { HourlyReading, HourlySample, HourlySeries, PrecipKind, ScoreLimit, SunHour } from '@weatherteam6/types'
+import { dayParts, liveWindow, spanPrecipLabel, sunHoursText, sunLevel, todayHours, todayVerdict, windowRuns } from './todayView.js'
 
 const HOUR_MS = 3_600_000
 const DATE = '2026-12-09'
@@ -214,5 +214,52 @@ describe('todayVerdict', () => {
       head: 'No score now',
       line: null,
     })
+  })
+})
+
+describe('snow is not rain (owner, 2026-12-12)', () => {
+  /** Rain in hour `h` (stamped at h+1), with the models' kind on the same stamp. */
+  const withKind = (rain: number[], kind: PrecipKind | null) => {
+    const s = series({ scores: { 9: 80 }, rain })
+    const ends = new Set(rain.map((h) => at(h + 1)))
+    return { ...s, hours: s.hours.map((h) => (ends.has(h.valid_at) ? { ...h, precip_kind: kind } : h)) }
+  }
+
+  it('reads each hour’s kind from the stamp at its end, as its rain', () => {
+    const hours = todayHours(withKind([10], 'snow'), DATE, span)
+    expect(hours.find((h) => h.hour === 10)?.kind).toBe('snow')
+    expect(hours.find((h) => h.hour === 9)?.kind).toBeNull()
+  })
+
+  it('names an unread snowy hour Snow, a mixed one Rain and snow, and an unknown one Rain', () => {
+    const label = (kind: PrecipKind | null) =>
+      windowRuns(todayHours(withKind([10, 11], kind), DATE, span)).find((r) => r.from === 10)?.label
+    expect(label('snow')).toBe('Snow')
+    expect(label('mix')).toBe('Rain and snow')
+    expect(label('rain')).toBe('Rain')
+    expect(label(null)).toBe('Rain')
+  })
+
+  it('names a part’s first snow, not rain', () => {
+    const morning = dayParts(todayHours(withKind([9], 'snow'), DATE, { from: 7, to: 9 })).find((p) => p.name === 'Morning')
+    expect(morning?.note).toBe('snow 9a')
+  })
+
+  it('says Snowing now, or Rain and snow now, when that is what falls', () => {
+    const window = { from: at(14), to: at(17), hours: 4, min_score: 70, qualified: true }
+    const v = (fallingKind: PrecipKind | null | undefined) =>
+      todayVerdict({ reading: null, rainingNow: true, utcOffsetSeconds: OFFSET, nowMs: MIDNIGHT + 15 * HOUR_MS, score: 80, window, fallingKind }).head
+    expect(v('snow')).toBe('Snowing now')
+    expect(v('mix')).toBe('Rain and snow now')
+    expect(v('rain')).toBe('Raining now')
+    expect(v(null)).toBe('Raining now')
+    expect(v(undefined)).toBe('Raining now')
+  })
+
+  it('labels a span by every known hour in it, so a slider never changes it', () => {
+    expect(spanPrecipLabel([{ kind: null }, { kind: 'rain' }])).toBe('Rain')
+    expect(spanPrecipLabel([{ kind: 'snow' }, { kind: null }])).toBe('Snow')
+    expect(spanPrecipLabel([{ kind: 'rain' }, { kind: 'snow' }])).toBe('Rain or snow')
+    expect(spanPrecipLabel([])).toBe('Rain')
   })
 })

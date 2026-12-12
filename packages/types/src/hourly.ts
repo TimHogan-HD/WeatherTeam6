@@ -16,6 +16,7 @@
  */
 
 import type { DayStrip } from './dayStrip.js'
+import type { PrecipKind } from './precipKind.js'
 import type { SkySeries } from './sky.js'
 import type { WallReadings } from './wallSunShade.js'
 
@@ -91,6 +92,12 @@ export type HourlySample = {
   precip_chance_pct: number | null
   /** How many ensemble members reached this hour. The spread's own sample size. */
   member_count: number | null
+  /**
+   * Rain, snow or a mix, from the four global models' medians (`precipKindOf`,
+   * owner 2026-12-12). Null when the models put under a measurable amount here,
+   * or the hour has no median; absent is an older API. Neither is rain.
+   */
+  precip_kind?: PrecipKind | null
 }
 
 /**
@@ -286,6 +293,13 @@ export type FrictionReading = {
 export type HourlyReading = {
   /** UTC instant, ISO 8601. **Join on this, never on array position.** */
   valid_at: string;
+  /**
+   * Rain, snow or a mix in the hour ending here, by the models' medians
+   * (`precipKindOf`), so a surface with no hourly series (the list card's radar
+   * pill) can name what is falling. On `HourlyReadings.hours` only. Null is
+   * unknown; absent is an older API. Neither is rain.
+   */
+  precip_kind?: PrecipKind | null;
   /** Null when the rock's state could not be read. There is no "unknown" level. */
   rock: RockReading | null;
   /** Null when a mechanism could not be measured. */

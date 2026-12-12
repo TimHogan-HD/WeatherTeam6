@@ -19,6 +19,7 @@ function hours(): TodayHour[] {
       score: null,
       rain: hour === 9,
       chance: hour === 7 ? 80 : 5,
+      kind: null,
       sample: { temp_c: hour < 10 ? -5 : 5, wind_gust_kmh: 20 } as unknown as HourlySample,
       sun: null,
     }

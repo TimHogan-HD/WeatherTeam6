@@ -259,6 +259,26 @@ describe('the trailing history', () => {
     expect(read(3)).not.toBe('wet')
   })
 
+  it('names each published hour rain, snow or a mix from the same medians (2026-12-12)', () => {
+    const at = (iso: string) => Date.parse(iso)
+    const hours = runHours(120, 48).map((h) => {
+      const t = h.valid_at.getTime()
+      if (t === at('2026-09-22T02:00:00Z')) return { ...h, rain_median_mm: 1, snow_median_mm: 0 }
+      if (t === at('2026-09-22T03:00:00Z')) return { ...h, rain_median_mm: 1, snow_median_mm: 0.5 }
+      if (t === at('2026-09-22T04:00:00Z')) return { ...h, rain_median_mm: 1, snow_median_mm: 1 }
+      if (t === at('2026-09-22T05:00:00Z')) return { ...h, rain_median_mm: 0.05, snow_median_mm: 0.05 }
+      return h
+    })
+    const out = buildHourlyReadings(input({ deterministic: deterministic([model(THERMAL_MODEL, hours)]) }))
+    const kind = (iso: string) => out.hours.find((h) => h.valid_at === iso)?.precip_kind
+    expect(kind('2026-09-22T02:00:00.000Z')).toBe('rain')
+    expect(kind('2026-09-22T03:00:00.000Z')).toBe('mix')
+    expect(kind('2026-09-22T04:00:00.000Z')).toBe('snow')
+    // A trace says nothing about its kind, and a dry hour is not rain.
+    expect(kind('2026-09-22T05:00:00.000Z')).toBeNull()
+    expect(kind('2026-09-22T06:00:00.000Z')).toBeNull()
+  })
+
   it('passes the readings model’s snow depth to the score, and names snow as a cause', () => {
     const hours = runHours(120, 48).map((h) => ({ ...h, snow_depth_m: 0.1 }))
     const snowy = buildHourlyReadings(
@@ -361,6 +381,8 @@ describe('what reaches the response', () => {
       'condensation_margin_c',
       'friction',
       'held_back_by',
+      // Rain, snow or a mix: a word, not a factor (owner, 2026-12-12).
+      'precip_kind',
       'rock',
       'rock_sun_shade',
       'score',

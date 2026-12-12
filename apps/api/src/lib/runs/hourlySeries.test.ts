@@ -425,6 +425,37 @@ describe('buildHourlySeries', () => {
   })
 })
 
+describe('buildHourlySeries — rain, snow or a mix on each hour', () => {
+  it('takes the kind from the run carrying the medians, whichever model draws the hour', () => {
+    const now = new Date('2026-09-08T18:00:00Z')
+    const h1 = new Date('2026-09-08T20:00:00Z')
+    const h2 = new Date('2026-09-08T21:00:00Z')
+    const h3 = new Date('2026-09-08T22:00:00Z')
+    const series = buildHourlySeries({
+      locationId: 'loc-1',
+      point: LAS_VEGAS,
+      deterministic: runs([
+        // Covers more hours, so it draws the series, and carries no medians.
+        model('ecmwf_ifs025', [
+          det({ valid_at: h1, temp_c: 1, precip_mm: 2 }),
+          det({ valid_at: h2, temp_c: 1, precip_mm: 2 }),
+          det({ valid_at: h3, temp_c: 1, precip_mm: 2 }),
+        ]),
+        model('gfs_seamless', [
+          det({ valid_at: h1, rain_median_mm: 0.52, snow_median_mm: 0.32 }),
+          det({ valid_at: h2, rain_median_mm: 0.5, snow_median_mm: 0.45 }),
+        ]),
+      ]),
+      ensemble: ensRuns([]),
+      allModels: false,
+      now,
+      scoring: null,
+    })
+    expect(series.model).toBe('ecmwf_ifs025')
+    expect(series.hours.map((h) => h.precip_kind)).toEqual(['mix', 'snow', null])
+  })
+})
+
 describe('buildHourlySeries — offset selection', () => {
   const now = new Date('2026-09-08T18:00:00Z')
 
