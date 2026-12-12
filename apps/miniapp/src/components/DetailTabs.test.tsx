@@ -211,6 +211,7 @@ describe('DetailView — tabs', () => {
     expect(hourly).toMatch(/role="slider"[^>]*aria-label="Hour"/)
     // Each lane prints its hours' figures over the bars (owner, 2026-12-12).
     expect(hourly).toMatch(/data-lane-figure=""[^>]*>\d+°</)
+    expect(hourly).toContain("% chance over the bar · inches under it")
   })
 
   it('makes only the days the ensemble reached tappable', () => {
