@@ -8,7 +8,7 @@ import { weekdayOf } from '../lib/precipHistory.js'
 import { bleed } from './charts/DayCharts.js'
 import { barPath } from './charts/DayStrip.js'
 import { chartColorsV2 } from './charts/chartStyle.js'
-import { Label, LiquidFrame, ScaleFigure, runsOf, scale, timeAxis } from './charts/liquid.js'
+import { LABEL_FONT, Label, LiquidFrame, ScaleFigure, runsOf, scale, timeAxis } from './charts/liquid.js'
 import { WIDEST } from './Steady.js'
 
 /**
@@ -22,14 +22,25 @@ import { WIDEST } from './Steady.js'
  * a bar spans the hour before its stamp and the chance sits mid-hour. The
  * amount is the ensemble mean, the one figure that adds up; its scale is
  * printed (`0.05 in`), and floors at 0.05 in so a trace stays a trace.
+ *
+ * A row of day pills heads the chart, one per local day the window touches,
+ * each as wide as its hours, with a dashed line down both charts at each
+ * midnight (owner, 2026-12-12, option C): where the day changes reads at a
+ * glance. The row is fixed height, so nothing moves as the hour read does.
  */
 
 /** The bars' floor: 0.05 in in an hour, as the past week's hours. */
 const HOUR_FLOOR_MM = 0.05 * 25.4
-const H = 200
-const CHANCE_TOP = 20
-const CHANCE_BASE = 104
-const RAIN_BASE = 176
+/** The day pills' row above the chance chart. */
+const DAY_ROW = 18
+const DAY_GAP = 6
+const HEAD = DAY_ROW + DAY_GAP
+const H = 200 + HEAD
+const CHANCE_TOP = 20 + HEAD
+const CHANCE_BASE = 104 + HEAD
+const RAIN_BASE = 176 + HEAD
+/** Narrower than this, a day's pill is drawn without its name. */
+const DAY_NAME_MIN_W = 28
 const RAIN_H = 44
 
 function Figure({ value, unit, label }: { value: string; unit: string | null; label: string }) {
@@ -94,6 +105,15 @@ export function Next48Chart({
   const line = (run: readonly { t: number; pct: number | null }[]) =>
     run.map((p, i) => `${i === 0 ? 'M' : 'L'}${axis.x(mid(p.t)).toFixed(1)} ${yC(p.pct ?? 0).toFixed(1)}`).join('')
 
+  // The local days the window touches, split at each midnight it crosses.
+  // Counted on the clock, not found among the hours, so a missing hour cannot hide one.
+  const DAY_MS = 24 * HOUR_MS
+  const offMs = utcOffsetSeconds * 1000
+  const midnights: number[] = []
+  for (let m = Math.floor((axis.fromMs + offMs) / DAY_MS + 1) * DAY_MS - offMs; m < axis.toMs; m += DAY_MS) midnights.push(m)
+  const bounds = [axis.fromMs, ...midnights, axis.toMs]
+  const days = bounds.slice(0, -1).map((a, i) => ({ a, b: bounds[i + 1] ?? a, name: weekdayOf(local(a)) }))
+
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
@@ -128,7 +148,24 @@ export function Next48Chart({
                 ]
           }
         >
-          <Label x={axis.left} y={10} anchor="start">Chance of rain</Label>
+          {days.map((d) => {
+            const x0 = axis.x(d.a) + (d.a === axis.fromMs ? 0 : 1.5)
+            const x1 = axis.x(d.b) - (d.b === axis.toMs ? 0 : 1.5)
+            return (
+              <g key={d.a}>
+                <rect x={x0} y={0} width={Math.max(0, x1 - x0)} height={DAY_ROW} rx={DAY_ROW / 2} fill={colorsV2.raised} />
+                {x1 - x0 < DAY_NAME_MIN_W ? null : (
+                  <text x={x0 + 8} y={13} fontFamily={LABEL_FONT} fontSize={12} fontWeight={700} fill={colorsV2.txt1}>
+                    {d.name}
+                  </text>
+                )}
+              </g>
+            )
+          })}
+          {midnights.map((ms) => (
+            <line key={ms} x1={axis.x(ms)} x2={axis.x(ms)} y1={DAY_ROW} y2={RAIN_BASE} stroke={colorsV2.txt1} strokeOpacity={0.18} strokeDasharray="2 3" />
+          ))}
+          <Label x={axis.left} y={10 + HEAD} anchor="start">Chance of rain</Label>
           {[0, 50, 100].map((v) => (
             <g key={v}>
               <line x1={axis.left} x2={axis.right} y1={yC(v)} y2={yC(v)} stroke={chartColorsV2.grid} />

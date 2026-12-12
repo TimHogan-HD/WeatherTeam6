@@ -256,7 +256,9 @@ by hour under them (`PastWeekGauges.tsx`); the rain gauges; the next 48 hours
 - **Next 48 hours**: the likeliest hour's chance (and which hour), the ensemble mean's total
   (withheld over any unread hour or a run short of 48) and the wettest hour; then the chance
   as a line over the mean's rain per hour as bars on a printed scale (at least 0.05 in), one
-  cursor through both, an hour read by its start as Hourly's rows are.
+  cursor through both, an hour read by its start as Hourly's rows are. A row of day pills
+  (Sat, Sun, Mon) heads the chart, each as wide as its hours, with a dashed line down both
+  charts at each local midnight (owner, 2026-12-12, option C).
   What the past and future figures are and when radar is named: `scoring.md`.
 - **Colour marks precipitation only**; text, figures and chrome are the neutral ramp. The
   past week's gauges fill to each day's total on one scale (at least 0.4 in), its amount
