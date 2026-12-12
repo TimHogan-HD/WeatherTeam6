@@ -3,7 +3,7 @@ import type { ForecastLocation } from '../weather/openMeteo.js'
 import { getDeterministicRuns, getEnsembleRuns } from './latestRuns.js'
 import { buildHourlySeries } from './hourlySeries.js'
 import { loadRadarRain } from './radarRain.js'
-import type { RainRateNow } from './hourlyReadings.js'
+import { RAIN_NOW_WAIT_MS, waitForRainNow, type RainRateNow } from './hourlyReadings.js'
 import { logger } from '../logger.js'
 import { describeError } from '../http.js'
 
@@ -49,7 +49,7 @@ export async function getHourlySeries(
     /**
      * Radar's live rate at this crag, for the hour covering now. Absent: the
      * caller is not reading now (a trip's record, a check), and that hour reads
-     * the median. A rejection reads as no frame.
+     * the median. A rejection, or no answer inside `RAIN_NOW_WAIT_MS`, reads as no frame.
      */
     rainNow?: () => Promise<RainRateNow | null>
   },
@@ -64,9 +64,11 @@ export async function getHourlySeries(
     opts.scoring === null ? Promise.resolve(null) : loadRadarRain(location, now),
     opts.scoring === null || opts.rainNow === undefined
       ? Promise.resolve(null)
-      : opts.rainNow().catch((err: unknown) => {
-          logger.warn({ err: describeError(err) }, '[hourlySeries] live radar rate unavailable; median only')
-          return null
+      : waitForRainNow(opts.rainNow, RAIN_NOW_WAIT_MS, (reason, err) => {
+          logger.warn(
+            { reason, limitMs: RAIN_NOW_WAIT_MS, err: err === undefined ? undefined : describeError(err) },
+            '[hourlySeries] live radar rate unavailable; median only',
+          )
         }),
   ])
 

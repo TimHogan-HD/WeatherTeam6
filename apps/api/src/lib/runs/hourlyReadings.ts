@@ -168,6 +168,46 @@ export type RainRateNow = { valid_at: string; rate_mm_h: number | null }
 
 const HOUR_MS = 3_600_000
 
+/**
+ * **How long a crag's readings wait for radar's live rate.** Fetching a cold
+ * frame is an S3 listing then a download, each `fetchWithRetry` with its own
+ * 45 s budget, one after the other: past the function's 60 s `maxDuration`
+ * when NOAA's bucket stalls, and past `/list`'s 8 s part limit long before.
+ * The stored runs are read beside it, so a few seconds costs nothing on the
+ * common path (a warm frame answers at once). A judgement call.
+ */
+export const RAIN_NOW_WAIT_MS = 4_000
+
+/**
+ * The live rate, or null when it does not answer inside `limitMs` or fails:
+ * the hour covering now then reads the median, as it did before the rate
+ * existed. The work behind a timed-out wait is not cancelled; its frame still
+ * lands in `mrmsRate`'s cache for the next request.
+ */
+export async function waitForRainNow(
+  work: () => Promise<RainRateNow | null>,
+  limitMs: number = RAIN_NOW_WAIT_MS,
+  onMiss: (reason: 'timed_out' | 'failed', err?: unknown) => void = () => {},
+): Promise<RainRateNow | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const deadline = new Promise<'timed_out'>((resolve) => {
+    timer = setTimeout(() => resolve('timed_out'), limitMs)
+  })
+  try {
+    const outcome = await Promise.race([work(), deadline])
+    if (outcome === 'timed_out') {
+      onMiss('timed_out')
+      return null
+    }
+    return outcome
+  } catch (err) {
+    onMiss('failed', err)
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 /** The live rate the clock may use, mm in the hour, or null: no frame, a stale one, no coverage or under measurable. */
 export function liveRainMm(rainNow: RainRateNow | null, nowMs: number): number | null {
   if (rainNow === null || !rainNowIsCurrent(rainNow.valid_at, nowMs)) return null
