@@ -891,7 +891,7 @@ describe('DetailView — Precip tab', () => {
     // Today 06:00's trace → 09:30 (owner, 2026-11-02: not Sunday's storm, 38 hours back).
     expect(html).toContain('>3<')
     expect(html).toContain('hours ago')
-    expect(html).toContain('today 6am · trace over 1 h')
+    expect(html).toContain('today 6am · &lt;0.01 in over 1 h')
     expect(html).toContain('This week')
     expect(html).toMatch(/This week<\/span><b[^>]*>0\.19 in</)
     expect(html).toContain('2 hours with rain')
@@ -905,7 +905,7 @@ describe('DetailView — Precip tab', () => {
     const html = renderPrecip(recent)
     // Today is 2026-09-15: its 06:00 shower and a dry 09:00.
     expect(html).toContain('>Today<')
-    expect(html).toContain('>trace<')
+    expect(html).toContain('>&lt;0.01 in<')
     expect(html).toContain('1 hour with rain<')
     // A window that ends before today has no today to total: a dash, never 0 in.
     const yesterday = { ...recent, hours: recent.hours.filter((h) => h.valid_at_local < '2026-09-15') }

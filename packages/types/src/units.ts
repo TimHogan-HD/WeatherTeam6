@@ -51,15 +51,17 @@ export const formatHumidity = (pct: number | null): string =>
   pct === null ? EM_DASH : `${Math.round(pct)}%`;
 
 /**
- * Trace amounts must not render as `0.00 in`. 0.2 mm of forecast rain already
+ * Trace amounts must not render as `0.00 in`; they print `<0.01 in` (owner,
+ * 2026-12-12: no "trace"/"tr" word anywhere in the app). 0.2 mm of forecast rain already
  * docks the rain component, and a screen showing `0.00 in` next to a reduced
  * score contradicts the rule that weather explains the score.
  */
+export const TRACE_IN = '<0.01 in';
 export const formatPrecipIn = (mm: number | null): string => {
   if (mm === null) return EM_DASH;
   if (mm === 0) return '0 in';
   const inches = mmToIn(mm);
-  return inches < 0.01 ? 'trace' : `${inches.toFixed(2)} in`;
+  return inches < 0.01 ? TRACE_IN : `${inches.toFixed(2)} in`;
 };
 
 export const mToFt = (m: number): number => m * 3.280839895;

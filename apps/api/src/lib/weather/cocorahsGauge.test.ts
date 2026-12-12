@@ -31,7 +31,7 @@ describe('parseReports', () => {
       { station: 'WI-PC-38', station_name: 'Hager City 1.8 WNW', report_date: '2026-10-30', obs_hour: 7, rain_mm: 10.668 },
     ])
     // A trace prints as one, never as a dry day.
-    expect(formatPrecipIn(reports[0]?.rain_mm ?? null)).toBe('trace')
+    expect(formatPrecipIn(reports[0]?.rain_mm ?? null)).toBe('<0.01 in')
     expect(parseReports({ data: [daily('2026-10-29', 0)] }, dates)[0]?.rain_mm).toBe(0)
   })
 

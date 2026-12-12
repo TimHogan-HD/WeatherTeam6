@@ -216,11 +216,11 @@ export function hourRows(
   }
 }
 
-/** A row's rain as a figure: `0`, `tr` under a hundredth, else `.04` or `1.2`. Null is a dash. */
+/** A row's rain as a figure: `0`, `<.01` under a hundredth (owner, 2026-12-12: not "tr"), else `.04` or `1.2`. Null is a dash. */
 export function rowInches(inches: number | null): string | null {
   if (inches === null) return null
   if (inches === 0) return '0'
-  if (inches < 0.005) return 'tr'
+  if (inches < 0.005) return '<.01'
   return inches < 0.995 ? inches.toFixed(2).replace(/^0/, '') : inches.toFixed(1)
 }
 

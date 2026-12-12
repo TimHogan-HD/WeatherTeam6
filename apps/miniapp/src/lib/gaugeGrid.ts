@@ -1,4 +1,4 @@
-import { EM_DASH, formatPrecipIn, mmToIn, type RainGaugeReadings } from '@weatherteam6/types'
+import { EM_DASH, TRACE_IN, formatPrecipIn, mmToIn, type RainGaugeReadings } from '@weatherteam6/types'
 import { missingLabel, type GaugeSide, type ModelDay } from './gaugeLines.js'
 
 /**
@@ -106,12 +106,12 @@ function row(key: GridRowKey, name: string, cells: GridCell[]): GridRow {
 
 /**
  * A figure as the grid prints it: inches with no unit (the footnote says
- * inches), `0` for a measured zero, `trace` for under 0.01 in, never `0.00`.
+ * inches), `0` for a measured zero, `<0.01` for under 0.01 in, never `0.00`.
  */
 export function inchFigure(mm: number): string {
   if (mm === 0) return '0'
   const text = formatPrecipIn(mm)
-  return text === 'trace' ? 'trace' : mmToIn(mm).toFixed(2)
+  return text === TRACE_IN ? '<0.01' : mmToIn(mm).toFixed(2)
 }
 
 /** What a cell prints. */
@@ -139,10 +139,10 @@ const SHADE_SPAN = 0.48
 /**
  * How strongly a cell with rain is shaded, 0.12 to 0.60 on one fixed scale for
  * every crag, so a shade means the same rain everywhere. Null for no shading:
- * a zero, a trace (printed as a word), `part` and a gap.
+ * a zero, a trace (printed `<0.01`), `part` and a gap.
  */
 export function cellShade(c: GridCell): number | null {
-  if (c.kind !== 'value' || c.mm <= 0 || formatPrecipIn(c.mm) === 'trace') return null
+  if (c.kind !== 'value' || c.mm <= 0 || formatPrecipIn(c.mm) === TRACE_IN) return null
   return SHADE_MIN + SHADE_SPAN * Math.min(1, c.mm / SHADE_FULL_MM)
 }
 

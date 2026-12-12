@@ -275,7 +275,7 @@ by hour under them (`PastWeekGauges.tsx`); the rain gauges; the next 48 hours
     `sideNote` over each gauge's own whole days, `modelDays`). Then a grid
     (`lib/gaugeGrid.ts`): rows Models, Airport, Volunteer; the last six complete days and a
     total. A cell with rain is shaded on one fixed scale (`cellShade`), a measured zero is a
-    faint `0`, `part` and `trace` are words, and a day with no figure is a dash that
+    faint `0`, `part` is a word, a trace prints `<0.01`, and a day with no figure is a dash that
     **withholds its row's total** (a part day is left out of the total instead). The
     footnote names the gauges with distances. Where a crag has a NOAA USCRN station
     (`SOIL_STATIONS`, today Robinson Park only), a **NOAA** row joins the grid: whole local
@@ -360,7 +360,7 @@ render as they do for a crag. `readings.md` covers the server side.
 
 - **Every formatter takes `number | null` and returns an em dash for null.** `cToF(null)`
   would be 32 °F (defect class 1).
-- **`formatPrecipIn` prints `trace` for anything under 0.01 in but above 0**, and `0 in` for
+- **`formatPrecipIn` prints `<0.01 in` for anything under 0.01 in but above 0** (owner, 2026-12-12: no "trace" or "tr" word anywhere; Hourly's narrow cells print `<.01`), and `0 in` for
   zero. `0.00 in` beside a reduced score would contradict the weather that explains it.
 - **The formatters own the unit strings** (`°F`, `mph`, `%`, `in`, `ft`). `packages/design`'s
   `units` export is for axis and legend labels only; if the two drift, the formatters win.

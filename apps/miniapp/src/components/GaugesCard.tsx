@@ -419,7 +419,7 @@ function RainPanel({
 function Cell({ cell, visit, borderTop }: { cell: GridCell; visit: boolean; borderTop: string }) {
   const shade = cellShade(cell)
   const text = cellText(cell)
-  const word = cell.kind === 'part' || text === 'trace'
+  const word = cell.kind === 'part'
   const zero = cell.kind === 'value' && cell.mm === 0
   return (
     <td

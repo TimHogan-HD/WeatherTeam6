@@ -44,11 +44,11 @@ describe('formatters — the null cases are the point', () => {
     expect(formatHumidity(17.4)).toBe('17%');
   });
 
-  it('renders sub-hundredth precipitation as trace, not 0.00 in', () => {
+  it('renders sub-hundredth precipitation as <0.01 in, not 0.00 in or a "trace" word', () => {
     // 0.2 mm already docks the rain component; "0.00 in" next to a reduced
     // score contradicts the rule that weather explains the score.
-    expect(formatPrecipIn(0.2)).toBe('trace');
-    expect(formatPrecipIn(0.25)).toBe('trace');
+    expect(formatPrecipIn(0.2)).toBe('<0.01 in');
+    expect(formatPrecipIn(0.25)).toBe('<0.01 in');
     expect(formatPrecipIn(0.254)).toBe('0.01 in');
     expect(formatPrecipIn(12.7)).toBe('0.50 in');
   });
