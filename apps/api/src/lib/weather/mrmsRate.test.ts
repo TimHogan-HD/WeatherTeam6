@@ -114,6 +114,23 @@ describe('fetchRainRates', () => {
     expect(fetchMock).toHaveBeenCalledTimes(4)
   })
 
+  it('decodes a point once per frame, and again on a new frame', async () => {
+    fetchMock
+      .mockResolvedValueOnce(answer(200, listing([key('211800')])))
+      .mockResolvedValueOnce(answer(200))
+      .mockResolvedValueOnce(answer(200, listing([key('212000')])))
+      .mockResolvedValueOnce(answer(200))
+    read.mockImplementation((_file, points) => points.map((p) => p.lat / 100))
+    const [a, b] = [POINTS[0]!, POINTS[1]!]
+    await fetchRainRates([a, b], NOW)
+    // The second asks for one point read and one new: only the new one is decoded, and the answer keeps the order asked.
+    await expect(fetchRainRates([b, POINTS[2]!], NOW)).resolves.toMatchObject({ ratesMmH: [b.lat / 100, 0.6] })
+    expect(read.mock.calls.map((c) => c[1])).toEqual([[a, b], [POINTS[2]]])
+    await fetchRainRates([a], new Date(NOW.getTime() + 150_000))
+    expect(read).toHaveBeenCalledTimes(3)
+    expect(read.mock.calls[2]![1]).toEqual([a])
+  })
+
   it('reuses a frame for two minutes, then lists again', async () => {
     fetchMock
       .mockResolvedValueOnce(answer(200, listing([key('211800')])))

@@ -60,6 +60,10 @@ domain guard.
   0.017–0.033 and never counts, and exactly 0.3 mm misses too (`0.3 / 6` is
   `0.049999999999999996` in floating point). At a US crag, past hours radar decided read
   radar's own hour, so there a single 0.1 mm hour does wet; forecast hours never have radar.
+  **The hour covering now takes radar's live rate** (2026-12-12): a current `/rain-now`
+  frame at or above 0.1 mm/h raises that hour's rain to at least the rate, so rain falling
+  on the crag reads as rain at once rather than three or four hours later, when stored radar
+  reaches it. The snow share still comes out after (`liquidShare`).
 - **Falling rain:** an hour with ≥ `FALLING_RAIN_MM` (0.5 mm, `REWETTING_PRECIP_MM`) reads
   dryness 0 whatever the storm's size — rain you would see on the rock (owner, 2026-10-26).
   The same six-hour mean means a lone shower under 3 mm never reads as rain falling in a

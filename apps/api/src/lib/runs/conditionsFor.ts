@@ -7,6 +7,8 @@ import { localDateString } from '../weather/openMeteo.js'
 import { NOT_A_CRAG_READINGS, READINGS_UNAVAILABLE, skyToday, toConditionsReadings } from './conditionsReadings.js'
 import { getHourlySeries } from './fetchHourlySeries.js'
 import { scoringLocationFor, type ReaderScoring } from './scoringLocation.js'
+import { placeRate, rainNowFor } from '../weather/mrmsRate.js'
+import type { RainNow } from '@weatherteam6/types'
 
 export type ConditionsLocation = Pick<
   typeof locations.$inferSelect,
@@ -30,6 +32,12 @@ export async function conditionsFor(
   location: ConditionsLocation,
   reader: () => Promise<ReaderScoring>,
   now: Date = new Date(),
+  /**
+   * Radar's live rain for the reader's places. `GET /list` passes the one it
+   * already reads for every card, so a frame is decoded once per list; absent,
+   * this location's own is read.
+   */
+  rainNow: () => Promise<RainNow | null> = () => rainNowFor([location], now),
 ): Promise<Conditions> {
   const scoring = location.is_climbing_location
     ? // No walls: this answer carries the crag's readings only, and scoring them costs a Wall A per wall.
@@ -57,7 +65,7 @@ export async function conditionsFor(
             // the lapse-rate correction on a mountain.
             elevation_m: parseNumeric(location.elevation_m),
           },
-          { allModels: false, now, scoring },
+          { allModels: false, now, scoring, rainNow: async () => placeRate(await rainNow(), location.id) },
         ).catch((err: unknown) => {
           logger.warn({ locationId: location.id, err: describeError(err) }, 'conditions: hourly readings unavailable')
           return null

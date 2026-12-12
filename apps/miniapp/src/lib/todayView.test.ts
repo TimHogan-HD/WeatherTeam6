@@ -188,6 +188,14 @@ describe('todayVerdict', () => {
     expect(todayVerdict({ ...base, rainingNow: true, nowMs: nowAt(10), score: 0, window }).head).toBe('Raining now')
   })
 
+  it('says Raining now inside the good hours at a good score, never Climbable', () => {
+    // Barn Bluff, 2026-12-12 3:28 PM: score 62 in a one-hour window under radar rain.
+    expect(todayVerdict({ ...base, rainingNow: true, nowMs: nowAt(15), score: 80, window })).toEqual({
+      head: 'Raining now',
+      line: 'Good 2 PM to 5 PM, 4 hours.',
+    })
+  })
+
   it('reads a window already over as none left', () => {
     expect(todayVerdict({ ...base, nowMs: nowAt(18), score: 50, window }).line).toBe('No good hours left today.')
     expect(liveWindow(window, nowAt(17))).toBe(window)

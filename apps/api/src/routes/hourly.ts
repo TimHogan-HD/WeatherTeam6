@@ -4,6 +4,7 @@ import { db } from '../db/index.js'
 import { locations } from '../db/schema.js'
 import { isUuid, sendServerError, routeParam } from '../lib/http.js'
 import { getHourlySeries } from '../lib/runs/fetchHourlySeries.js'
+import { placeRate, rainNowFor } from '../lib/weather/mrmsRate.js'
 import { scoringLocationFor, type ScoringLocation } from '../lib/runs/scoringLocation.js'
 import { readerScoringFor } from '../lib/preferences/preferences.js'
 import { climbHoursFromQuery } from '../lib/trips/tripClimbHours.js'
@@ -134,7 +135,11 @@ hourlyRouter.get('/hourly/:locationId', async (req: Request, res: Response) => {
         lon: parseNumericRequired(location.lon),
         elevation_m: parseNumeric(location.elevation_m),
       },
-      { allModels, scoring },
+      {
+        allModels,
+        scoring,
+        rainNow: async () => placeRate(await rainNowFor([location]), location.id),
+      },
     )
 
     const response: ApiResponse<HourlySeries> = { data: series, error: null, status: 200 }

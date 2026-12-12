@@ -3,6 +3,9 @@ import type { ForecastLocation } from '../weather/openMeteo.js'
 import { getDeterministicRuns, getEnsembleRuns } from './latestRuns.js'
 import { buildHourlySeries } from './hourlySeries.js'
 import { loadRadarRain } from './radarRain.js'
+import type { RainRateNow } from './hourlyReadings.js'
+import { logger } from '../logger.js'
+import { describeError } from '../http.js'
 
 /**
  * The impure half of the hourly series: fetch both runs for a point, then hand them to
@@ -39,16 +42,32 @@ import type { ScoringLocation } from './scoringLocation.js'
  */
 export async function getHourlySeries(
   location: HourlyLocation,
-  opts: { allModels: boolean; now?: Date; scoring: ScoringLocation },
+  opts: {
+    allModels: boolean
+    now?: Date
+    scoring: ScoringLocation
+    /**
+     * Radar's live rate at this crag, for the hour covering now. Absent: the
+     * caller is not reading now (a trip's record, a check), and that hour reads
+     * the median. A rejection reads as no frame.
+     */
+    rainNow?: () => Promise<RainRateNow | null>
+  },
 ): Promise<HourlySeries> {
   const now = opts.now ?? new Date()
 
   // Radar only feeds the drying clock, so a place that is not scored never reads it.
   // `loadRadarRain` never throws: a failed read is null and the clock reads the models.
-  const [deterministic, ensemble, radarRain] = await Promise.all([
+  const [deterministic, ensemble, radarRain, rainNow] = await Promise.all([
     getDeterministicRuns(location, now),
     getEnsembleRuns(location, now),
     opts.scoring === null ? Promise.resolve(null) : loadRadarRain(location, now),
+    opts.scoring === null || opts.rainNow === undefined
+      ? Promise.resolve(null)
+      : opts.rainNow().catch((err: unknown) => {
+          logger.warn({ err: describeError(err) }, '[hourlySeries] live radar rate unavailable; median only')
+          return null
+        }),
   ])
 
   return buildHourlySeries({
@@ -60,5 +79,6 @@ export async function getHourlySeries(
     now,
     scoring: opts.scoring,
     radarRain,
+    rainNow,
   })
 }

@@ -285,7 +285,10 @@ export function todayVerdict(input: {
     // With no reading now, a missing window may be a missing input: say nothing, never "none left".
     return { head: 'No score now', line: span === null ? null : `Good ${span}, ${hours}.` }
   }
-  if (inside) return { head: 'Climbable now', line: span === null ? null : `Good ${span}, ${hours}.` }
+  // Rain is checked before the window (2026-12-12): radar's rain is live and the
+  // window is the server's last answer, so "Climbable now" under a Raining pill
+  // was the one screen saying both at once.
+  if (inside && !input.rainingNow) return { head: 'Climbable now', line: span === null ? null : `Good ${span}, ${hours}.` }
   const later =
     window === null
       ? 'No good hours left today.'

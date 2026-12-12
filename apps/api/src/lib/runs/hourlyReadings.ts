@@ -31,7 +31,7 @@
  * while still looking plausible. Same rule as the per-day score join in
  * `computeLiveForecast`.
  */
-import { CLIMB_HOURS_DEFAULT, RAIN_SPLIT_MIN_SCORE } from '@weatherteam6/types'
+import { CLIMB_HOURS_DEFAULT, MEASURABLE_PRECIP_MM, RAIN_SPLIT_MIN_SCORE, rainNowIsCurrent } from '@weatherteam6/types'
 import type {
   ClimbHours,
   ConditionsWindow,
@@ -122,6 +122,8 @@ export type BuildReadingsInput = {
    * read failed, and the clock reads the models alone.
    */
   radarRain?: ReadonlyMap<number, number | null> | null
+  /** Radar's live rate at the crag (`toWeatherHours`); absent or null, the hour covering now reads the median. */
+  rainNow?: RainRateNow | null
   /**
    * Count each good day's weather models that leave the rock wet
    * (`ReadingsDay.rain_split`). Four more drying clocks, ~14 ms each, so only
@@ -159,6 +161,21 @@ function toReading(h: CragAHour): HourlyReading {
 }
 
 /**
+ * Radar's rain rate at the crag from the newest frame (`GET /rain-now`'s, one
+ * place of it). `rate_mm_h` null is radar with no coverage there.
+ */
+export type RainRateNow = { valid_at: string; rate_mm_h: number | null }
+
+const HOUR_MS = 3_600_000
+
+/** The live rate the clock may use, mm in the hour, or null: no frame, a stale one, no coverage or under measurable. */
+export function liveRainMm(rainNow: RainRateNow | null, nowMs: number): number | null {
+  if (rainNow === null || !rainNowIsCurrent(rainNow.valid_at, nowMs)) return null
+  const r = rainNow.rate_mm_h
+  return r !== null && Number.isFinite(r) && r >= MEASURABLE_PRECIP_MM ? r : null
+}
+
+/**
  * **The drying clock's rain is the global models' median** whenever the
  * run carries one (`lib/weather/rainMedian.ts`, issue #209). An hour the median
  * could not be formed for is a gap, and the clock withholds from it. A run
@@ -169,16 +186,31 @@ function toReading(h: CragAHour): HourlyReading {
  * 2026-11-02): only the median, because that is what `compare:mrms` measured
  * the rule against. `byRadar` says whether any hour was decided by it.
  *
+ * **The hour the screen calls now takes radar's live rate** (2026-12-12). Stored
+ * radar lags the clock by about 1.6 hours and `radarChecked` needs two hours
+ * past an hour, so the newest three or four hours always read the median: at
+ * Barn Bluff on 2026-12-12 the median's 0.3 mm scored 62 under 1.5 mm/h of
+ * radar rain. The rate of a current frame (`rainNowIsCurrent`) at or above
+ * `MEASURABLE_PRECIP_MM` raises that one hour's rain to at least the rate, an
+ * hour's worth: it can add rain, never remove it, so a dry hour is unchanged.
+ * The hour is `readingNow`'s, the stamp nearest `nowMs`.
+ *
  * **Then the snow comes out** (owner, 2026-12-09): snow does not wet a face the
  * way rain does, so the clock reads only `liquidShare` of the hour, and the
- * snow already lying reaches the score as `snow_depth_m` instead.
+ * snow already lying reaches the score as `snow_depth_m` instead. Radar's
+ * rate reads snow as its water too, so it comes out after the rate goes in.
  */
 function toWeatherHours(
   model: ModelRun,
   radar: ReadonlyMap<number, number | null> | null,
+  rainNow: RainRateNow | null,
+  nowMs: number,
 ): { hours: WeatherHour[]; byRadar: boolean } {
   const median = model.rain_models !== null
   const radarAt = (ms: number) => radar?.get(ms)
+  const liveMm = liveRainMm(rainNow, nowMs)
+  // Nearest stamp, the earlier at half past exactly, as `readingNow` breaks the tie.
+  const nowStamp = Math.ceil(nowMs / HOUR_MS - 0.5) * HOUR_MS
   let byRadar = false
   const hours = [...model.hours]
     .sort((a, b) => a.valid_at.getTime() - b.valid_at.getTime())
@@ -188,6 +220,10 @@ function toWeatherHours(
         const checked = radarChecked(precip_mm, h.valid_at.getTime(), radarAt)
         precip_mm = checked.precip_mm
         byRadar ||= checked.byRadar
+      }
+      if (median && liveMm !== null && precip_mm !== null && h.valid_at.getTime() === nowStamp && liveMm > precip_mm) {
+        precip_mm = liveMm
+        byRadar = true
       }
       // Only the rain wets the face (2026-12-09). Radar reads snow as its water
       // too, so the models' share is taken after radar has had its say.
@@ -390,7 +426,7 @@ export function buildHourlyReadings(input: BuildReadingsInput): HourlyReadings {
   if (model === undefined || model.hours.length === 0) return none('model_unavailable')
 
   // Crag A (`cragModel.ts`): the crag's score, whatever wall the location records.
-  const { hours: weather, byRadar } = toWeatherHours(model, input.radarRain ?? null)
+  const { hours: weather, byRadar } = toWeatherHours(model, input.radarRain ?? null, input.rainNow ?? null, input.now.getTime())
   const evaluated = evaluateCragA(weather, {
     rockType: input.rockType,
     lat: input.lat,

@@ -595,6 +595,87 @@ describe('radar overrules the median (owner, 2026-11-02)', () => {
 })
 
 /**
+ * Radar's live rate in the hour covering now (2026-12-12). Barn Bluff at 3:28 PM
+ * scored 62 under 1.5 mm/h of radar rain: stored radar stopped two hours back,
+ * so the hour read the models' median, 0.3 mm, under the line that zeroes it.
+ * The fixture is that case: the median's 0.3 mm in the noon hour only, radar
+ * stored, all dry, up to 10:00.
+ */
+describe('radar’s live rate in the hour covering now', () => {
+  const RAIN_MODELS = ['gfs_seamless', 'ecmwf_ifs025', 'icon_seamless', 'gem_seamless']
+  const NOON = '2026-09-21T12:00:00.000Z'
+  const ONE = '2026-09-21T13:00:00.000Z'
+  const mist = (over: Partial<RunHour> = {}) =>
+    runHours(120, 48).map((h) => (h.valid_at.toISOString() === NOON ? { ...h, rain_median_mm: 0.3, ...over } : h))
+  const storedRadar = new Map<number, number | null>()
+  for (let t = NOW.getTime() - 120 * 3_600_000; t <= NOW.getTime() - 2 * 3_600_000; t += 3_600_000) storedRadar.set(t, 0)
+  const frame = (minutesBeforeNow: number, rate: number | null) => ({
+    valid_at: new Date(NOW.getTime() - minutesBeforeNow * 60_000).toISOString(),
+    rate_mm_h: rate,
+  })
+  const build = (
+    rainNow: { valid_at: string; rate_mm_h: number | null } | null,
+    hours: RunHour[] = mist(),
+    now: Date = NOW,
+  ) =>
+    buildHourlyReadings(
+      input({ deterministic: deterministic([model(THERMAL_MODEL, hours, RAIN_MODELS)]), radarRain: storedRadar, rainNow, now }),
+    )
+  const at = (out: ReturnType<typeof buildHourlyReadings>, iso: string) => out.hours.find((h) => h.valid_at === iso)
+
+  it('scores the hour covering now as wet rock while radar rains on it', () => {
+    const before = at(build(null), NOON)
+    // The defect: drying, and a score a Good window can hold.
+    expect(before?.rock?.level).toBe('drying')
+    expect(before?.score).toBeGreaterThan(DEFAULT_WINDOW_MIN_SCORE)
+    const out = build(frame(4, 1.5))
+    expect(at(out, NOON)?.score).toBe(0)
+    expect(at(out, NOON)?.rock?.level).toBe('wet')
+    expect(out.rain_radar).toBe(true)
+  })
+
+  it('adds rain under the falling line too, so a drizzle the median missed still costs points', () => {
+    const dry = mist({ rain_median_mm: 0 })
+    const without = at(build(null, dry), NOON)?.score
+    const withDrizzle = at(build(frame(4, 0.3), dry), NOON)?.score
+    expect(without).toBe(100)
+    expect(withDrizzle).toBeLessThan(100)
+    expect(withDrizzle).toBeGreaterThan(0)
+  })
+
+  it('wets the next stamp when it is nearer, as `readingNow` reads it', () => {
+    const out = build({ valid_at: '2026-09-21T12:36:00.000Z', rate_mm_h: 1.5 }, mist(), new Date('2026-09-21T12:40:00Z'))
+    expect(at(out, ONE)?.score).toBe(0)
+    expect(at(out, NOON)?.score).toBe(at(build(null), NOON)?.score)
+  })
+
+  it('changes nothing for no frame, a stale frame, no coverage or a rate under measurable', () => {
+    const base = build(null).hours
+    expect(build(frame(30, 1.5)).hours).toEqual(base)
+    expect(build(frame(4, null)).hours).toEqual(base)
+    expect(build(frame(4, 0.05)).hours).toEqual(base)
+    expect(build(frame(4, 0)).hours).toEqual(base)
+  })
+
+  it('never lowers the hour’s rain: a median above the rate stands', () => {
+    const soaked = mist({ rain_median_mm: 6 })
+    expect(build(frame(4, 1), soaked).hours).toEqual(build(null, soaked).hours)
+  })
+
+  it('leaves every hour before now as it was', () => {
+    const before = build(null).hours.filter((h) => h.valid_at < NOON)
+    expect(before.length).toBeGreaterThan(0)
+    expect(build(frame(4, 1.5)).hours.filter((h) => h.valid_at < NOON)).toEqual(before)
+  })
+
+  it('takes the snow out after the rate goes in, so a snow squall does not zero the score', () => {
+    const snow = mist({ snow_median_mm: 0.3 })
+    expect(at(build(frame(4, 1.5), snow), NOON)?.score).toBe(at(build(null, snow), NOON)?.score)
+    expect(at(build(frame(4, 1.5), snow), NOON)?.score).toBeGreaterThan(0)
+  })
+})
+
+/**
  * `rain_split`: each good day's weather models that leave the rock wet. The
  * thermal run carries the median (zero here); each model's own rain is what
  * splits the count. The fixture's shower lands on the 22nd at 04:00-06:00,

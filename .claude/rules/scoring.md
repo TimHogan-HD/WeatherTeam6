@@ -117,7 +117,12 @@ How Crag A scores, and what may feed it.
   `MEASURABLE_PRECIP_MM` across the median's whole six-hour window zeroes the hour; radar
   rain there gives the larger of radar's hour and the median, never less than the models.
   Any hour of the window without radar (outside the US, not collected yet, the newest three
-  or four hours) leaves the median. Only a median-carrying run is checked. `readings.rain_radar`
+  or four hours) leaves the median. **The hour covering now takes radar's live rate**
+  (2026-12-12, `toWeatherHours`): a current `/rain-now` frame (`rainNowIsCurrent`) at or above
+  `MEASURABLE_PRECIP_MM` raises that one hour's rain to at least the rate, before
+  `liquidShare` takes the snow out. It adds rain, never removes it. Barn Bluff scored 62 under
+  1.5 mm/h because the hour read the median's 0.3 mm. A caller that is not reading now (the
+  trip recorder, the checks) passes no rate. Only a median-carrying run is checked. `readings.rain_radar`
   is true when radar decided an hour, and the Overview's source line then says
   "checked against NOAA radar". **The Precip tab goes through the same check** (#468,
   `radarCheckedRecent`), applied to its per-hour median; an hour radar changed carries the
