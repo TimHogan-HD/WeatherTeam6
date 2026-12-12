@@ -156,6 +156,10 @@ How Crag A scores, and what may feed it.
   `snowFactorA` of `THERMAL_MODEL`'s `snow_depth_m`, from 1 down to `SNOW_FLOOR` at
   `SNOW_FULL_IN`, never 0, named `snow` in `held_back_by`. The weather model runs the
   melt: do not bring back a melt rate or a snow store of our own. Null depth reads as no snow.
+- **Rain on rock that breaks when wet zeroes the hour** (owner, 2026-12-12, `finish` in
+  `cragModel.ts`): from `WET_MM` of rain in the hour the rock reads Wet and scores 0, never
+  Wet beside a climbable number. Sandstone read 62 and Wet under 5 mm/h of radar rain.
+  Only the falling hours; the clock's own dent stands once it stops.
 - **Every dry hour credits at least one hour of drying** (owner, 2026-11-02, `drynessTrack`):
   rock reads dry within its `MAX_HOURS` of real time after rain, however cool, still or humid
   the weather. It relaxes F17: fragile rock now dries at exactly elapsed time, and weather

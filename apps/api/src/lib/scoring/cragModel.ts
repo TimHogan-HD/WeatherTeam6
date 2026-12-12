@@ -363,7 +363,7 @@ export function drynessTrack(
  * needing more than that reads `wet` once it stops; less reads
  * `drying` from its first dry hour. Rain still falling is the caller's to add
  * (`fallingOn`): `FALLING_RAIN_MM` already zeroes dryness, and rock that
- * breaks when wet reads `wet` under any rain (`finish`).
+ * breaks when wet reads `wet`, and scores 0, under any rain (`finish`).
  */
 export function rockLevelA(dryness: number | null, rockType: RockType): RockLevel | null {
   if (dryness === null || !Number.isFinite(dryness)) return null
@@ -377,7 +377,8 @@ export function rockLevelA(dryness: number | null, rockType: RockType): RockLeve
  * (review of #397). The scaled ramp reads six hours of 0.4 mm/h drizzle on
  * quartz arenite as dryness 0.27, above its `wet` line, so without this the
  * rock read Drying while it was still drizzling and those hours could join a
- * best window. The score keeps its dent; only the word and the window change.
+ * best window. Since 2026-12-12 (owner) the hour's score is 0 too: Sandstone
+ * read 62 and Wet at once under 5 mm/h of radar rain.
  */
 function fallingOn(rainMm: number | null, wetThresholdMm: number, rockType: RockType): boolean {
   return breaksWhenWet(rockType) && rainMm !== null && rainMm >= wetThresholdMm
@@ -616,11 +617,14 @@ function finish(
   const fp = margin === null ? null : frictionPenaltiesA(air, dew, range, sunWarming)
   const friction = fp === null ? null : fp.heat * fp.humidity * fp.cold
   const snow = snowFactorA(weather.snow_depth_m)
-  const score = scoreA(dryness, friction, snow)
+  // Rain on rock that breaks when wet zeroes the hour, not only its word
+  // (owner, 2026-12-12: Sandstone read 62 and Wet under 5 mm/h of radar rain).
+  const scoredDryness = rainingOnFragile && dryness !== null ? 0 : dryness
+  const score = scoreA(scoredDryness, friction, snow)
   const penalties: ScorePenalties | null =
-    fp === null || dryness === null || score === null
+    fp === null || scoredDryness === null || score === null
       ? null
-      : { wet_rock: Math.min(1, Math.max(0, dryness)), snow, ...fp }
+      : { wet_rock: Math.min(1, Math.max(0, scoredDryness)), snow, ...fp }
   const fLevel = frictionLevel(friction)
   const condensing = fp === null ? null : isCondensing(margin)
   const level = rockLevelA(dryness, rockType)
