@@ -37,7 +37,7 @@ function Figure({ value, unit, label }: { value: string; unit: string | null; la
     <div style={{ minWidth: 0 }}>
       <b style={{ ...typeV2.cragFigure, display: 'block', color: colorsV2.txt1, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
         {value}
-        {unit === null || value === EM_DASH || value === 'trace' ? null : (
+        {unit === null || value === EM_DASH ? null : (
           <small style={{ ...typeV2.gradeValue, fontWeight: 500, color: colorsV2.txt2, marginLeft: 2 }}>{unit}</small>
         )}
       </b>
@@ -46,8 +46,8 @@ function Figure({ value, unit, label }: { value: string; unit: string | null; la
   )
 }
 
-/** `0.12`; a trace, as the read chip says it, rather than a `0.00` beside it; a dash for a gap. */
-const inches = (mm: number | null) => (mm === null ? EM_DASH : mm > 0 && mmToIn(mm) < 0.005 ? 'trace' : mmToIn(mm).toFixed(2))
+/** `0.12`; a trace as `<0.01` (owner, 2026-12-12), never `0.00`; a dash for a gap. */
+const inches = (mm: number | null) => (mm === null ? EM_DASH : mm > 0 && mmToIn(mm) < 0.005 ? '<0.01' : mmToIn(mm).toFixed(2))
 
 export function Next48Chart({
   hours,
@@ -124,7 +124,7 @@ export function Next48Chart({
               ? []
               : [
                   { label: 'Chance', value: readHour.precip_chance_pct === null ? EM_DASH : `${readHour.precip_chance_pct}%`, color: colorsV2.rainMark, widest: WIDEST.percent },
-                  { label: 'Amount', value: formatPrecipIn(readHour.precip_mm_mean), color: colorsV2.rainAmount, widest: ['0.00 in', 'trace'] },
+                  { label: 'Amount', value: formatPrecipIn(readHour.precip_mm_mean), color: colorsV2.rainAmount, widest: ['0.00 in', '<0.01 in'] },
                 ]
           }
         >

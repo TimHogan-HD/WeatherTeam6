@@ -46,7 +46,7 @@ describe('rainGrid', () => {
     expect(air?.cells.map(cellText)).toEqual(['part', '0', '0.30'])
     expect(air?.totalMm).toBeCloseTo(0.3 * IN)
     // The volunteer's trace is a word, never 0.00, and counts in the total.
-    expect(vol?.cells.map(cellText)).toEqual(['0', '0.05', 'trace'])
+    expect(vol?.cells.map(cellText)).toEqual(['0', '0.05', '<0.01'])
     expect(totalText(vol!)).toBe('0.05')
   })
 
@@ -97,9 +97,9 @@ describe('rainGrid', () => {
 })
 
 describe('inchFigure and cellShade', () => {
-  it('prints a measured zero as 0 and a trace as a word', () => {
+  it('prints a measured zero as 0 and a trace as <0.01', () => {
     expect(inchFigure(0)).toBe('0')
-    expect(inchFigure(0.1)).toBe('trace')
+    expect(inchFigure(0.1)).toBe('<0.01')
     expect(inchFigure(0.01 * IN)).toBe('0.01')
   })
 

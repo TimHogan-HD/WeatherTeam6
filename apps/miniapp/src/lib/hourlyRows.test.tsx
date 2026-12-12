@@ -194,8 +194,8 @@ describe('hourRows — scales printed in the heads', () => {
 })
 
 describe('row helpers', () => {
-  it('prints rain as a figure, a trace as tr, a gap as null', () => {
-    expect([rowInches(null), rowInches(0), rowInches(0.002), rowInches(0.04), rowInches(1.23)]).toEqual([null, '0', 'tr', '.04', '1.2'])
+  it('prints rain as a figure, a trace as <.01, a gap as null', () => {
+    expect([rowInches(null), rowInches(0), rowInches(0.002), rowInches(0.04), rowInches(1.23)]).toEqual([null, '0', '<.01', '.04', '1.2'])
   })
 
   it('names where the wind comes from', () => {

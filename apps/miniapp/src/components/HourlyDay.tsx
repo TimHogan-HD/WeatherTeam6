@@ -93,7 +93,12 @@ function Hero({ h, dayLabel, dayLine, isNow, showScore }: { h: Hour; dayLabel: s
     ...(showScore ? [{ label: 'Rock', value: rock == null ? EM_DASH : ROCK_LABELS[rock], widest: ['Drying', 'Wet', 'Dry'] }] : []),
     { label: 'Air', value: tempText(h.r?.tempF), widest: WIDEST.temp },
     { label: 'Wind', value: h.r?.windMph == null ? EM_DASH : `${h.r.windMph} mph`, widest: '88 mph' },
-    { label: 'Rain', value: pctText(h.r?.chancePct), widest: WIDEST.percent, color: colorsV2.rain },
+    {
+      label: 'Rain',
+      value: `${pctText(h.r?.chancePct)} · ${h.r?.rainIn == null ? EM_DASH : rowInches(h.r.rainIn)} in`,
+      widest: '100% · .88 in',
+      color: colorsV2.rain,
+    },
   ]
   const sky = h.r?.sky != null ? <SkyIcon sky={h.r.sky} size={18} /> : h.r?.daylight === false ? <NightIcon /> : null
   return (
@@ -199,6 +204,7 @@ function Lane({
   picked,
   fill,
   figure,
+  under,
 }: {
   label: string
   scale: string
@@ -207,6 +213,8 @@ function Lane({
   fill: (h: Hour) => LaneFill
   /** The hour's own figure, printed over its bar (owner, 2026-12-12: the lanes had no values); null prints nothing. */
   figure: (h: Hour) => string | null
+  /** A second figure printed under the baseline in a row the lane always reserves (owner, 2026-12-12: rain needs its amount on Hourly). */
+  under?: (h: Hour) => string | null
 }) {
   return (
     <div style={{ marginTop: '24px' }}>
@@ -282,6 +290,22 @@ function Lane({
           )
         })}
       </div>
+      {under === undefined ? null : (
+        <div aria-hidden="true" style={{ display: 'grid', gridTemplateColumns: `repeat(${hours.length}, minmax(0, 1fr))`, columnGap: '2px', height: '12px', marginTop: '3px' }}>
+          {hours.map((h) => {
+            const on = h.t.hour === picked
+            return (
+              <span
+                key={h.t.hour}
+                data-lane-under=""
+                style={{ textAlign: 'center', margin: '0 -4px', fontSize: '10px', lineHeight: '12px', fontWeight: on ? 700 : 500, color: on ? colorsV2.rain : colorsV2.rainLine, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}
+              >
+                {under(h)}
+              </span>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }
@@ -445,10 +469,11 @@ function HourByHour({
       />
       <Lane
         label="Rain"
-        scale="chance in the hour, 0–100%"
+        scale="% chance over the bar · inches under it"
         figure={(h) => (h.r?.chancePct == null || h.r.chancePct <= 0 ? null : `${Math.round(h.r.chancePct)}`)}
         hours={hours}
         picked={picked}
+        under={(h) => (h.r?.rainIn == null || h.r.rainIn <= 0 ? null : rowInches(h.r.rainIn))}
         fill={(h) => (h.r?.chancePct == null ? 'gap' : { v: h.r.chancePct / 100, color: h.t.rain ? colorsV2.rain : colorsV2.rainLine })}
       />
       <Lane
