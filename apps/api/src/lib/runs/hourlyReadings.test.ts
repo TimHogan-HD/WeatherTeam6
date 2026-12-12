@@ -1,8 +1,9 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import {
   DEFAULT_WINDOW_MIN_SCORE,
   THERMAL_MODEL,
   buildHourlyReadings,
+  waitForRainNow,
   type BuildReadingsInput,
 } from './hourlyReadings.js'
 import type { DeterministicRuns, ModelRun, RunHour } from './latestRuns.js'
@@ -763,5 +764,42 @@ describe('rain_split', () => {
     const d = day(out, '2026-09-22')!
     expect(d.best?.score ?? 0).toBeLessThan(70)
     expect(d.rain_split).toBeNull()
+  })
+})
+
+describe('waitForRainNow: the readings never wait long on a radar frame', () => {
+  const frame = { valid_at: '2026-12-12T21:30:00Z', rate_mm_h: 1.5 }
+
+  it('passes an answer inside the limit through', async () => {
+    const misses: string[] = []
+    await expect(waitForRainNow(async () => frame, 50, (r) => misses.push(r))).resolves.toEqual(frame)
+    expect(misses).toEqual([])
+  })
+
+  it('reads a stalled frame as none once the limit passes, and says so', async () => {
+    vi.useFakeTimers()
+    try {
+      const misses: string[] = []
+      const stalled = new Promise<typeof frame>(() => {})
+      const result = waitForRainNow(() => stalled, 4_000, (r) => misses.push(r))
+      await vi.advanceTimersByTimeAsync(3_999)
+      expect(misses).toEqual([])
+      await vi.advanceTimersByTimeAsync(1)
+      await expect(result).resolves.toBeNull()
+      expect(misses).toEqual(['timed_out'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('reads a rejection, or a synchronous throw, as none', async () => {
+    const misses: string[] = []
+    await expect(waitForRainNow(() => Promise.reject(new Error('s3')), 50, (r) => misses.push(r))).resolves.toBeNull()
+    await expect(
+      waitForRainNow(() => {
+        throw new Error('sync')
+      }, 50, (r) => misses.push(r)),
+    ).resolves.toBeNull()
+    expect(misses).toEqual(['failed', 'failed'])
   })
 })
