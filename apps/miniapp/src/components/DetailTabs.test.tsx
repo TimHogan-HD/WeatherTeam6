@@ -212,6 +212,9 @@ describe('DetailView — tabs', () => {
     // Each lane prints its hours' figures over the bars (owner, 2026-12-12).
     expect(hourly).toMatch(/data-lane-figure=""[^>]*>\d+°</)
     expect(hourly).toContain("% chance over the bar · inches under it")
+    // Rain prints its inches under each wet bar and beside the chance in the hero (owner, 2026-12-12).
+    expect(hourly).toMatch(/data-lane-under=""[^>]*>\.02</)
+    expect(hourly).toMatch(/>30% · \.02 in</)
   })
 
   it('makes only the days the ensemble reached tappable', () => {
