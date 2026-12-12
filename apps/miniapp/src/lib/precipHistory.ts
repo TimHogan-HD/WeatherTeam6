@@ -45,8 +45,9 @@ export function rockByStamp(
  * carry.
  */
 
-/** Rain, snow, or both in the same event or day. */
-export type PrecipKind = 'rain' | 'snow' | 'mix'
+/** Rain, snow, or both in the same event or day: one type for every surface (`packages/types`). */
+import type { PrecipKind } from '@weatherteam6/types'
+export type { PrecipKind }
 
 const HOUR_MS = 60 * 60 * 1000
 

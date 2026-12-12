@@ -133,6 +133,13 @@ What a reading may say, where it comes from, and what the client may assume of t
   hour's tiles list its figures, each labelled (owner, 2026-12-09, `HourlyDay.tsx`). **Under the
   saved-place switcher no slim header prints the name again** (owner, 2026-12-06): the
   switcher's underlined choice names the crag, and the name stays only for a screen reader.
+- **Snow is named, never called rain** (owner, 2026-12-12). Each `HourlySample` and `HourlyReading`
+  carries `precip_kind` (`precipKindOf`, `packages/types/src/precipKind.ts`): rain, snow or a mix from
+  the models' precipitation and snowfall medians on the thermal run, null under
+  `MEASURABLE_PRECIP_MM` or unknown. Unknown reads as rain. The radar pill, Today's hero, runs and parts,
+  Hourly's Rain tile, lane and hero, Precip's Next 48 and Daily's chance name it from there; a label beside a
+  slider uses `spanPrecipLabel` over the whole day, so it never changes in place. Still saying rain: a city's
+  Last/Next rain, Trips' rain over the trip, and Daily's strips (near-freezing ticks).
 - **A figure printed beside a chart is the series the chart draws.** Hourly's hero and tiles print
   the ensemble medians (`temp_c_p50`, `wind_kmh_p50`; gusts as `max(wind_gust_kmh, p50)`,
   through `hourRows`), so Hourly's lanes (drawn from the same rows) and a city's figure in its slim header use

@@ -309,6 +309,7 @@ export function LocationCard({
           locationId={location.id}
           utcOffsetSeconds={readings?.utc_offset_seconds ?? hourly.data?.utc_offset_seconds ?? null}
           size="card"
+          precipKind={readings?.now?.precip_kind}
         />}
       </span>
       {location.is_climbing_location ? (

@@ -1,5 +1,6 @@
 import { hour12, meridiem } from './clock.js'
 import { SCORE_MODEL_FACTS } from './readingsCopy.js'
+import { FALLING_NOW, type PrecipKind } from './precipKind.js'
 
 /**
  * What radar says is falling at a place now (#313, owner 2026-10-26): the list
@@ -53,6 +54,11 @@ export type RainNowInput = {
   validAt: string
   /** The place's offset; null leaves the radar time off rather than guessing a zone. */
   utcOffsetSeconds: number | null
+  /**
+   * What is falling, by the models' medians for the hour (`HourlyReading.precip_kind`):
+   * radar's rate carries no type. Absent or null says rain, as the pill always did.
+   */
+  precipKind?: PrecipKind | null
 }
 
 function radarPart(input: RainNowInput): string | null {
@@ -60,19 +66,32 @@ function radarPart(input: RainNowInput): string | null {
   return at === null ? null : `radar ${at}`
 }
 
-/** The list card's pill: `Raining · moderate · radar 4:18pm`, `Drizzle · radar 4:18pm`. */
+/** Under the falling-rain line: `Drizzle`, `Light snow`, `Light rain and snow`. */
+const LIGHT: Record<PrecipKind, string> = { rain: 'Drizzle', snow: 'Light snow', mix: 'Light rain and snow' }
+/** The list card's word: `Raining`, `Snowing`, `Rain and snow`. */
+const FALLING: Record<PrecipKind, string> = { rain: 'Raining', snow: 'Snowing', mix: 'Rain and snow' }
+
+/**
+ * The list card's pill: `Raining · moderate · radar 4:18pm`, `Drizzle · radar 4:18pm`,
+ * `Snowing · light · radar 4:18pm` when the models call the hour snow (owner, 2026-12-12).
+ */
 export function rainNowCardText(input: RainNowInput): string | null {
   const kind = rainNowKind(input.rateMmH)
   if (kind === null) return null
-  const head = kind === 'Drizzle' ? 'Drizzle' : `Raining · ${kind.toLowerCase()}`
+  const what = input.precipKind ?? 'rain'
+  const head = kind === 'Drizzle' ? LIGHT[what] : `${FALLING[what]} · ${kind.toLowerCase()}`
   return [head, radarPart(input)].filter((s) => s !== null).join(' · ')
 }
 
-/** The hero's pill: `Raining now · moderate, 0.11 in/hr · radar 4:18pm`, `Drizzle now · under 0.01 in/hr · …`. */
+/**
+ * The hero's pill: `Raining now · moderate, 0.11 in/hr · radar 4:18pm`, `Drizzle now · under 0.01 in/hr · …`.
+ * Snow or a mix says so, and its rate is water: radar measures the melted amount.
+ */
 export function rainNowHeroText(input: RainNowInput): string | null {
   const kind = rainNowKind(input.rateMmH)
   if (kind === null || input.rateMmH === null) return null
-  const rate = formatRainRate(input.rateMmH)
-  const head = kind === 'Drizzle' ? `Drizzle now · ${rate}` : `Raining now · ${kind.toLowerCase()}, ${rate}`
+  const what = input.precipKind ?? 'rain'
+  const rate = what === 'rain' ? formatRainRate(input.rateMmH) : `${formatRainRate(input.rateMmH)} of water`
+  const head = kind === 'Drizzle' ? `${LIGHT[what]} now · ${rate}` : `${FALLING_NOW[what]} · ${kind.toLowerCase()}, ${rate}`
   return [head, radarPart(input)].filter((s) => s !== null).join(' · ')
 }

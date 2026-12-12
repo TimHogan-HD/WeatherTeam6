@@ -64,3 +64,22 @@ describe('rain now copy', () => {
     expect(rainNowCardText({ rateMmH: 9, validAt: AT, utcOffsetSeconds: null })).toBe('Raining · heavy')
   })
 })
+
+describe('the pill names snow and a mix (owner, 2026-12-12)', () => {
+  const base = { validAt: '2026-12-12T21:18:00Z', utcOffsetSeconds: -6 * 3600 }
+  it('says Snowing, and the rate as water, when the models call the hour snow', () => {
+    expect(rainNowCardText({ ...base, rateMmH: 1.5, precipKind: 'snow' })).toBe('Snowing · light · radar 3:18pm')
+    expect(rainNowHeroText({ ...base, rateMmH: 1.5, precipKind: 'snow' })).toBe('Snowing now · light, 0.06 in/hr of water · radar 3:18pm')
+  })
+  it('says Rain and snow for a mix, and light snow under the falling line', () => {
+    expect(rainNowCardText({ ...base, rateMmH: 1.5, precipKind: 'mix' })).toBe('Rain and snow · light · radar 3:18pm')
+    expect(rainNowCardText({ ...base, rateMmH: 0.2, precipKind: 'snow' })).toBe('Light snow · radar 3:18pm')
+    expect(rainNowHeroText({ ...base, rateMmH: 0.2, precipKind: 'mix' })).toBe('Light rain and snow now · 0.01 in/hr of water · radar 3:18pm')
+  })
+  it('says rain when the kind is rain, unknown or absent', () => {
+    for (const precipKind of ['rain', null, undefined] as const) {
+      expect(rainNowCardText({ ...base, rateMmH: 1.5, precipKind })).toBe('Raining · light · radar 3:18pm')
+      expect(rainNowHeroText({ ...base, rateMmH: 1.5, precipKind })).toBe('Raining now · light, 0.06 in/hr · radar 3:18pm')
+    }
+  })
+})

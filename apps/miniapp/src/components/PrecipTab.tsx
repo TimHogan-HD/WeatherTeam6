@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { colorsV2, spacing } from '@weatherteam6/design/tokens'
 import {
+  FALLING_NOW,
+  PRECIP_NOUN,
   EM_DASH,
   formatPrecipIn,
   mmToIn,
@@ -27,7 +29,6 @@ import {
   radarOverrule,
   rockByStamp,
   type PrecipEvent,
-  type PrecipKind,
 } from '../lib/precipHistory.js'
 import { dryAgain, drynessNow, type DryAgain } from '../lib/rockReadings.js'
 import { hoursAhead } from '../lib/next48.js'
@@ -112,8 +113,7 @@ export type PrecipTabProps = {
 
 const LOADING_H = 480
 
-const KIND_NAME: Record<PrecipKind, string> = { rain: 'rain', mix: 'rain and snow', snow: 'snow' }
-const FALLING_NOW: Record<PrecipKind, string> = { rain: 'Raining now', mix: 'Rain and snow now', snow: 'Snowing now' }
+const KIND_NAME = PRECIP_NOUN
 
 function Card({ title, aside, children }: { title?: string; aside?: string; children: ReactNode }) {
   return (

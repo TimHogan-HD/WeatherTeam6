@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { colorsV2 } from '@weatherteam6/design/tokens'
-import { rainNowCardText, rainNowHeroText, rainNowIsCurrent, type RainNow } from '@weatherteam6/types'
+import { rainNowCardText, rainNowHeroText, rainNowIsCurrent, type PrecipKind, type RainNow } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
 import { useNow } from '../hooks/useNow.js'
 
@@ -18,17 +18,20 @@ export function RainNowPill({
   locationId,
   utcOffsetSeconds,
   size,
+  precipKind,
 }: {
   rainNow: RainNow | null | undefined
   locationId: string
   /** The place's offset; null prints the pill without the radar time. */
   utcOffsetSeconds: number | null
   size: 'card' | 'hero'
+  /** What is falling by the models (`HourlyReading.precip_kind`); radar alone says rain. */
+  precipKind?: PrecipKind | null | undefined
 }) {
   const clock = useNow()
   const place = rainNow?.places.find((p) => p.location_id === locationId)
   if (rainNow == null || place === undefined || !rainNowIsCurrent(rainNow.valid_at, clock)) return null
-  const input = { rateMmH: place.rate_mm_h, validAt: rainNow.valid_at, utcOffsetSeconds }
+  const input = { rateMmH: place.rate_mm_h, validAt: rainNow.valid_at, utcOffsetSeconds, precipKind: precipKind ?? null }
   const text = size === 'hero' ? rainNowHeroText(input) : rainNowCardText(input)
   if (text === null) return null
 

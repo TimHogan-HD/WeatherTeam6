@@ -31,7 +31,7 @@
  * while still looking plausible. Same rule as the per-day score join in
  * `computeLiveForecast`.
  */
-import { CLIMB_HOURS_DEFAULT, MEASURABLE_PRECIP_MM, RAIN_SPLIT_MIN_SCORE, rainNowIsCurrent } from '@weatherteam6/types'
+import { CLIMB_HOURS_DEFAULT, MEASURABLE_PRECIP_MM, RAIN_SPLIT_MIN_SCORE, precipKindOf, rainNowIsCurrent } from '@weatherteam6/types'
 import type {
   ClimbHours,
   ConditionsWindow,
@@ -512,13 +512,15 @@ export function buildHourlyReadings(input: BuildReadingsInput): HourlyReadings {
 
   const past = pastHours(evaluated, weather, input)
   const rock_history = historyRock(past)
+  // What falls in each hour, by the same medians the clock read (owner, 2026-12-12: snow is not rain).
+  const kindByStamp = new Map(model.hours.map((h) => [h.valid_at.toISOString(), precipKindOf(h.rain_median_mm, h.snow_median_mm)]))
 
   return {
     model: THERMAL_MODEL,
     rain_models: model.rain_models === null ? [THERMAL_MODEL] : [...model.rain_models],
     rain_radar: byRadar,
     unavailable_reason: null,
-    hours: windowed.map(toReading),
+    hours: windowed.map((h) => ({ ...toReading(h), precip_kind: kindByStamp.get(h.valid_at) ?? null })),
     days,
     rock_history,
     yesterday_hours: yesterdayHours(past, input.dates[0]),
