@@ -91,7 +91,10 @@ authRouter.post('/login', async (req: Request, res: Response) => {
   const body = req.body as { username?: unknown; passphrase?: unknown; device?: unknown } | undefined
   const username = readCredential(body?.username)
   const passphrase = readCredential(body?.passphrase)
-  const device = readCredential(body?.device)
+  // Not a credential: one that is missing, malformed or far too long is simply
+  // not presented, and the attempt counts under the username.
+  const deviceRaw = readCredential(body?.device)
+  const device = deviceRaw !== null && deviceRaw.length <= MAX_DEVICE_TOKEN_LENGTH ? deviceRaw : null
 
   if (username === null || passphrase === null) {
     const response: ApiResponse<null> = {
@@ -103,11 +106,7 @@ authRouter.post('/login', async (req: Request, res: Response) => {
     return
   }
 
-  if (
-    username.length > MAX_USERNAME_LENGTH ||
-    passphrase.length > MAX_PASSPHRASE_LENGTH ||
-    (device !== null && device.length > MAX_DEVICE_TOKEN_LENGTH)
-  ) {
+  if (username.length > MAX_USERNAME_LENGTH || passphrase.length > MAX_PASSPHRASE_LENGTH) {
     const response: ApiResponse<null> = {
       data: null,
       error: 'username or passphrase is too long',
