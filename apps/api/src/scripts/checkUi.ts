@@ -919,6 +919,7 @@ async function run(): Promise<void> {
       const { context: still, tab: calm } = await signedIn({ reducedMotion: 'reduce' })
       try {
         await calm.goto(`${WEB}/location/${locationId}`)
+        await calm.getByRole('tab', { name: 'Precip', exact: true }).click()
         await calm.locator('[data-stream]').first().waitFor({ timeout: 60_000 })
         const drawn = await calm.evaluate(() => {
           const g = document.querySelector('[data-stream]')

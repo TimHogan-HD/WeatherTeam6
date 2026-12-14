@@ -191,7 +191,8 @@ export function Next48Chart({
                 {run.length === 1 ? (
                   <circle cx={axis.x(mid(a.t))} cy={yC(a.pct ?? 0)} r={2} fill={colorsV2.rainMark} />
                 ) : (
-                  <path d={d} fill="none" stroke={colorsV2.rainMark} strokeWidth={2} strokeLinejoin="round" />
+                  // The stream-in's bead rides the chance line (`StreamIn`, `data-line`).
+                  <path d={d} fill="none" stroke={colorsV2.rainMark} strokeWidth={2} strokeLinejoin="round" data-line="" />
                 )}
               </g>
             )
