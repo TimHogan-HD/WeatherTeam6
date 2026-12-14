@@ -84,6 +84,8 @@ h4{margin:0;font-family:var(--display);font-weight:600;font-size:20px}
 .kv .links{display:flex;gap:2px}
 .kv .links button{border:0;background:none;color:var(--brandInk);font-size:15px;min-height:44px;min-width:40px;padding:0 4px}
 .kv.tall{align-items:center;padding:0}
+.kv.under{margin:6px 2px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.kv.under:first-of-type{border-top:1px solid var(--line)}
 /* Report form, both versions */
 .form{display:flex;flex-direction:column;gap:16px;padding-top:12px}
 .fld{display:flex;flex-direction:column;gap:6px}
@@ -113,52 +115,12 @@ h4{margin:0;font-family:var(--display);font-weight:600;font-size:20px}
   <!-- ============ Part 1: one tap ============ -->
   <div class="intro">
     <h2>1. One tap: what is the rock like?</h2>
-    <p>Three ways to fit it in the Today screen without a new card. Each takes one tap, uses the crag and the hour you're in, and turns into "Damp at 10:14 · Undo". Tap a word to try it.</p>
+    <p>C's quiet line, moved up to sit under the score so it is the first thing you see at the crag. It takes one tap, uses the crag and the hour you're in, and turns into "Damp at 10:14 · Undo". Tap a word to try it.</p>
   </div>
 
   <div class="stage">
     <div>
-      <div class="cap"><span class="vtag">A</span> · a row under the score</div>
-      <div class="phone today" role="region" aria-label="Variant A mockup">
-        <div class="top"><button type="button" class="back" aria-label="Back">‹</button><span class="ttl">Conditions</span><button type="button" class="fb">Feedback</button></div>
-        
-        <div class="name">Barn Bluff</div>
-        <div class="hero"><span class="big">39</span><p>Score at 10 AM<br><span>Drying after ice</span></p></div>
-        <div class="rq rq-host"><span class="l">Rock right now</span></div>
-        <section>
-          <div class="sh"><h4>Before you go</h4></div>
-          <div class="kv"><span>Ice on the rock</span><b>Thaws ≈ 11 AM</b></div>
-          <div class="kv"><span>Wind</span><b>8 mph NW</b></div>
-          
-        </section>
-        <section class="dim" aria-hidden="true">
-          <div class="sh"><h4>Your window today</h4><span>11 AM – 3 PM</span></div>
-          <div class="kv"><span>Best part of the day</span><b>1 – 3 PM</b></div>
-        </section>
-      </div>
-    </div>
-    <div>
-      <div class="cap"><span class="vtag">B</span> · a word in the top bar</div>
-      <div class="phone today" role="region" aria-label="Variant B mockup">
-        <div class="top"><button type="button" class="back" aria-label="Back">‹</button><span class="ttl">Conditions</span><button type="button" class="rockbtn" data-open>Rock?</button><button type="button" class="fb">Feedback</button></div>
-        <div class="pop rq-host" hidden data-pop></div>
-        <div class="name">Barn Bluff</div>
-        <div class="hero"><span class="big">39</span><p>Score at 10 AM<br><span>Drying after ice</span></p></div>
-        
-        <section>
-          <div class="sh"><h4>Before you go</h4></div>
-          <div class="kv"><span>Ice on the rock</span><b>Thaws ≈ 11 AM</b></div>
-          <div class="kv"><span>Wind</span><b>8 mph NW</b></div>
-          
-        </section>
-        <section class="dim" aria-hidden="true">
-          <div class="sh"><h4>Your window today</h4><span>11 AM – 3 PM</span></div>
-          <div class="kv"><span>Best part of the day</span><b>1 – 3 PM</b></div>
-        </section>
-      </div>
-    </div>
-    <div>
-      <div class="cap"><span class="vtag">C</span> · a line in Before you go</div>
+      <div class="cap"><span class="vtag">C</span> · as before, in Before you go</div>
       <div class="phone today" role="region" aria-label="Variant C mockup">
         <div class="top"><button type="button" class="back" aria-label="Back">‹</button><span class="ttl">Conditions</span><button type="button" class="fb">Feedback</button></div>
         
@@ -177,15 +139,36 @@ h4{margin:0;font-family:var(--display);font-weight:600;font-size:20px}
         </section>
       </div>
     </div>
+    <div>
+      <div class="cap"><span class="vtag">D</span> · C's line, under the score</div>
+      <div class="phone today" role="region" aria-label="Variant D mockup">
+        <div class="top"><button type="button" class="back" aria-label="Back">‹</button><span class="ttl">Conditions</span><button type="button" class="fb">Feedback</button></div>
+        
+        <div class="name">Barn Bluff</div>
+        <div class="hero"><span class="big">39</span><p>Score at 10 AM<br><span>Drying after ice</span></p></div>
+        <div class="kv tall rq-host under"><span>Rock right now?</span></div>
+        <section>
+          <div class="sh"><h4>Before you go</h4></div>
+          <div class="kv"><span>Ice on the rock</span><b>Thaws ≈ 11 AM</b></div>
+          <div class="kv"><span>Wind</span><b>8 mph NW</b></div>
+          
+        </section>
+        <section class="dim" aria-hidden="true">
+          <div class="sh"><h4>Your window today</h4><span>11 AM – 3 PM</span></div>
+          <div class="kv"><span>Best part of the day</span><b>1 – 3 PM</b></div>
+        </section>
+      </div>
+    </div>
 
     <div class="notes">
-      <h3>The three</h3>
+      <h3>D, the middle ground</h3>
       <ul>
-        <li><b>A, a row under the score.</b> Easiest to find with cold hands, 44 px tall. My pick.</li>
-        <li><b>B, "Rock?" beside Feedback.</b> Takes no room on the page; the four words drop under the bar. Easy to miss.</li>
-        <li><b>C, a line in Before you go.</b> Reads as part of the forecast, but sits below the fold on a long day.</li>
+        <li><b>C's look:</b> a plain list row, the four words as links in the brand colour. No card, no buttons, no headline.</li>
+        <li><b>A's place:</b> right under the score, between hairlines, so it is above the fold on every day and reached with one thumb.</li>
+        <li>Each word is a 44 px target even though it reads as text.</li>
+        <li>A (a segmented control) and B (a word in the top bar) are dropped.</li>
       </ul>
-      <h3>Same in all three</h3>
+      <h3>Same in both</h3>
       <ul>
         <li>Only on today, at a crag. On a wall's page the same row names the wall.</li>
         <li>Saves at once with the app's reading for that hour. No "did it match?". A later hour, routes and grip are in the full Report.</li>
