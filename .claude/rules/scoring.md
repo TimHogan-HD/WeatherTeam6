@@ -31,8 +31,9 @@ How Crag A scores, and what may feed it.
   tree-shaded wall, lagged like `T_surface`, null when the sun was not measured. A day's score is the worst hour of its best 3-hour run inside the
   reader's climbing hours, 08:00 to 18:00 local by default (`dayRepresentative`, `CLIMB_HOURS_DEFAULT`). **Today counts only hours not yet over**
   (`buildHourlyReadings`'s `now`); after 18:00 today has no score. The port has diverged
-  from `.claude/docs/crag-a-reference/model.ts` on purpose since 2026-11-02 in four ways
-  (per-wall condensation, since 2026-11-27 unscored; a drying floor, additive rain, no exponent on dryness; its README
+  from `.claude/docs/crag-a-reference/model.ts` on purpose since 2026-11-02 in five ways
+  (per-wall condensation, since 2026-11-27 unscored; a drying floor, additive rain, no exponent on dryness;
+  since 2026-12-12 a freeze lock on that floor, with wet snow counted as water; its README
   records what moved) — a change that moves a
   result needs an argument. **Every constant is a judgement call**; nothing is validated
   against outcomes (#143).
@@ -152,7 +153,9 @@ How Crag A scores, and what may feed it.
   bring `model.ts`'s 24-hour storm grouping back.
 - **Snow is not rain, and it lowers the score without blanking it** (owner, 2026-12-09).
   The drying clock reads only the rain in an hour (`liquidShare` of the models' precipitation
-  and snowfall medians; unknown snow is rain). Snow on the ground is its own factor,
+  and snowfall medians; unknown snow is rain), **except wet snow** (owner, 2026-12-12):
+  in air at `WET_SNOW_MIN_C` (0.5 °C) or warmer it is slush and counts whole (`wettingShare`,
+  `rainMedian.ts`). Snow on the ground is its own factor,
   `snowFactorA` of `THERMAL_MODEL`'s `snow_depth_m`, from 1 down to `SNOW_FLOOR` at
   `SNOW_FULL_IN`, never 0, named `snow` in `held_back_by`. The weather model runs the
   melt: do not bring back a melt rate or a snow store of our own. Null depth reads as no snow.
@@ -165,6 +168,17 @@ How Crag A scores, and what may feed it.
   the weather. It relaxes F17: fragile rock now dries at exactly elapsed time, and weather
   slows no rock's clock. Sandstone read Wet 17 three days after rain on 2026-10-31 while a
   friend stood at bone-dry rock. The walk's "soaked" first hour is worked off the same way.
+  **Above freezing only** (below).
+- **Water on a frozen face is ice** (owner, 2026-12-12, `drynessTrack`'s `faceC`): Barn
+  Bluff read upper 70s the day after wet snow froze on it. A wall's face is its air plus the
+  direct sun on it (`faceTemperatureC` of `sunWarmingC`: no skyline for Crag A's compass
+  walls, skyline and trees for Wall A's). At or below `FREEZE_FACE_C` an hour dries at the
+  evaporative rate taken at the face, never the floor, and not at all at
+  `ICE_SATURATION_SHARE` of ice saturation; an unknown face is frozen. The water left at the
+  thaw still needs its hours. **The series' assumed first-hour soak never freezes** (#176):
+  until real rain is seen the floor runs, so rain we never saw cannot read as frozen Wet, and
+  ice never prolongs a gap's withholding. **The crag's score stays Crag A's median**: the freeze shows
+  per wall on the sun and shade line, never by letting the best wall stand in for the crag.
 - **Condensation is not scored** (owner, 2026-11-27, superseding 2026-11-02's half-score
   floor). It halved Sandstone's forecast for a dry 44 °F day after a cold week (Saturday
   2026-11-28, read on 2026-11-27); both field

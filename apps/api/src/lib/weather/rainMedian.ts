@@ -77,6 +77,21 @@ export function liquidShare(totalMm: number | null, snowMm: number | null): numb
   return Math.min(1, Math.max(0, 1 - snowMm / totalMm))
 }
 
+/**
+ * **Snow falling at or above this air temperature wets the face as its water**
+ * (owner, 2026-12-12: wet snow at 34 °F on Barn Bluff). It lands as slush and
+ * runs, so the drying clock counts it whole, in the hour it falls. Not a melt
+ * model: snow below it is still left out, and snow lying on the ground is the
+ * snow factor's.
+ */
+export const WET_SNOW_MIN_C = 0.5
+
+/** The share of an hour's precipitation that wets the face: all of it in air at `WET_SNOW_MIN_C` or warmer, else `liquidShare`. */
+export function wettingShare(totalMm: number | null, snowMm: number | null, airC: number | null): number {
+  if (airC !== null && Number.isFinite(airC) && airC >= WET_SNOW_MIN_C) return 1
+  return liquidShare(totalMm, snowMm)
+}
+
 function median(values: readonly number[]): number {
   const s = [...values].sort((a, b) => a - b)
   const m = s.length >> 1

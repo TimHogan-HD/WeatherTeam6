@@ -46,6 +46,17 @@ margin docking 2–8% of climbing hours, wrong on 48–86% of them, against meas
 under the dew point in 0–2% (none in June to August). Not rerun against the judged test days
 here: C11, C14, C17, C19 and F9 can only rise or hold. `scoring.md` holds the rule.
 
+**Sixth divergence, 2026-12-12: water on a frozen face is ice, and wet snow is water**
+(owner, after Barn Bluff read upper 70s the day after wet snow froze on it; #765). `model.ts`
+dries at the weather's rate in any temperature, and the port's one-hour floor dried a frozen
+face as fast as a warm one. The port now takes each wall's face as air plus the direct sun on
+it; at or below 0 °C the hour dries only by sublimation at the face, without the floor, and
+not at all at 95% of ice saturation. The assumed first-hour soak never freezes. Snow falling
+in air at 0.5 °C or warmer counts whole on the clock. Not run against `accuracy()`: the
+judged test days were not checked for frozen faces. Measured instead on the port itself
+(PR #765): Barn Bluff on 2026-12-13 at 2 PM 98 → 62; ten winters of MSP ASOS, days not dry
+103 → 277 of 1,554. `scoring.md` holds the rule.
+
 **Fourth divergence, 2026-11-10: no exponent on dryness** (#536, owner). `model.ts` scores
 `dryness^0.55`, which on the squared ramp is drying progress to the power 1.1: the curve #137
 asked for was gone from the number. The port scores `dryness`. Run cut to `accuracy()` on a

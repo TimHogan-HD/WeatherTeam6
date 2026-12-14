@@ -16,9 +16,14 @@ import {
   snowFactorA,
   condensationMarginA,
   dayRepresentative,
+  drynessTrack,
   evaluateCragA,
   evaluateWallA,
+  faceTemperatureC,
+  FREEZE_FACE_C,
   frictionFactorA,
+  iceCanSublimate,
+  maxDryingRate,
   heldBackBy,
   rockLevelA,
   scoreA,
@@ -26,7 +31,7 @@ import {
   sunWarmingC,
   WET_MM,
 } from './cragModel.js'
-import { CONDENSATION_CLEAR_MARGIN_C, dryingWindowHours, type HourlyConditions, type WeatherHour } from './hourlyConditions.js'
+import { CONDENSATION_CLEAR_MARGIN_C, dryingWindowHours, evaluateHourlyConditions, type HourlyConditions, type WeatherHour } from './hourlyConditions.js'
 import { DEFAULT_WINDOW_MIN_SCORE } from '../runs/hourlyReadings.js'
 
 describe('SCORE_MODEL_FACTS', () => {
@@ -658,5 +663,101 @@ describe('heldBackBy', () => {
     expect(named).toContain('wet_rock')
     expect(named).toContain('heat')
     expect(named).toContain('humidity')
+  })
+})
+
+describe('the freeze lock (owner, 2026-12-12)', () => {
+  /** Rain for the first four hours, then a still night in `air` and `dew`, no sun. */
+  const coldNight = (air: number, dew: number, n = 60) =>
+    series(n, (i) => ({ air_temp_c: air, dewpoint_c: dew, shortwave_wm2: 0, cloud_pct: 100, precip_mm: i < 4 ? 3 : 0 }))
+  const track = (hours: WeatherHour[], rockType: RockType, face?: (number | null)[]) => {
+    const ev = evaluateHourlyConditions(hours, { rockType, cliffAngleDeg: 0, wall: null })
+    return drynessTrack(hours, ev, dryingWindowHours(rockType, 0).maxHours, WET_MM, maxDryingRate(rockType), face)
+  }
+  const at = (xs: (number | null)[], i: number) => xs[i] ?? NaN
+
+  it('dries ice at the weather’s own rate, without the one-hour floor', () => {
+    const hours = coldNight(-4, -20)
+    const floor = track(hours, 'carbonate_cherty')
+    const ice = track(hours, 'carbonate_cherty', faceTemperatureC(hours, hours.map(() => 0)))
+    // The floor dries 0.4" on cherty carbonate in its 24-hour window, however cold.
+    expect(at(floor, 30)).toBe(1)
+    // Ice still sublimates into dry air, but slower than one hour an hour.
+    expect(at(ice, 30)).toBeLessThan(at(floor, 30))
+    expect(at(ice, 50)).toBeGreaterThan(at(ice, 10))
+  })
+
+  it('credits nothing at ice saturation, or for a face it cannot read', () => {
+    // Dew point -4.5 °C over a -5 °C face: the air holds more than 95% of what ice would.
+    expect(iceCanSublimate(-4.5, -5)).toBe(false)
+    expect(iceCanSublimate(-20, -5)).toBe(true)
+    expect(iceCanSublimate(null, -5)).toBe(false)
+    expect(iceCanSublimate(-20, null)).toBe(false)
+    const humid = coldNight(-5, -4.5)
+    const locked = track(humid, 'carbonate_cherty', faceTemperatureC(humid, humid.map(() => 0)))
+    expect(at(locked, 50)).toBe(at(locked, 5))
+    const unknown = track(coldNight(-4, -20), 'carbonate_cherty', coldNight(-4, -20).map(() => null))
+    expect(at(unknown, 50)).toBe(at(unknown, 5))
+  })
+
+  it('freezes at FREEZE_FACE_C and not a tenth above it', () => {
+    // Dew point -0.2 °C: saturated against ice at 0 °C, so a frozen face is locked.
+    const hours = coldNight(-0.1, -0.2)
+    const face = (c: number) => track(hours, 'carbonate_cherty', hours.map(() => c))
+    expect(at(face(FREEZE_FACE_C), 40)).toBe(at(face(FREEZE_FACE_C), 5))
+    // A tenth above, the floor is back: dry within the window.
+    expect(at(face(FREEZE_FACE_C + 0.1), 30)).toBe(1)
+  })
+
+  it('holds sandstone’s water while frozen, so its full wait runs after the thaw', () => {
+    const hours = series(140, (i) => ({ precip_mm: i < 4 ? 3 : 0, dewpoint_c: i < 40 ? -1 : 0 }))
+    // Frozen and saturated for 36 hours after the rain, then above freezing.
+    const face = hours.map((h, i) => (i >= 4 && i < 40 ? -1.2 : h.air_temp_c))
+    const locked = track(hours, 'sandstone_quartz_arenite', face)
+    const open = track(hours, 'sandstone_quartz_arenite')
+    expect(at(locked, 39)).toBe(at(locked, 4))
+    // Arenite dries exactly an hour an hour above freezing, so the lock is a 36-hour delay.
+    for (const i of [45, 60, 80, 100]) expect(at(locked, i + 36)).toBeCloseTo(at(open, i), 9)
+    expect(at(locked, 80)).toBeLessThan(1)
+  })
+
+  it('never freezes the assumed first-hour soak: a dry cold week reads dry within the window', () => {
+    // No rain at all, a saturated frozen face: only the walk's assumed soak (#176) is wet.
+    const hours = series(60, () => ({ air_temp_c: -5, dewpoint_c: -5, shortwave_wm2: 0, cloud_pct: 100, precip_mm: 0 }))
+    const frozen = track(hours, 'carbonate_cherty', hours.map(() => -5))
+    const open = track(hours, 'carbonate_cherty')
+    expect(at(frozen, 30)).toBe(1)
+    expect(frozen).toEqual(open)
+  })
+
+  it('reads a face as its air plus the sun on it; unmeasured sun as none', () => {
+    const hours = series(3, () => ({ air_temp_c: -3 }))
+    expect(faceTemperatureC(hours, [0, 5, null])).toEqual([-3, 2, -3])
+    expect(faceTemperatureC(series(1, () => ({ air_temp_c: null })), [5])).toEqual([null])
+  })
+
+  it('thaws a sunny wall in sub-freezing air and keeps a tree-shaded one locked', () => {
+    const winter = sunWallsFor('red-wing')!.walls.find((w) => w.name === 'Winter Wall')!
+    const start = Date.parse('2026-12-12T06:00:00Z') // local midnight, UTC-6
+    const hours: WeatherHour[] = Array.from({ length: 48 }, (_, i) => {
+      const lh = i % 24
+      return {
+        valid_at: new Date(start + (i + 1) * HOUR_MS).toISOString(),
+        // Wet snow at 1 °C overnight, then a clear day at -3 °C in dry air.
+        air_temp_c: i < 6 ? 1 : -3,
+        dewpoint_c: i < 6 ? 0 : -14,
+        wind_kmh: 8,
+        cloud_pct: i < 6 ? 100 : 0,
+        shortwave_wm2: i >= 6 && lh > 8 && lh < 16 ? 400 * Math.sin((Math.PI * (lh - 8)) / 8) : 0,
+        precip_mm: i < 6 ? 1.5 : 0,
+      }
+    })
+    const wall = { lat: winter.foot.lat, lon: winter.foot.lon, aspectDeg: winter.aspect_deg, cliffAngleDeg: 0 }
+    const sunny = evaluateWallA(hours, { rockType: 'carbonate_cherty', wall, skyline: winter })
+    const shaded = evaluateWallA(hours, { rockType: 'carbonate_cherty', wall, skyline: winter, treeShaded: true })
+    const dry = (xs: HourlyConditions[], i: number) => xs[i]?.diagnostics.wetness_factor ?? NaN
+    // 3 PM local the next day.
+    expect(dry(sunny, 38)).toBeGreaterThan(dry(shaded, 38))
+    expect(dry(sunny, 38)).toBeGreaterThan(dry(sunny, 30))
   })
 })
