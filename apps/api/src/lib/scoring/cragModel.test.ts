@@ -721,6 +721,15 @@ describe('the freeze lock (owner, 2026-12-12)', () => {
     expect(at(locked, 80)).toBeLessThan(1)
   })
 
+  it('never freezes the assumed first-hour soak: a dry cold week reads dry within the window', () => {
+    // No rain at all, a saturated frozen face: only the walk's assumed soak (#176) is wet.
+    const hours = series(60, () => ({ air_temp_c: -5, dewpoint_c: -5, shortwave_wm2: 0, cloud_pct: 100, precip_mm: 0 }))
+    const frozen = track(hours, 'carbonate_cherty', hours.map(() => -5))
+    const open = track(hours, 'carbonate_cherty')
+    expect(at(frozen, 30)).toBe(1)
+    expect(frozen).toEqual(open)
+  })
+
   it('reads a face as its air plus the sun on it; unmeasured sun as none', () => {
     const hours = series(3, () => ({ air_temp_c: -3 }))
     expect(faceTemperatureC(hours, [0, 5, null])).toEqual([-3, 2, -3])

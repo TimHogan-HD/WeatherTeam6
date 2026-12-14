@@ -336,7 +336,8 @@ const remainingRamp = (remaining: number, need: number): number =>
  * 2026-12-12): it dries only at the weather's own rate, with no floor, and not
  * at all when the air is near ice saturation (`iceCanSublimate`). The water
  * left when it thaws still needs its hours, so sandstone's wait starts again
- * from where the ice held it, never from dry. Before it, Sandstone read Wet 17 at 11am on
+ * from where the ice held it, never from dry. The series' assumed first-hour soak
+ * never freezes: until real rain is seen the floor still runs. Before it, Sandstone read Wet 17 at 11am on
  * 2026-10-31, three days after rain, while a friend stood at bone-dry rock;
  * the clock had credited a few hours of the seventy since.
  *
@@ -368,6 +369,9 @@ export function drynessTrack(
   let remainingR = maxHours
   // After an hour whose rain is unknown, withhold until a full window would have dried.
   let unknownR = 0
+  // Until real rain is seen, the water is the assumed soak (#176): it never freezes, so the
+  // floor still works it off within `maxHours` and a gap cannot become a frozen Wet.
+  let seenRain = false
   const out: (number | null)[] = []
 
   for (let i = 0; i < hours.length; i++) {
@@ -380,26 +384,28 @@ export function drynessTrack(
     } else if (wetMm >= wetThresholdMm) {
       // Never less than before: `needFor` rises with rain, and float error must not dry the rock.
       remainingR = Math.max(remainingR, needFor(rainFor(remainingR) + wetMm))
+      seenRain = true
     } else {
       const e1 = evaluated[i]?.diagnostics.effective_dry_hours ?? null
       const e0 = i > 0 ? (evaluated[i - 1]?.diagnostics.effective_dry_hours ?? null) : null
       const raw = e1 !== null && e0 !== null ? e1 - e0 : null
       // An unknown face is frozen: the clock does not run on what it cannot read.
       const face = faceC === undefined ? undefined : (faceC[i] ?? null)
-      const frozen = face !== undefined && (face === null || face <= FREEZE_FACE_C)
+      const frozen = seenRain && face !== undefined && (face === null || face <= FREEZE_FACE_C)
+      // Every dry hour above freezing credits at least one (owner, 2026-11-02).
+      const floorInc = raw === null ? 0 : Math.min(Math.max(raw, 1), maxRate)
       let inc = 0
       if (raw === null) inc = 0
-      else if (!frozen) {
-        // Every dry hour above freezing credits at least one (owner, 2026-11-02).
-        inc = Math.min(Math.max(raw, 1), maxRate)
-      } else if (face !== null && face !== undefined && iceCanSublimate(h.dewpoint_c, face)) {
+      else if (!frozen) inc = floorInc
+      else if (face !== null && face !== undefined && iceCanSublimate(h.dewpoint_c, face)) {
         // Ice: the weather's own rate at the face, no floor (owner, 2026-12-12).
         // Not `raw`, which ran at a surface the sun warmed past freezing. Water's
         // saturation over-reads ice's by about 3% at -3 °C: a slightly fast clock.
         const rate = dryingRateMultiplier({ surfaceTempC: face, dewPointC: h.dewpoint_c, windKmh: h.wind_kmh })
         inc = rate === null ? 0 : Math.min(Math.max(rate, 0), maxRate)
       }
-      unknownR = Math.max(0, unknownR - inc)
+      // A gap's withholding is not water, so ice does not prolong it.
+      unknownR = Math.max(0, unknownR - floorInc)
       remainingR = Math.max(0, remainingR - inc)
     }
 
