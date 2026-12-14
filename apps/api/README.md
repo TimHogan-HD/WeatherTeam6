@@ -50,6 +50,14 @@ The API is `https://weather-team6-api.vercel.app`; `/health` is the unauthentica
 **A fresh merge is not a deploy.** Check the deployment's state and commit before probing
 production. Env vars apply to new deployments only.
 
+**An unauthenticated 401 proves only that the gate is shut.** Every `/api/v1/*` path 401s
+whether or not it exists, so check the deployment's commit SHA. A missing `DEFAULT_USER_ID`
+shows only as a 500 on an authenticated `Bearer` call; a 503 on every scheme means a secret is
+unset. `/api/v1/health` requires auth; the unauthenticated probe is `/health`.
+
+**Vercel will not give a secret back.** Go to the source: Neon's dashboard for `DATABASE_URL`
+(pooled for runtime, direct for migrations).
+
 **Hobby keeps function logs about an hour.** Read a cron's logs right after it fires.
 
 **`API_SHARED_SECRET` on preview differs from production** (deliberately); `AUTH_TOKEN_SECRET`

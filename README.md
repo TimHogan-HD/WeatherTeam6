@@ -64,6 +64,12 @@ npm run check:icons        # the PWA icons still match the design tokens
 
 CI runs every root-level `check:*` script, enumerated from `package.json`, and the API's database checks against a throwaway Postgres.
 
+#### Working on Windows
+
+- **Commit from PowerShell with `git commit -F <file>`.** `git commit -F -` fed by a here-string is read as a pathspec, so the commit fails and a following `git push` publishes an empty branch. Write the message to a file first; the same goes for `gh pr create --body-file`.
+- **Python is not installed** (`python3` is the Windows Store stub and exits 0). Use Node or PowerShell, and keep repo scripts in Node so they run everywhere.
+- **`gh` may not be on `PATH`:** `C:\Program Files\GitHub CLI\gh.exe`.
+
 ### Getting a change onto `main`
 
 GitHub is the gate; nothing merges locally.
