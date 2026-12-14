@@ -69,9 +69,9 @@ jobs:
 
       # Production dependencies only. Advisories were cleared twice (#198, #411)
       # and both times only because someone asked for an audit. Dev-only
-      # advisories are excluded: the four high ones all come through
-      # @vercel/node, whose latest release still pins the vulnerable versions,
-      # and none of it ships (#633).
+      # advisories are excluded because none of it ships (#633). The full audit
+      # was cleared to 0 by removing @vercel/node (a type-only import) and the
+      # root package.json overrides; run `npm audit` before adding a dev tool.
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
 

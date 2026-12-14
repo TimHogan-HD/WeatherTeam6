@@ -1,4 +1,4 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Express } from 'express'
 
 /**
@@ -26,6 +26,6 @@ async function loadApp(): Promise<{ createApp: () => Express }> {
 const { createApp } = await loadApp()
 const app = createApp()
 
-export default function handler(req: VercelRequest, res: VercelResponse): void {
+export default function handler(req: IncomingMessage, res: ServerResponse): void {
   app(req, res)
 }
