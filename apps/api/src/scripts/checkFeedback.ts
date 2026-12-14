@@ -309,7 +309,7 @@ async function run(): Promise<void> {
     const list = await call<Feedback[]>('GET', '/feedback')
     check('GET returns 200', list.status === 200)
     const mine = (list.payload.data ?? []).filter((f) => createdFeedback.includes(f.id))
-    check('GET lists all four rows', mine.length === 4, `found ${mine.length}`)
+    check('GET lists all five rows (the quick check is the fifth)', mine.length === 5, `found ${mine.length}`)
     const leaked = (list.payload.data ?? []).filter((f) => f.message?.startsWith(NAME_PREFIX) && !createdFeedback.includes(f.id))
     check('and no refused request left a row behind', leaked.every((f) => f.message !== tag))
 
