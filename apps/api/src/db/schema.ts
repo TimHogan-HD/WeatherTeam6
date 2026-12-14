@@ -85,7 +85,7 @@ export const rockTypeEnum = pgEnum('rock_type', ROCK_TYPE_ENUM_VALUES)
 function assertEveryRockTypeIsInTheEnum<_T extends never>(): void {}
 assertEveryRockTypeIsInTheEnum<Exclude<RockType, (typeof ROCK_TYPE_ENUM_VALUES)[number]>>()
 
-export const overallStatusEnum = pgEnum('overall_status', ['dry', 'damp', 'wet', 'mixed'])
+export const overallStatusEnum = pgEnum('overall_status', ['dry', 'damp', 'wet', 'icy', 'mixed'])
 
 export const feedbackKindEnum = pgEnum('feedback_kind', ['app', 'forecast'])
 
@@ -432,6 +432,11 @@ export const feedback = pgTable(
     observed_at: timestamp('observed_at', { withTimezone: true }),
     observed_conditions: overallStatusEnum('observed_conditions'),
     verdict: forecastVerdictEnum('verdict'),
+    /**
+     * The one-tap "Rock right now?" row (#766): a rock word and the app's
+     * reading, with no verdict, stops or message. False for every row before it.
+     */
+    quick: boolean('quick').notNull().default(false),
     /** `FeedbackAppReadings` — words the screen showed, never a 0-1 factor. */
     app_readings: jsonb('app_readings'),
     /**
@@ -456,7 +461,12 @@ export const feedback = pgTable(
     ),
     check(
       'feedback_forecast_is_complete',
-      sql`${t.kind} <> 'forecast' OR (${t.observed_at} IS NOT NULL AND ${t.observed_conditions} IS NOT NULL AND ${t.verdict} IS NOT NULL)`,
+      sql`${t.kind} <> 'forecast' OR (${t.observed_at} IS NOT NULL AND ${t.observed_conditions} IS NOT NULL AND (${t.verdict} IS NOT NULL OR ${t.quick}))`,
+    ),
+    // A quick check is a tap and nothing more: no verdict, no stops, no note.
+    check(
+      'feedback_quick_is_bare',
+      sql`NOT ${t.quick} OR (${t.kind} = 'forecast' AND ${t.verdict} IS NULL AND ${t.stops} IS NULL AND ${t.message} IS NULL)`,
     ),
   ],
 )

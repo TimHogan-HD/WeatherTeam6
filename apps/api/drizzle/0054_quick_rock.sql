@@ -1,0 +1,5 @@
+ALTER TYPE "public"."overall_status" ADD VALUE 'icy' BEFORE 'mixed';--> statement-breakpoint
+ALTER TABLE "feedback" DROP CONSTRAINT "feedback_forecast_is_complete";--> statement-breakpoint
+ALTER TABLE "feedback" ADD COLUMN "quick" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "feedback" ADD CONSTRAINT "feedback_quick_is_bare" CHECK (NOT "feedback"."quick" OR ("feedback"."kind" = 'forecast' AND "feedback"."verdict" IS NULL AND "feedback"."stops" IS NULL AND "feedback"."message" IS NULL));--> statement-breakpoint
+ALTER TABLE "feedback" ADD CONSTRAINT "feedback_forecast_is_complete" CHECK ("feedback"."kind" <> 'forecast' OR ("feedback"."observed_at" IS NOT NULL AND "feedback"."observed_conditions" IS NOT NULL AND ("feedback"."verdict" IS NOT NULL OR "feedback"."quick")));

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient, type UseQueryResult } from '@tanstack/react-query'
 import type { CreateFeedbackInput, Feedback, FeedbackFromAnyone } from '@weatherteam6/types'
-import { apiGet, apiPost } from '../lib/api.js'
+import { apiDelete, apiGet, apiPost } from '../lib/api.js'
 import { TRIP_SUMMARY_KEY } from './useTrips.js'
 import { VISITS_KEY } from './useWeather.js'
 
@@ -37,6 +37,15 @@ export function useCreateFeedback() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: CreateFeedbackInput) => apiPost<Feedback>('/feedback', input),
+    onSuccess: () => invalidateAfterFeedback(queryClient),
+  })
+}
+
+/** Deletes one of the reader's own items — `DELETE /feedback/:id`. The quick row's Undo (#766). */
+export function useDeleteFeedback() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiDelete(`/feedback/${encodeURIComponent(id)}`),
     onSuccess: () => invalidateAfterFeedback(queryClient),
   })
 }

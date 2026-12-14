@@ -28,6 +28,7 @@ export function toFeedback(row: FeedbackRow): Feedback {
     observed_at: row.observed_at === null ? null : row.observed_at.toISOString(),
     observed_conditions: row.observed_conditions,
     verdict: row.verdict,
+    quick: row.quick,
     app_readings: readings !== null && 'error' in readings ? null : readings,
     stops: storedStops(row),
     created_at: row.created_at.toISOString(),

@@ -87,6 +87,7 @@ describe('parseFeedbackInput — forecast checks', () => {
       observed_at: new Date('2026-09-29T17:30:00.000Z'),
       observed_conditions: 'damp',
       verdict: 'missed',
+      quick: false,
       message: 'Seeping on the left side',
       app_readings: SNAPSHOT,
       stops: [],
@@ -160,7 +161,7 @@ describe('parseFeedbackInput — forecast checks', () => {
     })
 
     it('refuses a rock, cause, direction or angle it does not know', () => {
-      expect(stopError({ rock: 'soaked' })).toMatch(/^stops\[0\]\.rock must be one of 'dry', 'damp', 'wet', 'mixed'/)
+      expect(stopError({ rock: 'soaked' })).toMatch(/^stops\[0\]\.rock must be one of 'dry', 'damp', 'wet', 'icy', 'mixed'/)
       expect(stopError({ facing: 'se' })).toMatch(/^stops\[0\]\.facing must be one of N, NNE/)
       expect(stopError({ facing: 135 })).toMatch(/^stops\[0\]\.facing/)
       expect(stopError({ angle: 'steep' })).toMatch(/^stops\[0\]\.angle must be one of 'slab', 'vertical', 'overhang', 'roof'/)
@@ -293,6 +294,40 @@ describe('parseFeedbackInput — forecast checks', () => {
     expect(error(parseFeedbackInput({ ...CHECK, verdict: true }, NOW))).toMatch(/verdict/)
   })
 
+  it('refuses a null or absent verdict on a full check', () => {
+    expect(error(parseFeedbackInput({ ...CHECK, verdict: null }, NOW))).toMatch(/verdict must be one of/)
+    expect(error(parseFeedbackInput({ ...CHECK, verdict: null, quick: false }, NOW))).toMatch(/verdict must be one of/)
+    const { verdict: _v, ...noVerdict } = CHECK
+    expect(error(parseFeedbackInput(noVerdict, NOW))).toMatch(/verdict must be one of/)
+  })
+
+  describe('a quick check (#766)', () => {
+    const { verdict: _v, message: _m, ...rest } = CHECK
+    const QUICK = { ...rest, quick: true, observed_conditions: 'icy' }
+
+    it('stores the rock word with no verdict, and says it was quick', () => {
+      const r = parseFeedbackInput(QUICK, NOW)
+      expect(error(r)).toBeNull()
+      expect(r).toMatchObject({ kind: 'forecast', quick: true, verdict: null, observed_conditions: 'icy', message: null, stops: [] })
+      expect(parseFeedbackInput({ ...QUICK, verdict: null, stops: [] }, NOW)).toMatchObject({ quick: true, verdict: null })
+    })
+
+    it('marks a full check as not quick', () => {
+      expect(parseFeedbackInput(CHECK, NOW)).toMatchObject({ quick: false, verdict: 'missed' })
+    })
+
+    it('refuses a verdict, a note, stops or mixed', () => {
+      expect(error(parseFeedbackInput({ ...QUICK, verdict: 'matched' }, NOW))).toBe('A quick check has no verdict')
+      expect(error(parseFeedbackInput({ ...QUICK, message: 'cold' }, NOW))).toBe('A quick check has no message')
+      expect(error(parseFeedbackInput({ ...QUICK, stops: [{ started_at: CHECK.observed_at }] }, NOW))).toBe('A quick check has no stops')
+      expect(error(parseFeedbackInput({ ...QUICK, observed_conditions: 'mixed' }, NOW))).toMatch(/never 'mixed'/)
+    })
+
+    it('refuses a quick flag that is not a boolean', () => {
+      expect(error(parseFeedbackInput({ ...QUICK, quick: 'yes' }, NOW))).toMatch(/quick must be/)
+    })
+  })
+
   it('refuses an unknown key, naming it', () => {
     expect(error(parseFeedbackInput({ ...CHECK, notes: 'x' }, NOW))).toMatch(/notes/)
   })
@@ -392,6 +427,7 @@ describe('toFeedback', () => {
     observed_at: new Date('2026-09-29T17:30:00.000Z'),
     observed_conditions: 'wet' as const,
     verdict: 'missed' as const,
+    quick: false,
     app_readings: SNAPSHOT as unknown,
     stops: [STORED_STOP] as unknown,
     created_at: new Date('2026-09-29T18:00:00.000Z'),
@@ -408,6 +444,7 @@ describe('toFeedback', () => {
       observed_at: '2026-09-29T17:30:00.000Z',
       observed_conditions: 'wet',
       verdict: 'missed',
+      quick: false,
       app_readings: SNAPSHOT,
       // Stored before walls and routes could be picked: none were.
       stops: [{ ...STORED_STOP, wall_id: null, route_picks: [], rock: null, grip: null, shade_causes: [], facing: null, angle: null }],

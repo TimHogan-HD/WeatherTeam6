@@ -50,7 +50,9 @@ export type ParsedFeedback =
       location_id: string
       observed_at: Date
       observed_conditions: ObservedConditions
-      verdict: ForecastVerdict
+      /** Null only on a quick check. */
+      verdict: ForecastVerdict | null
+      quick: boolean
       message: string | null
       app_readings: FeedbackAppReadings | null
       stops: ForecastStop[]
@@ -63,6 +65,7 @@ const FORECAST_FIELDS = [
   'observed_at',
   'observed_conditions',
   'verdict',
+  'quick',
   'message',
   'app_readings',
   'stops',
@@ -126,10 +129,28 @@ export function parseFeedbackInput(body: unknown, nowMs: number): ParsedFeedback
 
   const observed = raw['observed_conditions']
   if (!isObservedConditions(observed)) {
-    return { error: "observed_conditions must be one of 'dry', 'damp', 'wet', 'mixed'" }
+    return { error: `observed_conditions must be one of ${OBSERVED_CONDITIONS.map((x) => `'${x}'`).join(', ')}` }
   }
-  const verdict = raw['verdict']
-  if (!isForecastVerdict(verdict)) return { error: "verdict must be one of 'matched', 'partly', 'missed'" }
+
+  const quick = raw['quick'] ?? false
+  if (typeof quick !== 'boolean') return { error: 'quick must be true, false or absent' }
+
+  // A quick check (#766) is the one-tap row: a rock word and the app's reading.
+  // Anything more is the full form's, and is refused rather than dropped.
+  if (quick) {
+    if (raw['verdict'] !== undefined && raw['verdict'] !== null) return { error: 'A quick check has no verdict' }
+    if (message !== null) return { error: 'A quick check has no message' }
+    if (raw['stops'] !== undefined && !(Array.isArray(raw['stops']) && raw['stops'].length === 0)) {
+      return { error: 'A quick check has no stops' }
+    }
+    // One wall's rock: a crag of walls that disagreed is the form's word.
+    if (observed === 'mixed') return { error: "A quick check's rock is one wall's, never 'mixed'" }
+  }
+  const rawVerdict = raw['verdict']
+  if (!quick && !isForecastVerdict(rawVerdict)) {
+    return { error: "verdict must be one of 'matched', 'partly', 'missed'" }
+  }
+  const verdict: ForecastVerdict | null = isForecastVerdict(rawVerdict) ? rawVerdict : null
 
   // Required-but-nullable: a client that forgot the field entirely is not the
   // same as one that had nothing to attach, and only the second is honest.
@@ -153,6 +174,7 @@ export function parseFeedbackInput(body: unknown, nowMs: number): ParsedFeedback
     observed_at: observedAt,
     observed_conditions: observed,
     verdict,
+    quick,
     message,
     app_readings: readings,
     stops,

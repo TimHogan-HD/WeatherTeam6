@@ -31,12 +31,16 @@ and each database query from there crossed regions. If Neon ever moves, move thi
 
 ## Neon
 
-**Neon cannot be reached from a restricted cloud dev environment.** `drizzle-kit` uses Neon's
-WebSocket driver regardless of app code, so migrations must run from an unrestricted machine or
-with `*.aws.neon.tech` allowlisted.
+**Apply a migration yourself; never hand it to the owner** (owner, 2026-12-14). The cloud
+environment sets `DATABASE_URL` to production and reaches Neon (2026-12-14: 0053 and 0054
+applied from a cloud session). Run `npm run db:migrate` from `apps/api` before the PR that
+needs it merges, when the API reads a new column, then check `drizzle.__drizzle_migrations`
+and the column. `drizzle-kit` uses Neon's WebSocket driver regardless of app code, so an
+environment without `*.aws.neon.tech` allowed cannot run it: say so rather than ask.
 
-**Point-in-time restore covers only 6 hours** (free plan). Take a snapshot (Backup & Restore)
-before `db:migrate` on production.
+**Point-in-time restore covers only 6 hours** (free plan): that window is a migration's rollback,
+so check the result at once. A session has no Neon API key to take a snapshot; keep a migration
+additive (new nullable or defaulted columns, relaxed checks) so a bad one is fixed forward.
 
 **`DELETE` does not free space.** `TRUNCATE` reclaims it; `VACUUM FULL` needs as much free space
 as the table and cannot run at the 512 MB cap.

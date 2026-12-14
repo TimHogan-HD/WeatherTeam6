@@ -3,6 +3,8 @@
  * branch without a database.
  */
 
+import { OBSERVED_CONDITIONS, type ObservedConditions } from '@weatherteam6/types'
+
 /** One `trip_day_records` row, as the harness reads it. */
 export type LeadRecord = {
   location_id: string
@@ -178,7 +180,7 @@ function share(part: number | null, whole: number | null): number | null {
 export type CheckOnDay = {
   location_id: string
   local_date: string
-  observed: 'dry' | 'damp' | 'wet' | 'mixed'
+  observed: ObservedConditions
 }
 
 export type CheckRow = {
@@ -205,8 +207,7 @@ export function checksAgainstForecast(
   byDay: ReadonlyMap<string, ReadonlyMap<number, LeadRecord>>,
   checks: readonly CheckOnDay[],
 ): CheckRow[] {
-  const words = ['dry', 'damp', 'wet', 'mixed'] as const
-  return words.map((observed) => {
+  return OBSERVED_CONDITIONS.map((observed) => {
     const row: CheckRow = { observed, n: 0, good: 0, fair: 0, poor: 0, unscored: 0 }
     for (const c of checks) {
       if (c.observed !== observed) continue

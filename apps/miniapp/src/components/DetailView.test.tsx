@@ -341,6 +341,17 @@ describe('DetailView — the Overview hero', () => {
     expect(html).toContain('load alerts')
   })
 
+  it('offers Rock right now? under the hero at a crag, and nowhere at a city or without a reading (#766)', () => {
+    const words = /Rock right now\? Dry Damp Wet Icy/
+    expect(visible(overview())).toMatch(words)
+    // One wall's rock: never Mixed.
+    expect(visible(overview())).not.toMatch(/Rock right now\?[^.]*Mixed/)
+    expect(visible(overview({ isClimbingLocation: false, location: { ...redRock, is_climbing_location: false, rock_type: null } }))).not.toContain(
+      'Rock right now?',
+    )
+    expect(visible(overview({ conditions: { data: null, isPending: false, isError: false, refetch: () => {} } }))).not.toContain('Rock right now?')
+  })
+
   it('treats a 200 with data: null as "no conditions today", not as an error', () => {
     const html = overview({ conditions: { data: null, isPending: false, isError: false, refetch: () => {} } })
     expect(hero(html)).toContain('No conditions for today yet.')

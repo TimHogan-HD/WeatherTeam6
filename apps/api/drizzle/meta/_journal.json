@@ -379,6 +379,13 @@
       "when": 1797255487751,
       "tag": "0053_token_version",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797259667469,
+      "tag": "0054_quick_rock",
+      "breakpoints": true
     }
   ]
 }
