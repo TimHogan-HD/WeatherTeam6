@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Was it dry? and a shorter Report</title>
+<meta name="claude:search" content="A phone mockup of a climbing conditions app: a one-tap Dry, Damp, Wet or Icy report on a crag's Today screen and on a wall page, then a shorter forecast check form built from tap-to-pick templates, beside the current long form for comparison. Dark app look with notes on each choice.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Issue #766. Phone frames at 390 px in the app's look (variant C of look-variants-644.html), notes column beside them. */
+:root{
+  color-scheme:dark;
+  --bg:#07090c; --surface:#10161d; --card:#171f28; --raised:#1f2833; --line:#2a3644;
+  --txt1:#f4f7fa; --txt2:#d3e1e4; --muted:#bccad0;
+  --brand:#1DC5D2; --brandInk:#6fe3ec; --brandWash:rgba(29,197,210,.16);
+  --good:#b8f542; --fair:#f6ad55; --poor:#ff8a7a; --rain:#bcc7fd; --rainWash:rgba(165,180,252,.22);
+  --ice:#cfe9ff; --iceWash:rgba(207,233,255,.14);
+  --ground:#05070a;
+  --display:'Barlow Condensed','Arial Narrow',sans-serif; --body:'Barlow','Segoe UI',system-ui,sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--ground);color:var(--txt1);font-family:var(--body);font-variant-numeric:tabular-nums;padding-block:24px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--brandInk);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+.intro{max-width:720px;display:flex;flex-direction:column;gap:8px}
+.intro h1{margin:0;font-family:var(--display);font-weight:700;font-size:40px;line-height:1.05;text-wrap:balance}
+.intro h2{margin:20px 0 0;font-family:var(--display);font-weight:700;font-size:30px;line-height:1.05}
+.intro p{margin:0;color:var(--muted);font-size:16px;line-height:1.55}
+.switch{display:flex;flex-wrap:wrap;gap:6px}
+.switch button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-family:var(--display);font-weight:600;font-size:16px;color:var(--txt2)}
+.switch button[aria-pressed="true"]{border-color:var(--brand);color:var(--brandInk);background:var(--brandWash)}
+.stage{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;justify-content:center}
+.phone{width:390px;max-width:100%;border-radius:40px;overflow:hidden;box-shadow:0 0 0 8px #020304,0 30px 80px #000c;background:var(--bg);padding:18px 16px 28px}
+.cap{font-family:var(--display);font-weight:600;font-size:15px;color:var(--muted);text-align:center;margin-bottom:12px}
+.notes{flex:1 1 320px;max-width:460px;display:flex;flex-direction:column;gap:12px}
+.notes h3{margin:8px 0 0;font-family:var(--display);font-weight:700;font-size:24px;line-height:1.1}
+.notes p,.notes li{margin:0;color:var(--muted);line-height:1.55;font-size:15px}
+.notes ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.notes b{color:var(--txt1);font-weight:600}
+.notes table{border-collapse:collapse;font-size:14px;width:100%}
+.notes th,.notes td{text-align:left;padding:6px 8px 6px 0;border-top:1px solid var(--line);color:var(--muted);vertical-align:top}
+.notes th{color:var(--txt2);font-weight:600}
+.notes td b{color:var(--txt1)}
+
+/* ---------- phone parts ---------- */
+.top{display:flex;align-items:center;gap:8px;padding:6px 2px}
+.back{min-width:44px;min-height:44px;border:0;background:none;color:var(--brandInk);font-size:22px;padding:0;text-align:left}
+.ttl{flex:1;font-family:var(--display);font-weight:600;font-size:18px}
+.fb{border:0;background:none;color:var(--muted);min-height:44px;padding:0 4px;font-size:15px}
+.name{font-family:var(--display);font-weight:700;font-size:28px;line-height:1.1;padding:4px 2px 0}
+.sub{font-size:14px;color:var(--muted);padding:0 2px}
+.hero{display:flex;align-items:baseline;gap:12px;padding:6px 2px 4px}
+.big{font-family:var(--display);font-weight:700;font-size:88px;line-height:.9;color:var(--fair)}
+.hero p{margin:0;font-size:15px;color:var(--txt2);line-height:1.4}
+.hero p span{color:var(--muted)}
+section{padding:22px 2px 0}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+h4{margin:0;font-family:var(--display);font-weight:600;font-size:20px}
+.sh span{font-size:13px;color:var(--muted)}
+.kv{display:flex;justify-content:space-between;gap:12px;font-size:15px;padding:9px 0;border-top:1px solid var(--line)}
+.kv:first-of-type{border-top:0}
+.kv span{color:var(--muted)}
+.dim{opacity:.45}
+
+/* Quick tap */
+.quick{margin-top:18px;padding:14px;border-radius:18px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.quick .q{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.quick .q b{font-family:var(--display);font-weight:700;font-size:20px}
+.quick .q span{font-size:13px;color:var(--muted)}
+.taps{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:6px}
+.tap{min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font-family:var(--display);font-weight:700;font-size:19px;color:var(--txt1)}
+.tap[data-w="dry"]{color:var(--txt1)} .tap[data-w="damp"],.tap[data-w="wet"]{color:var(--rain)} .tap[data-w="icy"]{color:var(--ice)}
+.tap:active{transform:scale(.97)}
+.saved{display:none;flex-direction:column;gap:8px}
+.quick.done .taps{display:none}
+.quick.done .saved{display:flex}
+.saved .line{font-size:15px;color:var(--txt2);line-height:1.4}
+.saved .line b{font-family:var(--display);font-size:20px;color:var(--txt1);margin-right:4px}
+.saved .acts{display:flex;gap:6px;flex-wrap:wrap}
+.ghost{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--brandInk);font-size:15px}
+.when{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted)}
+.when button{min-height:36px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:none;font-size:13px;color:var(--txt2)}
+.when button[aria-pressed="true"]{border-color:var(--brand);color:var(--brandInk);background:var(--brandWash)}
+@media (prefers-reduced-motion:reduce){.tap:active{transform:none}}
+
+/* Report form, both versions */
+.form{display:flex;flex-direction:column;gap:16px;padding-top:12px}
+.fld{display:flex;flex-direction:column;gap:6px}
+.lbl{font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.lbl em{font-style:normal;color:var(--muted);opacity:.8}
+.input{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--txt2);display:flex;align-items:center;padding:0 12px;font-size:16px;justify-content:space-between}
+.chips{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:6px}
+.chips.flow{display:flex;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-family:var(--display);font-weight:600;font-size:16px;color:var(--txt2);white-space:nowrap}
+.chip[aria-pressed="true"]{border-color:var(--brand);color:var(--brandInk);background:var(--brandWash)}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--raised);padding:12px;display:flex;flex-direction:column;gap:14px}
+.said{font-size:15px;color:var(--txt1);line-height:1.4}
+.save{min-height:52px;border-radius:14px;border:0;background:var(--brand);color:#041014;font-family:var(--display);font-weight:700;font-size:19px}
+.save[disabled]{opacity:.5}
+.more{border:0;background:none;color:var(--brandInk);font-size:15px;min-height:44px;text-align:left;padding:0}
+.count{font-size:13px;color:var(--muted);text-align:center}
+.long{max-height:760px;overflow:hidden;position:relative}
+.long::after{content:"";position:absolute;inset:auto 0 0;height:90px;background:linear-gradient(transparent,var(--bg))}
+</style>
+</head><body>
+<div class="wrap">
+  <div class="intro">
+    <h1>Was it dry? (#766), and a shorter Report</h1>
+    <p>Two proposals for collecting more forecast checks. First, a one-tap rock report on the crag and wall screens, for the winter days the freeze lock needs. Second, the full Report cut from about fifteen inputs to four rows of chips, with times, routes and notes behind "More". Tap the buttons in the phones: they work.</p>
+  </div>
+
+  <!-- ============ Part 1: one tap ============ -->
+  <div class="intro">
+    <h2>1. One tap: what was the rock like?</h2>
+    <div class="switch" role="group" aria-label="Options">
+      <button type="button" id="icyBtn" aria-pressed="true">With Icy</button>
+      <button type="button" id="resetBtn" aria-pressed="false">Reset taps</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div>
+      <div class="cap">Today at a crag</div>
+      <div class="phone" role="region" aria-label="Today screen mockup">
+        <div class="top"><button type="button" class="back" aria-label="Back">‹</button><span class="ttl">Conditions</span><button type="button" class="fb">Feedback</button></div>
+        <div class="name">Barn Bluff</div>
+        <div class="hero"><span class="big">39</span><p>Score at 10 AM<br><span>Drying after ice · 31°F at 8 AM</span></p></div>
+
+        <div class="quick" data-where="Barn Bluff" data-reading="Score 39 · Dryness: Drying">
+          <div class="q"><b>At the crag? The rock is</b><span>Barn Bluff, now</span></div>
+          <div class="taps"></div>
+          <div class="saved"></div>
+          <div class="when" role="group" aria-label="When">
+            <span>When</span>
+            <button type="button" aria-pressed="true" data-ago="0">Now</button>
+            <button type="button" aria-pressed="false" data-ago="1">An hour ago</button>
+            <button type="button" aria-pressed="false" data-ago="2">Two hours ago</button>
+          </div>
+        </div>
+
+        <section class="dim" aria-hidden="true">
+          <div class="sh"><h4>Your window today</h4><span>11 AM – 3 PM</span></div>
+          <div class="kv"><span>Best part of the day</span><b>1 – 3 PM</b></div>
+          <div class="kv"><span>Before you go</span><b>Thawing until 11</b></div>
+        </section>
+        <section class="dim" aria-hidden="true">
+          <div class="sh"><h4>Why it is 39</h4></div>
+          <div class="kv"><span>Ice on the rock</span><b>Eases ≈ 11 AM</b></div>
+        </section>
+      </div>
+    </div>
+
+    <div>
+      <div class="cap">A wall's page</div>
+      <div class="phone" role="region" aria-label="Wall page mockup">
+        <div class="top"><button type="button" class="back" aria-label="Back">‹</button><span class="ttl">Barn Bluff</span><button type="button" class="fb">Feedback</button></div>
+        <div class="name">Winter Wall</div>
+        <div class="sub">Faces S (164°) · in sun 9 AM – 3 PM</div>
+
+        <div class="quick" data-where="Winter Wall" data-reading="Barn Bluff score 39 · Dryness: Drying">
+          <div class="q"><b>Was it dry here?</b><span>Winter Wall, now</span></div>
+          <div class="taps"></div>
+          <div class="saved"></div>
+          <div class="when" role="group" aria-label="When">
+            <span>When</span>
+            <button type="button" aria-pressed="true" data-ago="0">Now</button>
+            <button type="button" aria-pressed="false" data-ago="1">An hour ago</button>
+            <button type="button" aria-pressed="false" data-ago="2">Two hours ago</button>
+          </div>
+        </div>
+
+        <section>
+          <div class="sh"><h4>Your checks here</h4><span>Taps and Reports</span></div>
+          <div id="wallChecks"></div>
+        </section>
+        <section class="dim" aria-hidden="true">
+          <div class="sh"><h4>Sun today</h4></div>
+          <div class="kv"><span>In sun</span><b>9 AM – 3 PM</b></div>
+        </section>
+      </div>
+    </div>
+
+    <div class="notes">
+      <h3>What the tap does</h3>
+      <ul>
+        <li><b>One tap saves.</b> The crag, the wall (on a wall's page) and the hour come from the screen. Undo stays for the rest of the visit; "Add details" opens the Report below with this filled in.</li>
+        <li><b>"When" defaults to now.</b> A check is often made walking out, so two earlier hours sit one tap away. Nothing to pick in the usual case.</li>
+        <li><b>Only on today.</b> The card shows when the screen is on today at a crag; a past or future day has no rock to look at.</li>
+        <li><b>No "did the app match?"</b> The tap records what you saw and the app's reading for that hour beside it. Comparing the two is the analysis's job, not yours.</li>
+      </ul>
+
+      <h3>Decisions for you</h3>
+      <ul>
+        <li><b>Icy: I'd add it.</b> The freeze lock's whole question is "was that ice?", and Wet hides the answer. It is a fourth button, still one row. Toggle it above to see both.</li>
+        <li><b>Verdict: I'd leave it empty on a tap, not have the server fill it in.</b> A server-written "Matched" would read later as your judgment when it was a rule's (defect class 3). That means <code>verdict</code> may be null for a tap, so the <code>feedback_forecast_is_complete</code> constraint changes, by migration.</li>
+        <li><b>Where it sits.</b> Under the hero on Today, and above "Your checks here" on a wall. The alternative is a sheet from the Feedback button, which is one more tap and harder to find in gloves.</li>
+      </ul>
+
+      <h3>One correction to the issue</h3>
+      <p>#766 says <code>compare:dryness</code> can read these. It cannot yet: it scores the clock against airport rain gauges and reads no feedback. Scoring the freeze lock against taps needs a small new harness, or a second table in that one.</p>
+    </div>
+  </div>
+
+  <!-- ============ Part 2: shorter Report ============ -->
+  <div class="intro">
+    <h2>2. The full Report, shorter</h2>
+    <p>Left is today's form with one wall open, as built. Right is the proposal: the same record, asked as chips. Defaults come from the screen you came from, so the shortest check is three taps and Save.</p>
+  </div>
+
+  <div class="stage">
+    <div>
+      <div class="cap">Now (Feedback.tsx)</div>
+      <div class="phone long" role="region" aria-label="Current report mockup">
+        <div class="top"><button type="button" class="back" aria-label="Back">‹</button><span class="ttl">Feedback</span></div>
+        <div class="form">
+          <div class="chips flow"><span class="chip" aria-pressed="true">Forecast check</span><span class="chip">App feedback</span></div>
+          <div style="display:grid;grid-template-columns:3fr 2fr;gap:6px">
+            <div class="fld"><span class="lbl">Crag</span><div class="input">Barn Bluff ▾</div></div>
+            <div class="fld"><span class="lbl">Day</span><div class="input">12/14/2026</div></div>
+          </div>
+          <div class="card">
+            <div class="fld"><span class="lbl">Area</span><div class="input">Pick an area ▾</div></div>
+            <div class="fld"><span class="lbl">Wall</span><div class="input">Pick a wall ▾</div></div>
+            <div class="fld"><span class="lbl">Routes</span><div class="input">Add a route ▾</div></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+              <div class="fld"><span class="lbl">From</span><div class="input">9:00 AM</div></div>
+              <div class="fld"><span class="lbl">Until</span><div class="input">10:00 AM</div></div>
+            </div>
+            <div class="fld"><span class="lbl">The rock was</span><div class="chips" style="--n:4"><span class="chip">Dry</span><span class="chip">Damp</span><span class="chip">Wet</span><span class="chip">Mixed</span></div></div>
+            <div class="fld"><span class="lbl">The grip was</span><div class="chips"><span class="chip">Sticky</span><span class="chip">Fine</span><span class="chip">Greasy</span></div></div>
+            <div class="fld"><span class="lbl">Sun on the rock</span><div class="chips"><span class="chip">All sun</span><span class="chip">Mostly sun</span><span class="chip">Sun and…</span></div><div class="chips" style="--n:2"><span class="chip">Mostly shade</span><span class="chip">All shade</span></div></div>
+            <div class="fld"><span class="lbl">What shaded it?</span><div class="chips" style="--n:2"><span class="chip">Clouds</span><span class="chip">Trees</span><span class="chip">Overhang</span><span class="chip">Facing</span></div></div>
+            <div class="fld"><span class="lbl">Wall faces</span><div class="chips" style="--n:4"><span class="chip">N</span><span class="chip">NE</span><span class="chip">E</span><span class="chip">SE</span><span class="chip">S</span><span class="chip">SW</span><span class="chip">W</span><span class="chip">NW</span></div></div>
+            <div class="fld"><span class="lbl">Wall angle</span><div class="chips" style="--n:4"><span class="chip">Slab</span><span class="chip">Vertical</span><span class="chip">Overhang</span><span class="chip">Roof</span></div></div>
+          </div>
+          <div class="fld"><span class="lbl">Did the app match?</span><div class="chips"><span class="chip">Matched</span><span class="chip">Partly</span><span class="chip">Missed</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="cap">Proposed</div>
+      <div class="phone" role="region" aria-label="Proposed report mockup">
+        <div class="top"><button type="button" class="back" aria-label="Back">‹</button><span class="ttl">Report</span></div>
+        <div class="form" id="newForm">
+          <div class="input" style="background:none"><span><b style="color:var(--txt1)">Barn Bluff</b> · today</span><span style="color:var(--brandInk);font-size:15px">Change</span></div>
+
+          <div class="fld"><span class="lbl">Where</span>
+            <div class="chips flow" data-k="wall" data-one>
+              <button type="button" class="chip" aria-pressed="true">Winter Wall</button>
+              <button type="button" class="chip" aria-pressed="false">Perfect Crimb</button>
+              <button type="button" class="chip" aria-pressed="false">Sunny Side</button>
+              <button type="button" class="chip" aria-pressed="false">Other…</button>
+            </div>
+          </div>
+
+          <div class="fld"><span class="lbl">When</span>
+            <div class="chips" style="--n:4" data-k="when">
+              <button type="button" class="chip" aria-pressed="true">Morning</button>
+              <button type="button" class="chip" aria-pressed="false">Midday</button>
+              <button type="button" class="chip" aria-pressed="false">Afternoon</button>
+              <button type="button" class="chip" aria-pressed="false">Evening</button>
+            </div>
+          </div>
+
+          <div class="fld"><span class="lbl">The rock was</span>
+            <div class="chips" style="--n:4" data-k="rock" data-one>
+              <button type="button" class="chip" aria-pressed="false">Dry</button>
+              <button type="button" class="chip" aria-pressed="false">Damp</button>
+              <button type="button" class="chip" aria-pressed="false">Wet</button>
+              <button type="button" class="chip" aria-pressed="false">Icy</button>
+            </div>
+          </div>
+
+          <div class="fld"><span class="lbl">Grip <em>optional</em></span>
+            <div class="chips" data-k="grip" data-one>
+              <button type="button" class="chip" aria-pressed="false">Sticky</button>
+              <button type="button" class="chip" aria-pressed="false">Fine</button>
+              <button type="button" class="chip" aria-pressed="false">Greasy</button>
+            </div>
+          </div>
+
+          <div class="fld"><span class="lbl">Sun <em>optional</em></span>
+            <div class="chips" data-k="sun" data-one>
+              <button type="button" class="chip" aria-pressed="false">In sun</button>
+              <button type="button" class="chip" aria-pressed="false">Some</button>
+              <button type="button" class="chip" aria-pressed="false">Shade</button>
+            </div>
+          </div>
+
+          <div class="fld"><span class="lbl">The app said, at 9 AM</span>
+            <div class="said">Score 34 · Dryness: Drying</div>
+          </div>
+
+          <div class="fld"><span class="lbl">Anything it got wrong? <em>optional, pick any</em></span>
+            <div class="chips flow" data-k="wrong">
+              <button type="button" class="chip" aria-pressed="false">Wetter than it said</button>
+              <button type="button" class="chip" aria-pressed="false">Drier</button>
+              <button type="button" class="chip" aria-pressed="false">Colder</button>
+              <button type="button" class="chip" aria-pressed="false">Warmer</button>
+              <button type="button" class="chip" aria-pressed="false">Windier</button>
+              <button type="button" class="chip" aria-pressed="false">Grip was off</button>
+            </div>
+          </div>
+
+          <button type="button" class="more" id="moreBtn" aria-expanded="false">More: exact times, routes, a note</button>
+          <div id="moreBody" hidden class="card">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+              <div class="fld"><span class="lbl">From</span><div class="input">8:00 AM</div></div>
+              <div class="fld"><span class="lbl">Until</span><div class="input">11:00 AM</div></div>
+            </div>
+            <div class="fld"><span class="lbl">Routes</span><div class="input">Add a route ▾</div></div>
+            <div class="fld"><span class="lbl">Note</span><div class="input" style="min-height:72px"></div></div>
+            <button type="button" class="more">Add another wall</button>
+          </div>
+
+          <button type="button" class="save" id="saveBtn" disabled>Save check</button>
+          <div class="count" id="count">Pick what the rock was</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <h3>What changes</h3>
+      <table>
+        <tr><th>Input</th><th>Now</th><th>Proposed</th></tr>
+        <tr><td>Crag, day</td><td>Two fields</td><td><b>Filled in</b>, one line to change</td></tr>
+        <tr><td>Area, wall</td><td>Two dropdowns</td><td><b>One row of chips</b>, the Crag tab's walls</td></tr>
+        <tr><td>From, until</td><td>Two time pickers</td><td><b>Part of the day</b>; exact times under More</td></tr>
+        <tr><td>Rock</td><td>Dry, Damp, Wet, Mixed</td><td>Dry, Damp, Wet, <b>Icy</b>. Mixed still comes from two walls</td></tr>
+        <tr><td>Grip</td><td>3 chips</td><td>Same, marked optional</td></tr>
+        <tr><td>Sun</td><td>5 chips + 4 for what shaded it</td><td><b>3 chips</b>, no shade cause</td></tr>
+        <tr><td>Facing, angle</td><td>12 chips</td><td><b>Gone</b> for a known wall; asked only for Other…</td></tr>
+        <tr><td>Did it match?</td><td>Required</td><td><b>Gone</b>; "anything wrong?" chips, optional</td></tr>
+        <tr><td>Routes, note</td><td>Inline</td><td>Under More</td></tr>
+      </table>
+      <p>Shortest path now: about twelve inputs, three of them dropdowns and two time pickers. Proposed: Where and When are usually already right, so <b>Rock, then Save</b>.</p>
+
+      <h3>What it costs, and my picks</h3>
+      <ul>
+        <li><b>Part of the day is coarser than times.</b> The app's reading is the worst hour of the span, so "Morning" (8–11) can attach a worse hour than the one you climbed. Fine for drying, worth knowing for ice, which melts by the hour. Exact times stay one tap away.</li>
+        <li><b>Facing and angle stop being asked for known walls.</b> The lidar face, OpenBeta or your own wall row already holds them, so asking again was the start of a record (#293) that now lives elsewhere.</li>
+        <li><b>Sun to three.</b> Mostly sun and Mostly shade were the hard calls to make on a cold rock. Old checks keep their five words.</li>
+        <li><b>"Did it match?" becomes "anything wrong?".</b> Matched/Partly/Missed asked you to interpret the score. The chips name what differed, and none picked means nothing did. Same migration as the tap: <code>verdict</code> null.</li>
+        <li><b>Icy</b> is a new rock word, so an enum migration, shared by both proposals.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+  const words = ['Dry','Damp','Wet','Icy'];
+  let icy = true;
+  const checks = [
+    {d:'Sat Dec 12', t:'4:10 pm · Wet', tap:false},
+    {d:'Sun Nov 29', t:'1:00 pm · Mixed · Report', tap:false},
+  ];
+  const fmt = ago => { const h = 10 - ago; return (h > 12 ? h - 12 : h) + ':' + (ago ? '00' : '14') + ' AM'; };
+
+  const quicks = [...document.querySelectorAll('.quick')];
+  const drawTaps = q => {
+    const list = icy ? words : words.slice(0,3);
+    const box = q.querySelector('.taps');
+    box.style.setProperty('--n', list.length);
+    box.innerHTML = list.map(w => `<button type="button" class="tap" data-w="${w.toLowerCase()}">${w}</button>`).join('');
+  };
+  const drawChecks = () => {
+    const box = document.getElementById('wallChecks');
+    box.innerHTML = checks.map(c => `<div class="kv"><span>${c.d}</span><b style="font-weight:500">${c.t}</b></div>`).join('');
+  };
+  const ago = q => Number(q.querySelector('.when [aria-pressed="true"]').dataset.ago);
+
+  quicks.forEach(q => {
+    drawTaps(q);
+    q.addEventListener('click', e => {
+      const tap = e.target.closest('.tap');
+      const when = e.target.closest('.when button');
+      const undo = e.target.closest('[data-undo]');
+      if (when) {
+        q.querySelectorAll('.when button').forEach(b => b.setAttribute('aria-pressed', String(b === when)));
+        q.querySelector('.q span').textContent = q.dataset.where + ', ' + (when.dataset.ago === '0' ? 'now' : when.textContent.toLowerCase());
+      }
+      if (tap) {
+        const w = tap.textContent, t = fmt(ago(q));
+        q.querySelector('.saved').innerHTML =
+          `<div class="line" role="status"><b>${w}</b> saved for ${q.dataset.where} at ${t}.<br><span style="color:var(--muted)">The app said ${q.dataset.reading}.</span></div>
+           <div class="acts"><button type="button" class="ghost" data-undo>Undo</button><button type="button" class="ghost">Add details ›</button></div>`;
+        q.classList.add('done');
+        q.querySelector('.when').hidden = true;
+        if (q.dataset.where === 'Winter Wall') { checks.unshift({d:'Today', t:t.toLowerCase() + ' · ' + w, tap:true}); drawChecks(); }
+      }
+      if (undo) {
+        q.classList.remove('done');
+        q.querySelector('.when').hidden = false;
+        if (q.dataset.where === 'Winter Wall' && checks[0].tap) { checks.shift(); drawChecks(); }
+      }
+    });
+  });
+  drawChecks();
+
+  const icyBtn = document.getElementById('icyBtn');
+  icyBtn.addEventListener('click', () => {
+    icy = !icy;
+    icyBtn.setAttribute('aria-pressed', String(icy));
+    quicks.forEach(drawTaps);
+  });
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    quicks.forEach(q => { q.classList.remove('done'); q.querySelector('.when').hidden = false; });
+    while (checks.length && checks[0].tap) checks.shift();
+    drawChecks();
+  });
+
+  // Proposed form chips
+  const form = document.getElementById('newForm');
+  const save = document.getElementById('saveBtn');
+  const count = document.getElementById('count');
+  const update = () => {
+    const rock = form.querySelector('[data-k="rock"] [aria-pressed="true"]');
+    save.disabled = !rock;
+    const n = form.querySelectorAll('[data-k] [aria-pressed="true"]').length;
+    count.textContent = rock ? n + ' answers, ready to save' : 'Pick what the rock was';
+  };
+  form.addEventListener('click', e => {
+    const chip = e.target.closest('[data-k] .chip');
+    if (!chip) return;
+    const group = chip.parentElement;
+    const on = chip.getAttribute('aria-pressed') === 'true';
+    if (group.hasAttribute('data-one')) group.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
+    chip.setAttribute('aria-pressed', String(!on));
+    update();
+  });
+  document.getElementById('moreBtn').addEventListener('click', e => {
+    const body = document.getElementById('moreBody');
+    body.hidden = !body.hidden;
+    e.target.setAttribute('aria-expanded', String(!body.hidden));
+  });
+  save.addEventListener('click', () => { count.textContent = 'Saved (mockup only)'; });
+}
+</script>
+</body></html>
