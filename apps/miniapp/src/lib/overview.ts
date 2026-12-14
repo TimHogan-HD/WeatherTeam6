@@ -2,6 +2,9 @@ import {
   DRYNESS_LABEL,
   RAIN_SPLIT_MIN_SCORE,
   clock12,
+  modelName,
+  readingNow,
+  seamlessModelName,
   summarizeReadings,
   type ForecastSnapshot,
   type HourlyReading,
@@ -440,4 +443,42 @@ export function rainSplitShown(days: readonly ReadingsDay[] | undefined, localDa
 /** How the dots read aloud: `2 of 4 weather models say it'll be wet`. */
 export function rainSplitText(split: RainSplit): string {
   return `${split.wet} of ${split.models} weather models say it'll be wet`
+}
+
+
+/**
+ * The column whose hour covers `now`: it starts at or before now and ends
+ * after it. A column with no readable start never covers anything. The one
+ * rule for the hero's chance of rain and Today's cards.
+ */
+export function hourCovering<T extends { startMs: number }>(cols: readonly T[], now: number): T | null {
+  return cols.find((c) => Number.isFinite(c.startMs) && c.startMs <= now && now < c.startMs + HOUR_MS) ?? null
+}
+
+/**
+ * Where the Overview's figures came from, each part derived from a response
+ * and absent rather than guessed (defect class 3): the air model `/hourly`
+ * chose for the hour covering `now` (over the US `gfs_seamless` is HRRR for
+ * its first days, #473), and the drying clock's rain models by name, since
+ * Dryness rests on them (`dryingRainMechanism`'s rule). Radar is named only
+ * when the response says it decided an hour (`rain_radar`, 2026-11-02).
+ * The one implementation for a crag's source line and a city's Right now.
+ */
+export function sourceParts(
+  series: HourlySeries | undefined,
+  rainModels: readonly string[] | null,
+  rainRadar: boolean,
+  now: number,
+): string[] {
+  const hour = series === undefined ? null : readingNow(series.hours, now)
+  const rainNames = rainModels === null ? [] : [...new Set(rainModels.map(modelName))]
+  const radar = rainRadar ? ', checked against NOAA radar' : ''
+  return [
+    series?.model == null || hour === null
+      ? null
+      : `Air: ${seamlessModelName(series.model, series.hrrr_through, hour.valid_at, hour.valid_at)}`,
+    rainNames.length === 0
+      ? null
+      : `${rainNames.length === 1 ? `rain: ${rainNames[0]}` : `rain: median of ${rainNames.join(', ')}`}${radar}`,
+  ].filter((s): s is string => s !== null)
 }

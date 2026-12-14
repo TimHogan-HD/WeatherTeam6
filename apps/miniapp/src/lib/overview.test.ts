@@ -22,6 +22,8 @@ import {
   chartWindow,
   rainSplitShown,
   rainSplitText,
+  hourCovering,
+  sourceParts,
 } from './overview.js'
 import { readingNow } from '@weatherteam6/types'
 import { precipDays, precipSummary } from './precipHistory.js'
@@ -405,5 +407,59 @@ describe('rainSplitShown', () => {
 
   it('reads aloud as a count', () => {
     expect(rainSplitText({ wet: 3, models: 4 })).toBe("3 of 4 weather models say it'll be wet")
+  })
+})
+
+describe('hourCovering', () => {
+  const H = 3_600_000
+  const t0 = Date.parse('2026-09-28T15:00:00Z')
+  const cols = [{ startMs: Number.NaN }, { startMs: t0 }, { startMs: t0 + H }]
+
+  it('takes the column that starts at or before now and ends after it', () => {
+    expect(hourCovering(cols, t0)).toBe(cols[1])
+    expect(hourCovering(cols, t0 + H - 1)).toBe(cols[1])
+    // The end belongs to the next hour, never to both.
+    expect(hourCovering(cols, t0 + H)).toBe(cols[2])
+  })
+
+  it('is null outside every column, and a column with no readable start covers nothing', () => {
+    expect(hourCovering(cols, t0 - 1)).toBeNull()
+    expect(hourCovering(cols, t0 + 2 * H)).toBeNull()
+    expect(hourCovering([{ startMs: Number.NaN }], t0)).toBeNull()
+  })
+})
+
+describe('sourceParts', () => {
+  const now = Date.parse('2026-09-28T15:10:00Z')
+  const withModel = (model: string | null, hrrr_through: string | null = null): HourlySeries =>
+    ({ ...series([sample('2026-09-28T15:00:00Z', '2026-09-28')]), model, hrrr_through }) as unknown as HourlySeries
+
+  it('says nothing it was not told: no series and no rain models is no line', () => {
+    expect(sourceParts(undefined, null, false, now)).toEqual([])
+    expect(sourceParts(undefined, [], true, now)).toEqual([])
+  })
+
+  it('names the air model only when the series names one and has an hour near now', () => {
+    expect(sourceParts(withModel('ecmwf_ifs025'), null, false, now)).toEqual(['Air: ECMWF'])
+    expect(sourceParts(withModel(null), null, false, now)).toEqual([])
+    const farFromNow = Date.parse('2026-09-30T15:00:00Z')
+    expect(sourceParts(withModel('ecmwf_ifs025'), null, false, farFromNow)).toEqual([])
+  })
+
+  it('calls gfs_seamless HRRR inside hrrr_through and GFS past it', () => {
+    expect(sourceParts(withModel('gfs_seamless', '2026-09-29T00:00:00Z'), null, false, now)).toEqual(['Air: HRRR'])
+    expect(sourceParts(withModel('gfs_seamless', '2026-09-28T12:00:00Z'), null, false, now)).toEqual(['Air: GFS'])
+  })
+
+  it('names one rain model, or the median of several, each once', () => {
+    expect(sourceParts(undefined, ['gfs_seamless'], false, now)).toEqual(['rain: GFS'])
+    expect(sourceParts(undefined, ['gfs_seamless', 'gfs_global', 'ecmwf_ifs025'], false, now)).toEqual([
+      'rain: median of GFS, ECMWF',
+    ])
+  })
+
+  it('names radar only when the response says it decided an hour, and only beside the rain models', () => {
+    expect(sourceParts(undefined, ['gfs_seamless'], true, now)).toEqual(['rain: GFS, checked against NOAA radar'])
+    expect(sourceParts(withModel('ecmwf_ifs025'), null, true, now)).toEqual(['Air: ECMWF'])
   })
 })
