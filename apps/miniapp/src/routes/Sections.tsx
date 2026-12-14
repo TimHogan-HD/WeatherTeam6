@@ -54,8 +54,8 @@ export function MapFallback({ failed }: { failed: boolean }) {
  *
  * A login with no way out is the same trap as a save flow with no delete: the
  * token lives in `localStorage`, so without this a shared or borrowed device
- * stays signed in until the token expires, and there is no revocation to fall
- * back on. It clears the token and nothing else — the redirect to `/login` and
+ * stays signed in until the token expires; the only server-side end is the
+ * owner resetting the passphrase (`token_version`). It clears the token and nothing else — the redirect to `/login` and
  * the cache clear both hang off the token store in `App.tsx`, so signing out
  * and being signed out by a 401 take the same path.
  */

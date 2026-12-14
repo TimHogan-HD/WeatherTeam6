@@ -5,6 +5,7 @@ import { typeV2 } from '../theme/tokens.css.js'
 import { brandButton, sectionV2, fieldV2, stack } from '../theme/styles.js'
 import { apiLogin, ApiError } from '../lib/api.js'
 import { setToken } from '../lib/authToken.js'
+import { setDeviceToken } from '../lib/deviceToken.js'
 import { Screen } from '../components/Screen.js'
 
 /**
@@ -73,6 +74,7 @@ export function Login() {
           // with a credential already in place rather than 401ing once and
           // bouncing straight back here.
           setToken(response.token)
+          setDeviceToken(response.device)
           // Replace: back from the list must not return to a login screen the
           // user has already passed through.
           void navigate('/', { replace: true })

@@ -95,6 +95,7 @@ async function run(): Promise<void> {
   await new Promise<void>((resolve) => server.once('listening', resolve))
 
   let userId: string | null = null
+  let otherUserId: string | null = null
   let locationId: string | null = null
   let tripId: string | null = null
   let oldLocationId: string | null = null
@@ -292,7 +293,14 @@ async function run(): Promise<void> {
     const beyond = byDay?.find((d) => d.local_date === isoDay(now, 20))
     check('a day past the horizon has nothing at either end', beyond?.first === null && beyond.last === null, JSON.stringify(beyond))
 
-    const otherToken = signToken({ sub: '00000000-0000-4000-8000-0000000000fd', exp: expiryFrom() }, TOKEN_SECRET)
+    // A real second account: a session for a user with no row is a 401 at the gate.
+    const other = await db
+      .insert(users)
+      .values({ username: `${PREFIX}-other-${STAMP}`, name: 'ZZ record-trips check (other)' })
+      .returning({ id: users.id })
+    otherUserId = other[0]?.id ?? null
+    if (otherUserId === null) throw new Error('could not create the other account')
+    const otherToken = signToken({ sub: otherUserId, exp: expiryFrom() }, TOKEN_SECRET)
     const foreign = await fetch(`${BASE}/trips/${tripId}/trend`, { headers: { Authorization: `Session ${otherToken}` } })
     check("another account reading this trip's trend gets 404", foreign.status === 404, String(foreign.status))
 
@@ -483,6 +491,7 @@ async function run(): Promise<void> {
       if (tripId !== null) await db.delete(trips).where(eq(trips.id, tripId))
       if (userId !== null) await db.delete(feedback).where(eq(feedback.user_id, userId))
       if (userId !== null) await db.delete(users).where(eq(users.id, userId))
+      if (otherUserId !== null) await db.delete(users).where(eq(users.id, otherUserId))
       console.log('  cleaned up')
     } catch (err) {
       console.log(

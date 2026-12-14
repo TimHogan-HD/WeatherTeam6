@@ -26,8 +26,8 @@
  * the strong one.
  *
  * Re-running for an existing username resets that user's passphrase in place;
- * it does not create a second row. Existing tokens for that user keep working —
- * there is no revocation (see `lib/auth/token.ts`).
+ * it does not create a second row, and raises `token_version`, which signs that
+ * user out on every device (see `lib/auth/token.ts`).
  *
  * console rather than the logger is deliberate — this is an operator-facing CLI,
  * same as `checkAddLocationApi.ts`, and its output is the result.
@@ -171,7 +171,7 @@ async function run(): Promise<void> {
   const { hashPassword } = await import('../lib/auth/password.js')
   const { db, pool } = await import('../db/index.js')
   const { users } = await import('../db/schema.js')
-  const { eq } = await import('drizzle-orm')
+  const { eq, sql } = await import('drizzle-orm')
 
   try {
     const password_hash = await hashPassword(passphrase)
@@ -204,12 +204,12 @@ async function run(): Promise<void> {
 
       await db
         .update(users)
-        .set({ username, password_hash, ...(args.name === null ? {} : { name: args.name })})
+        .set({ username, password_hash, token_version: sql`${users.token_version} + 1`, ...(args.name === null ? {} : { name: args.name })})
         .where(eq(users.id, row.id))
       console.log(
         row.username === null
           ? `\nGave ${row.id} the username "${username}". Their existing locations are unchanged.`
-          : `\nUpdated ${row.id}: username "${row.username}" → "${username}", passphrase reset.`,
+          : `\nUpdated ${row.id}: username "${row.username}" → "${username}", passphrase reset, signed out everywhere.`,
       )
       if (shown) {
         console.log(`\n  Passphrase: ${passphrase}`)
@@ -228,9 +228,12 @@ async function run(): Promise<void> {
 
     const found = existing[0]
     if (found) {
-      await db.update(users).set({ password_hash }).where(eq(users.id, found.id))
+      await db
+        .update(users)
+        .set({ password_hash, token_version: sql`${users.token_version} + 1` })
+        .where(eq(users.id, found.id))
       console.log(`\nReset the passphrase for "${username}" (${found.id}).`)
-      console.log('Existing session tokens for that user keep working — there is no revocation.')
+      console.log('Every session that user had is now signed out (token_version raised).')
     } else {
       const inserted = await db
         .insert(users)

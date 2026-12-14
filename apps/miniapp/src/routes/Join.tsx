@@ -7,6 +7,7 @@ import { typeV2 } from '../theme/tokens.css.js'
 import { brandButton, sectionV2, fieldV2, stack } from '../theme/styles.js'
 import { apiRedeemInvite, ApiError } from '../lib/api.js'
 import { setToken } from '../lib/authToken.js'
+import { setDeviceToken } from '../lib/deviceToken.js'
 import { Screen } from '../components/Screen.js'
 
 /**
@@ -55,6 +56,7 @@ export function Join() {
     apiRedeemInvite({ code, username: name, passphrase })
       .then((response) => {
         setToken(response.token)
+        setDeviceToken(response.device)
         void navigate('/', { replace: true })
       })
       .catch((err: unknown) => {

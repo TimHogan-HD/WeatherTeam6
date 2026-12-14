@@ -53,6 +53,17 @@ export type ApiResponse<T> = {
 export type AuthLoginResponse = {
   token: string
   expires_at: string
+  /**
+   * This client's device token: sent back as `device` on its next
+   * `POST /auth/login`, so its attempts are counted apart from strangers
+   * guessing at the same username. Not a credential: it signs nobody in.
+   */
+  device: string
+}
+
+/** `POST /api/v1/device-token`: a device token for a client already signed in. */
+export type DeviceTokenResponse = {
+  device: string
 }
 
 /**

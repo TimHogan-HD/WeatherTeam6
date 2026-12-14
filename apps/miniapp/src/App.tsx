@@ -33,6 +33,9 @@ import { arrivalScrollY, barGivesWay, sectionFor } from './lib/bottomNav.js'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { insightsRoute, redactInsightsEvent } from './lib/speedInsights.js'
 import { useScreenUsage } from './lib/usage.js'
+import { getDeviceToken, setDeviceToken } from './lib/deviceToken.js'
+import { apiPost } from './lib/api.js'
+import type { DeviceTokenResponse } from '@weatherteam6/types'
 
 const queryClient = createQueryClient()
 
@@ -158,6 +161,15 @@ function SignedIn() {
   // Asked for once here, so a crag opened later finds its opening tab cached.
   const prefs = usePreferences()
   useScreenUsage(pathname)
+  useEffect(() => {
+    // A device signed in before device tokens existed asks for one once, so its
+    // next sign-in is counted apart from strangers guessing at the username
+    // (lib/deviceToken.ts). A failure costs nothing: the next load asks again.
+    if (getDeviceToken() !== null) return
+    void apiPost<DeviceTokenResponse>('/device-token', {})
+      .then((r) => setDeviceToken(r.device))
+      .catch(() => undefined)
+  }, [])
   useEffect(() => {
     // A failure here costs nothing: the tab's own load tries again and says so.
     const timer = window.setTimeout(() => void loadMapScreen().catch(() => undefined), WARM_MAP_AFTER_MS)

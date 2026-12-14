@@ -8,8 +8,14 @@ import {
 } from '@weatherteam6/types'
 import { authenticateUser } from '../lib/auth/credentials.js'
 import { MAX_CODE_LENGTH, redeemInvite } from '../lib/auth/invites.js'
-import { admitLoginAttempt, clearLoginAttempts } from '../lib/auth/loginThrottle.js'
+import {
+  admitLoginAttempt,
+  attemptKeyFor,
+  clearLoginAttempts,
+  mintDeviceToken,
+} from '../lib/auth/loginThrottle.js'
 import { expiryFrom, signToken } from '../lib/auth/token.js'
+import { tokenVersionOf } from '../lib/auth/tokenVersion.js'
 import { logger } from '../lib/logger.js'
 import { sendServerError } from '../lib/http.js'
 
@@ -25,8 +31,10 @@ export const authRouter = Router()
  * `requireApiAuth`, which 401s it. That is the behaviour we want: the holes in
  * the gate are exactly two POSTs, `/login` and `/redeem`.
  *
- * **Login is capped per username** (`lib/auth/loginThrottle.ts`, counted in
- * Postgres): a 429 after `LOGIN_ATTEMPT_LIMIT` attempts in its window. scrypt's
+ * **Login is capped per username, or per device token** (`lib/auth/loginThrottle.ts`,
+ * counted in Postgres): a 429 after `LOGIN_ATTEMPT_LIMIT` attempts in its window.
+ * A device that signed in before presents its device token and is counted on
+ * its own, so guessing at a username cannot lock its owner out. scrypt's
  * cost, `FAILURE_DELAY_MS` and `passphraseProblem` on new passphrases do the rest.
  */
 
@@ -58,6 +66,8 @@ function readCredential(value: unknown): string | null {
  * characters; 1024 leaves any real passphrase alone.
  */
 const MAX_USERNAME_LENGTH = 128
+/** A device token is about 150 characters; anything far longer is not one. */
+const MAX_DEVICE_TOKEN_LENGTH = 512
 
 authRouter.post('/login', async (req: Request, res: Response) => {
   const secret = process.env['AUTH_TOKEN_SECRET']
@@ -78,9 +88,10 @@ authRouter.post('/login', async (req: Request, res: Response) => {
 
   // `createApp` sets req.body to {} for a non-JSON request, so both
   // fields simply read as absent. A missing body is a 400, not a 500.
-  const body = req.body as { username?: unknown; passphrase?: unknown } | undefined
+  const body = req.body as { username?: unknown; passphrase?: unknown; device?: unknown } | undefined
   const username = readCredential(body?.username)
   const passphrase = readCredential(body?.passphrase)
+  const device = readCredential(body?.device)
 
   if (username === null || passphrase === null) {
     const response: ApiResponse<null> = {
@@ -92,7 +103,11 @@ authRouter.post('/login', async (req: Request, res: Response) => {
     return
   }
 
-  if (username.length > MAX_USERNAME_LENGTH || passphrase.length > MAX_PASSPHRASE_LENGTH) {
+  if (
+    username.length > MAX_USERNAME_LENGTH ||
+    passphrase.length > MAX_PASSPHRASE_LENGTH ||
+    (device !== null && device.length > MAX_DEVICE_TOKEN_LENGTH)
+  ) {
     const response: ApiResponse<null> = {
       data: null,
       error: 'username or passphrase is too long',
@@ -103,7 +118,8 @@ authRouter.post('/login', async (req: Request, res: Response) => {
   }
 
   try {
-    if (!(await admitLoginAttempt(username))) {
+    const attemptKey = attemptKeyFor(username, device, secret)
+    if (!(await admitLoginAttempt(attemptKey))) {
       // Same answer for a known and an unknown username, so the cap is not a
       // username oracle either.
       logger.warn({ path: req.path }, '[auth] login throttled')
@@ -124,9 +140,9 @@ authRouter.post('/login', async (req: Request, res: Response) => {
       return
     }
 
-    await clearLoginAttempts(username)
+    await clearLoginAttempts(attemptKey)
     logger.info({ userId }, '[auth] login succeeded')
-    sendToken(res, userId, secret)
+    await sendToken(res, userId, username, secret)
   } catch (err) {
     // sendServerError logs through describeError, which reads only known-safe
     // fields — a database driver error here can carry the connection string.
@@ -134,11 +150,22 @@ authRouter.post('/login', async (req: Request, res: Response) => {
   }
 })
 
-function sendToken(res: Response, userId: string, secret: string): void {
+/**
+ * The session token carries the user's current `token_version`, read here
+ * rather than trusted from anywhere else, and the answer carries a fresh device
+ * token for the next sign-in from this client.
+ */
+async function sendToken(res: Response, userId: string, username: string, secret: string): Promise<void> {
+  const ver = await tokenVersionOf(userId)
+  if (ver === null) throw new Error('the signed-in user has no row')
   const exp = expiryFrom()
-  const token = signToken({ sub: userId, exp }, secret)
+  const token = signToken({ sub: userId, exp, ver }, secret)
   const response: ApiResponse<AuthLoginResponse> = {
-    data: { token, expires_at: new Date(exp * 1000).toISOString() },
+    data: {
+      token,
+      expires_at: new Date(exp * 1000).toISOString(),
+      device: mintDeviceToken(username, secret),
+    },
     error: null,
     status: 200,
   }
@@ -197,7 +224,7 @@ authRouter.post('/redeem', async (req: Request, res: Response) => {
       return
     }
     logger.info({ userId: result.userId }, '[auth] invite redeemed')
-    sendToken(res, result.userId, secret)
+    await sendToken(res, result.userId, username, secret)
   } catch (err) {
     sendServerError(res, err, 'POST /auth/redeem')
   }
