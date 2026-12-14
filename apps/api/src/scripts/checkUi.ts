@@ -867,10 +867,19 @@ async function run(): Promise<void> {
         open.seen.some((s) => s.includes('wt6-crag-name')),
         open.seen.filter((s) => s.startsWith('::')).join(', '),
       )
+      check('the score flies with the name', open.seen.some((s) => s.includes('wt6-crag-score')), open.seen.filter((s) => s.startsWith('::')).join(', '))
+
+      // A crag's Today has no chart since version K (2026-12-09); the stream-in
+      // now plays on the Precip tab's Next 48 hours (`LiquidFrame`).
+      await watch()
+      await page.getByRole('tab', { name: 'Precip', exact: true }).click()
+      await page.locator('[data-stream]').first().waitFor({ timeout: 30_000 })
+      await page.waitForTimeout(2_600)
+      const stream = await read()
       check(
-        'and the Today chart streams in behind a lead bead',
-        open.clipMin < 0.6 && open.bead,
-        `clip reached ${(open.clipMin * 100).toFixed(0)}% of full, bead ${open.bead ? 'seen' : 'never seen'}`,
+        'and the Next 48 hours chart streams in behind a lead bead',
+        stream.clipMin < 0.6 && stream.bead,
+        `clip reached ${(stream.clipMin * 100).toFixed(0)}% of full, bead ${stream.bead ? 'seen' : 'never seen'}`,
       )
       const settled = await page.evaluate(() =>
         Array.from(document.querySelectorAll('[data-stream]')).map((g) => {
@@ -886,7 +895,6 @@ async function run(): Promise<void> {
         settled.length > 0 && settled.every((s) => s.drawn && s.beadGone),
         JSON.stringify(settled),
       )
-      check('the score flies with the name', open.seen.some((s) => s.includes('wt6-crag-score')), open.seen.filter((s) => s.startsWith('::')).join(', '))
 
       await watch()
       await page.getByRole('tab', { name: 'Daily' }).click()
@@ -911,6 +919,7 @@ async function run(): Promise<void> {
       const { context: still, tab: calm } = await signedIn({ reducedMotion: 'reduce' })
       try {
         await calm.goto(`${WEB}/location/${locationId}`)
+        await calm.getByRole('tab', { name: 'Precip', exact: true }).click()
         await calm.locator('[data-stream]').first().waitFor({ timeout: 60_000 })
         const drawn = await calm.evaluate(() => {
           const g = document.querySelector('[data-stream]')
