@@ -161,7 +161,7 @@ a credential, a dashboard setting, a phone, a product decision.>
 
 **Never run Prettier.** The repo is not Prettier-formatted and has no config. One run on two files rewrote 965 lines and buried a ten-line change. If it happens, `git checkout -- <file>` and redo the edit by hand.
 
-**From PowerShell, commit with `git commit -F <file>`.** `git commit -F -` fed by a here-string is read as a pathspec, so the commit fails and a following `git push` publishes an empty branch. Write the message to the scratchpad first; the same goes for `gh pr create --body-file`.
+**On the owner's Windows machine** (PowerShell, no Python, `gh` maybe off `PATH`): read README § Working on Windows before committing or scripting there.
 
 **A worktree-isolated session refuses compound shell commands that run git or `cd` elsewhere** ("too complex to verify that it stays inside the worktree"). Run plain, separate commands from the worktree root.
 
@@ -173,8 +173,4 @@ a credential, a dashboard setting, a phone, a product decision.>
 
 **An auto-mode permission denial is the harness, not the owner.** Say so once, with the exact command or permission rule that unblocks it, and do not ask again; "do what's best" is an answer.
 
-**On the owner's Windows machine, Python is not installed** (`python3` is the Windows Store stub and exits 0); use Node or PowerShell there, and keep repo scripts in Node so they run everywhere. `gh` may not be on `PATH` there: `C:\Program Files\GitHub CLI\gh.exe`.
-
-**Vercel will not give you a secret back.** Go to the source — Neon's dashboard for `DATABASE_URL` (pooled for runtime, direct for migrations). Never ask the user to paste a secret into the conversation.
-
-**An unauthenticated 401 proves only that the gate is shut.** Every `/api/v1/*` path 401s whether or not it exists — check the deployment's commit SHA. A missing `DEFAULT_USER_ID` shows only as a 500 on an authenticated `Bearer` call; a 503 on every scheme means a secret is unset. `/api/v1/health` requires auth; the unauthenticated probe is `/health`.
+**Never ask the user to paste a secret into the conversation.** Probing or repairing production (where a secret comes from, what a 401, 500 or 503 proves) is `apps/api/README.md` § Running against production.

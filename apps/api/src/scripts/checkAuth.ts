@@ -94,10 +94,10 @@ async function run(): Promise<void> {
   const { createApp } = await import('../index.js')
   const { db, pool } = await import('../db/index.js')
   const { users, locations, trips, tripLocations, walls, wallWatches, feedback, loginAttempts, routeTicks } = await import('../db/schema.js')
-  const { LOGIN_ATTEMPT_LIMIT, keyFor } = await import('../lib/auth/loginThrottle.js')
+  const { LOGIN_ATTEMPT_LIMIT, deviceLaneKey, keyFor } = await import('../lib/auth/loginThrottle.js')
   const { hashPassword } = await import('../lib/auth/password.js')
   const { signToken, expiryFrom } = await import('../lib/auth/token.js')
-  const { eq, inArray } = await import('drizzle-orm')
+  const { eq, inArray, sql } = await import('drizzle-orm')
 
   // Bearer resolves to DEFAULT_USER_ID. Any real user will do; the seeded one
   // is read from the table when the variable is not already set.
@@ -424,9 +424,9 @@ async function run(): Promise<void> {
         fbA.length === 0,
     )
 
-    console.log('\n3b. Sign-in attempts are capped per username')
-    const tryLogin = (username: string, passphrase: string) =>
-      call<AuthLoginResponse>('POST', '/auth/login', { body: { username, passphrase } })
+    console.log('\n3b. Sign-in attempts are capped per username, and per device that signed in before')
+    const tryLogin = (username: string, passphrase: string, device?: string) =>
+      call<AuthLoginResponse>('POST', '/auth/login', { body: { username, passphrase, ...(device === undefined ? {} : { device }) } })
     // Section 2's wrong passphrase for A counts; start every username here from nothing.
     await db.delete(loginAttempts).where(inArray(loginAttempts.key_hash, throttleKeys))
 
@@ -441,6 +441,37 @@ async function run(): Promise<void> {
     check(`attempt ${LOGIN_ATTEMPT_LIMIT + 1} is 429 even with the right passphrase`, capped.status === 429, `got ${capped.status}`)
     const otherUser = await tryLogin(userA.username, userA.passphrase)
     check('another username is unaffected', otherUser.status === 200, `got ${otherUser.status}`)
+
+    // The lockout a stranger can cause is only for clients with no device token.
+    const deviceB = lastTry.payload.data?.device ?? null
+    const deviceA = otherUser.payload.data?.device ?? null
+    check('a successful sign-in hands back a device token', deviceB !== null && deviceA !== null)
+    if (deviceB !== null && deviceA !== null) {
+      throttleKeys.push(deviceLaneKey(deviceB), deviceLaneKey(deviceA))
+      const viaDevice = await tryLogin(userB.username, userB.passphrase, deviceB)
+      check("B's own device signs in while B's username is capped", viaDevice.status === 200, `got ${viaDevice.status}`)
+      if (viaDevice.payload.data?.device) throttleKeys.push(deviceLaneKey(viaDevice.payload.data.device))
+      check(
+        "and that sign-in leaves the username's count for the stranger in place",
+        (await db.select({ id: loginAttempts.id }).from(loginAttempts).where(eq(loginAttempts.key_hash, keyFor(userB.username)))).length >= LOGIN_ATTEMPT_LIMIT,
+      )
+      const borrowed = await tryLogin(userB.username, userB.passphrase, deviceA)
+      check("A's device token does not open B's capped username", borrowed.status === 429, `got ${borrowed.status}`)
+      for (let i = 0; i < LOGIN_ATTEMPT_LIMIT; i++) await tryLogin(userB.username, 'wrong-passphrase-here', deviceB)
+      const deviceCapped = await tryLogin(userB.username, userB.passphrase, deviceB)
+      check('a device lane is capped the same way', deviceCapped.status === 429, `got ${deviceCapped.status}`)
+    }
+
+    const bootstrap = await call<{ device: string }>('POST', '/device-token', { auth: `Session ${token}` })
+    const bootDevice = bootstrap.payload.data?.device ?? null
+    check('a client already signed in can fetch a device token', bootstrap.status === 200 && bootDevice !== null, `got ${bootstrap.status}`)
+    if (bootDevice !== null) {
+      throttleKeys.push(deviceLaneKey(bootDevice))
+      for (let i = 0; i < LOGIN_ATTEMPT_LIMIT; i++) await tryLogin(userA.username, 'wrong-passphrase-here')
+      const viaBoot = await tryLogin(userA.username, userA.passphrase, bootDevice)
+      check('and it opens its own lane past a capped username', viaBoot.status === 200, `got ${viaBoot.status}`)
+      if (viaBoot.payload.data?.device) throttleKeys.push(deviceLaneKey(viaBoot.payload.data.device))
+    }
 
     const ghost = `${PREFIX}-ghost-${STAMP}`
     for (let i = 0; i < LOGIN_ATTEMPT_LIMIT; i++) await tryLogin(ghost, 'wrong-passphrase-here')
@@ -466,6 +497,23 @@ async function run(): Promise<void> {
     const atCap = await rowsFor(ghost)
     for (let i = 0; i < 3; i++) await tryLogin(ghost, 'wrong-passphrase-here')
     check('refused attempts on a capped username add no rows', (await rowsFor(ghost)) === atCap, `${atCap} → ${await rowsFor(ghost)}`)
+
+    console.log('\n3c. A passphrase reset signs the user out everywhere')
+    const beforeReset = await call<Location[]>('GET', '/locations', { auth: `Session ${token}` })
+    check("A's first token still opens a route before the reset", beforeReset.status === 200, `got ${beforeReset.status}`)
+    // What `user:add` does on a reset, without its prompt.
+    await db.update(users).set({ token_version: sql`${users.token_version} + 1` }).where(eq(users.id, idA))
+    const afterReset = await call<Location[]>('GET', '/locations', { auth: `Session ${token}` })
+    check('after the reset that token is 401', afterReset.status === 401, `got ${afterReset.status}`)
+    await db.delete(loginAttempts).where(eq(loginAttempts.key_hash, keyFor(userA.username)))
+    const relogin = await tryLogin(userA.username, userA.passphrase)
+    if (relogin.payload.data?.device) throttleKeys.push(deviceLaneKey(relogin.payload.data.device))
+    const freshToken = relogin.payload.data?.token ?? null
+    const afterRelogin = await call<Location[]>('GET', '/locations', { auth: `Session ${freshToken}` })
+    check('and a fresh sign-in works again', relogin.status === 200 && afterRelogin.status === 200, `got ${relogin.status}, ${afterRelogin.status}`)
+    const orphan = signToken({ sub: '00000000-0000-4000-8000-0000000000fe', exp: expiryFrom() }, TOKEN_SECRET)
+    const orphanCall = await call<Location[]>('GET', '/locations', { auth: `Session ${orphan}` })
+    check('a correctly signed token for a user that does not exist is 401', orphanCall.status === 401, `got ${orphanCall.status}`)
 
     console.log('\n4. The other schemes and the mount order still behave')
     const bearer = await call<Location[]>('GET', '/locations', { auth: `Bearer ${SHARED_SECRET}` })

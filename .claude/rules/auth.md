@@ -50,10 +50,19 @@ Tokens, accounts and invites, the login cap, CORS and Express hardening.
   username, then a 429 for known and unknown names alike. Each attempt is recorded
   before scrypt, so a parallel burst cannot outrun the count; a success clears it.
   Per address would lock every reader out at once, because the web app reaches the API
-  through Vercel's rewrite. **Two honest limits:** anyone who knows a username can keep
-  it locked for as long as they keep guessing, and there is no token revocation
-  (rotating `AUTH_TOKEN_SECRET` invalidates everything). Do not describe either as
-  stronger than it is.
+  through Vercel's rewrite. **A device that signed in before has its own lane** (owner,
+  2026-12-14, after the Dec 13 review): every successful sign-in returns a device token
+  (`AuthLoginResponse.device`, signed with a key derived from `AUTH_TOKEN_SECRET`, bound to
+  the username's hash, a year long), and a login that presents it is counted under the
+  token instead of the username. A signed-in client without one fetches it from
+  `POST /api/v1/device-token`. So a stranger guessing at a username locks out only clients
+  with no device token, such as a new phone. The client keeps it through sign-out
+  (`apps/miniapp/src/lib/deviceToken.ts`). A correct passphrase never bypasses a cap.
+- **A session ends when its user's `token_version` moves** (owner, 2026-12-14). The token
+  carries `ver` (absent reads as 0); `requireApiAuth` reads the user's row on every session
+  request and 401s a stale version or a user with no row. `user:add`'s passphrase reset
+  raises it, signing that user out everywhere. Rotating `AUTH_TOKEN_SECRET` still ends
+  every session at once. `check:auth` covers both lanes and the reset.
 - **The token is not a JWT:** HMAC-SHA256 over a base64url payload, one algorithm.
   `lib/auth/token.ts` is pure and verifies over the raw payload string, never re-serialised
   claims.

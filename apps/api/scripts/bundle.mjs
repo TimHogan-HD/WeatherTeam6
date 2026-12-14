@@ -1,6 +1,6 @@
 // Bundles the Express app into one ES module, `bundle/app.mjs`, for the Vercel
-// function (`api/index.ts`). Run by `vercel-build`, which @vercel/node runs
-// before it builds the function (#598).
+// function (`api/index.ts`). Run by `vercel-build`, which Vercel's Node
+// runtime runs before it builds the function (#598).
 //
 // Why: unbundled, every cold start loads the app as hundreds of separate files
 // (Drizzle and our schema were over half of it). Measured locally on the same
@@ -12,7 +12,8 @@
 //
 // Also the project's `buildCommand`, since which of the two Vercel runs before
 // it traces the function is not documented; it takes under a second. esbuild
-// comes from `tsx`'s own dependency, not a declared one.
+// is not a declared dependency: it resolves to the hoisted copy drizzle-kit
+// brings (tsx nests its own).
 //
 // **A failure here never fails the deploy.** It removes any stale bundle and
 // exits 0, and `api/index.ts` then serves the unbundled source and logs that it

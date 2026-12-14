@@ -10,11 +10,9 @@ import {
   formatTempF,
   kmhToMph,
   knownScoreLimits,
-  modelName,
   rainNowIsCurrent,
   rainNowKind,
   readingNow,
-  seamlessModelName,
   skyDayIcon,
   summarizeReadings,
   stripHours,
@@ -38,6 +36,7 @@ import { findToday } from '../lib/forecast.js'
 import {
   chartWindow,
   dayChance,
+  hourCovering,
   lastRainText,
   nextDays,
   nextLikelyRain,
@@ -47,6 +46,7 @@ import {
   shortDate,
   shortDay,
   shortSpan,
+  sourceParts,
 } from '../lib/overview.js'
 import { formatSince, precipDays, precipSummary } from '../lib/precipHistory.js'
 import { breakdownRows, type BreakdownRow } from '../lib/scoreBreakdown.js'
@@ -260,7 +260,7 @@ function Hero({ props, now }: { props: OverviewTabProps; now: Now | null }) {
   const nowCol =
     hourly.data === undefined || props.todayDate === null
       ? null
-      : (todayHours(hourly.data, props.todayDate, { from: 0, to: 23 }).find((h) => h.startMs <= clock && clock < h.startMs + 3_600_000) ?? null)
+      : hourCovering(todayHours(hourly.data, props.todayDate, { from: 0, to: 23 }), clock)
   const nowChance =
     nowCol === null || !Number.isFinite(nowCol.startMs)
       ? null
@@ -483,7 +483,7 @@ function TodayBody({ props, now }: { props: OverviewTabProps; now: Now | null })
     const series = hourly.data
     const span = stripHours(props.climbHours)
     const hours = todayHours(series, todayDate, span)
-    const nowCol = hours.find((h) => Number.isFinite(h.startMs) && h.startMs <= clock && clock < h.startMs + 3_600_000) ?? null
+    const nowCol = hourCovering(hours, clock)
     const nowHour = nowCol?.hour ?? null
     const lastCol = hours[hours.length - 1]
     const pastEnd = nowCol === null && lastCol !== undefined && Number.isFinite(lastCol.startMs) && clock >= lastCol.startMs + 3_600_000
@@ -519,7 +519,13 @@ function TodayBody({ props, now }: { props: OverviewTabProps; now: Now | null })
       </>
     )
   }
-  const sources = sourcesLine(props, clock)
+  const sourceList = sourceParts(
+    props.hourly.data,
+    props.conditions?.data?.readings?.rain_models ?? null,
+    props.conditions?.data?.readings?.rain_radar === true,
+    clock,
+  )
+  const sources = sourceList.length === 0 ? null : sourceList.join(' · ')
   return (
     <>
       {day}
@@ -530,28 +536,6 @@ function TodayBody({ props, now }: { props: OverviewTabProps; now: Now | null })
       </section>
     </>
   )
-}
-
-/**
- * Where the figures came from: the air model `/hourly` chose for the hour, and
- * the drying clock's rain models by name, since the Rock reading rests on them
- * (`dryingRainMechanism`'s rule). Radar only when the response says it decided an hour.
- */
-function sourcesLine(props: OverviewTabProps, clock: number): string | null {
-  const series = props.hourly.data
-  const hour = series === undefined ? null : readingNow(series.hours, clock)
-  const rainModels = props.conditions?.data?.readings?.rain_models ?? null
-  const rainNames = rainModels === null ? [] : [...new Set(rainModels.map(modelName))]
-  const radar = props.conditions?.data?.readings?.rain_radar === true ? ', checked against NOAA radar' : ''
-  const parts = [
-    series?.model == null || hour === null
-      ? null
-      : `Air: ${seamlessModelName(series.model, series.hrrr_through, hour.valid_at, hour.valid_at)}`,
-    rainNames.length === 0
-      ? null
-      : `${rainNames.length === 1 ? `rain: ${rainNames[0]}` : `rain: median of ${rainNames.join(', ')}`}${radar}`,
-  ].filter((s): s is string => s !== null)
-  return parts.length === 0 ? null : parts.join(' · ')
 }
 
 /**
@@ -786,21 +770,12 @@ function RightNowCard({ props }: { props: OverviewTabProps }) {
   ]
   if (figures.every((f) => f.value === EM_DASH) && series === undefined && recentPrecip === undefined) return null
 
-  // Named from the responses: the air model `/hourly` chose, and the drying clock's rain models
-  // by name, since the hero's Dryness rests on them (`dryingRainMechanism`'s rule).
-  const rainModels = props.conditions?.data?.readings?.rain_models ?? null
-  const rainNames = rainModels === null ? [] : [...new Set(rainModels.map(modelName))]
-  // Radar is named only when the response says it decided an hour (`rain_radar`, 2026-11-02).
-  const radar = props.conditions?.data?.readings?.rain_radar === true ? ', checked against NOAA radar' : ''
-  const sources = [
-    // The hour the figures above read: over the US `gfs_seamless` is HRRR for its first days (#473).
-    series?.model == null || hour === null
-      ? null
-      : `Air: ${seamlessModelName(series.model, series.hrrr_through, hour.valid_at, hour.valid_at)}`,
-    rainNames.length === 0
-      ? null
-      : `${rainNames.length === 1 ? `rain: ${rainNames[0]}` : `rain: median of ${rainNames.join(', ')}`}${radar}`,
-  ].filter((s): s is string => s !== null)
+  const sources = sourceParts(
+    series,
+    props.conditions?.data?.readings?.rain_models ?? null,
+    props.conditions?.data?.readings?.rain_radar === true,
+    now,
+  )
 
   return (
     <Card title="Right now">

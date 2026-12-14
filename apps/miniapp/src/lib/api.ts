@@ -1,5 +1,6 @@
 import { requireApiBaseUrl } from '../config/env.js'
 import { clearToken, getToken } from './authToken.js'
+import { getDeviceToken } from './deviceToken.js'
 import type { ApiResponse, AuthLoginResponse, RedeemInviteInput } from '@weatherteam6/types'
 
 /**
@@ -153,12 +154,15 @@ export function apiDelete(path: string): Promise<null> {
  * the network layer deciding it mid-request.
  */
 export function apiLogin(username: string, passphrase: string): Promise<AuthLoginResponse> {
+  // This device's token, when it has one, so the attempt counts apart from
+  // strangers guessing at the same username (lib/deviceToken.ts).
+  const device = getDeviceToken()
   return request<AuthLoginResponse>(
     '/auth/login',
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, passphrase }),
+      body: JSON.stringify(device === null ? { username, passphrase } : { username, passphrase, device }),
     },
     false,
   )

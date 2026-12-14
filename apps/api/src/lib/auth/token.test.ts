@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { TOKEN_TTL_SECONDS, expiryFrom, signToken, verifyToken } from './token.js'
+import { TOKEN_TTL_SECONDS, deviceKeyFrom, expiryFrom, signToken, verifyToken } from './token.js'
 
 const SECRET = 'test-token-secret'
 const SUB = '00000000-0000-0000-0000-000000000001'
@@ -151,5 +151,42 @@ describe('expiryFrom', () => {
     expect(TOKEN_TTL_SECONDS).toBe(30 * 24 * 60 * 60)
     const nowMs = 1_800_000_000_000
     expect(expiryFrom(nowMs)).toBe(1_800_000_000 + TOKEN_TTL_SECONDS)
+  })
+})
+
+describe('token version', () => {
+  const exp = () => Math.floor(Date.now() / 1000) + 3600
+
+  it('carries ver through a round trip', () => {
+    const result = verifyToken(signToken({ sub: SUB, exp: exp(), ver: 4 }, SECRET), SECRET)
+    expect(result.ok && result.claims.ver).toBe(4)
+  })
+
+  it('reads a token minted before ver existed as version 0, not as absent', () => {
+    const result = verifyToken(signToken({ sub: SUB, exp: exp() }, SECRET), SECRET)
+    expect(result.ok && result.claims.ver).toBe(0)
+  })
+
+  it('refuses to mint, and rejects, a version that is not a non-negative integer', () => {
+    expect(() => signToken({ sub: SUB, exp: exp(), ver: -1 }, SECRET)).toThrow()
+    expect(() => signToken({ sub: SUB, exp: exp(), ver: 1.5 }, SECRET)).toThrow()
+    for (const ver of ['1', -1, 1.5, null]) {
+      const payload = Buffer.from(JSON.stringify({ sub: SUB, exp: exp(), ver }), 'utf8').toString('base64url')
+      const signature = createHmac('sha256', SECRET).update(payload).digest('base64url')
+      expect(verifyToken(`${payload}.${signature}`, SECRET)).toEqual({ ok: false, reason: 'malformed payload' })
+    }
+  })
+})
+
+describe('deviceKeyFrom', () => {
+  it('signs device tokens with a key a session token never verifies under, either way round', () => {
+    const device = signToken({ sub: SUB, exp: expiryFrom() }, deviceKeyFrom(SECRET))
+    expect(verifyToken(device, SECRET)).toEqual({ ok: false, reason: 'signature mismatch' })
+    const session = signToken({ sub: SUB, exp: expiryFrom() }, SECRET)
+    expect(verifyToken(session, deviceKeyFrom(SECRET))).toEqual({ ok: false, reason: 'signature mismatch' })
+  })
+
+  it('refuses an empty secret', () => {
+    expect(() => deviceKeyFrom('')).toThrow()
   })
 })

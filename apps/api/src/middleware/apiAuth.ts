@@ -1,6 +1,8 @@
 import type { NextFunction, Request, Response } from 'express';
 import { logger } from '../lib/logger.js';
 import { secretsMatch, verifyToken } from '../lib/auth/token.js';
+import { tokenVersionOf } from '../lib/auth/tokenVersion.js';
+import { isUuid, sendServerError } from '../lib/http.js';
 
 /**
  * Set by `requireApiAuth` and by nothing else.
@@ -96,7 +98,7 @@ function assignDefaultUser(req: Request, res: Response): boolean {
   return true;
 }
 
-export function requireApiAuth(req: Request, res: Response, next: NextFunction): void {
+export async function requireApiAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
   const expected = process.env['API_SHARED_SECRET'];
   const tokenSecret = process.env['AUTH_TOKEN_SECRET'];
 
@@ -128,10 +130,34 @@ export function requireApiAuth(req: Request, res: Response, next: NextFunction):
       reject(req, res, `session invalid: ${result.reason}`);
       return;
     }
+    const { sub, ver } = result.claims;
+    // A signed subject that is not a uuid was never ours to mint; refusing it
+    // here keeps it out of a uuid column, where Postgres would make it a 500.
+    if (!isUuid(sub)) {
+      reject(req, res, 'session invalid: subject is not a user id');
+      return;
+    }
+    // Revocation: the token's version must still be the user's, and the user
+    // must still exist. A database failure is a 500, never a pass.
+    let current: number | null;
+    try {
+      current = await tokenVersionOf(sub);
+    } catch (err) {
+      sendServerError(res, err, 'requireApiAuth');
+      return;
+    }
+    if (current === null) {
+      reject(req, res, 'session invalid: no such user');
+      return;
+    }
+    if (current !== (ver ?? 0)) {
+      reject(req, res, 'session invalid: revoked');
+      return;
+    }
     // The token's own subject, never DEFAULT_USER_ID. This is the line that
     // makes the API multi-user: every route scopes its query by req.userId, so
     // user A presenting A's token cannot see B's locations.
-    req.userId = result.claims.sub;
+    req.userId = sub;
     next();
     return;
   }

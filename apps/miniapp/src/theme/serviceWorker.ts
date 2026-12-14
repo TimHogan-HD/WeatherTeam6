@@ -26,9 +26,9 @@ import { SPLASH_ICON } from './splashIcon.js'
  * names new hashed scripts, which are not in the old worker's shell and so go
  * to the network too. Meanwhile the browser installs the new `sw.js` and
  * deletes the old copy. The running page is never swapped under the reader.
- * The one lazy chunk, the Map tab with its worker, is precached with the
- * rest; a page from the old build asking for its old copy after the swap gets
- * a reload line from `App.tsx` rather than a crash.
+ * The lazy chunks (the Map tab with its worker, Trips, a trip, Feedback) are
+ * precached with the rest; a page from the old build asking for an old copy
+ * after the swap gets a reload line from `App.tsx` rather than a crash.
  *
  * **Removing it takes a release, not a deletion.** A browser keeps a worker
  * whose script 404s. Retire it by shipping an `sw.js` that unregisters itself.

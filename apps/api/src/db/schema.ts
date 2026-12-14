@@ -107,6 +107,9 @@ export const users = pgTable('users', {
   name: text('name'),
   username: text('username').unique(),
   password_hash: text('password_hash'),
+  // Carried in every session token as `ver` and compared by requireApiAuth, so
+  // raising it ends every session the user has (`user:add`'s passphrase reset).
+  token_version: integer('token_version').notNull().default(0),
   created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 })
 

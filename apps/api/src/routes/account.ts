@@ -1,10 +1,11 @@
 import { Router, type Request, type Response } from 'express'
 import { eq } from 'drizzle-orm'
-import type { Account, ApiResponse, InviteCreated, InviteSummary } from '@weatherteam6/types'
+import type { Account, ApiResponse, DeviceTokenResponse, InviteCreated, InviteSummary } from '@weatherteam6/types'
 import { db } from '../db/index.js'
 import { users } from '../db/schema.js'
 import { isUuid, sendServerError, routeParam } from '../lib/http.js'
 import { cancelInvite, isOwner, listInvites, mintInvite } from '../lib/auth/invites.js'
+import { mintDeviceToken } from '../lib/auth/loginThrottle.js'
 
 /** Mounted inside `/api/v1`, so `req.userId` is set by `requireApiAuth`. */
 export const accountRouter = Router()
@@ -67,5 +68,34 @@ accountRouter.post('/invites', async (req: Request, res: Response) => {
     res.status(201).json(response)
   } catch (err) {
     sendServerError(res, err, 'POST /invites')
+  }
+})
+
+/**
+ * A device token for a client that is already signed in, so a phone that has
+ * not typed its passphrase since device tokens existed still gets its own lane
+ * of login attempts (`lib/auth/loginThrottle.ts`). The `Bearer` scheme's owner
+ * identity has a username too, so it is served the same way.
+ */
+accountRouter.post('/device-token', async (req: Request, res: Response) => {
+  const secret = process.env['AUTH_TOKEN_SECRET']
+  try {
+    const rows = await db.select({ username: users.username }).from(users).where(eq(users.id, req.userId)).limit(1)
+    const username = rows[0]?.username ?? null
+    if (!secret || username === null) {
+      // requireApiAuth already refused an unset secret, so in practice this is
+      // an account with no username (one created before usernames existed).
+      const response: ApiResponse<null> = { data: null, error: 'This account has no username to bind a device to', status: 409 }
+      res.status(409).json(response)
+      return
+    }
+    const response: ApiResponse<DeviceTokenResponse> = {
+      data: { device: mintDeviceToken(username, secret) },
+      error: null,
+      status: 200,
+    }
+    res.status(200).json(response)
+  } catch (err) {
+    sendServerError(res, err, 'POST /device-token')
   }
 })

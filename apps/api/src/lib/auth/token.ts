@@ -11,13 +11,15 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
  * and this is directly testable. `verifyToken` returns a discriminated result
  * and never throws.
  *
- * **Two honest limits, to be read as design rather than discovered later:**
+ * **Revocation is per user, not per session.** A token carries its user's
+ * `token_version` as `ver`, and `requireApiAuth` compares it with the row, so
+ * raising the column (`user:add`'s passphrase reset) ends every session that
+ * user has, and a token whose user row is gone is refused. A token minted
+ * before `ver` existed reads as version 0, the column's default. Rotating
+ * `AUTH_TOKEN_SECRET` still ends everyone's at once.
  *
- * - **There is no revocation.** There is no session table, so a token stands
- *   until it expires. Rotating `AUTH_TOKEN_SECRET` invalidates every token at
- *   once and is the only lever. At five users that is acceptable.
- * - **The payload is signed, not encrypted.** Anyone holding a token can read
- *   the user id in it. Nothing secret goes in here.
+ * **The payload is signed, not encrypted.** Anyone holding a token can read
+ * the user id in it. Nothing secret goes in here.
  */
 
 /**
@@ -31,6 +33,11 @@ export type TokenClaims = {
   sub: string
   /** Expiry, seconds since the epoch. */
   exp: number
+  /**
+   * The user's `token_version` when this was minted. Absent in tokens minted
+   * before it existed, which `verifyToken` reads as 0.
+   */
+  ver?: number
 }
 
 export type TokenVerification = { ok: true; claims: TokenClaims } | { ok: false; reason: string }
@@ -65,6 +72,9 @@ export function signToken(claims: TokenClaims, secret: string): string {
   if (secret === '') throw new Error('AUTH_TOKEN_SECRET must not be empty')
   if (claims.sub === '') throw new Error('token subject must not be empty')
   if (!Number.isFinite(claims.exp)) throw new Error('token expiry must be a finite number')
+  if (claims.ver !== undefined && !(Number.isInteger(claims.ver) && claims.ver >= 0)) {
+    throw new Error('token version must be a non-negative integer')
+  }
 
   const payload = Buffer.from(JSON.stringify(claims), 'utf8').toString('base64url')
   return `${payload}.${sign(payload, secret)}`
@@ -86,10 +96,12 @@ function parseClaims(payload: string): TokenClaims | null {
   }
 
   if (typeof parsed !== 'object' || parsed === null) return null
-  const { sub, exp } = parsed as { sub?: unknown; exp?: unknown }
+  const { sub, exp, ver } = parsed as { sub?: unknown; exp?: unknown; ver?: unknown }
   if (typeof sub !== 'string' || sub === '') return null
   if (typeof exp !== 'number' || !Number.isFinite(exp)) return null
-  return { sub, exp }
+  if (ver === undefined) return { sub, exp, ver: 0 }
+  if (typeof ver !== 'number' || !Number.isInteger(ver) || ver < 0) return null
+  return { sub, exp, ver }
 }
 
 /**
@@ -136,3 +148,16 @@ export function verifyToken(
 export function expiryFrom(nowMs: number = Date.now()): number {
   return Math.floor(nowMs / 1000) + TOKEN_TTL_SECONDS
 }
+
+/**
+ * The key device tokens are signed with: derived from `AUTH_TOKEN_SECRET` so
+ * there is no second secret to configure, and different from it so a device
+ * token can never verify as a session token (or the reverse).
+ */
+export function deviceKeyFrom(secret: string): string {
+  if (secret === '') throw new Error('AUTH_TOKEN_SECRET must not be empty')
+  return createHmac('sha256', secret).update('wt6 device token').digest('base64url')
+}
+
+/** A year: a device token only opens its own lane of login attempts. */
+export const DEVICE_TOKEN_TTL_SECONDS = 365 * 24 * 60 * 60

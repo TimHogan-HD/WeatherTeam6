@@ -100,7 +100,6 @@ async function run(): Promise<void> {
 
   const server = createApp().listen(PORT)
   await new Promise<void>((resolve) => server.once('listening', resolve))
-  const stranger = `Session ${signToken({ sub: STRANGER_ID, exp: expiryFrom() }, TOKEN_SECRET)}`
 
   const cragIds: string[] = []
   let tripId: string | null = null
@@ -240,14 +239,17 @@ async function run(): Promise<void> {
     check('a malformed id is 404', malformed.status === 404, `got ${malformed.status}`)
 
     console.log('\nAnother account')
-    const foreign = await call<null>('PATCH', `/trips/${tripId}`, { name: 'taken' }, stranger)
-    check("another account's PATCH is 404", foreign.status === 404, `got ${foreign.status}`)
+    // A real account: a session for a user with no row is refused at the gate
+    // (401), before the trip route could show its 404.
     const other = await db
       .insert(users)
       .values({ username: `zz-trip-edit-${STAMP}`, name: 'ZZ trip-edit check' })
       .returning({ id: users.id })
     otherUserId = other[0]?.id ?? null
     if (otherUserId === null) throw new Error('could not create the other account')
+    const stranger = `Session ${signToken({ sub: otherUserId, exp: expiryFrom() }, TOKEN_SECRET)}`
+    const foreign = await call<null>('PATCH', `/trips/${tripId}`, { name: 'taken' }, stranger)
+    check("another account's PATCH is 404", foreign.status === 404, `got ${foreign.status}`)
     const otherCrag = await db
       .insert(locations)
       .values({ user_id: otherUserId, name: `${NAME_PREFIX} foreign`, lat: '44.0', lon: '-92.0', is_climbing_location: true })
