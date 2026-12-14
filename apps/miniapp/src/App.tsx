@@ -16,16 +16,13 @@ import { forgetLocations } from './lib/rememberedLocations.js'
 import { forgetCards } from './lib/rememberedCards.js'
 import { useAuthToken } from './hooks/useAuth.js'
 import { AddLocation } from './routes/AddLocation.js'
-import { Feedback } from './routes/Feedback.js'
 import { LocationDetail } from './routes/LocationDetail.js'
 import { EditLocation } from './routes/EditLocation.js'
 import { usePreferences } from './hooks/usePreferences.js'
 import { LocationList } from './routes/LocationList.js'
 import { Login } from './routes/Login.js'
 import { Join } from './routes/Join.js'
-import { MapFallback, Profile } from './routes/Sections.js'
-import { TripCreate, TripEdit, TripList } from './routes/Trips.js'
-import { TripScreen } from './routes/TripScreen.js'
+import { MapFallback, Profile, ScreenFailed } from './routes/Sections.js'
 import { Welcome } from './routes/Welcome.js'
 import { shouldShowWelcome } from './lib/welcome.js'
 import { TabBar } from './components/TabBar.js'
@@ -55,6 +52,22 @@ const MapScreen = lazy(() =>
     () => ({ default: () => <MapFallback failed /> }),
   ),
 )
+
+/**
+ * Trips and Feedback are their own chunks too (Dec 13 review, finding 5): the
+ * list is what a cold open draws, and these are a tap away. The same failure
+ * rule as the map: a chunk that will not load is a reload line, never a crash.
+ * The service worker precaches every chunk, so on an installed app the wait
+ * is a frame; `SignedIn` also warms them after the list has settled.
+ */
+const loadTrips = () => import('./routes/Trips.js')
+const loadTripScreen = () => import('./routes/TripScreen.js')
+const loadFeedback = () => import('./routes/Feedback.js')
+const TripList = lazy(() => loadTrips().then((m) => ({ default: m.TripList }), () => ({ default: () => <ScreenFailed title="Trips" /> })))
+const TripCreate = lazy(() => loadTrips().then((m) => ({ default: m.TripCreate }), () => ({ default: () => <ScreenFailed title="Trips" /> })))
+const TripEdit = lazy(() => loadTrips().then((m) => ({ default: m.TripEdit }), () => ({ default: () => <ScreenFailed title="Trips" /> })))
+const TripScreen = lazy(() => loadTripScreen().then((m) => ({ default: m.TripScreen }), () => ({ default: () => <ScreenFailed title="Trip" /> })))
+const Feedback = lazy(() => loadFeedback().then((m) => ({ default: m.Feedback }), () => ({ default: () => <ScreenFailed title="Feedback" /> })))
 
 /**
  * Cached responses outlive the session that fetched them. Two partners sharing
@@ -172,7 +185,9 @@ function SignedIn() {
   }, [])
   useEffect(() => {
     // A failure here costs nothing: the tab's own load tries again and says so.
-    const timer = window.setTimeout(() => void loadMapScreen().catch(() => undefined), WARM_MAP_AFTER_MS)
+    const timer = window.setTimeout(() => {
+      for (const load of [loadMapScreen, loadTrips, loadTripScreen, loadFeedback]) void load().catch(() => undefined)
+    }, WARM_MAP_AFTER_MS)
     return () => window.clearTimeout(timer)
   }, [])
   const section = sectionFor(pathname)
@@ -181,7 +196,10 @@ function SignedIn() {
   if (pathname !== '/welcome' && shouldShowWelcome(prefs.data)) return <Navigate to="/welcome" replace />
   return (
     <>
-      <Outlet />
+      {/* Nothing while a screen's chunk loads, never a placeholder that reads as content. */}
+      <Suspense fallback={null}>
+        <Outlet />
+      </Suspense>
       {section === null ? null : <TabBar active={section} away={barGivesWay(pathname)} />}
     </>
   )

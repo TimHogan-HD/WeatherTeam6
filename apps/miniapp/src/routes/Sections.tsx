@@ -48,6 +48,17 @@ export function MapFallback({ failed }: { failed: boolean }) {
   )
 }
 
+/** A screen whose code would not load (offline, or a page from before a deploy). */
+export function ScreenFailed({ title }: { title: string }) {
+  return (
+    <SectionScreen title={title}>
+      <button type="button" style={{ ...bareButton, ...typeV2.body }} onClick={() => window.location.reload()}>
+        Couldn’t load this screen. Tap to reload.
+      </button>
+    </SectionScreen>
+  )
+}
+
 /**
  * `/profile` — the account's things: Feedback in the corner, as on every
  * signed-in screen, the reader's settings, and Sign out.
@@ -55,9 +66,10 @@ export function MapFallback({ failed }: { failed: boolean }) {
  * A login with no way out is the same trap as a save flow with no delete: the
  * token lives in `localStorage`, so without this a shared or borrowed device
  * stays signed in until the token expires; the only server-side end is the
- * owner resetting the passphrase (`token_version`). It clears the token and nothing else — the redirect to `/login` and
- * the cache clear both hang off the token store in `App.tsx`, so signing out
- * and being signed out by a 401 take the same path.
+ * owner resetting the passphrase (`token_version`). It clears the token and
+ * nothing else — the redirect to `/login` and the cache clear both hang off
+ * the token store in `App.tsx`, so signing out and being signed out by a 401
+ * take the same path.
  */
 export function Profile() {
   const prefs = usePreferences().data
