@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DeterministicResult, HourlyPoint, RecentPrecipByModel } from './openMeteo.js'
-import { liquidShare, radarChecked, radarCheckedRecent, rainMedian, recentPrecipMedian } from './rainMedian.js'
+import { WET_SNOW_MIN_C, liquidShare, radarChecked, radarCheckedRecent, rainMedian, recentPrecipMedian, wettingShare } from './rainMedian.js'
 
 /** Hourly local stamps from 2026-09-25T04:00. */
 const stamp = (i: number) => new Date(Date.UTC(2026, 8, 25, 4 + i)).toISOString().slice(0, 16)
@@ -39,6 +39,18 @@ function result(series: Record<string, (number | null)[]>): DeterministicResult 
     fetched_at: new Date('2026-09-25T12:00:00Z'),
   }
 }
+
+describe('wettingShare (owner, 2026-12-12)', () => {
+  it('counts snow whole from WET_SNOW_MIN_C, and only its rain a tenth below', () => {
+    expect(wettingShare(2, 2, WET_SNOW_MIN_C)).toBe(1)
+    expect(wettingShare(2, 2, WET_SNOW_MIN_C - 0.1)).toBe(0)
+    expect(wettingShare(2, 0.5, -3)).toBeCloseTo(0.75)
+  })
+  it('falls back to liquidShare when the air is unknown', () => {
+    expect(wettingShare(2, 2, null)).toBe(0)
+    expect(wettingShare(2, 2, Number.NaN)).toBe(0)
+  })
+})
 
 describe('liquidShare (2026-12-09)', () => {
   it('is the part of the precipitation that is not snow', () => {

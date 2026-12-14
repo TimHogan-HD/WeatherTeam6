@@ -56,7 +56,9 @@ import {
 } from './hourlyConditions.js'
 import {
   SOLAR_ABSORPTANCE,
+  dryingRateMultiplier,
   isCondensing,
+  saturationVapourPressureKpa,
   laggedSurfaceC,
   surfaceCoefficient,
   wallBeamWm2,
@@ -118,6 +120,38 @@ export const FALLING_RAIN_MM = REWETTING_PRECIP_MM
  */
 export const SNOW_FULL_IN = 8
 export const SNOW_FLOOR = 0.5
+
+/**
+ * **Water left on a face at or below freezing is ice** (owner, 2026-12-12:
+ * Barn Bluff read upper 70s the day after wet snow froze on it). The face is
+ * the air plus the direct sun that reaches that wall (`faceTemperatureC`), so a
+ * south face in winter sun thaws in sub-freezing air and a shaded one stays
+ * locked, as a winter study of Niagara Escarpment cliffs found (a south-east
+ * face never stayed frozen two days; a west face stayed frozen 39).
+ */
+export const FREEZE_FACE_C = 0
+/**
+ * Ice credits no drying at all once the air holds this share of the vapour ice
+ * at the face's temperature would: it can only sublimate into drier air. A
+ * guess; nothing has measured it.
+ */
+export const ICE_SATURATION_SHARE = 0.95
+
+/** Saturation vapour pressure over ice, kPa (Magnus, WMO coefficients). Null for an unknown temperature. */
+export function iceSaturationKpa(tempC: number | null): number | null {
+  if (tempC === null || !Number.isFinite(tempC)) return null
+  return 0.6112 * Math.exp((22.46 * tempC) / (272.62 + tempC))
+}
+
+/**
+ * Whether an iced face can sublimate in this hour's air. An unknown dew point or
+ * face is no: the clock does not move on what it cannot read.
+ */
+export function iceCanSublimate(dewpointC: number | null, faceC: number | null): boolean {
+  const air = saturationVapourPressureKpa(dewpointC)
+  const ice = iceSaturationKpa(faceC)
+  return air !== null && ice !== null && air < ICE_SATURATION_SHARE * ice
+}
 
 /** The snow factor, 0-1: 1 with no snow, `SNOW_FLOOR` at `SNOW_FULL_IN` or more. Unknown depth is no snow. */
 export function snowFactorA(snowDepthM: number | null | undefined): number {
@@ -297,7 +331,12 @@ const remainingRamp = (remaining: number, need: number): number =>
  *
  * **The one-hour floor is the drying ceiling** (owner, 2026-11-02): rock reads
  * dry within its `maxHours` of real time after the rain stops, however cool,
- * still or humid those hours were. Before it, Sandstone read Wet 17 at 11am on
+ * still or humid those hours were — **above freezing**. Given `faceC`, an hour
+ * whose face is at or below `FREEZE_FACE_C` holds its water as ice (owner,
+ * 2026-12-12): it dries only at the weather's own rate, with no floor, and not
+ * at all when the air is near ice saturation (`iceCanSublimate`). The water
+ * left when it thaws still needs its hours, so sandstone's wait starts again
+ * from where the ice held it, never from dry. Before it, Sandstone read Wet 17 at 11am on
  * 2026-10-31, three days after rain, while a friend stood at bone-dry rock;
  * the clock had credited a few hours of the seventy since.
  *
@@ -318,6 +357,8 @@ export function drynessTrack(
   maxHours: number,
   wetThresholdMm: number,
   maxRate: number,
+  /** Each hour's face temperature (`faceTemperatureC`); absent, no hour freezes. */
+  faceC?: readonly (number | null)[],
 ): (number | null)[] {
   const fullSoakMm = FULL_SOAK_IN * 25.4
   const needFor = (mm: number): number => maxHours * Math.min(1, Math.sqrt(mm / fullSoakMm))
@@ -342,8 +383,22 @@ export function drynessTrack(
     } else {
       const e1 = evaluated[i]?.diagnostics.effective_dry_hours ?? null
       const e0 = i > 0 ? (evaluated[i - 1]?.diagnostics.effective_dry_hours ?? null) : null
-      // Every dry hour credits at least one (owner, 2026-11-02), so no weather keeps rock wet past its window.
-      const inc = e1 !== null && e0 !== null ? Math.min(Math.max(e1 - e0, 1), maxRate) : 0
+      const raw = e1 !== null && e0 !== null ? e1 - e0 : null
+      // An unknown face is frozen: the clock does not run on what it cannot read.
+      const face = faceC === undefined ? undefined : (faceC[i] ?? null)
+      const frozen = face !== undefined && (face === null || face <= FREEZE_FACE_C)
+      let inc = 0
+      if (raw === null) inc = 0
+      else if (!frozen) {
+        // Every dry hour above freezing credits at least one (owner, 2026-11-02).
+        inc = Math.min(Math.max(raw, 1), maxRate)
+      } else if (face !== null && face !== undefined && iceCanSublimate(h.dewpoint_c, face)) {
+        // Ice: the weather's own rate at the face, no floor (owner, 2026-12-12).
+        // Not `raw`, which ran at a surface the sun warmed past freezing. Water's
+        // saturation over-reads ice's by about 3% at -3 °C: a slightly fast clock.
+        const rate = dryingRateMultiplier({ surfaceTempC: face, dewPointC: h.dewpoint_c, windKmh: h.wind_kmh })
+        inc = rate === null ? 0 : Math.min(Math.max(rate, 0), maxRate)
+      }
       unknownR = Math.max(0, unknownR - inc)
       remainingR = Math.max(0, remainingR - inc)
     }
@@ -444,12 +499,11 @@ export function evaluateCragA(
   const flat = evaluateHourlyConditions(hours, { rockType, cliffAngleDeg: 0, wall: null })
   const maxHours = dryingWindowHours(rockType, 0).maxHours
   const walls = CRAG_ASPECTS.map((aspectDeg) => {
-    const evaluated = evaluateHourlyConditions(hours, {
-      rockType,
-      cliffAngleDeg: 0,
-      wall: { lat: options.lat, lon: options.lon, aspectDeg, cliffAngleDeg: 0 },
-    })
-    return { evaluated, dry: drynessTrack(hours, evaluated, maxHours, WET_MM, maxDryingRate(rockType)) }
+    const wall = { lat: options.lat, lon: options.lon, aspectDeg, cliffAngleDeg: 0 }
+    const evaluated = evaluateHourlyConditions(hours, { rockType, cliffAngleDeg: 0, wall })
+    // No skyline at the crag level: each compass wall sees the sun its direction allows.
+    const face = faceTemperatureC(hours, sunWarmingC(hours, wall))
+    return { evaluated, dry: drynessTrack(hours, evaluated, maxHours, WET_MM, maxDryingRate(rockType), face) }
   })
   return flat.map((h, i) => {
     const xs = walls.map((w) => w.dry[i] ?? null)
@@ -543,6 +597,15 @@ export function sunWarmingC(
 }
 
 /**
+ * **A face's temperature for the freeze lock**, °C per hour: the air plus the
+ * direct sun on that wall (`sunWarmingC`). Unmeasured sun counts as none, so a
+ * gap reads colder, the direction to be wrong in; unknown air is unknown.
+ */
+export function faceTemperatureC(hours: readonly WeatherHour[], sunWarming: readonly (number | null)[]): (number | null)[] {
+  return hours.map((h, i) => (h.air_temp_c === null || !Number.isFinite(h.air_temp_c) ? null : h.air_temp_c + (sunWarming[i] ?? 0)))
+}
+
+/**
  * **Wall A — one specific wall's score, and never a crag's.** The same model as
  * Crag A on the one recorded wall, with the overhang's rain shelter applied.
  *
@@ -573,9 +636,16 @@ export function evaluateWallA(
     wall,
   })
   const maxHours = dryingWindowHours(rockType, Math.max(0, wall.cliffAngleDeg)).maxHours
-  const dry = drynessTrack(sheltered, evaluated, maxHours, scale < 1 ? SHELTERED_WET_MM : WET_MM, maxDryingRate(rockType))
-  const wetThreshold = scale < 1 ? SHELTERED_WET_MM : WET_MM
   const sun = sunWarmingC(hours, wall, options.skyline ?? null, options.treeShaded ?? false)
+  const dry = drynessTrack(
+    sheltered,
+    evaluated,
+    maxHours,
+    scale < 1 ? SHELTERED_WET_MM : WET_MM,
+    maxDryingRate(rockType),
+    faceTemperatureC(hours, sun),
+  )
+  const wetThreshold = scale < 1 ? SHELTERED_WET_MM : WET_MM
   return evaluated.map((h, i) =>
     finish(
       h,

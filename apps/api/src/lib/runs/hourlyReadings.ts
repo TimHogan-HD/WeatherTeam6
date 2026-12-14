@@ -59,7 +59,7 @@ import {
   type TempRangeC,
 } from '../scoring/cragModel.js'
 import { localDateString } from '../weather/openMeteo.js'
-import { MIN_RAIN_MODELS, RAIN_MODELS, liquidShare, radarChecked } from '../weather/rainMedian.js'
+import { MIN_RAIN_MODELS, RAIN_MODELS, radarChecked, wettingShare } from '../weather/rainMedian.js'
 import { buildWallReadings, type ScoringWall } from './wallReadings.js'
 import type { DeterministicRuns, ModelRun } from './latestRuns.js'
 
@@ -237,8 +237,10 @@ export function liveRainMm(rainNow: RainRateNow | null, nowMs: number): number |
  *
  * **Then the snow comes out** (owner, 2026-12-09): snow does not wet a face the
  * way rain does, so the clock reads only `liquidShare` of the hour, and the
- * snow already lying reaches the score as `snow_depth_m` instead. Radar's
- * rate reads snow as its water too, so it comes out after the rate goes in.
+ * snow already lying reaches the score as `snow_depth_m` instead. **Except wet
+ * snow** (owner, 2026-12-12): in air at `WET_SNOW_MIN_C` or warmer it lands as
+ * slush and counts whole (`wettingShare`). Radar's rate reads snow as its water
+ * too, so it comes out after the rate goes in.
  */
 function toWeatherHours(
   model: ModelRun,
@@ -265,9 +267,10 @@ function toWeatherHours(
         precip_mm = liveMm
         byRadar = true
       }
-      // Only the rain wets the face (2026-12-09). Radar reads snow as its water
-      // too, so the models' share is taken after radar has had its say.
-      if (median && precip_mm !== null) precip_mm *= liquidShare(h.rain_median_mm, h.snow_median_mm)
+      // Only the rain wets the face (2026-12-09), and wet snow in air above
+      // freezing (2026-12-12). Radar reads snow as its water too, so the
+      // models' share is taken after radar has had its say.
+      if (median && precip_mm !== null) precip_mm *= wettingShare(h.rain_median_mm, h.snow_median_mm, h.temp_c)
       return {
         valid_at: h.valid_at.toISOString(),
         air_temp_c: h.temp_c,

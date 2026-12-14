@@ -21,7 +21,8 @@ seven errors corrected, what is still open) and `model.ts` beside it. The port h
 from `model.ts` on purpose since 2026-11-02 (per-wall condensation floored at half, out of
 the score since 2026-11-27, a
 drying floor of one hour per dry hour, since 2026-11-09 new rain adding to the water
-left rather than to a storm total, and since 2026-11-10 no exponent on dryness); the README records what that moved. A change that
+left rather than to a storm total, since 2026-11-10 no exponent on dryness, and since
+2026-12-12 a freeze lock on that floor); the README records what that moved. A change that
 moves a result needs an argument, not a commit message. `scoring-findings.md` §6d records the switch.
 
 ## Crag A
@@ -92,6 +93,17 @@ domain guard.
   2026-11-02): rock reads dry within `MAX_HOURS` of real time after rain, whatever the
   weather. Rock that breaks when wet is also capped at one (`maxDryingRate`), so it dries at
   exactly elapsed time.
+- **The freeze lock** (owner, 2026-12-12: Barn Bluff read upper 70s the day after wet snow
+  froze on it). The floor holds only above freezing. Each wall's face temperature is the air
+  plus the direct sun on that wall (`faceTemperatureC`, from `sunWarmingC`: Crag A's eight
+  compass walls with no skyline, Wall A's lidar walls through their skyline and trees). At or
+  below `FREEZE_FACE_C` (0 °C) the water is ice: it dries at the evaporative rate taken at
+  the face (`dryingRateMultiplier`, water's saturation, about 3% fast at -3 °C), with no
+  floor, and not at all once the air holds `ICE_SATURATION_SHARE` (95%) of ice saturation at
+  the face (`iceCanSublimate`). An unknown face is frozen. The water left at the thaw still
+  needs its hours, so sandstone's wait runs after the ice. A sunny wall thaws in sub-freezing
+  air and a tree-shaded one stays locked, as a winter study of Niagara Escarpment cliffs
+  found. Both constants are guesses.
 - `dryness = ((N − R) / N)²`, where `N` is the rock's full window
   `MAX_HOURS` and `R` what remains. The square curves slowly at first: rock strength returns
   late (issue #137). The score reads dryness as it is, so the curve reaches the number (#536). **Rain sets the clock back by its size** (owner, 2026-10-26): `N` was the
@@ -104,7 +116,8 @@ domain guard.
   `toWeatherHours` multiplies the hour's (radar-checked) median by `liquidShare`, the share of
   the four models' precipitation median that is not their snowfall median
   (`weather_run_hours.snow_median_mm`, water at Open-Meteo's 7 cm : 10 mm). Unknown snow is
-  rain. Snow already lying is its own factor, `snowFactorA(snow_depth_m)`, from
+  rain. **Wet snow counts whole** (owner, 2026-12-12): in air at `WET_SNOW_MIN_C` (0.5 °C,
+  about 33 °F) or warmer it lands as slush, so `wettingShare` returns 1. Snow already lying is its own factor, `snowFactorA(snow_depth_m)`, from
   `THERMAL_MODEL`'s snowpack on flat ground: 1 with none, falling in a straight line to
   `SNOW_FLOOR` (0.5) at `SNOW_FULL_IN` (8 in) and deeper, named `snow` in `held_back_by`.
   The model runs the melt, so the score keeps no snow of its own; the owner wanted snow to
