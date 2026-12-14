@@ -63,27 +63,27 @@ h4{margin:0;font-family:var(--display);font-weight:600;font-size:20px}
 .kv span{color:var(--muted)}
 .dim{opacity:.45}
 
-/* Quick tap */
-.quick{margin-top:18px;padding:14px;border-radius:18px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
-.quick .q{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.quick .q b{font-family:var(--display);font-weight:700;font-size:20px}
-.quick .q span{font-size:13px;color:var(--muted)}
-.taps{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:6px}
-.tap{min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font-family:var(--display);font-weight:700;font-size:19px;color:var(--txt1)}
-.tap[data-w="dry"]{color:var(--txt1)} .tap[data-w="damp"],.tap[data-w="wet"]{color:var(--rain)} .tap[data-w="icy"]{color:var(--ice)}
-.tap:active{transform:scale(.97)}
-.saved{display:none;flex-direction:column;gap:8px}
-.quick.done .taps{display:none}
-.quick.done .saved{display:flex}
-.saved .line{font-size:15px;color:var(--txt2);line-height:1.4}
-.saved .line b{font-family:var(--display);font-size:20px;color:var(--txt1);margin-right:4px}
-.saved .acts{display:flex;gap:6px;flex-wrap:wrap}
-.ghost{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--brandInk);font-size:15px}
-.when{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted)}
-.when button{min-height:36px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:none;font-size:13px;color:var(--txt2)}
-.when button[aria-pressed="true"]{border-color:var(--brand);color:var(--brandInk);background:var(--brandWash)}
-@media (prefers-reduced-motion:reduce){.tap:active{transform:none}}
-
+/* Quick tap: three small variants */
+.today .big{font-size:72px}
+.vtag{font-family:var(--display);font-weight:700;color:var(--brandInk)}
+/* A: one row under the hero */
+.rq{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 0;min-height:44px}
+.rq .l{font-size:14px;color:var(--muted)}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{min-height:40px;min-width:52px;padding:0 10px;border:0;border-left:1px solid var(--line);background:none;font-size:15px;color:var(--txt2)}
+.seg button:first-child{border-left:0}
+.seg button:active{background:var(--brandWash)}
+.done-line{font-size:14px;color:var(--txt2)}
+.done-line b{color:var(--txt1);font-weight:600}
+.undo{border:0;background:none;color:var(--brandInk);font-size:14px;min-height:44px;padding:0 0 0 6px}
+/* B: a word in the top bar, opens four words */
+.rockbtn{border:0;background:none;color:var(--muted);min-height:44px;padding:0 4px;font-size:15px}
+.pop{display:flex;gap:4px;justify-content:flex-end;padding:0 2px 4px}
+.pop button{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:15px;color:var(--txt2)}
+/* C: a row inside Before you go */
+.kv .links{display:flex;gap:2px}
+.kv .links button{border:0;background:none;color:var(--brandInk);font-size:15px;min-height:44px;min-width:40px;padding:0 4px}
+.kv.tall{align-items:center;padding:0}
 /* Report form, both versions */
 .form{display:flex;flex-direction:column;gap:16px;padding-top:12px}
 .fld{display:flex;flex-direction:column;gap:6px}
@@ -107,98 +107,90 @@ h4{margin:0;font-family:var(--display);font-weight:600;font-size:20px}
 <div class="wrap">
   <div class="intro">
     <h1>Was it dry? (#766), and a shorter Report</h1>
-    <p>Two proposals for collecting more forecast checks. First, a one-tap rock report on the crag and wall screens, for the winter days the freeze lock needs. Second, the full Report cut from about fifteen inputs to four rows of chips, with times, routes and notes behind "More". Tap the buttons in the phones: they work.</p>
+    <p>Two proposals for collecting more forecast checks. First, a one-tap rock report on a crag's Today screen, for the winter days the freeze lock needs. Second, the full Report cut from about fifteen inputs to four rows of chips, with times, routes and notes behind "More". Tap the buttons in the phones: they work.</p>
   </div>
 
   <!-- ============ Part 1: one tap ============ -->
   <div class="intro">
-    <h2>1. One tap: what was the rock like?</h2>
-    <div class="switch" role="group" aria-label="Options">
-      <button type="button" id="icyBtn" aria-pressed="true">With Icy</button>
-      <button type="button" id="resetBtn" aria-pressed="false">Reset taps</button>
-    </div>
+    <h2>1. One tap: what is the rock like?</h2>
+    <p>Three ways to fit it in the Today screen without a new card. Each takes one tap, uses the crag and the hour you're in, and turns into "Damp at 10:14 · Undo". Tap a word to try it.</p>
   </div>
 
   <div class="stage">
     <div>
-      <div class="cap">Today at a crag</div>
-      <div class="phone" role="region" aria-label="Today screen mockup">
+      <div class="cap"><span class="vtag">A</span> · a row under the score</div>
+      <div class="phone today" role="region" aria-label="Variant A mockup">
         <div class="top"><button type="button" class="back" aria-label="Back">‹</button><span class="ttl">Conditions</span><button type="button" class="fb">Feedback</button></div>
+        
         <div class="name">Barn Bluff</div>
-        <div class="hero"><span class="big">39</span><p>Score at 10 AM<br><span>Drying after ice · 31°F at 8 AM</span></p></div>
-
-        <div class="quick" data-where="Barn Bluff" data-reading="Score 39 · Dryness: Drying">
-          <div class="q"><b>At the crag? The rock is</b><span>Barn Bluff, now</span></div>
-          <div class="taps"></div>
-          <div class="saved"></div>
-          <div class="when" role="group" aria-label="When">
-            <span>When</span>
-            <button type="button" aria-pressed="true" data-ago="0">Now</button>
-            <button type="button" aria-pressed="false" data-ago="1">An hour ago</button>
-            <button type="button" aria-pressed="false" data-ago="2">Two hours ago</button>
-          </div>
-        </div>
-
+        <div class="hero"><span class="big">39</span><p>Score at 10 AM<br><span>Drying after ice</span></p></div>
+        <div class="rq rq-host"><span class="l">Rock right now</span></div>
+        <section>
+          <div class="sh"><h4>Before you go</h4></div>
+          <div class="kv"><span>Ice on the rock</span><b>Thaws ≈ 11 AM</b></div>
+          <div class="kv"><span>Wind</span><b>8 mph NW</b></div>
+          
+        </section>
         <section class="dim" aria-hidden="true">
           <div class="sh"><h4>Your window today</h4><span>11 AM – 3 PM</span></div>
           <div class="kv"><span>Best part of the day</span><b>1 – 3 PM</b></div>
-          <div class="kv"><span>Before you go</span><b>Thawing until 11</b></div>
-        </section>
-        <section class="dim" aria-hidden="true">
-          <div class="sh"><h4>Why it is 39</h4></div>
-          <div class="kv"><span>Ice on the rock</span><b>Eases ≈ 11 AM</b></div>
         </section>
       </div>
     </div>
-
     <div>
-      <div class="cap">A wall's page</div>
-      <div class="phone" role="region" aria-label="Wall page mockup">
-        <div class="top"><button type="button" class="back" aria-label="Back">‹</button><span class="ttl">Barn Bluff</span><button type="button" class="fb">Feedback</button></div>
-        <div class="name">Winter Wall</div>
-        <div class="sub">Faces S (164°) · in sun 9 AM – 3 PM</div>
-
-        <div class="quick" data-where="Winter Wall" data-reading="Barn Bluff score 39 · Dryness: Drying">
-          <div class="q"><b>Was it dry here?</b><span>Winter Wall, now</span></div>
-          <div class="taps"></div>
-          <div class="saved"></div>
-          <div class="when" role="group" aria-label="When">
-            <span>When</span>
-            <button type="button" aria-pressed="true" data-ago="0">Now</button>
-            <button type="button" aria-pressed="false" data-ago="1">An hour ago</button>
-            <button type="button" aria-pressed="false" data-ago="2">Two hours ago</button>
-          </div>
-        </div>
-
+      <div class="cap"><span class="vtag">B</span> · a word in the top bar</div>
+      <div class="phone today" role="region" aria-label="Variant B mockup">
+        <div class="top"><button type="button" class="back" aria-label="Back">‹</button><span class="ttl">Conditions</span><button type="button" class="rockbtn" data-open>Rock?</button><button type="button" class="fb">Feedback</button></div>
+        <div class="pop rq-host" hidden data-pop></div>
+        <div class="name">Barn Bluff</div>
+        <div class="hero"><span class="big">39</span><p>Score at 10 AM<br><span>Drying after ice</span></p></div>
+        
         <section>
-          <div class="sh"><h4>Your checks here</h4><span>Taps and Reports</span></div>
-          <div id="wallChecks"></div>
+          <div class="sh"><h4>Before you go</h4></div>
+          <div class="kv"><span>Ice on the rock</span><b>Thaws ≈ 11 AM</b></div>
+          <div class="kv"><span>Wind</span><b>8 mph NW</b></div>
+          
         </section>
         <section class="dim" aria-hidden="true">
-          <div class="sh"><h4>Sun today</h4></div>
-          <div class="kv"><span>In sun</span><b>9 AM – 3 PM</b></div>
+          <div class="sh"><h4>Your window today</h4><span>11 AM – 3 PM</span></div>
+          <div class="kv"><span>Best part of the day</span><b>1 – 3 PM</b></div>
+        </section>
+      </div>
+    </div>
+    <div>
+      <div class="cap"><span class="vtag">C</span> · a line in Before you go</div>
+      <div class="phone today" role="region" aria-label="Variant C mockup">
+        <div class="top"><button type="button" class="back" aria-label="Back">‹</button><span class="ttl">Conditions</span><button type="button" class="fb">Feedback</button></div>
+        
+        <div class="name">Barn Bluff</div>
+        <div class="hero"><span class="big">39</span><p>Score at 10 AM<br><span>Drying after ice</span></p></div>
+        
+        <section>
+          <div class="sh"><h4>Before you go</h4></div>
+          <div class="kv"><span>Ice on the rock</span><b>Thaws ≈ 11 AM</b></div>
+          <div class="kv"><span>Wind</span><b>8 mph NW</b></div>
+          <div class="kv tall rq-host"><span>Rock right now?</span></div>
+        </section>
+        <section class="dim" aria-hidden="true">
+          <div class="sh"><h4>Your window today</h4><span>11 AM – 3 PM</span></div>
+          <div class="kv"><span>Best part of the day</span><b>1 – 3 PM</b></div>
         </section>
       </div>
     </div>
 
     <div class="notes">
-      <h3>What the tap does</h3>
+      <h3>The three</h3>
       <ul>
-        <li><b>One tap saves.</b> The crag, the wall (on a wall's page) and the hour come from the screen. Undo stays for the rest of the visit; "Add details" opens the Report below with this filled in.</li>
-        <li><b>"When" defaults to now.</b> A check is often made walking out, so two earlier hours sit one tap away. Nothing to pick in the usual case.</li>
-        <li><b>Only on today.</b> The card shows when the screen is on today at a crag; a past or future day has no rock to look at.</li>
-        <li><b>No "did the app match?"</b> The tap records what you saw and the app's reading for that hour beside it. Comparing the two is the analysis's job, not yours.</li>
+        <li><b>A, a row under the score.</b> Easiest to find with cold hands, 44 px tall. My pick.</li>
+        <li><b>B, "Rock?" beside Feedback.</b> Takes no room on the page; the four words drop under the bar. Easy to miss.</li>
+        <li><b>C, a line in Before you go.</b> Reads as part of the forecast, but sits below the fold on a long day.</li>
       </ul>
-
-      <h3>Decisions for you</h3>
+      <h3>Same in all three</h3>
       <ul>
-        <li><b>Icy: I'd add it.</b> The freeze lock's whole question is "was that ice?", and Wet hides the answer. It is a fourth button, still one row. Toggle it above to see both.</li>
-        <li><b>Verdict: I'd leave it empty on a tap, not have the server fill it in.</b> A server-written "Matched" would read later as your judgment when it was a rule's (defect class 3). That means <code>verdict</code> may be null for a tap, so the <code>feedback_forecast_is_complete</code> constraint changes, by migration.</li>
-        <li><b>Where it sits.</b> Under the hero on Today, and above "Your checks here" on a wall. The alternative is a sheet from the Feedback button, which is one more tap and harder to find in gloves.</li>
+        <li>Only on today, at a crag. On a wall's page the same row names the wall.</li>
+        <li>Saves at once with the app's reading for that hour. No "did it match?". A later hour, routes and grip are in the full Report.</li>
+        <li>Icy is a new rock word and needs a migration. The tap leaves "did it match?" blank, so the rule that requires it changes too.</li>
       </ul>
-
-      <h3>One correction to the issue</h3>
-      <p>#766 says <code>compare:dryness</code> can read these. It cannot yet: it scores the clock against airport rain gauges and reads no feedback. Scoring the freeze lock against taps needs a small new harness, or a second table in that one.</p>
     </div>
   </div>
 
@@ -352,65 +344,28 @@ h4{margin:0;font-family:var(--display);font-weight:600;font-size:20px}
 <script>
 {
   const words = ['Dry','Damp','Wet','Icy'];
-  let icy = true;
-  const checks = [
-    {d:'Sat Dec 12', t:'4:10 pm · Wet', tap:false},
-    {d:'Sun Nov 29', t:'1:00 pm · Mixed · Report', tap:false},
-  ];
-  const fmt = ago => { const h = 10 - ago; return (h > 12 ? h - 12 : h) + ':' + (ago ? '00' : '14') + ' AM'; };
-
-  const quicks = [...document.querySelectorAll('.quick')];
-  const drawTaps = q => {
-    const list = icy ? words : words.slice(0,3);
-    const box = q.querySelector('.taps');
-    box.style.setProperty('--n', list.length);
-    box.innerHTML = list.map(w => `<button type="button" class="tap" data-w="${w.toLowerCase()}">${w}</button>`).join('');
+  const hosts = [...document.querySelectorAll('.rq-host')];
+  const seg = () => `<span class="${'seg'}">${words.map(w => `<button type="button" data-w>${w}</button>`).join('')}</span>`;
+  const links = () => `<span class="links">${words.map(w => `<button type="button" data-w>${w}</button>`).join('')}</span>`;
+  const fill = h => {
+    const label = h.querySelector('.l, span:first-child');
+    const keep = label && !h.hasAttribute('data-pop') ? label.outerHTML : '';
+    const ctl = h.classList.contains('kv') ? links() : h.hasAttribute('data-pop') ? words.map(w => `<button type="button" data-w>${w}</button>`).join('') : seg();
+    h.dataset.label = h.dataset.label || keep;
+    h.innerHTML = h.dataset.label + ctl;
   };
-  const drawChecks = () => {
-    const box = document.getElementById('wallChecks');
-    box.innerHTML = checks.map(c => `<div class="kv"><span>${c.d}</span><b style="font-weight:500">${c.t}</b></div>`).join('');
-  };
-  const ago = q => Number(q.querySelector('.when [aria-pressed="true"]').dataset.ago);
-
-  quicks.forEach(q => {
-    drawTaps(q);
-    q.addEventListener('click', e => {
-      const tap = e.target.closest('.tap');
-      const when = e.target.closest('.when button');
-      const undo = e.target.closest('[data-undo]');
-      if (when) {
-        q.querySelectorAll('.when button').forEach(b => b.setAttribute('aria-pressed', String(b === when)));
-        q.querySelector('.q span').textContent = q.dataset.where + ', ' + (when.dataset.ago === '0' ? 'now' : when.textContent.toLowerCase());
-      }
-      if (tap) {
-        const w = tap.textContent, t = fmt(ago(q));
-        q.querySelector('.saved').innerHTML =
-          `<div class="line" role="status"><b>${w}</b> saved for ${q.dataset.where} at ${t}.<br><span style="color:var(--muted)">The app said ${q.dataset.reading}.</span></div>
-           <div class="acts"><button type="button" class="ghost" data-undo>Undo</button><button type="button" class="ghost">Add details ›</button></div>`;
-        q.classList.add('done');
-        q.querySelector('.when').hidden = true;
-        if (q.dataset.where === 'Winter Wall') { checks.unshift({d:'Today', t:t.toLowerCase() + ' · ' + w, tap:true}); drawChecks(); }
-      }
-      if (undo) {
-        q.classList.remove('done');
-        q.querySelector('.when').hidden = false;
-        if (q.dataset.where === 'Winter Wall' && checks[0].tap) { checks.shift(); drawChecks(); }
-      }
+  hosts.forEach(h => {
+    fill(h);
+    h.addEventListener('click', e => {
+      const w = e.target.closest('[data-w]');
+      if (w) h.innerHTML = `${h.hasAttribute('data-pop') ? '' : h.dataset.label}<span class="done-line" role="status"><b>${w.textContent}</b> at 10:14<button type="button" class="undo" data-undo>Undo</button></span>`;
+      if (e.target.closest('[data-undo]')) fill(h);
     });
   });
-  drawChecks();
-
-  const icyBtn = document.getElementById('icyBtn');
-  icyBtn.addEventListener('click', () => {
-    icy = !icy;
-    icyBtn.setAttribute('aria-pressed', String(icy));
-    quicks.forEach(drawTaps);
-  });
-  document.getElementById('resetBtn').addEventListener('click', () => {
-    quicks.forEach(q => { q.classList.remove('done'); q.querySelector('.when').hidden = false; });
-    while (checks.length && checks[0].tap) checks.shift();
-    drawChecks();
-  });
+  document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => {
+    const pop = b.closest('.phone').querySelector('[data-pop]');
+    pop.hidden = !pop.hidden;
+  }));
 
   // Proposed form chips
   const form = document.getElementById('newForm');
