@@ -9,9 +9,11 @@ import {
   SHADE_CAUSE_LABEL,
   SUN_EXPOSURE_LABEL,
   WALL_ANGLE_LABEL,
+  feedbackSnapshotFor,
   fieldLine,
   hourLabel,
   summarizeReadings,
+  type CreateForecastFeedbackInput,
   type Feedback,
   type HourlyReading,
   type HourlySeries,
@@ -22,6 +24,7 @@ import {
   type GuidebookSubWall,
   type GuidebookWall,
   type ObservedConditions,
+  type QuickRock,
   type ReadingField,
   type CompassPoint,
   type ShadeCause,
@@ -435,10 +438,15 @@ export function feedbackLines(
     .filter((p): p is string => p !== null && p !== undefined)
     .join(' · ')
 
+  // A quick check (#766) asks no verdict: its line is the rock alone, said as a tap.
   const verdict =
-    item.kind === 'forecast' && item.observed_conditions !== null && item.verdict !== null
-      ? `Rock: ${OBSERVED_CONDITIONS_LABEL[item.observed_conditions]} · Forecast: ${FORECAST_VERDICT_LABEL[item.verdict]}`
-      : null
+    item.kind !== 'forecast' || item.observed_conditions === null
+      ? null
+      : item.verdict !== null
+        ? `Rock: ${OBSERVED_CONDITIONS_LABEL[item.observed_conditions]} · Forecast: ${FORECAST_VERDICT_LABEL[item.verdict]}`
+        : item.quick === true
+          ? `Rock: ${OBSERVED_CONDITIONS_LABEL[item.observed_conditions]} · One tap`
+          : null
 
   const appSaid =
     item.kind !== 'forecast'
@@ -451,4 +459,27 @@ export function feedbackLines(
   const stops = item.kind === 'forecast' ? (item.stops ?? []).map(stopLine) : []
 
   return { head, verdict, stops, appSaid }
+}
+
+/**
+ * The one-tap "Rock right now?" row's check (#766): the rock word, now, and
+ * the app's reading for the hour covering now, by the same `spanReading` and
+ * `feedbackSnapshotFor` the full form uses, so the two attach the same words.
+ * No verdict, stops or note: the server refuses them on a quick check.
+ */
+export function quickCheckInput(
+  locationId: string,
+  rock: QuickRock,
+  series: Pick<HourlySeries, 'readings' | 'utc_offset_seconds'> | null | undefined,
+  nowMs: number = Date.now(),
+): CreateForecastFeedbackInput {
+  return {
+    kind: 'forecast',
+    quick: true,
+    location_id: locationId,
+    observed_at: new Date(nowMs).toISOString(),
+    observed_conditions: rock,
+    verdict: null,
+    app_readings: feedbackSnapshotFor(spanReading(series, nowMs, nowMs), nowMs, nowMs),
+  }
 }

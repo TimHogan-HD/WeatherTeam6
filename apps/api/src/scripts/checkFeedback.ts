@@ -166,6 +166,36 @@ async function run(): Promise<void> {
     if (bare.payload.data !== null) createdFeedback.push(bare.payload.data.id)
     check('and stores null, not {}', bare.payload.data?.app_readings === null)
 
+    // #766: the one-tap row. Reaches Postgres's `icy` enum value and the
+    // relaxed `feedback_forecast_is_complete`, which no unit test can.
+    console.log('\nA quick check: one tap, Icy, no verdict')
+    const quick = await call<Feedback>('POST', '/feedback', {
+      kind: 'forecast',
+      quick: true,
+      location_id: locationId,
+      observed_at: new Date().toISOString(),
+      observed_conditions: 'icy',
+      app_readings: snapshot,
+    })
+    check('POST a quick check returns 201', quick.status === 201, `got ${quick.status} ${String(quick.payload.error)}`)
+    if (quick.payload.data !== null) createdFeedback.push(quick.payload.data.id)
+    check(
+      'stored as quick, icy, with no verdict',
+      quick.payload.data?.quick === true && quick.payload.data.observed_conditions === 'icy' && quick.payload.data.verdict === null,
+    )
+    check('a full check reads back as not quick', checkRow?.quick === false)
+    const quickWithVerdict = await call<Feedback>('POST', '/feedback', {
+      kind: 'forecast',
+      quick: true,
+      location_id: locationId,
+      observed_at: new Date().toISOString(),
+      observed_conditions: 'dry',
+      verdict: 'matched',
+      app_readings: null,
+    })
+    check('a quick check with a verdict is a 400', quickWithVerdict.status === 400, `got ${quickWithVerdict.status}`)
+    if (quickWithVerdict.payload.data !== null) createdFeedback.push(quickWithVerdict.payload.data.id)
+
     console.log('\nSeveral stops, each with its own area, wall, routes, hours and sun')
     const barn = await call<Location>('POST', '/locations', {
       name: `${tag} barn`,

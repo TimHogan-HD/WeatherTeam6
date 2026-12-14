@@ -66,6 +66,7 @@ import { SCORE_EXPLAINER_PATH } from './ScoreExplainer.js'
 import { InlineError, Skeleton } from './States.js'
 import { BeforeYouGo, HourlyLink, PartsRow, WindowCard } from './TodaySections.js'
 import { WallLineRow } from './WallSunShade.js'
+import { RockNowRow } from './RockNowRow.js'
 
 /**
  * The Overview tab, named **Today at a crag** (owner, 2026-12-09, WT6 UI Fix
@@ -822,6 +823,8 @@ export function OverviewTab(props: OverviewTabProps) {
     return (
       <>
         <Hero props={props} now={now} />
+        {/* #766: one tap under the score, only where there is a crag and an hour to read. */}
+        {props.location === undefined || now === null ? null : <RockNowRow locationId={props.location.id} hourly={props.hourly} />}
         <TodayBody props={props} now={now} />
       </>
     )

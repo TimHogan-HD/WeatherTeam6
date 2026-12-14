@@ -71,7 +71,7 @@ async function run(): Promise<void> {
           .join(' · ')
         console.log(`\n${f.id}\n  ${head}`)
         if (f.kind === 'forecast') {
-          console.log(`  observed ${f.observed_at?.toISOString().slice(0, 16) ?? '—'}: rock ${f.observed_conditions ?? '—'}, forecast ${f.verdict ?? '—'}`)
+          console.log(`  observed ${f.observed_at?.toISOString().slice(0, 16) ?? '—'}: rock ${f.observed_conditions ?? '—'}, forecast ${f.verdict ?? (f.quick ? 'not asked (quick check)' : '—')}`)
           console.log(`  stops: ${f.stops === null ? 'none named' : JSON.stringify(f.stops)}`)
           console.log(`  app said: ${f.app_readings === null ? 'nothing attached' : JSON.stringify(f.app_readings)}`)
         }

@@ -112,6 +112,7 @@ feedbackRouter.post('/feedback', async (req: Request, res: Response) => {
             observed_at: parsed.observed_at,
             observed_conditions: parsed.observed_conditions,
             verdict: parsed.verdict,
+            quick: parsed.quick,
             app_readings: parsed.app_readings,
             stops: parsed.stops.length === 0 ? null : parsed.stops,
           }

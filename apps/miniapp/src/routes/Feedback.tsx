@@ -424,7 +424,7 @@ function StopCard({
           />
 
           <Question label="The rock was">
-            <div role="group" aria-label={`Rock at wall ${n}`} style={gridOf(4)}>
+            <div role="group" aria-label={`Rock at wall ${n}`} style={gridOf(OBSERVED_CONDITIONS.length)}>
               {OBSERVED_CONDITIONS.map((c) => (
                 <Choice key={c} fill active={stop.rock === c} onClick={() => onChange({ rock: c })}>
                   {OBSERVED_CONDITIONS_LABEL[c]}

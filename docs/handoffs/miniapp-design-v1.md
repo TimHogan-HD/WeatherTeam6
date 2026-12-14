@@ -178,7 +178,10 @@ does not carry.
 **Overview** (`OverviewTab.tsx`). **At a crag the tab is named Today** (owner, 2026-12-09,
 WT6 UI Fix version K, "push this live"): the hero (the hour's score beside a verdict from
 the readings, then Rock, Air, Wind and Rain now, and the sun and shade walls line, #445),
-then Your window today (one column per hour, each in its own score's colour, Hourly's 28 px
+then **Rock right now?** (#766, owner 2026-12-14, `was-it-dry.html` variant D, `RockNowRow.tsx`:
+Dry, Damp, Wet, Icy as link words; one tap saves a quick forecast check with the hour's
+reading, and the row turns into the word, the time and Undo; never Mixed, which is a crag's
+word, and only with a reading), then Your window today (one column per hour, each in its own score's colour, Hourly's 28 px
 bar with its faint hour ticks, owner 2026-12-10 so the hour
 the hero reads matches it, runs that read alike set apart and named by their own cause,
 a sun lane and the hour scale under them; the reader slides along it, or uses the arrow

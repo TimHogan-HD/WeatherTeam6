@@ -14,6 +14,7 @@ import {
   pickRoute,
   pickSun,
   pickWall,
+  quickCheckInput,
   routeChoices,
   routeOptionLabel,
   spanReading,
@@ -369,6 +370,25 @@ describe('stops', () => {
   })
 })
 
+describe('quickCheckInput (#766)', () => {
+  const LOC = '11111111-1111-4111-8111-111111111111'
+
+  it('saves the rock, now, and the reading of the hour in progress, with no verdict', () => {
+    // 18:20: the 18:00 hour is in progress; 17:00 is over and 19:00 not begun.
+    const nowMs = NOW_MS + H / 3
+    const input = quickCheckInput(LOC, 'icy', series({ [-1]: 10, 0: 42, 1: 5 }), nowMs)
+    expect(input).toMatchObject({ kind: 'forecast', quick: true, location_id: LOC, observed_conditions: 'icy', verdict: null })
+    expect(input.observed_at).toBe(at(nowMs))
+    expect(input.app_readings?.valid_at).toBe(NOW)
+    expect(input.app_readings?.fields.find((f) => f.label === 'Score')?.value).toBe('42')
+  })
+
+  it('attaches no reading when the hour is unread or the readings never came', () => {
+    expect(quickCheckInput(LOC, 'wet', series({ 0: null }), NOW_MS).app_readings).toBeNull()
+    expect(quickCheckInput(LOC, 'wet', undefined, NOW_MS).app_readings).toBeNull()
+  })
+})
+
 describe('HistoryItem', () => {
   const check: Feedback = {
     id: 'f1',
@@ -395,6 +415,13 @@ describe('HistoryItem', () => {
     ended_at: new Date(Date.parse(NOW) + 3 * 3600_000).toISOString(),
     sun_exposure: 'mostly_shade',
   }
+
+  it('says a quick check is the rock and one tap, never a verdict it did not ask', () => {
+    expect(feedbackLines({ ...check, verdict: null, quick: true, observed_conditions: 'icy' }).verdict).toBe('Rock: Icy · One tap')
+    // A full check with no verdict (an impossible row) prints no line rather than a guess.
+    expect(feedbackLines({ ...check, verdict: null }).verdict).toBeNull()
+    expect(feedbackLines(check).verdict).toBe('Rock: Damp · Forecast: Missed')
+  })
 
   it('prints one line per stop, in order, each with its own hours and sun', () => {
     const second: ForecastStop = { ...STOP, area_name: 'Winter Wall', wall: null, routes: null, ended_at: null, sun_exposure: 'full_sun' }

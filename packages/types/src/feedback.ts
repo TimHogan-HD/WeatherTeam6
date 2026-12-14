@@ -9,7 +9,9 @@ import type { ReadingField } from './readingsCopy.js';
  * - **`app`** — anything about the app itself: a bug, a confusing screen, a
  *   wish. Free text, optionally tied to a saved location.
  * - **`forecast`** — a ground-truth check at a crag: what the rock was actually
- *   like, and whether the app's reading agreed. This is the first data that can
+ *   like, and whether the app's reading agreed. A **quick** check (#766) is the
+ *   one-tap "Rock right now?" row under Today's score: the rock word and the
+ *   app's reading for that hour, with no verdict, no stops and no note. This is the first data that can
  *   say whether any of the scoring predicts anything (issue #143), so it records
  *   **what the app said** beside **what the climber saw**, rather than a bare
  *   "matched: yes".
@@ -22,11 +24,17 @@ export const FEEDBACK_KINDS = ['app', 'forecast'] as const;
 export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
 
 /**
- * What the rock was actually like. The same four words as the
- * `overall_status` Postgres enum, which the `feedback` table reuses.
+ * What the rock was actually like. The same words as the `overall_status`
+ * Postgres enum, which the `feedback` table reuses. `icy` (#766) is the word
+ * the freeze lock (#765) is tuned on: wet hides whether the water was ice.
+ * `mixed` is a crag of walls that disagreed, never a word one wall is given.
  */
-export const OBSERVED_CONDITIONS = ['dry', 'damp', 'wet', 'mixed'] as const;
+export const OBSERVED_CONDITIONS = ['dry', 'damp', 'wet', 'icy', 'mixed'] as const;
 export type ObservedConditions = (typeof OBSERVED_CONDITIONS)[number];
+
+/** The words a quick check offers (#766): one wall's, so never `mixed`. */
+export const QUICK_ROCKS = ['dry', 'damp', 'wet', 'icy'] as const satisfies readonly ObservedConditions[];
+export type QuickRock = (typeof QUICK_ROCKS)[number];
 
 /** Whether the app's reading agreed with what the climber saw. */
 export const FORECAST_VERDICTS = ['matched', 'partly', 'missed'] as const;
@@ -197,7 +205,13 @@ export type CreateForecastFeedbackInput = {
    */
   observed_at: string;
   observed_conditions: ObservedConditions;
-  verdict: ForecastVerdict;
+  /** Required, except on a quick check, where it is null: the tap asks no "did it match?". */
+  verdict: ForecastVerdict | null;
+  /**
+   * The one-tap row under Today's score (#766). With it the check carries no
+   * verdict, no stops and no message. Absent reads as false.
+   */
+  quick?: boolean;
   message?: string | null;
   /**
    * `null` when the app had no reading for that hour — including every check
@@ -223,6 +237,8 @@ export type Feedback = {
   observed_at: string | null;
   observed_conditions: ObservedConditions | null;
   verdict: ForecastVerdict | null;
+  /** A one-tap check (#766), whose verdict is null. Absent (an older API) reads as false. */
+  quick?: boolean;
   app_readings: FeedbackAppReadings | null;
   /** `[]` for app feedback and for a check that named no stop. */
   stops: ForecastStop[];
@@ -305,6 +321,7 @@ export const OBSERVED_CONDITIONS_LABEL: Record<ObservedConditions, string> = {
   dry: 'Dry',
   damp: 'Damp',
   wet: 'Wet',
+  icy: 'Icy',
   mixed: 'Mixed',
 };
 
