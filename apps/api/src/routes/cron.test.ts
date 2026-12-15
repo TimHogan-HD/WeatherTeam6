@@ -8,6 +8,7 @@ import type { CollectSnapshot } from '../lib/runs/collectRuns.js'
  * `POST /api/cron/collect-runs` answers by `COLLECT_REPLY_BY_MS` whether or not
  * the collection has finished, and hands an unfinished one to `afterResponse`
  * rather than dropping it. The collection itself is `collectRuns.test.ts`'s.
+ * `POST /api/cron/check-alerts` does the same with `runAlertsCheck`.
  */
 
 vi.mock('../db/index.js', () => ({ db: {}, pool: {} }))
@@ -24,6 +25,16 @@ vi.mock('../lib/runs/collectRuns.js', () => ({
       }),
       snapshot,
     }
+  },
+}))
+let alertsStarted = 0
+let settleAlerts: (err?: Error) => void = () => {}
+vi.mock('../lib/alerts/checkAlerts.js', () => ({
+  runAlertsCheck: () => {
+    alertsStarted += 1
+    return new Promise<void>((resolve, reject) => {
+      settleAlerts = (err) => (err ? reject(err) : resolve())
+    })
   },
 }))
 const afterResponse = vi.fn()
@@ -48,6 +59,7 @@ const base: CollectSnapshot = {
 
 let server: Server
 let url: string
+let alertsUrl: string
 
 beforeAll(async () => {
   process.env['CRON_SECRET'] = 'test-cron-secret'
@@ -55,7 +67,9 @@ beforeAll(async () => {
   app.use('/api/cron', cronRouter)
   server = app.listen(0)
   await new Promise<void>((resolve) => server.once('listening', resolve))
-  url = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}/api/cron/collect-runs`
+  const origin = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}/api/cron`
+  url = `${origin}/collect-runs`
+  alertsUrl = `${origin}/check-alerts`
 })
 
 afterAll(() => {
@@ -67,8 +81,8 @@ afterEach(() => {
   afterResponse.mockClear()
 })
 
-function call(): Promise<Response> {
-  return fetch(url, { method: 'POST', headers: { 'x-cron-secret': 'test-cron-secret' } })
+function call(to: string = url): Promise<Response> {
+  return fetch(to, { method: 'POST', headers: { 'x-cron-secret': 'test-cron-secret' } })
 }
 
 describe('POST /api/cron/collect-runs', () => {
@@ -105,6 +119,51 @@ describe('POST /api/cron/collect-runs', () => {
     const body = (await res.json()) as { data: CollectSnapshot }
 
     expect(body.data.complete).toBe(true)
+    expect(afterResponse).not.toHaveBeenCalled()
+  })
+})
+
+type AlertsReply = { data: { complete: boolean; refreshFailed: boolean | null } }
+
+describe('POST /api/cron/check-alerts', () => {
+  // Wrapped: an async function returning the bare promise would await the reply.
+  async function started(): Promise<{ reply: Promise<Response> }> {
+    const before = alertsStarted
+    const reply = call(alertsUrl)
+    while (alertsStarted === before) await new Promise((r) => setImmediate(r))
+    return { reply }
+  }
+
+  it('answers at the deadline with the outcome unknown, never as a success', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const { reply: pending } = await started()
+    await vi.advanceTimersByTimeAsync(COLLECT_REPLY_BY_MS)
+    const res = await pending
+    const body = (await res.json()) as AlertsReply
+
+    expect(res.status).toBe(200)
+    expect(body.data).toEqual({ complete: false, refreshFailed: null })
+    expect(afterResponse).toHaveBeenCalledTimes(1)
+    settleAlerts()
+  })
+
+  it('reports a clean run that finishes in time', async () => {
+    const { reply: pending } = await started()
+    settleAlerts()
+    const body = (await (await pending).json()) as AlertsReply
+
+    expect(body.data).toEqual({ complete: true, refreshFailed: false })
+    expect(afterResponse).not.toHaveBeenCalled()
+  })
+
+  it('reports a failed location as refreshFailed on a 200', async () => {
+    const { reply: pending } = await started()
+    settleAlerts(new Error('[checkAlerts] 1 error(s): boom'))
+    const res = await pending
+    const body = (await res.json()) as AlertsReply
+
+    expect(res.status).toBe(200)
+    expect(body.data).toEqual({ complete: true, refreshFailed: true })
     expect(afterResponse).not.toHaveBeenCalled()
   })
 })
