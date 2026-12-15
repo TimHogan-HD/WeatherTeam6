@@ -74,10 +74,12 @@ exists, and never echo it. `AUTH_TOKEN_SECRET` is not among them; a local run ge
 throwaway. `VERCEL_TOKEN` is team-scoped and reaches `https://api.vercel.com` with no `teamId`;
 it is how env vars get set, because the Vercel MCP's `projectEnvVars` 403s.
 
-**cron-job.org** calls `check-alerts`, `collect-runs` and `prune-runs`. `record-trips` and
-`collect-radar` exist too; confirm in cron-job.org that they are registered before relying on
-their rows. `collect-sensors` (the owner's thermometer, every 30 minutes) needs `GOVEE_API_KEY`
-on this project and answers 503 without it.
+**cron-job.org** calls all six routes (checked 2026-12-15): `check-alerts` and
+`collect-sensors` every 30 minutes, `collect-runs` hourly at :00, `collect-radar` at :15,
+`prune-runs` at :45, and `record-trips` every six hours. A cloud session reads each job's
+history through `api.cron-job.org` (`/jobs`, `/jobs/<id>/history`). `collect-sensors` needs
+`GOVEE_API_KEY` on this project and answers 503 without it; a thermometer Govee's cloud reports
+offline is `offline` in a 200 and stores nothing.
 
 **`collect-runs` answers by 25 s and finishes after** (2026-11-30). About one call in six ran
 past cron-job.org's 30 s and was reported failed while it went on to store every point. It now
@@ -85,6 +87,10 @@ replies with the counts so far, `complete: false` and `pending` naming the unfin
 and the rest runs on through `afterResponse` (Vercel's `waitUntil`) inside the 60 s
 `maxDuration`. The `[collectRuns] collection complete`/`incomplete` log line is the record of
 how a call ended, not cron-job.org's saved response.
+
+**`check-alerts` does the same** (2026-12-15). One slow NWS point held a run to 29.8 s, and
+cron-job.org reported six of seven calls failed that evening while every location was stamped.
+It replies `complete: false, refreshFailed: null` at 25 s and finishes after.
 
 **`prune-runs` runs hourly (at :45), not daily.** cron-job.org gives up on a call after 30 s.
 Once a day, a prune deleted a whole day of runs in one call: 7.6 s on 2026-11-27, then over 30 s

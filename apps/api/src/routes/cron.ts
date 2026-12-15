@@ -7,8 +7,9 @@ import { startCollection } from '../lib/runs/collectRuns.js'
 import { afterResponse } from '../lib/afterResponse.js'
 
 /**
- * How long `/collect-runs` waits before answering with what it has: under
- * cron-job.org's 30 s, with room for the request's own travel and a cold start.
+ * How long `/collect-runs` and `/check-alerts` wait before answering with what
+ * they have: under cron-job.org's 30 s, with room for the request's own travel
+ * and a cold start.
  */
 export const COLLECT_REPLY_BY_MS = 25_000
 import { pruneWeatherRuns } from '../lib/runs/pruneRuns.js'
@@ -70,6 +71,14 @@ function cronGateFailed(req: Request, res: Response): boolean {
  * Answers 200 with `refreshFailed` rather than a 500, because a run that failed
  * on one location out of five is a partial outcome the schedule should not
  * retry blindly — the same shape as `/collect-runs`.
+ *
+ * **It answers by `COLLECT_REPLY_BY_MS` whether or not it has finished**, as
+ * `/collect-runs` does. One slow NWS point holds the whole run: on 2026-12-15
+ * cron-job.org abandoned six of seven runs from 20:30 UTC at its 30 s, and the
+ * one whose logs survived finished at 29.8 s with every location stamped. Past
+ * the deadline the reply is `complete: false` with `refreshFailed: null` (not
+ * yet known, never a `false` that reads as success), the run finishes through
+ * `afterResponse`, and a failed location is logged as above.
  */
 cronRouter.post('/check-alerts', async (req: Request, res: Response) => {
   if (cronGateFailed(req, res)) return
@@ -78,19 +87,29 @@ cronRouter.post('/check-alerts', async (req: Request, res: Response) => {
     // runAlertsCheck throws if ANY location errored, and the locations that did
     // succeed have already written their rows. Caught rather than propagated so
     // one bad location reports as a flag on a 200 instead of losing the run.
-    let refreshError: string | null = null
-    try {
-      await runAlertsCheck()
-    } catch (err) {
-      refreshError = describeError(err)
-      logger.error({ err: refreshError }, '[cron] alerts refresh failed')
-    }
+    const run: Promise<string | null> = runAlertsCheck().then(
+      () => null,
+      (err: unknown) => {
+        const refreshError = describeError(err)
+        logger.error({ err: refreshError }, '[cron] alerts refresh failed')
+        return refreshError
+      },
+    )
+    let timer: NodeJS.Timeout | undefined
+    const deadline = new Promise<'deadline'>((resolve) => {
+      timer = setTimeout(() => resolve('deadline'), COLLECT_REPLY_BY_MS)
+    })
+    const first = await Promise.race([run, deadline])
+    clearTimeout(timer)
 
-    const response: ApiResponse<{ refreshFailed: boolean }> = {
-      data: { refreshFailed: refreshError !== null },
-      error: null,
-      status: 200,
+    let data: { complete: boolean; refreshFailed: boolean | null }
+    if (first === 'deadline') {
+      afterResponse(run, '[cron] check-alerts')
+      data = { complete: false, refreshFailed: null }
+    } else {
+      data = { complete: true, refreshFailed: first !== null }
     }
+    const response: ApiResponse<typeof data> = { data, error: null, status: 200 }
     res.status(200).json(response)
   } catch (err) {
     sendServerError(res, err, 'POST /api/cron/check-alerts')

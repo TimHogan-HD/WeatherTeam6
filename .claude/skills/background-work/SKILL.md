@@ -36,6 +36,9 @@ not Vercel Cron, which caps at once a day on Hobby.
 - **Don't let one sub-step gate another.** `runAlertsCheck` throws if any location errored, but
   the successful locations have already written their rows — so the route catches it and
   reports `refreshFailed` on a 200 rather than losing the run.
+- **Answer inside cron-job.org's 30 s.** `/collect-runs` and `/check-alerts` reply by
+  `COLLECT_REPLY_BY_MS` (25 s) with what they know and finish through `afterResponse`; a
+  route that can run longer than ~25 s on a slow upstream does the same.
 - Register the route in cron-job.org.
 
 ## Idempotency
