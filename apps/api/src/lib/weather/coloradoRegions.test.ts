@@ -15,6 +15,7 @@ type Regions = {
     top_level_areas: { area_id: string; name: string }[]
     key_crags: { area_id: string; name: string; confidence: string; app_rock_type: string | null }[]
   }[]
+  colorado_box: { south: number; north: number; west: number; east: number }
   pins_outside_colorado: { area_ids: { area_id: string }[] }
 }
 
@@ -52,9 +53,10 @@ describe('colorado-regions.json', () => {
   })
 
   it('lists exactly the areas pinned outside Colorado', () => {
-    // Colorado is 37–41 N, 102.04–109.06 W; 0.02° of margin keeps border crags in.
+    // The same box buildColoradoMap.ts draws, so an area is either on the map or in this list.
+    const box = MAP.colorado_box
     const outside = CO_CLIMBING_AREAS.filter(
-      (a) => a.lat < 36.98 || a.lat > 41.02 || a.lon < -109.08 || a.lon > -102.02,
+      (a) => a.lat < box.south || a.lat > box.north || a.lon < box.west || a.lon > box.east,
     ).map((a) => a.uuid)
     expect(MAP.pins_outside_colorado.area_ids.map((a) => a.area_id).sort()).toEqual(outside.sort())
   })

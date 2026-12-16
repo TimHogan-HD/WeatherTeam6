@@ -255,8 +255,9 @@
       ]
     }
   ],
+  "colorado_box": { "_about": "Colorado (37-41 N, 102.04-109.06 W) with 0.02 degrees of margin so border crags stay in. The test and the map both read this one box.", "south": 36.98, "north": 41.02, "west": -109.08, "east": -102.02 },
   "pins_outside_colorado": {
-    "_about": "OpenBeta areas in the Colorado snapshot whose point is outside Colorado's box (37-41 N, 102.04-109.06 W, with a small margin). /add saves that point and fetches weather there. Each is a repin candidate for climbingAreaRepins.ts once someone knows where the rock is; the test fails when this set changes, so a re-pull that fixes or adds one is noticed.",
+    "_about": "OpenBeta areas in the Colorado snapshot whose point is outside colorado_box. /add saves that point and fetches weather there. Each is a repin candidate for climbingAreaRepins.ts once someone knows where the rock is; the test fails when this set changes, so a re-pull that fixes or adds one is noticed.",
     "area_ids": [
       { "area_id": "d1afba1d-6cc9-597f-acb2-c9eb2afac5cf", "name": "Pagosa Springs", "pinned": "36.978, -106.938", "why": "about 30 km south of the town, just over the New Mexico line" },
       { "area_id": "5f8c7aac-9c6a-55d5-ad3a-0d400778585a", "name": "X Rock (under Durango)", "pinned": "37.361, -109.478", "why": "in Utah, about 35 km west of the state line; 58 climbs, the largest of these" },

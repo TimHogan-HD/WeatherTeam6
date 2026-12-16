@@ -23,6 +23,7 @@ type Regions = {
     top_level_areas: { area_id: string; name: string }[]
     key_crags: { area_id: string; name: string; rock: string; confidence: string; app_rock_type: string | null }[]
   }[]
+  colorado_box: { south: number; north: number; west: number; east: number }
   pins_outside_colorado: { area_ids: { area_id: string; name: string; pinned: string; why: string }[] }
 }
 
@@ -44,8 +45,8 @@ function topOf(a: ClimbingArea): ClimbingArea {
   return cur
 }
 
-/** Colorado's box, with the dots outside it left out of the drawing (they are listed instead). */
-const CO = { south: 36.99, north: 41.01, west: -109.07, east: -102.03 }
+/** Colorado's box, shared with the test: a dot outside it is left off the drawing and is in the pins list instead. */
+const CO = MAP.colorado_box
 const inCo = (a: ClimbingArea) => a.lat >= CO.south && a.lat <= CO.north && a.lon >= CO.west && a.lon <= CO.east
 
 /** Leaves only: an area's `climbs` already counts its children, so drawing parents would double the ink. */
