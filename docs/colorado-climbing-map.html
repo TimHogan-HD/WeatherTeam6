@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Colorado climbing regions</title>
+<meta name="claude:search" content="A reference map of Colorado rock climbing areas grouped into regions. Every area is a grey dot sized by route count on an outline of the state, with numbered regions, a closer Front Range view naming the key crags, and a list of each region's crags and rock types. Similar to a guidebook overview map.">
 <style>
-  :root { color-scheme: light dark; --bg: #f6f5f2; --ink: #1d1d1b; --muted: #6b6a66; --line: #d9d6cf; --dot: #8a877f; --accent: #2f5d8a; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #161615; --ink: #ecebe7; --muted: #9c9a94; --line: #34332f; --dot: #8f8c84; --accent: #8db4dc; } }
+  :root { color-scheme: light dark; --bg: light-dark(#f6f5f2, #161615); --ink: light-dark(#1d1d1b, #ecebe7); --muted: light-dark(#6b6a66, #9c9a94); --line: light-dark(#d9d6cf, #34332f); --dot: light-dark(#8a877f, #8f8c84); --accent: light-dark(#2f5d8a, #8db4dc); }
+  :root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
   main { max-width: 390px; margin: 0 auto; padding: 16px 14px 40px; }
