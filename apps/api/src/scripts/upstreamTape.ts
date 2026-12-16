@@ -60,13 +60,43 @@ function roundPoint(key: string): string {
   return NAMES_A_POINT.test(key) ? key.replace(COORD, (_, name: string, v: string) => `${name}${Number(v).toFixed(2)}`) : key
 }
 
-/** `url` with each date near `anchorDay` written as its offset, the same on any day the request is made. */
+// A clock time after a date in a URL (`T00%3A02%3A01.799Z`): a window "the last 15 days to
+// now" names the second it was asked, so a replay could never match it (USGS, 2026-12-16).
+const URL_CLOCK = /(?<=@D[+-]\d+)T\d{2}(?::|%3A)\d{2}(?:(?::|%3A)\d{2}(?:\.\d+)?)?(?:Z|%2B00(?::|%3A)?00)?/gi
+
+const IEM_DAY = /year([12])=(\d{4})&month\1=(\d{1,2})&day\1=(\d{1,2})/g
+const IEM_MONTH = /(?<=[?&])year=(\d{4})&month=(\d{1,2})(?!\d)/g
+
+/** `@D+3`: an offset in days, signed. */
+function dayOffset(offset: number): string {
+  return `${offset >= 0 ? '+' : ''}${offset}`
+}
+
+/**
+ * `url` with each date near `anchorDay` written as its offset, the same on any day the
+ * request is made. A date's clock time is dropped, and an epoch-seconds stamp near the
+ * anchor (Wisconet's `start_time=`) becomes its day offset, for the same reason: such
+ * windows end at the moment they were asked.
+ */
 export function tapeKey(url: string, anchorDay: string): string {
   const anchor = dayNumber(anchorDay)
-  return roundPoint(url).replace(DATE, (whole) => {
-    const offset = dayNumber(whole) - anchor
-    return Math.abs(offset) <= NEAR_DAYS ? `@D${offset >= 0 ? '+' : ''}${offset}` : whole
-  })
+  return roundPoint(url)
+    // IEM's `year1=2026&month1=11&day1=4` (asos.py) as one date the next rule moves, and
+    // its `year=2026&month=11` (daily.json) as a month offset.
+    .replace(IEM_DAY, (_, n: string, y: string, m: string, d: string) => `ymd${n}=${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`)
+    .replace(IEM_MONTH, (_, y: string, m: string) => {
+      const [ay, am] = anchorDay.split('-').map(Number) as [number, number]
+      return `month=@M${dayOffset((Number(y) - ay) * 12 + (Number(m) - am))}`
+    })
+    .replace(DATE, (whole) => {
+      const offset = dayNumber(whole) - anchor
+      return Math.abs(offset) <= NEAR_DAYS ? `@D${dayOffset(offset)}` : whole
+    })
+    .replace(URL_CLOCK, 'T*')
+    .replace(EPOCH_SEC, (sec) => {
+      const offset = Math.floor(Number(sec) / 86_400) - anchor
+      return Math.abs(offset) <= NEAR_DAYS ? `@E${dayOffset(offset)}` : sec
+    })
 }
 
 /** `body` with every date and epoch timestamp near `anchorDay` moved `days` later. */
@@ -100,15 +130,13 @@ export function isUpstream(url: string): boolean {
  * Upstreams the tape cannot hold, asked live in every mode. MRMS radar (#313):
  * its frames are binary, its listing URL changes by the minute, and a replayed
  * frame is hours old, which the app rightly withholds. It is keyless AWS Open
- * Data with no allowance to protect.
+ * Data with no allowance to protect, and has not failed a nightly.
  *
- * IEM's rain gauge archives (the Precip tab's gauges, #479): their URLs name
- * dates as `year1=2026&month1=11&day1=4` and `year=2026&month=11`, which the
- * tape's date shift cannot move, so a tape would only ever answer on the day
- * it was recorded. Keyless, a few requests a run.
+ * IEM's rain gauge archives (#479) were here too until 2026-12-16, when `tapeKey`
+ * learned their `year1=…&day1=…` and `year=…&month=…` dates: a down IEM failed
+ * nightlies that had nothing to do with the app.
  */
-const OFF_TAPE =
-  /^https:\/\/(noaa-mrms-pds\.s3\.amazonaws\.com\/|mesonet\.agron\.iastate\.edu\/(cgi-bin\/request\/asos\.py|api\/1\/daily\.json)\?)/
+const OFF_TAPE = /^https:\/\/noaa-mrms-pds\.s3\.amazonaws\.com\//
 
 function onTape(url: string): boolean {
   return isUpstream(url) && !OFF_TAPE.test(url)
@@ -133,6 +161,38 @@ export function recordingFetch(realFetch: typeof fetch, tape: Tape): typeof fetc
   }
 }
 
+/** A `daily.json` key: one station's volunteer reports for one month (`cocorahsGauge.ts`). */
+const IEM_MONTH_KEY = /\/api\/1\/daily\.json\?.*month=@M[+-]\d+/
+
+/**
+ * A month of a station's volunteer reports, rebuilt from every month of that station
+ * the tape holds: each recorded body moved `days` later, its rows pooled and kept to
+ * the month asked. The app asks one `daily.json` per month its six-day window touches,
+ * so a tape recorded mid-month holds one month while a replay on the 1st to the 6th
+ * asks for two; keying on the month alone made those days fail every run. Null when
+ * the tape holds no month of that station.
+ */
+function volunteerMonth(url: string, key: string, tape: Tape, days: number): Response | null {
+  const station = key.replace(/month=@M[+-]\d+/, '')
+  const recorded = tape.entries.filter((e) => e.status === 200 && IEM_MONTH_KEY.test(e.key) && e.key.replace(/month=@M[+-]\d+/, '') === station)
+  if (recorded.length === 0) return null
+  const q = new URL(url).searchParams
+  const prefix = `${q.get('year') ?? ''}-${(q.get('month') ?? '').padStart(2, '0')}-`
+  const seen = new Set<string>()
+  const rows: unknown[] = []
+  for (const e of recorded) {
+    const body = JSON.parse(shiftBody(e.body, tape.recordedOn, days)) as { data?: unknown }
+    if (!Array.isArray(body.data)) continue
+    for (const row of body.data as { date?: unknown }[]) {
+      const date = typeof row.date === 'string' ? row.date : ''
+      if (!date.startsWith(prefix) || seen.has(date)) continue
+      seen.add(date)
+      rows.push(row)
+    }
+  }
+  return new Response(JSON.stringify({ data: rows }), { status: 200, headers: { 'content-type': 'application/json' } })
+}
+
 /**
  * Serves non-local requests from `tape`, moved to `today`. A request the tape
  * does not hold gets a 404, which the app does not retry, and its URL goes on
@@ -145,7 +205,14 @@ export function replayingFetch(realFetch: typeof fetch, tape: Tape, today: strin
   return async (input, init) => {
     const url = requestUrl(input)
     if (!onTape(url)) return realFetch(input, init)
-    const entry = byKey.get(tapeKey(url, today))
+    const key = tapeKey(url, today)
+    if (IEM_MONTH_KEY.test(key)) {
+      const month = volunteerMonth(url, key, tape, days)
+      if (month !== null) return month
+      misses.add(url)
+      return new Response('not on the tape', { status: 404 })
+    }
+    const entry = byKey.get(key)
     if (!entry) {
       misses.add(url)
       return new Response('not on the tape', { status: 404 })

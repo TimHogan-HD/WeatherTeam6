@@ -13,14 +13,15 @@
  *   npm run check:ui -- --record     # also write every upstream weather call to the tape
  *   npm run check:ui -- --replay     # answer upstream calls from the tape, not the network
  *
- * The tape (`fixtures/check-ui-tape.json.gz`, `upstreamTape.ts`) is what a
- * hand-dispatched run of the UI workflow replays, against a throwaway Postgres
- * (`localPostgres.ts`). When a replayed run reports calls missing from the tape
- * (a change asks upstream something new), delete the tape and dispatch the
- * workflow: it records a new one against its empty database, as the
- * `check-ui-tape` artifact to commit. Never record locally: against Neon a run
- * skips the calls stored runs answer, and this machine's Open-Meteo allowance is
- * shared with every other session's runs.
+ * The tape (`fixtures/check-ui-tape.json.gz`, `upstreamTape.ts`) is what `ci`
+ * replays on every PR that touches the app, and the UI workflow every night,
+ * against a throwaway Postgres (`localPostgres.ts`). When a replayed run reports
+ * calls missing from the tape (a change asks upstream something new), record a
+ * new one against an EMPTY database and commit it: delete the tape on the branch
+ * and dispatch the workflow there (the `check-ui-tape` artifact), or run
+ * `--record` against a fresh local Postgres behind wsproxy, as `ci.yml` sets one
+ * up. Never record against Neon: a run skips the calls stored runs answer, and
+ * the tape then misses them.
  *
  * Why this exists: UI work here was verified by rebuilding the same local
  * harness by hand every session — a throwaway secret, a local API, vite on
@@ -42,8 +43,9 @@
  * change to `apps/miniapp/vercel.json`'s headers needs the built app served
  * with them: `vite preview`, plus a Playwright route that adds the header.
  *
- * `.github/workflows/ui.yml` runs it live every night, and replayed when run by
- * hand (recording when the tape is missing). Not on PRs (owner, 2026-10-26).
+ * `ci.yml` runs it replayed on PRs that touch the app (owner, 2026-12-15);
+ * `.github/workflows/ui.yml` replays it every night, and runs it by hand live or
+ * recording (when the tape is missing). Nothing scheduled runs live.
  */
 
 import { spawn, type ChildProcess } from 'node:child_process'
@@ -405,13 +407,10 @@ async function run(): Promise<void> {
     await page.getByLabel('Passphrase').fill(PASSPHRASE)
     await page.getByRole('button', { name: /sign in|log in/i }).click()
     await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 30_000 })
-    // The session token by its key (`authToken.ts`). Since #768 the device's login-lane token
-    // (`wt6.device.token`) has the same `a.b` shape, and a scan that took the first match sent
-    // it as the session: every API call after sign-in was a 401.
-    const token = await page.evaluate(() => {
-      const v = localStorage.getItem('wt6.session.token')
-      return v !== null && v !== '' ? v : null
-    })
+    // By its key (`STORAGE_KEY` in apps/miniapp/src/lib/authToken.ts), never by its shape:
+    // since #768 a sign-in also stores a device token of the same `a.b` form, and a scan
+    // that took the first match sent that as the session and got a 401 (2026-12-15).
+    const token = await page.evaluate(() => localStorage.getItem('wt6.session.token'))
     check('the login screen signs in and stores a token', token !== null)
     if (token === null) throw new Error('no token after sign-in — stopping')
 
@@ -1053,8 +1052,18 @@ async function run(): Promise<void> {
     })
     // Aged past the query client's freshness (15 min, never across the hour),
     // so it is drawn as a placeholder; a fresh one is trusted outright (below).
-    // Between 00:00 and 00:16 no stamp is both stale and from today, and this
-    // check fails: rerun it then.
+    // Between 00:00 and 00:16 no stamp is both stale and from today, so a run
+    // there waits for 00:17 on the browser's clock rather than fail (a PR run
+    // lands there about one time in ninety).
+    const sinceMidnightMs = await page.evaluate(() => {
+      const d = new Date()
+      return d.getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+    })
+    if (sinceMidnightMs < 17 * 60_000) {
+      const wait = 17 * 60_000 - sinceMidnightMs
+      console.log(`  (just past midnight: waiting ${Math.ceil(wait / 60_000)} min for a stamp that is both stale and today's)`)
+      await page.waitForTimeout(wait)
+    }
     await page.evaluate(() => {
       const raw = localStorage.getItem('wt6.cards')
       if (raw === null) return
@@ -1124,51 +1133,45 @@ async function run(): Promise<void> {
     await page.getByRole('tab', { name: tabs[0]!.trim() }).click()
     const hero = await page.locator('[data-hero]').innerText()
     const overviewText = await page.getByRole('tabpanel').innerText()
-    // A score under 100 has something lowering it, and the breakdown names it; at 100 there may be none.
+    // A score under 100 has something lowering it, and Why it is N names it (Today,
+    // version K, 2026-12-09); at 100 there may be none.
     const shownScore = /^\s*(\d+)\s*$/m.exec(hero)?.[1]
     check(
       'the Overview says what is lowering a shown score',
-      shownScore === undefined || shownScore === '100' || /Score breakdown/i.test(overviewText),
+      shownScore === undefined ||
+        shownScore === '100' ||
+        (overviewText.includes(`Why it is ${shownScore}`) && /Biggest cost first/.test(overviewText)),
       hero.replace(/\s+/g, ' ').slice(0, 300),
     )
-    // The breakdown sits closed inside the hero, and links to How the score works on Profile.
-    const breakdown = page.locator('[data-hero] details.wt6-why')
-    if ((await breakdown.count()) > 0) {
-      await breakdown.locator('summary').click()
-      await screen('overview-breakdown')
-      await breakdown.getByRole('link', { name: 'How the score works ›' }).click()
+    // Why it is N links to How the score works on Profile.
+    const explainerLink = page.getByRole('tabpanel').getByRole('link', { name: 'How the score works ›' })
+    if ((await explainerLink.count()) > 0) {
+      await explainerLink.click()
       await page.waitForURL(/\/profile#score$/, { timeout: 10_000 }).catch(() => undefined)
-      check('the breakdown links to How the score works on Profile', /\/profile#score$/.test(page.url()), page.url())
+      check('Why it is N links to How the score works on Profile', /\/profile#score$/.test(page.url()), page.url())
       await page.goto(`${WEB}/location/${locationId}`)
       await page.getByRole('tab').first().waitFor({ timeout: 30_000 })
     }
 
-    // One underline slides to the chosen tab and lands under it.
-    const underlineUnder = async (label: string) => {
-      await page.getByRole('tab', { name: label }).click()
-      const moving = await page.getByRole('tablist').evaluate((list) => {
-        const mark = list.lastElementChild as HTMLElement
-        return getComputedStyle(mark).transitionProperty
-      })
-      // Waits for it to land rather than a fixed time: a busy CI runner once
-      // missed a fixed 400 ms (2026-10-26), with nothing wrong on screen.
-      const tablist = await page.getByRole('tablist').elementHandle()
-      const landed = await page
-        .waitForFunction(([list, name]) => {
-          const mark = (list?.lastElementChild as HTMLElement | null)?.getBoundingClientRect()
-          const tab = Array.from(list?.querySelectorAll('[role="tab"]') ?? []).find((t) => t.textContent?.trim() === name)
-          const box = tab?.getBoundingClientRect()
-          return mark !== undefined && box !== undefined && Math.abs(mark.left - box.left) < 1 && Math.abs(mark.width - box.width) < 1
-        }, [tablist, label] as const, { timeout: 3_000 })
-        .then(() => true)
-        .catch(() => false)
-      return { moving, landed }
-    }
-    const toDaily = await underlineUnder('Daily')
+    // The one bottom bar (#755, owner 2026-12-10): equal slots, so choosing a tab
+    // moves no tab sideways (owner, 2026-12-09), and only the chosen one is selected.
+    const tabLefts = () =>
+      page.getByRole('tablist').evaluate((list) =>
+        Array.from(list.querySelectorAll('[role="tab"]')).map((t) => Math.round(t.getBoundingClientRect().left)),
+      )
+    const leftsBefore = await tabLefts()
+    await page.getByRole('tab', { name: 'Daily' }).click()
+    await page.waitForTimeout(400)
+    const leftsAfter = await tabLefts()
+    const chosen = await page.getByRole('tablist').evaluate((list) =>
+      Array.from(list.querySelectorAll('[role="tab"]'))
+        .filter((t) => t.getAttribute('aria-selected') === 'true' && t.getAttribute('data-on') === 'true')
+        .map((t) => t.textContent?.trim() ?? ''),
+    )
     check(
-      'the tab underline slides to the chosen tab and lands under it',
-      /transform/.test(toDaily.moving) && toDaily.landed,
-      `transition ${toDaily.moving}, landed ${toDaily.landed}`,
+      'choosing a tab selects it alone and moves no tab sideways',
+      JSON.stringify(leftsBefore) === JSON.stringify(leftsAfter) && chosen.length === 1 && chosen[0] === 'Daily',
+      `lefts ${leftsBefore.join(',')} → ${leftsAfter.join(',')}; chosen ${chosen.join(',')}`,
     )
     const tabTall = await page
       .getByRole('tab', { name: 'Daily' })
@@ -1202,10 +1205,15 @@ async function run(): Promise<void> {
       barAway.hidden && barAway.below,
       JSON.stringify(barAway),
     )
+    // The bar is the tablist's pane (`TabStrip`'s `tabBarPane`): edge to edge, on the bottom edge.
+    const pane = await page.getByRole('tablist').evaluate((list) => {
+      const r = (list.parentElement ?? list).getBoundingClientRect()
+      return { left: r.left, width: r.width, bottom: r.bottom }
+    })
     check(
-      'and its tabs float in a dock at the bottom, clear of the screen edge',
-      dockBox !== null && dockBox.y + dockBox.height <= VIEWPORT.height - 8 && dockBox.y > VIEWPORT.height / 2,
-      dockBox === null ? 'no dock' : `dock ${dockBox.y}–${dockBox.y + dockBox.height}`,
+      'and its tabs sit in the full-width bar on the bottom edge',
+      dockBox !== null && dockBox.y > VIEWPORT.height / 2 && Math.abs(pane.left) < 1 && Math.abs(pane.width - VIEWPORT.width) < 1 && Math.abs(pane.bottom - VIEWPORT.height) < 1,
+      `bar ${pane.left}+${pane.width}, bottom ${pane.bottom}; tabs at ${dockBox?.y ?? 'none'}`,
     )
     await page.getByRole('tab', { name: 'Daily' }).click()
     const slim = page.locator('header').first()
@@ -1219,8 +1227,18 @@ async function run(): Promise<void> {
       `${slimText.slice(0, 160)} · top ${slimTop}`,
     )
     await screen('tab-daily-scrolled')
-    const pill = await page.getByRole('tablist').evaluate((list) => getComputedStyle(list.lastElementChild as HTMLElement).backgroundColor)
-    check('the dock’s chosen tab wears the aqua pill', pill === 'rgba(29, 197, 210, 0.2)', pill)
+    // The chosen tab fills its glyph; the others show only its outline (`globals.css`, `.wt6-tab`).
+    const fills = await page.getByRole('tablist').evaluate((list) =>
+      Array.from(list.querySelectorAll('[role="tab"]')).map((t) => ({
+        on: t.getAttribute('aria-selected') === 'true',
+        fill: getComputedStyle(t.querySelector('.wt6-tab-fill') ?? t).opacity,
+      })),
+    )
+    check(
+      'the chosen tab fills its glyph and no other does',
+      fills.length > 1 && fills.every((f) => (f.on ? f.fill === '1' : f.fill === '0')),
+      JSON.stringify(fills),
+    )
     // Every value `data-page` takes on the way back, as a page transition sets and clears it.
     await page.evaluate(() => {
       const seen: string[] = []
@@ -1597,7 +1615,8 @@ async function run(): Promise<void> {
       .getByRole('heading', { name: /^Walls/ })
       .waitFor({ timeout: 10_000 })
       .then(() => true, () => false)
-    const sunWalls = await page.locator('[data-crag-wall]', { hasText: /Sun: / }).count()
+    // A row prints its hours of sun as `10:05 AM – 2:10 PM` since #730 (no `Sun:` label).
+    const sunWalls = await page.locator('[data-crag-wall]', { hasText: /\d{1,2}:\d{2}\s*[AP]M\s*–/ }).count()
     if (wallsCard) await page.getByRole('heading', { name: /^Walls/ }).scrollIntoViewIfNeeded()
     await screen('crag-walls-red-wing', 5)
     check('Red Wing’s Walls card shows when the sun is on each face', wallsCard && sunWalls >= 1, `card ${wallsCard}; ${sunWalls} faces with sun`)
@@ -1706,7 +1725,12 @@ async function run(): Promise<void> {
     if (oneCragTripId !== null) tripIds.push(oneCragTripId)
     await page.getByRole('region', { name: 'Rain over the trip' }).waitFor({ timeout: 60_000 }).catch(() => undefined)
     await page.getByRole('region', { name: 'Forecast trend' }).getByText(/Trend starts|update/).waitFor({ timeout: 30_000 }).catch(() => undefined)
-    check('a one-crag trip draws its days, its rain and its trend', (await page.getByRole('group', { name: 'Trip days' }).getByRole('button').count()) === 3)
+    // Daily's rows since the trips redesign (#756): each scored day is a button in the Trip days section.
+    // A day row turns into a button once its readings score it, after the outlook draws it.
+    const tripDayButtons = page.getByRole('region', { name: 'Trip days' }).getByRole('button')
+    await tripDayButtons.nth(2).waitFor({ timeout: 60_000 }).catch(() => undefined)
+    const tripDayRows = await tripDayButtons.count()
+    check('a one-crag trip draws its days, its rain and its trend', tripDayRows === 3, `${tripDayRows} day rows`)
     await screen('trip-one-crag')
 
     // The trend card with something recorded: each trip day at two firings
@@ -1761,9 +1785,11 @@ async function run(): Promise<void> {
       if (multiId !== null) {
         tripIds.push(multiId)
         await page.goto(`${WEB}/trips/${multiId}`)
-        await page.getByRole('region', { name: 'By day' }).waitFor({ timeout: 60_000 })
+        // Your crags since #756: one row per crag for the picked day, named by the crag first.
+        const byDay = page.getByRole('region', { name: 'Crags by day' })
+        await byDay.waitFor({ timeout: 60_000 })
         await screen('trip-multi')
-        await page.getByRole('button', { name: `${SECOND_CRAG.name} ›` }).click()
+        await byDay.getByRole('button').filter({ hasText: SECOND_CRAG.name }).click()
         await page.waitForURL((u) => u.pathname === `/trips/${multiId}/crag/${secondLocationId}`, { timeout: 10_000 }).catch(() => undefined)
         check('a crag in the grid opens its own view', new URL(page.url()).pathname.endsWith(`/crag/${secondLocationId}`), page.url())
         await screen('trip-multi-crag')

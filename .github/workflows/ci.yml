@@ -155,3 +155,44 @@ jobs:
             run_with_proxy "check:$c"
             echo "::endgroup::"
           done
+
+      # The web app end to end (check:ui), replaying the recorded upstream tape,
+      # so it reads our code and never Open-Meteo's mood (owner, 2026-12-15,
+      # reversing 2026-10-26's "not on PRs"). From Oct 30 to Dec 15 the nightly
+      # was red 28 times: about two in five were Open-Meteo or IEM failing from
+      # a runner's shared IP with the tape deleted, the rest UI PRs that broke a
+      # step nobody ran until night. Here the PR that breaks a step fixes it.
+      # Skipped when the change touches no app, package or lockfile. A replay
+      # that asks upstream something new fails "every upstream call was on the
+      # tape": re-record it (ui.yml, or checkUi.ts's header).
+      - name: Does this change reach the web app?
+        id: ui
+        run: |
+          if [ "${{ github.event_name }}" != pull_request ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -qE '^(apps/|packages/|package(-lock)?\.json$|\.github/workflows/ci\.yml$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Chromium
+        if: steps.ui.outputs.run == 'true'
+        working-directory: apps/api
+        run: npx playwright install --with-deps chromium
+
+      - name: UI check (check:ui, replayed)
+        if: steps.ui.outputs.run == 'true'
+        working-directory: apps/api
+        env:
+          DATABASE_URL: postgres://postgres:ci-only@postgres:5432/postgres
+          CHECK_UI_WS_PROXY: localhost:5488
+        run: npm run check:ui -- --replay --out "$RUNNER_TEMP/ui-check"
+
+      - name: Keep the UI check's screenshots
+        if: ${{ !cancelled() && steps.ui.outputs.run == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-check
+          path: ${{ runner.temp }}/ui-check
+          retention-days: 14
+          if-no-files-found: warn
