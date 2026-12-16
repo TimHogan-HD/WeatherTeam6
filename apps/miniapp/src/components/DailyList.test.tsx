@@ -7,6 +7,7 @@ import {
   type ForecastSnapshot,
   type HourlyReading,
   type HourlySample,
+  type HourlySeries,
   type ReadingsDay,
 } from '@weatherteam6/types'
 import type { SkyDay } from '@weatherteam6/types'
@@ -375,5 +376,51 @@ describe('DailyList — no model dots (owner, 2026-11-24)', () => {
     )
     expect(html).not.toContain('of 4 dry')
     expect(html).not.toContain('weather models')
+  })
+})
+
+describe('DailyList — why a low day scores low (owner, 2026-12-15)', () => {
+  /** A crag's hourly response for one day: every hour from 7 AM scores `score`, held back by `limits`. */
+  function seriesFor(localDate: string, score: number, limits: HourlyReading['held_back_by']): { series: HourlySeries; day: ReadingsDay } {
+    const hours = hoursFor(localDate, () => 0)
+    const readingHours: HourlyReading[] = hours.map((h) => ({
+      valid_at: h.valid_at,
+      rock: { level: 'dry', qualified: true },
+      friction: null,
+      score,
+      t_surface_c: 2,
+      condensation_margin_c: 3,
+      held_back_by: limits,
+    }))
+    const best = readingHours[14] ?? null
+    const day: ReadingsDay = { local_date: localDate, window: null, best }
+    return {
+      day,
+      series: {
+        location_id: 'loc',
+        utc_offset_seconds: 0,
+        fetched_at: null,
+        model: 'gfs_seamless',
+        unavailable_models: [],
+        hours,
+        days: [],
+        readings: { model: 'gfs_seamless', unavailable_reason: null, hours: readingHours, days: [day] },
+      },
+    }
+  }
+
+  const row = (score: number, limits: HourlyReading['held_back_by']) => {
+    const { series, day: d } = seriesFor(DATES[0], score, limits)
+    return render(<DailyList days={[day(DATES[0])]} readings={readings([d])} hours={series.hours} sky={[]} series={series} />)
+  }
+
+  it('names the cause beside the stats under 60, and says nothing at 60', () => {
+    expect(row(45, ['cold'])).toMatch(/ · Reason <span data-day-reason="" data-day-reason-tone="cold"[^>]*>Cold</)
+    expect(row(60, ['cold'])).not.toContain('data-day-reason')
+  })
+
+  it('invents nothing when the API names no cause', () => {
+    expect(row(45, undefined)).not.toContain('data-day-reason')
+    expect(row(45, [])).not.toContain('data-day-reason')
   })
 })

@@ -12,6 +12,7 @@ import { StripKey, StripScale } from './charts/StripKey.js'
 import { localHour, markScore } from '../lib/listWeek.js'
 import { Sect } from './charts/liquid.js'
 import { AboutNote } from './AboutNote.js'
+import { dayLowReason, type DayReasonTone } from '../lib/dayReason.js'
 
 /**
  * The Daily tab's **Seven days** list (owner, 2026-11-24: mockup
@@ -69,13 +70,27 @@ function spanWords(span: { from: number; to: number }): string {
   return `${word(span.from)} to ${word(span.to)}`
 }
 const FOOT_SUN = 'Sun is the hours of bright sunshine.'
+/** The low day's words (owner, 2026-12-15): the model's own causes, never a size. */
+const FOOT_REASON =
+  'Under 60, Reason names what costs the day most at its scored hour; rain is named only when it falls in your climbing hours.'
+
+/** Each cause in the colour the app already gives it (owner, 2026-12-16: "colors should match the reason"). */
+const REASON_COLOR: Record<DayReasonTone, string> = {
+  rain: colorsV2.rainAmount, // the strip's rain tick
+  wet: colorsV2.rainMark,
+  drying: colorsV2.soil,
+  snow: colorsV2.precipSnow, // the strip's near-freezing tick
+  heat: colorsV2.tempBarWarm, // the warm end of the low–high bar
+  cold: colorsV2.tempBarCool, // its cool end
+  humid: colorsV2.humidity,
+}
 
 /**
  * The note under the rows: the score's rule only where scores show, the sun's
  * meaning only where it shows, and "tap" only where a row opens.
  */
 export function dailyFoot(scored: boolean, tappable: boolean, sun = false, strip = false, noun = 'rain'): string {
-  return [strip ? FOOT_STRIP : null, scored ? FOOT_SCORE : null, strip ? null : FOOT_BAR, strip ? null : footChance(noun), sun ? FOOT_SUN : null, tappable ? FOOT_TAP : null]
+  return [strip ? FOOT_STRIP : null, scored ? FOOT_SCORE : null, strip && scored ? FOOT_REASON : null, strip ? null : FOOT_BAR, strip ? null : footChance(noun), sun ? FOOT_SUN : null, tappable ? FOOT_TAP : null]
     .filter((s) => s !== null)
     .join(' ')
 }
@@ -224,6 +239,19 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
               />
             )
           const marks = series === null ? [] : dayStrip(series, day.forecast_date, hoursSpan, 'overlay')
+          // Under 60, what costs the day its points, in the model's own causes (owner, 2026-12-15).
+          const reason =
+            readings === null
+              ? null
+              : dayLowReason({
+                  score: d.score,
+                  day: readings.days.find((r) => r.local_date === day.forecast_date) ?? null,
+                  marks,
+                  hours,
+                  climbHours,
+                  utcOffsetSeconds: readings.utcOffsetSeconds,
+                })
+          const showReason = d.score === null ? null : reason
           const stripContent = !strips || series === null ? null : (
             <>
               {/* Beside both lines, so the strip and its stats sit together with no gap between (owner, 2026-12-07). */}
@@ -255,7 +283,8 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
               >
                 {d.score ?? EM_DASH}
               </b>
-              <span style={{ ...typeV2.statLabel, gridColumn: '2 / -1', alignSelf: 'start', color: colorsV2.txtTab }}>
+              {/* One row, always (owner, 2026-12-16): clipped rather than wrapped on a phone narrower than the design's. */}
+              <span style={{ ...typeV2.statLabel, gridColumn: '2 / -1', alignSelf: 'start', color: colorsV2.txtTab, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>
                 <StripStat label="Good" data="data-day-good">{d.score === null ? EM_DASH : (d.span ?? EM_DASH)}</StripStat>
                 {' · '}
                 <StripStat label="Rock" data="data-day-rock">{d.dryness ?? EM_DASH}</StripStat>
@@ -263,7 +292,18 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
                   <>
                     {' · '}
                     <StripStat label="Sun" data="data-day-sun" gap={sun.gap}>{sun.value}</StripStat>
-                    {sun.differ ? ', forecasts differ' : ''}
+                    {/* A reason takes this room so the line never wraps (owner, 2026-12-16); the range still shows the spread. */}
+                    {sun.differ && showReason === null ? ', forecasts differ' : ''}
+                  </>
+                )}
+                {showReason === null ? null : (
+                  <>
+                    {' · '}
+                    {/* Labelled like the stats before it (owner, 2026-12-15), in its cause's colour (2026-12-16). */}
+                    Reason{' '}
+                    <span data-day-reason="" data-day-reason-tone={showReason.tone} style={{ color: REASON_COLOR[showReason.tone], fontWeight: 600 }}>
+                      {showReason.words}
+                    </span>
                   </>
                 )}
               </span>
@@ -329,7 +369,7 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
             </>
           )
           const spoken = stripContent !== null
-            ? `${[name, date].filter((s) => s !== '').join(' ')}: ${d.score === null ? 'no score' : `score ${d.score}`}${d.score === null || d.span === null ? '' : d.span === 'None' ? ', no good hours' : `, good ${d.span}`}${d.dryness === null ? '' : `, rock ${d.dryness}`}${sun === null ? '' : sun.gap ? ', sun unknown' : `, sun ${sun.value}${sun.differ ? ', forecasts differ' : ''}`}`
+            ? `${[name, date].filter((s) => s !== '').join(' ')}: ${d.score === null ? 'no score' : `score ${d.score}`}${d.score === null || d.span === null ? '' : d.span === 'None' ? ', no good hours' : `, good ${d.span}`}${d.dryness === null ? '' : `, rock ${d.dryness}`}${sun === null ? '' : sun.gap ? ', sun unknown' : `, sun ${sun.value}${sun.differ ? ', forecasts differ' : ''}`}${reason === null ? '' : `, held back by ${reason.words.toLowerCase()}`}`
             : `${[name, date].filter((s) => s !== '').join(' ')}: ${!crag ? '' : d.score === null ? 'no score, ' : `score ${d.score}, `}low ${formatTempDeg(day.temp_c_min)}, high ${formatTempDeg(day.temp_c_max)}, ${chance === null ? `chance of ${dayNoun} unknown` : `${chance}% chance of ${dayNoun}`}${!crag || d.score === null || d.span === null ? '' : d.span === 'None' ? ', no good hours' : `, good ${d.span}`}${!crag || d.dryness === null ? '' : `, rock ${d.dryness}`}${sun === null ? '' : sun.gap ? ', sun unknown' : `, sun ${sun.value}${sun.differ ? ', forecasts differ' : ''}`}`
           const grid = stripContent === null ? rowGrid : stripGrid
           const style = { ...step, ...(i === rows.length - 1 ? { ...grid, borderBottom: 'none' } : grid) }
