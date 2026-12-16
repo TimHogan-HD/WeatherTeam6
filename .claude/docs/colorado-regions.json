@@ -105,7 +105,7 @@
         { "area_id": "1fcf5f72-53f8-5472-b077-93ece5656dae", "name": "St. Charles River Canyon" }
       ],
       "key_crags": [
-        { "area_id": "198facc2-f25b-5ee9-a386-df4e3c4c5ee2", "name": "Shelf Road", "rock": "pocketed limestone about 500 million years old (Ordovician sea floor), flat-lying bands up to about 80 ft; brittle (trad gear blows out), dries within hours; the region's cliff-forming units are the Ordovician Manitou and Fremont dolomites, and the Leadville is missing in eastern Fremont County; which one Shelf is, no source says", "confidence": "High", "app_rock_type": null },
+        { "area_id": "198facc2-f25b-5ee9-a386-df4e3c4c5ee2", "name": "Shelf Road", "rock": "pocketed limestone of the Ordovician Manitou and Fremont limestones: 12 of 15 Shelf walls map in that unit, which also holds the Harding sandstone (Tweto 1979); brittle (trad gear blows out), dries within hours", "confidence": "High", "app_rock_type": null },
         { "area_id": "0bd36e88-81be-51e0-b1ff-105fda88468b", "name": "Garden of the Gods", "rock": "porous, fragile sandstone that varies by fin, the Fountain parts firmer; chalk banned, free annual permit, never climb it wet", "confidence": "High", "app_rock_type": null },
         { "area_id": "6739ddfc-0780-59ce-8f38-1afbf957a9a2", "name": "North Cheyenne Canyon", "rock": "mostly Pikes Peak granite, better higher up the canyon; free city permit", "confidence": "High", "app_rock_type": "granite" }
       ]
@@ -136,7 +136,7 @@
       "key_crags": [
         { "area_id": "1cfe9980-37c5-592d-9648-d6fc803c3824", "name": "Independence Pass", "rock": "a mix of compact granite and metamorphosed gneiss (Grotto Wall); steep for granite", "confidence": "High", "app_rock_type": null },
         { "area_id": "847f4138-9db3-596b-8e4d-e1b0884399f2", "name": "Arkansas Valley Bouldering (Buena Vista)", "rock": "mostly Mount Princeton batholith quartz monzonite, crumbly where geothermally altered; Nathrop Blocks are Sugarloaf rhyolite, not granite", "confidence": "Medium", "app_rock_type": "granite" },
-        { "area_id": "033e62e6-a98e-5f43-8420-be5ad5eba55b", "name": "Nathrop Blocks", "rock": "Sugarloaf rhyolite (Oligocene)", "confidence": "Medium", "app_rock_type": "granite" }
+        { "area_id": "033e62e6-a98e-5f43-8420-be5ad5eba55b", "name": "Nathrop Blocks", "rock": "Sugarloaf rhyolite (Oligocene)", "confidence": "Medium", "app_rock_type": "rhyolite" }
       ]
     },
     {
@@ -168,7 +168,9 @@
         { "area_id": "94d5c581-42ff-574c-a4f3-3caf4d696212", "name": "Wild Mountain" }
       ],
       "key_crags": [
-        { "area_id": "c4f65c37-69eb-5503-a839-2f4fd7423342", "name": "Blob Rock (Fish Creek Falls)", "rock": "hard metamorphic rock, very slippery when wet; type not named", "confidence": "Medium", "app_rock_type": null }
+        { "area_id": "c4f65c37-69eb-5503-a839-2f4fd7423342", "name": "Blob Rock (Fish Creek Falls)", "rock": "Precambrian felsic and hornblendic gneiss (state map); hard, very slippery when wet", "confidence": "High", "app_rock_type": null },
+        { "area_id": "5e7cfb8d-a7f2-5232-8891-99d01aa32d42", "name": "Seedhouse Crag", "rock": "Precambrian felsic and hornblendic gneiss (state map); climbers call it granite", "confidence": "Medium", "app_rock_type": null },
+        { "area_id": "9561f83b-3c6b-5b03-a36e-c88ebefd37b5", "name": "Butcher Knife", "rock": "Browns Park Formation sandstone and siltstone, Miocene (state map at every point around the pin); 20 ft top ropes", "confidence": "Medium", "app_rock_type": null }
       ]
     },
     {
@@ -219,14 +221,15 @@
       ],
       "key_crags": [
         { "area_id": "aa7b9a02-977d-5d53-a1f0-c1d50038f7e0", "name": "East Animas", "rock": "sandstone", "confidence": "High", "app_rock_type": null },
-        { "area_id": "0965de5d-32d3-55f5-a658-36aa1339adfd", "name": "Ophir", "rock": "granitic igneous rock on the Ophir Wall; mapped rock within 3 km is granodiorite and quartz monzonite (also gabbro, rhyolite); climbers say granite or rhyolite", "confidence": "Medium", "app_rock_type": null },
+        { "area_id": "0965de5d-32d3-55f5-a658-36aa1339adfd", "name": "Ophir", "rock": "an Oligocene intrusive, intermediate to felsic (Tweto 1979), with granodiorite and quartz monzonite mapped nearby; climbed as granite, not rhyolite flows", "confidence": "High", "app_rock_type": null },
         { "area_id": "2b65208f-82b7-59d8-a799-234c4dd18875", "name": "Cascade Canyon", "rock": "steep limestone sport", "confidence": "High", "app_rock_type": null },
         { "area_id": "f49c0c78-6de8-5f83-a757-77dab32d2f4d", "name": "Golf Wall", "rock": "steep limestone sport", "confidence": "Medium", "app_rock_type": null },
         { "area_id": "5f8c7aac-9c6a-55d5-ad3a-0d400778585a", "name": "X Rock", "rock": "soft sandstone", "confidence": "High", "app_rock_type": null },
         { "area_id": "900e6b35-1080-560d-a3e7-747b48b3a3b5", "name": "Naturita and Paradox Valley", "rock": "Wingate sandstone cracks and towers (Navajo at 16-Z, Dakota at Atomic Energy Crag)", "confidence": "High", "app_rock_type": null },
         { "area_id": "717cecfb-6a7b-55df-b2cf-b847e05f2faf", "name": "Ouray vicinity (rock)", "rock": "mixed: quartzite (Waterfall Wall), sandstone cut by a basalt dike, crumbly welded tuff (Camp Bird)", "confidence": "Medium", "app_rock_type": null },
         { "area_id": "b50ce590-efba-510b-8bf2-29d9b0865b98", "name": "Pillars, The (Pagosa)", "rock": "basalt, quality intermittent", "confidence": "Medium", "app_rock_type": null },
-        { "area_id": "dfd92562-a3f6-5b46-88ac-004be3b1af6c", "name": "Fire and Blood Crag (Pagosa)", "rock": "fine-grained welded tuff, very high quality", "confidence": "Medium", "app_rock_type": null }
+        { "area_id": "dfd92562-a3f6-5b46-88ac-004be3b1af6c", "name": "Fire and Blood Crag (Pagosa)", "rock": "fine-grained welded tuff, very high quality", "confidence": "Medium", "app_rock_type": null },
+        { "area_id": "b1653d8a-6c7b-5af1-a007-b19b26fa2e32", "name": "Blanco Basin Crags (Pagosa)", "rock": "Oligocene igneous rock: a Middle Tertiary intrusive 1 km west of the pin and andesitic lavas and breccias around it (state map); the climber's 'a form of granite' fits the intrusive", "confidence": "Low", "app_rock_type": null }
       ]
     },
     {

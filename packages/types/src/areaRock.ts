@@ -31,6 +31,7 @@ export const AREA_ROCK: readonly AreaRock[] = [
   // ── Colorado ────────────────────────────────────────────────────────────────
   { area_id: '3008c0fb-0ce5-525b-b50f-6155887d0597', name: 'South Platte', rock_type: 'granite' }, // Pikes Peak granite
   { area_id: 'd4b25844-b511-53bc-895e-67a6421d4ec4', name: 'Buena Vista', rock_type: 'granite' }, // Mount Princeton batholith
+  { area_id: '033e62e6-a98e-5f43-8420-be5ad5eba55b', name: 'Nathrop Blocks', rock_type: 'rhyolite' }, // Sugarloaf rhyolite (owner, 2026-12-16)
   { area_id: '9ef89b9d-db55-57cb-b9d3-dac26aa710a4', name: 'Lumpy Ridge', rock_type: 'granite' }, // Silver Plume granite
   { area_id: 'e519a674-a620-509c-9e86-a246f84a8e40', name: 'Boulder Canyon', rock_type: 'granite' }, // Boulder Creek granodiorite
   { area_id: '8071adfd-baa5-506e-9150-589f9e9bb0ae', name: 'Flagstaff', rock_type: 'sandstone_arkose' }, // Fountain
