@@ -72,7 +72,7 @@ function spanWords(span: { from: number; to: number }): string {
 const FOOT_SUN = 'Sun is the hours of bright sunshine.'
 /** The low day's words (owner, 2026-12-15): the model's own causes, never a size. */
 const FOOT_REASON =
-  'Under 60, the coloured words at the end of a row name what costs the day most at its scored hour; rain is named only when it falls in your climbing hours.'
+  'Under 60, Reason names what costs the day most at its scored hour; rain is named only when it falls in your climbing hours.'
 
 /**
  * The note under the rows: the score's rule only where scores show, the sun's
@@ -285,9 +285,12 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
                 {reason === null || d.score === null ? null : (
                   <>
                     {' · '}
-                    {/* In the score's colour, so it reads as the score's reason, not another stat. */}
-                    <span data-day-reason="" style={{ whiteSpace: 'nowrap', color: scoreRampColor(d.score), fontWeight: 600 }}>
-                      {reason}
+                    {/* Labelled like the stats before it (owner, 2026-12-15), in the score's colour. */}
+                    <span style={{ whiteSpace: 'nowrap' }}>
+                      Reason{' '}
+                      <span data-day-reason="" style={{ color: scoreRampColor(d.score), fontWeight: 600 }}>
+                        {reason}
+                      </span>
                     </span>
                   </>
                 )}

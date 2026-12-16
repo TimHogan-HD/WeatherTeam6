@@ -415,7 +415,7 @@ describe('DailyList — why a low day scores low (owner, 2026-12-15)', () => {
   }
 
   it('names the cause beside the stats under 60, and says nothing at 60', () => {
-    expect(row(45, ['cold'])).toMatch(/data-day-reason=""[^>]*>Cold</)
+    expect(row(45, ['cold'])).toMatch(/>Reason <span data-day-reason=""[^>]*>Cold</)
     expect(row(60, ['cold'])).not.toContain('data-day-reason')
   })
 
