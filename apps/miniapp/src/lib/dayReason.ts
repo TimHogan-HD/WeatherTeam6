@@ -10,7 +10,7 @@ import {
 } from '@weatherteam6/types'
 
 /**
- * Why a day scores low, in one to three words, for the Daily row's stats line
+ * Why a day scores low, in one to three words and the colour of its cause, for the Daily row's stats line
  * (owner, 2026-12-15: "if the score is below 60 for the day … a 1 or 2 or 3
  * word statement like cold or evening rain").
  *
@@ -31,11 +31,16 @@ import {
  */
 export const LOW_DAY_SCORE = SCORE_MODEL_FACTS.goodHoursMinScore
 
-const WORD: Record<Exclude<ScoreLimit, 'wet_rock'>, string> = {
-  snow: 'Snow on ground',
-  heat: 'Hot',
-  humidity: 'Humid',
-  cold: 'Cold',
+/** What the words are about, for their colour on screen (owner, 2026-12-16: "colors should match the reason"). */
+export type DayReasonTone = 'rain' | 'wet' | 'drying' | 'snow' | 'heat' | 'humid' | 'cold'
+
+export type DayReason = { words: string; tone: DayReasonTone }
+
+const WORD: Record<Exclude<ScoreLimit, 'wet_rock'>, DayReason> = {
+  snow: { words: 'Snow on ground', tone: 'snow' },
+  heat: { words: 'Hot', tone: 'heat' },
+  humidity: { words: 'Humid', tone: 'humid' },
+  cold: { words: 'Cold', tone: 'cold' },
 }
 
 /** The day's hour on the location's clock, 0-23, or null. */
@@ -61,11 +66,11 @@ function frozenAt(ctx: Ctx, hour: number): boolean {
   return end?.precip_kind === 'snow' || end?.precip_kind === 'mix'
 }
 
-function rockWords(ctx: Ctx): string {
+function rockWords(ctx: Ctx): DayReason {
   const { day, marks, climb, utcOffsetSeconds } = ctx
   const best = day.best
   const bestHour = best === null ? null : localHourOf(best.valid_at, utcOffsetSeconds)
-  const rockWord = best?.rock?.level === 'wet' ? 'Wet rock' : 'Rock drying'
+  const rockWord: DayReason = best?.rock?.level === 'wet' ? { words: 'Wet rock', tone: 'wet' } : { words: 'Rock drying', tone: 'drying' }
   if (bestHour === null) return rockWord
   // A mark's rain is stamped at its hour's end (h + 1); the drying clock counts rain due
   // `rainLeadHours` ahead of the scored hour, so rain ending by then can be the cause.
@@ -75,14 +80,8 @@ function rockWords(ctx: Ctx): string {
     .map((m) => m.hour)
   if (rainHours.length === 0) return rockWord
   const part = partOfDay(rainHours)
-  return part === null ? 'Rain' : `${part} rain`
+  return { words: part === null ? 'Rain' : `${part} rain`, tone: 'rain' }
 }
-
-function words(limit: ScoreLimit, ctx: Ctx): string {
-  return limit === 'wet_rock' ? rockWords(ctx) : WORD[limit]
-}
-
-const wordCount = (s: string) => s.split(' ').length
 
 export function dayLowReason(input: {
   score: number | null
@@ -93,18 +92,15 @@ export function dayLowReason(input: {
   hours: readonly HourlySample[]
   climbHours?: ClimbHours | undefined
   utcOffsetSeconds: number
-}): string | null {
+}): DayReason | null {
   const { score, day, marks, hours, utcOffsetSeconds } = input
   const climb = input.climbHours ?? CLIMB_HOURS_DEFAULT
   if (score === null || score >= LOW_DAY_SCORE || day === null || day.best === null) return null
   const ctx: Ctx = { day, marks, hours, climb, utcOffsetSeconds }
   // Absent (an older API) or null (unscored) says nothing; so does an empty list.
   const limits = knownScoreLimits(day.best.held_back_by ?? [])
-  const [first, second] = limits
+  const first = limits[0]
   if (first === undefined) return null
-  const lead = words(first, ctx)
-  if (second === undefined) return lead
-  const next = words(second, ctx).toLowerCase()
-  // One to three words (owner): a second cause only when it still fits.
-  return wordCount(lead) + wordCount(next) <= 3 ? `${lead}, ${next}` : lead
+  // The most limiting cause alone, so the stats line never wraps (owner, 2026-12-16).
+  return first === 'wet_rock' ? rockWords(ctx) : WORD[first]
 }

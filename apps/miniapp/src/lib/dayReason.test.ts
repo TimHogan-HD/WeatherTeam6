@@ -66,8 +66,10 @@ function stamp(hour: number, kind: PrecipKind | null): HourlySample {
   }
 }
 
-const reason = (score: number | null, d: ReadingsDay | null, m: StripMark[] = marks(), hours: HourlySample[] = []) =>
+const full = (score: number | null, d: ReadingsDay | null, m: StripMark[] = marks(), hours: HourlySample[] = []) =>
   dayLowReason({ score, day: d, marks: m, hours, utcOffsetSeconds: 0 })
+const reason = (score: number | null, d: ReadingsDay | null, m: StripMark[] = marks(), hours: HourlySample[] = []) =>
+  full(score, d, m, hours)?.words ?? null
 
 describe('dayLowReason', () => {
   it('speaks only under 60: 59 has words, 60 has none', () => {
@@ -94,9 +96,20 @@ describe('dayLowReason', () => {
     expect(reason(30, day(['wet_rock'], 14, 'drying'))).toBe('Rock drying')
   })
 
-  it('adds a second cause only while it stays three words or fewer', () => {
-    expect(reason(30, day(['cold', 'humidity']))).toBe('Cold, humid')
-    expect(reason(30, day(['snow', 'cold']))).toBe('Snow on ground')
+  it('names only the most limiting cause, so the line stays one row', () => {
+    expect(reason(30, day(['cold', 'humidity']))).toBe('Cold')
+    expect(reason(30, day(['humidity', 'cold']))).toBe('Humid')
+    expect(reason(30, day(['condensation', 'heat']))).toBe('Hot')
+  })
+
+  it('tags each word with its cause for its colour', () => {
+    expect(full(30, day(['cold']))?.tone).toBe('cold')
+    expect(full(30, day(['heat']))?.tone).toBe('heat')
+    expect(full(30, day(['humidity']))?.tone).toBe('humid')
+    expect(full(30, day(['snow']))?.tone).toBe('snow')
+    expect(full(30, day(['wet_rock'], 14, 'wet'))?.tone).toBe('wet')
+    expect(full(30, day(['wet_rock'], 14, 'drying'))?.tone).toBe('drying')
+    expect(full(30, day(['wet_rock'], 14, 'wet'), marks([13]))?.tone).toBe('rain')
   })
 
   it('names rain with its part of the day when it falls in the climbing hours by the scored hour', () => {

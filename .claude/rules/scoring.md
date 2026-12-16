@@ -87,7 +87,7 @@ How Crag A scores, and what may feed it.
   wet rock. It stays in the score, its penalties reach the reader only through Score
   breakdown, and no surface prints a cause phrase outside it, but for Daily's words on a
   day under 60 (owner, 2026-12-15, `lib/dayReason.ts`: the day's scored hour's
-  `held_back_by` as a word or two, never a size). `FrictionReading` still
+  `held_back_by`, its most limiting cause as a word or two, never a size). `FrictionReading` still
   travels on the response (trip records; `condensing` is published but no surface says it);
   and the app says it is an estimate **once** — on How the score works (the Crag tab's
   Condensation card carried `FRICTION_MECHANISM` too, until it left on 2026-12-06),
