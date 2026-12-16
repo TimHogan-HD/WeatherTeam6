@@ -26,6 +26,17 @@ describe('AREA_ROCK', () => {
     expect(estes?.climbing_area?.rock ?? null).toBeNull()
   })
 
+  it('Nathrop Blocks and its boulders are rhyolite inside granite Buena Vista', () => {
+    const at = (name: string) => {
+      const a = ALL.find((x) => x.name === name)
+      if (a === undefined) throw new Error(`no ${name}`)
+      return areaRockAt(a.lat, a.lon)?.rock_type ?? null
+    }
+    expect(at('Nathrop Blocks')).toBe('rhyolite')
+    expect(at('Nathrop Cube')).toBe('rhyolite')
+    expect(at('*Arkansas Valley Bouldering')).toBe('granite')
+  })
+
   it('a save at an area’s own point is locked; a pin a kilometre away is not', () => {
     const cat = ALL.find((a) => a.name === 'Cat Wall')
     if (cat === undefined) throw new Error('no Cat Wall')
