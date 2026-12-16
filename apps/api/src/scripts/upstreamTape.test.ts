@@ -23,6 +23,44 @@ describe('tapeKey', () => {
     expect(tapeKey(forecast, '2026-10-26')).toBe(forecast)
   })
 
+  it('drops the clock time a "to now" window carries, so a replay at another second matches', () => {
+    const usgs = (from: string, to: string) =>
+      `https://api.waterdata.usgs.gov/ogcapi/v0/collections/continuous/items?f=json&time=${from}%2F${to}&limit=2000`
+    const recorded = tapeKey(usgs('2026-12-01T00%3A02%3A01.799Z', '2026-12-16T00%3A02%3A01.799Z'), '2026-12-16')
+    expect(recorded).toBe('https://api.waterdata.usgs.gov/ogcapi/v0/collections/continuous/items?f=json&time=@D-15T*%2F@D+0T*&limit=2000')
+    expect(tapeKey(usgs('2026-12-05T14%3A40%3A59.003Z', '2026-12-20T14%3A40%3A59.003Z'), '2026-12-20')).toBe(recorded)
+    // A different window is still a different request.
+    expect(tapeKey(usgs('2026-12-12T14%3A40%3A59.003Z', '2026-12-20T14%3A40%3A59.003Z'), '2026-12-20')).not.toBe(recorded)
+  })
+
+  it('keys epoch seconds near the day on their day offset, and leaves other numbers alone', () => {
+    const wisconet = (from: number, to: number) => `https://api.wisconet.wisc.edu/api/v1/stations/DFRC/measures?start_time=${from}&end_time=${to}`
+    // 2026-12-16 00:02:18 UTC, and 30 days before.
+    const recorded = tapeKey(wisconet(1794787337, 1797379338), '2026-12-16')
+    expect(recorded).toBe('https://api.wisconet.wisc.edu/api/v1/stations/DFRC/measures?start_time=@E-30&end_time=@E+0')
+    expect(tapeKey(wisconet(1794787337 + 3 * 86_400 + 5_000, 1797379338 + 3 * 86_400 + 5_000), '2026-12-19')).toBe(recorded)
+    const station = 'https://x.test/?id=0123456789&lat=45.1234567890'
+    expect(tapeKey(station, '2026-12-16')).toBe(station)
+  })
+
+  it("moves IEM's year/month/day gauge dates, and keys a month's reports on its month offset", () => {
+    const asos = (a: string, b: string) => `https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=DLL&data=p01i&${a}&${b}&tz=Etc/UTC`
+    const recorded = tapeKey(asos('year1=2026&month1=12&day1=9', 'year2=2026&month2=12&day2=16'), '2026-12-16')
+    expect(recorded).toBe('https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=DLL&data=p01i&ymd1=@D-7&ymd2=@D+0&tz=Etc/UTC')
+    expect(tapeKey(asos('year1=2026&month1=12&day1=29', 'year2=2027&month2=1&day2=5'), '2027-01-05')).toBe(recorded)
+    const daily = (y: number, m: number) => `https://mesonet.agron.iastate.edu/api/1/daily.json?station=WI-PC-38&network=WI_COCORAHS&year=${y}&month=${m}`
+    expect(tapeKey(daily(2026, 11), '2026-12-16')).toBe('https://mesonet.agron.iastate.edu/api/1/daily.json?station=WI-PC-38&network=WI_COCORAHS&month=@M-1')
+    expect(tapeKey(daily(2026, 12), '2027-01-03')).toBe(tapeKey(daily(2026, 11), '2026-12-16'))
+  })
+
+  it('records and replays the gauge archives, no longer asked live', async () => {
+    const url = 'https://mesonet.agron.iastate.edu/api/1/daily.json?station=WI-PC-38&network=WI_COCORAHS&year=2026&month=12'
+    const misses = new Set<string>()
+    const res = await replayingFetch(fetch, { recordedOn: '2026-12-16', entries: [] }, '2026-12-16', misses)(url)
+    expect(res.status).toBe(404)
+    expect([...misses]).toEqual([url])
+  })
+
   it('replays a tape recorded with exact fixes under the rounded key', async () => {
     const tape: Tape = {
       recordedOn: '2026-10-26',
@@ -121,19 +159,25 @@ describe('record, then replay on a later day', () => {
     expect(misses.size).toBe(0)
   })
 
-  it('asks IEM rain gauges live and never tapes them, but tapes the rest of IEM', async () => {
-    const live = [
+  it('tapes IEM rain gauges like the rest of IEM, and replays them days later', async () => {
+    const recordedUrls = [
       'https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=OEO&data=p01i&year1=2026&month1=11&day1=3&year2=2026&month2=11&day2=11&tz=Etc/UTC&format=onlycomma&missing=M&trace=T&report_type=3',
       'https://mesonet.agron.iastate.edu/api/1/daily.json?station=MN-CG-37&network=MN_COCORAHS&year=2026&month=11',
+      'https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0q_0.json',
     ]
-    const radar = 'https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0q_0.json'
     const tape: Tape = { recordedOn: '2026-11-11', entries: [] }
-    for (const url of [...live, radar]) await recordingFetch(upstream as typeof fetch, tape)(url)
-    expect(tape.entries).toHaveLength(1)
+    for (const url of recordedUrls) await recordingFetch(upstream as typeof fetch, tape)(url)
+    expect(tape.entries).toHaveLength(3)
 
+    // Four days on, the same requests name the same span relative to today.
     const misses = new Set<string>()
-    const play = replayingFetch(upstream as typeof fetch, { recordedOn: '2026-11-11', entries: [] }, '2026-11-15', misses)
-    for (const url of live) expect(((await (await play(url)).json()) as { asked: string }).asked).toBe(url)
+    const play = replayingFetch(upstream as typeof fetch, tape, '2026-11-15', misses)
+    for (const url of [
+      'https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=OEO&data=p01i&year1=2026&month1=11&day1=7&year2=2026&month2=11&day2=15&tz=Etc/UTC&format=onlycomma&missing=M&trace=T&report_type=3',
+      'https://mesonet.agron.iastate.edu/api/1/daily.json?station=MN-CG-37&network=MN_COCORAHS&year=2026&month=11',
+    ]) {
+      expect((await play(url)).status).toBe(200)
+    }
     expect(misses.size).toBe(0)
   })
 
