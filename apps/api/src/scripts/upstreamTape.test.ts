@@ -203,6 +203,36 @@ describe('record, then replay on a later day', () => {
     expect(misses.size).toBe(0)
   })
 
+  it('finds a UTC window recorded on a Minnesota evening from a replay before one (#777)', async () => {
+    // Recorded 2026-12-15 about 19:00 in Minnesota, 01:00 UTC on the 16th: the window's
+    // UTC days sit one later against the tape's Minnesota day than they do in the morning.
+    const usgs = (from: string, to: string) =>
+      `https://api.waterdata.usgs.gov/ogcapi/v0/collections/continuous/items?f=json&time=${from}%2F${to}&limit=2000`
+    const wisconet = (from: number, to: number) => `https://api.wisconet.wisc.edu/api/v1/stations/DFRC/measures?start_time=${from}&end_time=${to}`
+    const tape: Tape = { recordedOn: '2026-12-15', entries: [] }
+    const rec = recordingFetch(upstream as typeof fetch, tape)
+    await rec(usgs('2026-12-01T01%3A00%3A00.000Z', '2026-12-16T01%3A00%3A00.000Z'))
+    await rec(wisconet(1794790800, 1797382800)) // 2026-11-16 and 2026-12-16, 01:00 UTC
+    await rec('https://api.open-meteo.com/v1/forecast?start_date=2026-12-08')
+    expect(tape.entries.map((e) => e.key)).toEqual([
+      'https://api.waterdata.usgs.gov/ogcapi/v0/collections/continuous/items?f=json&time=@D-14T*%2F@D+1T*&limit=2000',
+      'https://api.wisconet.wisc.edu/api/v1/stations/DFRC/measures?start_time=@E-29&end_time=@E+1',
+      'https://api.open-meteo.com/v1/forecast?start_date=@D-7',
+    ])
+
+    // The CI run that failed: 2026-12-16 10:59 UTC, 04:59 in Minnesota, the same calendar day.
+    const misses = new Set<string>()
+    const play = replayingFetch(upstream as typeof fetch, tape, '2026-12-16', misses)
+    expect((await play(usgs('2026-12-01T10%3A59%3A26.776Z', '2026-12-16T10%3A59%3A26.776Z'))).status).toBe(200)
+    expect((await play(wisconet(1794826784, 1797418784))).status).toBe(200)
+    expect(misses.size).toBe(0)
+
+    // A bare local date is not an instant: a day off is a different request, and still misses.
+    expect((await play('https://api.open-meteo.com/v1/forecast?start_date=2026-12-08')).status).toBe(404)
+    // Nor is a window two days off.
+    expect((await play(usgs('2026-11-30T10%3A59%3A26.776Z', '2026-12-15T10%3A59%3A26.776Z'))).status).toBe(404)
+  })
+
   it('answers a request the tape does not hold with a 404 and lists it', async () => {
     const misses = new Set<string>()
     const play = replayingFetch(upstream as typeof fetch, { recordedOn: '2026-10-21', entries: [] }, '2026-10-21', misses)

@@ -1,0 +1,273 @@
+{
+  "_about": "Colorado climbing regions for internal reference (2026-12-16). Every top-level OpenBeta Colorado area in climbingAreasCo.ts belongs to exactly one region; coloradoRegions.test.ts fails when a re-pull adds, drops or renames one. The grouping is ours: OpenBeta's top level is a flat list of 70 towns, canyons and disciplines. Prose, climate and the sources are in colorado-climbing-regions.md. Rock words are a reader's summary, tagged High/Medium/Low. app_rock_type is what /add stores today when that area is saved (resolveRockType: KNOWN_CRAGS, then AREA_ROCK), null where the reader still picks; the test holds it to the code. Rock is the owner's call: nothing here changes what the app does.",
+  "regions": [
+    {
+      "id": "northern-front-range",
+      "name": "Northern Front Range",
+      "towns": "Fort Collins, Loveland, Estes Park, Lyons",
+      "elevation_band": "foothills to montane (about 5,000 to 9,000 ft)",
+      "top_level_areas": [
+        { "area_id": "58343ac7-d09d-502d-80d2-8c6694f7c914", "name": "Fort Collins" },
+        { "area_id": "cd674f3c-8205-5aea-b926-ef2c3b804ed5", "name": "Estes Park Valley" },
+        { "area_id": "74632cc0-a38c-534d-8344-0ada57f54a44", "name": "Lyons" }
+      ],
+      "key_crags": [
+        { "area_id": "f27f00b7-1968-5942-bffb-931b2cd00345", "name": "Poudre Canyon", "rock": "granite with gneiss and schist; quality varies to loose", "confidence": "High", "app_rock_type": null },
+        { "area_id": "e2cb5e6d-b1d1-57ec-a75b-a2fbf580feb1", "name": "Horsetooth Reservoir", "rock": "Dakota sandstone bouldering (Lyons/Ingleside sandstone on the west ridges)", "confidence": "High", "app_rock_type": null },
+        { "area_id": "9ef89b9d-db55-57cb-b9d3-dac26aa710a4", "name": "Lumpy Ridge", "rock": "Silver Plume granite", "confidence": "High", "app_rock_type": "granite" },
+        { "area_id": "279c5542-b8d6-5385-b9f0-746ce842d276", "name": "Big Thompson Canyon", "rock": "Precambrian granite and metamorphics", "confidence": "Low", "app_rock_type": null },
+        { "area_id": "89eb0289-9906-5fed-8dbf-75620ff6ab2b", "name": "St. Vrain Canyons (Lyons)", "rock": "granite (Button Rock smoother, South St. Vrain coarser); Dakota sandstone cliffs NW of town", "confidence": "Medium", "app_rock_type": null }
+      ]
+    },
+    {
+      "id": "boulder",
+      "name": "Boulder and the Flatirons",
+      "towns": "Boulder, Eldorado Springs",
+      "elevation_band": "foothills (about 5,500 to 8,000 ft)",
+      "top_level_areas": [
+        { "area_id": "decc1251-4a67-52b9-b23f-3243e10e93d0", "name": "Boulder" },
+        { "area_id": "3445af90-6972-5ee6-80ca-aa8c3f33e8ba", "name": "Gross Reservoir" },
+        { "area_id": "a59d2ba9-41e8-52e8-af60-62445393905f", "name": "Coal Creek Canyon" }
+      ],
+      "key_crags": [
+        { "area_id": "e519a674-a620-509c-9e86-a246f84a8e40", "name": "Boulder Canyon", "rock": "Boulder Creek granodiorite", "confidence": "High", "app_rock_type": "granite" },
+        { "area_id": "d0ca78b6-a3cb-517c-adee-d9c6f8c2d2d8", "name": "Flatirons", "rock": "Fountain Formation conglomeratic arkose", "confidence": "High", "app_rock_type": "sandstone_arkose" },
+        { "area_id": "7fea44a6-af9d-583e-9abc-274876289cd7", "name": "Eldorado Canyon State Park", "rock": "Fountain Formation sandstone, hard and fine-grained", "confidence": "High", "app_rock_type": "sandstone_arkose" },
+        { "area_id": "8071adfd-baa5-506e-9150-589f9e9bb0ae", "name": "Flagstaff", "rock": "Fountain Formation sandstone bouldering", "confidence": "High", "app_rock_type": "sandstone_arkose" }
+      ]
+    },
+    {
+      "id": "denver-foothills",
+      "name": "Golden and the Denver foothills",
+      "towns": "Golden, Morrison, Evergreen, Castle Rock",
+      "elevation_band": "plains edge to foothills (about 5,500 to 8,000 ft)",
+      "top_level_areas": [
+        { "area_id": "b34b81ad-639b-5002-8b62-fcc081599499", "name": "Golden" },
+        { "area_id": "6cc0c3ef-2ec2-5348-8d10-2741c38624f2", "name": "Morrison/Evergreen/Littleton" },
+        { "area_id": "59110948-7028-589b-987e-5282f1fb0897", "name": "Denver Metropolitan Area Bouldering and Buildering" }
+      ],
+      "key_crags": [
+        { "area_id": "8af5df63-9dd1-5fb2-9ef1-c3c3860494f5", "name": "Clear Creek Canyon", "rock": "migmatitic biotite gneiss and gneissic granite", "confidence": "High", "app_rock_type": "gneiss_schist" },
+        { "area_id": "054defef-ef8b-511a-8dd3-3f5a56ac32eb", "name": "North Table Mountain / Golden Cliffs", "rock": "basalt cap flow", "confidence": "High", "app_rock_type": "basalt" },
+        { "area_id": "1d93c24d-6b11-598e-ba18-80cc7121feb6", "name": "Alderfer/Three Sisters Park", "rock": "Precambrian granite/gneiss bouldering", "confidence": "Low", "app_rock_type": null },
+        { "area_id": "a4aef32e-321a-5c31-896b-88992dc2273d", "name": "Castlewood Canyon SP", "rock": "Castle Rock conglomerate (rhyolite cap below)", "confidence": "Medium", "app_rock_type": null }
+      ]
+    },
+    {
+      "id": "front-range-high",
+      "name": "Front Range high country (I-70 and Indian Peaks foothills)",
+      "towns": "Idaho Springs, Georgetown, Empire, Black Hawk, Nederland",
+      "elevation_band": "upper montane to subalpine (about 7,500 to 11,000 ft)",
+      "top_level_areas": [
+        { "area_id": "99afb6d1-74e0-5cc9-9f05-f39a511d28c4", "name": "Idaho Springs" },
+        { "area_id": "11e86985-4eae-530a-965e-d3defaaa0323", "name": "Dumont vicinity" },
+        { "area_id": "8029a0f3-123e-5fa5-8b69-163fa13e3795", "name": "Empire" },
+        { "area_id": "ce04e16e-cfbd-59e8-a6d5-c86d5b1cdf08", "name": "Georgetown" },
+        { "area_id": "0006c9c8-b1a0-5148-b81b-6ecf445a269b", "name": "Silver Plume" },
+        { "area_id": "5c6f529d-32d2-5cfc-8487-45e92911a1f9", "name": "Black Hawk" },
+        { "area_id": "eb497d99-8a66-5874-bd0d-1ed1ba00b6e7", "name": "Eldora" },
+        { "area_id": "93687494-6194-5ebf-86f3-9c10d8d75040", "name": "Rollins Pass" },
+        { "area_id": "cead1f43-24bc-5543-a6fb-bb9cb947f22a", "name": "Swamp Rock" }
+      ],
+      "key_crags": []
+    },
+    {
+      "id": "south-platte",
+      "name": "South Platte",
+      "towns": "Deckers, Buffalo Creek, Woodland Park, Lake George",
+      "elevation_band": "montane (about 6,500 to 9,000 ft)",
+      "top_level_areas": [
+        { "area_id": "3008c0fb-0ce5-525b-b50f-6155887d0597", "name": "South Platte" }
+      ],
+      "key_crags": [
+        { "area_id": "100d5508-4531-5c61-b19e-fa666bc6229a", "name": "Devil's Head", "rock": "Pikes Peak granite", "confidence": "Medium", "app_rock_type": "granite" },
+        { "area_id": "9c4813f1-30d1-5705-96de-19a23e027a4b", "name": "Staunton State Park", "rock": "Precambrian granite", "confidence": "Medium", "app_rock_type": "granite" },
+        { "area_id": "3ba6deba-9e8e-5541-9ce5-51901a67fa83", "name": "Elevenmile Canyon", "rock": "Pikes Peak granite", "confidence": "Medium", "app_rock_type": "granite" },
+        { "area_id": "b1d3d2a7-6fc4-5739-ab04-4cb08768ffc7", "name": "Cathedral Spires Area", "rock": "Pikes Peak granite", "confidence": "Medium", "app_rock_type": "granite" },
+        { "area_id": "9b246f2e-be52-52a5-a6c2-cdb3e28ecf82", "name": "Buffalo Creek", "rock": "Pikes Peak granite", "confidence": "Medium", "app_rock_type": "granite" },
+        { "area_id": "ace71460-d66b-5c7b-a29a-d998bf196eb7", "name": "Turkey Rocks", "rock": "Pikes Peak granite, southerly aspect", "confidence": "High", "app_rock_type": "granite" }
+      ]
+    },
+    {
+      "id": "pikes-peak-arkansas",
+      "name": "Pikes Peak and the lower Arkansas",
+      "towns": "Colorado Springs, Cañon City, Pueblo, Westcliffe, La Veta",
+      "elevation_band": "plains edge to foothills (about 5,300 to 8,000 ft)",
+      "top_level_areas": [
+        { "area_id": "ef64bac4-af2a-5523-9e4c-8e743ad36a27", "name": "Colorado Springs" },
+        { "area_id": "d7df526f-3c4c-5ead-bb62-874993674b17", "name": "Palmer Park Bouldering" },
+        { "area_id": "47053277-7738-5e02-b3b0-a0fc26a64b07", "name": "Canon City" },
+        { "area_id": "660f1de6-7d89-5192-bbe0-1c1de8173c25", "name": "Wet Mountains, The" },
+        { "area_id": "a7590899-2585-5f80-85ac-c5af6df2f6e4", "name": "Spanish Peaks" },
+        { "area_id": "1fcf5f72-53f8-5472-b077-93ece5656dae", "name": "St. Charles River Canyon" }
+      ],
+      "key_crags": [
+        { "area_id": "198facc2-f25b-5ee9-a386-df4e3c4c5ee2", "name": "Shelf Road", "rock": "pocketed limestone, brittle (trad gear blows out)", "confidence": "High", "app_rock_type": null },
+        { "area_id": "0bd36e88-81be-51e0-b1ff-105fda88468b", "name": "Garden of the Gods", "rock": "Lyons and Fountain sandstone; chalk banned, permit required, fragile when wet", "confidence": "Medium", "app_rock_type": null },
+        { "area_id": "6739ddfc-0780-59ce-8f38-1afbf957a9a2", "name": "North Cheyenne Canyon", "rock": "Pikes Peak granite", "confidence": "Medium", "app_rock_type": "granite" }
+      ]
+    },
+    {
+      "id": "central-mountains",
+      "name": "Central mountains (Summit, Vail, upper Arkansas, South Park)",
+      "towns": "Buena Vista, Leadville, Frisco, Vail, Aspen side of Independence Pass, Granby",
+      "elevation_band": "high montane to alpine (about 7,500 to 12,000 ft)",
+      "top_level_areas": [
+        { "area_id": "d4b25844-b511-53bc-895e-67a6421d4ec4", "name": "Buena Vista" },
+        { "area_id": "a4faf51e-a24c-5488-b93e-96e9e7236b33", "name": "Leadville" },
+        { "area_id": "1cfe9980-37c5-592d-9648-d6fc803c3824", "name": "Independence Pass" },
+        { "area_id": "f3569604-f6ac-52bc-8f61-0d524b52edd0", "name": "Eagle/Vail/Minturn/Red Cliff" },
+        { "area_id": "5b863023-7ff6-530a-969e-a843ee1d611a", "name": "10 Mile Canyon" },
+        { "area_id": "a9c85aa5-0b48-5a42-8874-671a61798db5", "name": "Keystone a.k.a. Montezuma" },
+        { "area_id": "86ea82cf-2962-5359-8135-b953e1ec6539", "name": "Breckenridge" },
+        { "area_id": "82d4c14c-98b5-503b-86a5-6569417ee7f1", "name": "Frisco Boulders" },
+        { "area_id": "740ebdbf-bba7-5a7f-b4d8-ab1577219efc", "name": "Fremont Pass" },
+        { "area_id": "9aef90e7-e89e-5b7e-9fdd-43cd49de7a0a", "name": "Weston Pass-(Weston Wall)" },
+        { "area_id": "962838af-5f2c-5ff8-9c71-ae65b5622707", "name": "Fairplay" },
+        { "area_id": "eb699e8d-7bd5-5380-bbdd-9a55888af416", "name": "Grand County / Fraser Valley" },
+        { "area_id": "e0d1d7bf-3b04-597a-a1c9-970bcb503f56", "name": "Gore Canyon" },
+        { "area_id": "256fe11c-7bcf-5180-809f-acf890e722e6", "name": "Equinox Gardens" },
+        { "area_id": "17c8583c-7e92-516b-99d1-7b60cab79c3f", "name": "Cataract Lake (Heeney, Colorado)" },
+        { "area_id": "94fc393a-7686-5544-9499-fa2d1ca099ce", "name": "Green Mountain Reservoir" }
+      ],
+      "key_crags": [
+        { "area_id": "1cfe9980-37c5-592d-9648-d6fc803c3824", "name": "Independence Pass", "rock": "compact granite with gneiss (Grotto Wall); steep for granite", "confidence": "High", "app_rock_type": null },
+        { "area_id": "847f4138-9db3-596b-8e4d-e1b0884399f2", "name": "Arkansas Valley Bouldering (Buena Vista)", "rock": "Mount Princeton batholith granite", "confidence": "Medium", "app_rock_type": "granite" }
+      ]
+    },
+    {
+      "id": "roaring-fork-colorado-river",
+      "name": "Roaring Fork and the Colorado River (Glenwood, Rifle)",
+      "towns": "Glenwood Springs, Carbondale, Redstone, Rifle, Parachute",
+      "elevation_band": "valley floor to montane (about 5,300 to 8,000 ft)",
+      "top_level_areas": [
+        { "area_id": "e47011e8-0189-55d7-bf00-665ce3c108f4", "name": "Glenwood Springs" },
+        { "area_id": "ebe9235e-a40c-5b97-b769-65db0bdd0cdc", "name": "Rifle" },
+        { "area_id": "7c7b6640-0c0f-5374-89da-91947667afec", "name": "Carbondale Area" },
+        { "area_id": "c0dddfac-be5c-5b06-8b9d-c9aeaba1bb28", "name": "Gold Butte" },
+        { "area_id": "b5b19f82-b66f-542e-83ac-43dc31eea5bc", "name": "Parachute/ Battlement Mesa" }
+      ],
+      "key_crags": [
+        { "area_id": "22dac198-10d8-5ebf-94d5-6e503a0753a0", "name": "Rifle Mountain Park", "rock": "Leadville Formation limestone; tufa sector seeps for months", "confidence": "High", "app_rock_type": "limestone_dense" },
+        { "area_id": "fd4cfe65-eea3-59b9-9a7b-8401d6c7fbe5", "name": "Glenwood Canyon", "rock": "Paleozoic limestone over Precambrian granite", "confidence": "Low", "app_rock_type": null }
+      ]
+    },
+    {
+      "id": "northwest",
+      "name": "Northwest (Steamboat and Moffat County)",
+      "towns": "Steamboat Springs, Craig, Maybell",
+      "elevation_band": "high desert to montane (about 6,000 to 9,000 ft)",
+      "top_level_areas": [
+        { "area_id": "b236888f-6508-5090-b7c2-7d663f594c21", "name": "Steamboat Springs" },
+        { "area_id": "b8c6d1c1-00e9-5f5c-879e-da964ab33871", "name": "Irish Canyon" },
+        { "area_id": "8cf645bc-93a3-5af3-9272-4e63f4b8249d", "name": "Cross Mountain Boulders" },
+        { "area_id": "94d5c581-42ff-574c-a4f3-3caf4d696212", "name": "Wild Mountain" }
+      ],
+      "key_crags": []
+    },
+    {
+      "id": "grand-valley",
+      "name": "Grand Valley and Unaweep",
+      "towns": "Grand Junction, Fruita, Palisade, Gateway",
+      "elevation_band": "desert (about 4,500 to 7,000 ft)",
+      "top_level_areas": [
+        { "area_id": "e8ca6047-b04f-5bd0-afb7-9b485b643d4f", "name": "Grand Junction Area" }
+      ],
+      "key_crags": [
+        { "area_id": "4246501c-a558-5494-8fdc-ef635bbb8bbb", "name": "Unaweep Canyon", "rock": "Precambrian granite and gneiss with quartz monzonite (bouldering on Dakota sandstone)", "confidence": "High", "app_rock_type": null },
+        { "area_id": "ad22b47b-28bf-545c-bb26-55da9f0f1805", "name": "Colorado National Monument", "rock": "Wingate sandstone towers", "confidence": "High", "app_rock_type": "sandstone_eolian" }
+      ]
+    },
+    {
+      "id": "gunnison",
+      "name": "Gunnison, Crested Butte and the Black Canyon",
+      "towns": "Gunnison, Crested Butte, Almont, Montrose",
+      "elevation_band": "high valley to montane (about 6,500 to 9,500 ft)",
+      "top_level_areas": [
+        { "area_id": "933b93aa-def6-5be5-b363-1d4e2f419e6d", "name": "Gunnison" },
+        { "area_id": "113d4290-10ae-567d-9c9a-1f82a91254ec", "name": "Crested Butte" },
+        { "area_id": "cc3bc8be-680d-5a95-ab15-8d4451e03de2", "name": "Montrose" },
+        { "area_id": "bf29a20c-bed2-5260-959e-09edc4779149", "name": "Silver Basin" }
+      ],
+      "key_crags": [
+        { "area_id": "7cd236cb-81e4-5703-b5e4-feba063bf509", "name": "Hartman Rocks", "rock": "granite", "confidence": "Medium", "app_rock_type": "granite" },
+        { "area_id": "fac948d7-629b-5e2a-82de-bd9078f25a68", "name": "Taylor Canyon", "rock": "Precambrian granite", "confidence": "Low", "app_rock_type": null },
+        { "area_id": "dc27c11e-06d3-52cb-bad8-b773996ce911", "name": "Black Canyon of the Gunnison", "rock": "Precambrian gneiss and schist with pegmatite bands; long, serious", "confidence": "High", "app_rock_type": "gneiss_schist" }
+      ]
+    },
+    {
+      "id": "san-juans-southwest",
+      "name": "San Juans and the Southwest",
+      "towns": "Durango, Telluride, Ouray, Silverton, Pagosa Springs, Cortez, Naturita",
+      "elevation_band": "desert canyons to alpine (about 5,000 to 12,000 ft)",
+      "top_level_areas": [
+        { "area_id": "02e602df-28d4-5855-a2c9-cf88fb257589", "name": "Durango" },
+        { "area_id": "d91c72a2-88f4-56ed-b35c-d265d2fb0139", "name": "Telluride/Norwood area" },
+        { "area_id": "717cecfb-6a7b-55df-b2cf-b847e05f2faf", "name": "Ouray vicinity (rock)" },
+        { "area_id": "9e4021d7-d9d8-5778-9eeb-fd3f6937f11f", "name": "Silverton area" },
+        { "area_id": "d1afba1d-6cc9-597f-acb2-c9eb2afac5cf", "name": "Pagosa Springs" },
+        { "area_id": "e29bae57-b81b-5cbd-8843-8d85fcfb24d2", "name": "Four Corners Area" },
+        { "area_id": "900e6b35-1080-560d-a3e7-747b48b3a3b5", "name": "Naturita and Paradox Valley" },
+        { "area_id": "4c7f04e3-f44e-5788-81c2-daf999b54dba", "name": "Blue Lakes" },
+        { "area_id": "71dd7db5-4353-5db6-947f-fee549d1fbc7", "name": "Handies Peak" }
+      ],
+      "key_crags": [
+        { "area_id": "aa7b9a02-977d-5d53-a1f0-c1d50038f7e0", "name": "East Animas", "rock": "sedimentary (limestone and sandstone)", "confidence": "Low", "app_rock_type": null },
+        { "area_id": "0965de5d-32d3-55f5-a658-36aa1339adfd", "name": "Ophir", "rock": "igneous intrusive", "confidence": "Low", "app_rock_type": null }
+      ]
+    },
+    {
+      "id": "san-luis-valley",
+      "name": "San Luis Valley",
+      "towns": "Del Norte, Monte Vista, Crestone",
+      "elevation_band": "high valley (about 7,600 to 9,000 ft)",
+      "top_level_areas": [
+        { "area_id": "92aee1a4-38ce-5e78-a3cd-d9e4b479dafb", "name": "San Luis Valley" },
+        { "area_id": "e0162778-ea07-592e-b9d6-81e69ec3278f", "name": "Crestone" }
+      ],
+      "key_crags": [
+        { "area_id": "0c8b0917-f7a8-5231-ba0e-115de4cce692", "name": "Penitente Canyon", "rock": "Fish Canyon Tuff, densely welded; huecos hold water", "confidence": "High", "app_rock_type": "tuff_welded" }
+      ]
+    },
+    {
+      "id": "eastern-plains",
+      "name": "Eastern plains",
+      "towns": "La Junta, Briggsdale",
+      "elevation_band": "plains (about 4,300 to 5,000 ft)",
+      "top_level_areas": [
+        { "area_id": "99c34693-079d-5a18-acbb-68b6b6b24563", "name": "Vogel Canyon" },
+        { "area_id": "04a67b54-0143-5b86-a814-f3f833801fec", "name": "Pawnee Grasslands" }
+      ],
+      "key_crags": []
+    },
+    {
+      "id": "statewide-alpine-ice",
+      "name": "Statewide alpine rock and ice (OpenBeta groups by discipline, not place)",
+      "towns": "RMNP, Mt. Evans (Blue Sky), Indian Peaks, San Juans, Sangre de Cristo, Elks",
+      "elevation_band": "alpine (11,000 to 14,000 ft)",
+      "top_level_areas": [
+        { "area_id": "b8bc6400-2efc-577d-b6a6-c5367641fd44", "name": "Alpine Rock" },
+        { "area_id": "1fa8fb4e-3301-5cfc-94e0-0401fe922f56", "name": "CO Ice & Mixed" }
+      ],
+      "key_crags": [
+        { "area_id": "1621a45a-659f-5708-9ba0-bc0a295bfc73", "name": "RMNP - Rock", "rock": "granite (Longs Peak, the Diamond)", "confidence": "Medium", "app_rock_type": null },
+        { "area_id": "c6051197-c75e-5ab8-98ca-5474c5cb2597", "name": "Mt. Evans", "rock": "granite", "confidence": "Medium", "app_rock_type": null }
+      ]
+    }
+  ],
+  "colorado_box": { "_about": "Colorado (37-41 N, 102.04-109.06 W) with 0.02 degrees of margin so border crags stay in. The test and the map both read this one box.", "south": 36.98, "north": 41.02, "west": -109.08, "east": -102.02 },
+  "pins_outside_colorado": {
+    "_about": "OpenBeta areas in the Colorado snapshot whose point is outside colorado_box. /add saves that point and fetches weather there. Each is a repin candidate for climbingAreaRepins.ts once someone knows where the rock is; the test fails when this set changes, so a re-pull that fixes or adds one is noticed.",
+    "area_ids": [
+      { "area_id": "d1afba1d-6cc9-597f-acb2-c9eb2afac5cf", "name": "Pagosa Springs", "pinned": "36.978, -106.938", "why": "about 30 km south of the town, just over the New Mexico line" },
+      { "area_id": "5f8c7aac-9c6a-55d5-ad3a-0d400778585a", "name": "X Rock (under Durango)", "pinned": "37.361, -109.478", "why": "in Utah, about 35 km west of the state line; 58 climbs, the largest of these" },
+      { "area_id": "1164e44f-6bad-5043-9f09-b68352409f11", "name": "Dihedrals (under X Rock)", "pinned": "37.761, -122.413", "why": "San Francisco: a default or mistyped point" },
+      { "area_id": "e5afe488-5c0d-5280-af63-10e0b03cb544", "name": "New Dark Ages Crag (under Pagosa Springs)", "pinned": "31.573, -106.550", "why": "near El Paso, about 600 km south" },
+      { "area_id": "96b4fe10-2725-51d8-ac2d-e59ca3e07218", "name": "Baby Turtle (under Turtle Rocks, Baby Turtle, and The Corridor)", "pinned": "42.427, -105.915", "why": "central Wyoming" },
+      { "area_id": "d9327266-d608-50b2-9567-d3c3065e0108", "name": "Main Wall (under Alpine Lite Cliffs)", "pinned": "36.613, -105.631", "why": "northern New Mexico, about 45 km south of the line" },
+      { "area_id": "6e1e8c69-2b4c-572d-b539-4dd7f1766be4", "name": "Innuendo Spire (under Alpine Lite Cliffs)", "pinned": "36.613, -105.631", "why": "same point as Main Wall" },
+      { "area_id": "010afd15-b71d-51d9-90cd-8301ec04aebe", "name": "Sunset Boulder (under Jurassic Park - Lily Lake)", "pinned": "36.820, -102.951", "why": "Oklahoma panhandle / NM corner" },
+      { "area_id": "beb3916d-8d15-5269-9e74-541a377dfe5c", "name": "Cottonwood Canyon / Fisher Creek (under Gateway)", "pinned": "38.734, -109.152", "why": "about 8 km into Utah; may be correct, the canyon drains across the line" }
+    ]
+  }
+}

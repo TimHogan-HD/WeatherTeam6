@@ -65,6 +65,8 @@ const WEB = `http://localhost:${WEB_PORT}`
 const VIEWPORT = { width: 480, height: 1000 }
 /** A transparent 1×1 PNG, the answer to a radar tile a replayed run cannot fetch. */
 const BLANK_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
+/** IEM's radar tiles; the group is the frame's layer name, which carries its time. */
+const RADAR_TILES = /mesonet\.agron\.iastate\.edu\/cache\/tile\.py\/1\.0\.0\/([^/]+)\//
 /** How long `screen()` lets a full-page capture run: three times the slowest seen on CI (26 s). */
 const SCREENSHOT_TIMEOUT_MS = 90_000
 /** A `screen()` slower than this logs where its time went. */
@@ -354,6 +356,16 @@ async function run(): Promise<void> {
     if (userId === null) throw new Error('could not create the throwaway user')
 
     const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2 })
+    // A replayed run moves radar frames' times to today, frames IEM may not have yet: a
+    // tape recorded at 00:30 UTC replays that morning as tomorrow's 00:30, and IEM 503s
+    // it. So every IEM tile is answered blank from the first screen, on every page of the
+    // context; the bar's Map screen opens radar long before step 3m (#777). A live run
+    // fetches them.
+    if (REPLAY) {
+      await context.route(RADAR_TILES, (route) =>
+        route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from(BLANK_PNG, 'base64') }),
+      )
+    }
     const page = await context.newPage()
 
     // Collected per screen, then reset.
@@ -1274,14 +1286,9 @@ async function run(): Promise<void> {
     // It runs on the dev server, so the production CSP is not applied here.
     // Radar is on when the tab opens: the timeline names the frame's time, and
     // the tiles asked for are that frame's, so both are watched from before the
-    // page loads. A replayed run moves the frames' dates to today, frames IEM may
-    // not have, so every IEM tile is answered blank here; a live run fetches them.
-    const radarTiles = /mesonet\.agron\.iastate\.edu\/cache\/tile\.py\/1\.0\.0\/([^/]+)\//
-    if (REPLAY) {
-      await page.route(radarTiles, (route) =>
-        route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from(BLANK_PNG, 'base64') }),
-      )
-    }
+    // page loads. A replayed run answers every IEM tile blank (where the context
+    // is made); a live run fetches them.
+    const radarTiles = RADAR_TILES
     const radarStamps = new Set<string>()
     const radarFailures: string[] = []
     const watchRadar = (r: { url(): string; status(): number }) => {
