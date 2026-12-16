@@ -27,6 +27,7 @@
     "probe:models": "tsx src/scripts/probeModels.ts",
     "guidebook:pull": "tsx src/scripts/pullGuidebook.ts",
     "climbing:pull": "tsx src/scripts/pullClimbingAreas.ts",
+    "regions:map": "tsx src/scripts/buildColoradoMap.ts",
     "sun:walls": "tsx src/scripts/buildSunWalls.ts",
     "check:auth": "tsx src/scripts/checkAuth.ts",
     "check:invites": "tsx src/scripts/checkInvites.ts",
