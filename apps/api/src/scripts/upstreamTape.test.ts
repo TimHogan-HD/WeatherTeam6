@@ -61,6 +61,28 @@ describe('tapeKey', () => {
     expect([...misses]).toEqual([url])
   })
 
+  it("rebuilds the month a replay on the 1st asks for from a tape recorded mid-month", async () => {
+    const daily = (y: number, m: number) => `https://mesonet.agron.iastate.edu/api/1/daily.json?station=WI-PC-38&network=WI_COCORAHS&year=${y}&month=${m}`
+    const row = (date: string) => ({ station: 'WI-PC-38', date, precip: 0.1 })
+    // Recorded on the 16th: the window stays in December, so only December was asked.
+    const tape: Tape = {
+      recordedOn: '2026-12-16',
+      entries: [{ key: tapeKey(daily(2026, 12), '2026-12-16'), status: 200, contentType: 'application/json', body: JSON.stringify({ data: ['2026-12-01', '2026-12-10', '2026-12-16'].map(row) }) }],
+    }
+    // Replayed on 2027-01-01 (16 days on): the window reaches back into December.
+    const misses = new Set<string>()
+    const play = replayingFetch(fetch, tape, '2027-01-01', misses)
+    const dec = (await (await play(daily(2026, 12))).json()) as { data: { date: string }[] }
+    const jan = (await (await play(daily(2027, 1))).json()) as { data: { date: string }[] }
+    expect(dec.data.map((r) => r.date)).toEqual(['2026-12-17', '2026-12-26'])
+    expect(jan.data.map((r) => r.date)).toEqual(['2027-01-01'])
+    expect(misses.size).toBe(0)
+    // A station the tape never held is still a miss.
+    const other = daily(2026, 12).replace('WI-PC-38', 'MN-CG-37')
+    expect((await play(other)).status).toBe(404)
+    expect([...misses]).toEqual([other])
+  })
+
   it('replays a tape recorded with exact fixes under the rounded key', async () => {
     const tape: Tape = {
       recordedOn: '2026-10-26',

@@ -161,6 +161,38 @@ export function recordingFetch(realFetch: typeof fetch, tape: Tape): typeof fetc
   }
 }
 
+/** A `daily.json` key: one station's volunteer reports for one month (`cocorahsGauge.ts`). */
+const IEM_MONTH_KEY = /\/api\/1\/daily\.json\?.*month=@M[+-]\d+/
+
+/**
+ * A month of a station's volunteer reports, rebuilt from every month of that station
+ * the tape holds: each recorded body moved `days` later, its rows pooled and kept to
+ * the month asked. The app asks one `daily.json` per month its six-day window touches,
+ * so a tape recorded mid-month holds one month while a replay on the 1st to the 6th
+ * asks for two; keying on the month alone made those days fail every run. Null when
+ * the tape holds no month of that station.
+ */
+function volunteerMonth(url: string, key: string, tape: Tape, days: number): Response | null {
+  const station = key.replace(/month=@M[+-]\d+/, '')
+  const recorded = tape.entries.filter((e) => e.status === 200 && IEM_MONTH_KEY.test(e.key) && e.key.replace(/month=@M[+-]\d+/, '') === station)
+  if (recorded.length === 0) return null
+  const q = new URL(url).searchParams
+  const prefix = `${q.get('year') ?? ''}-${(q.get('month') ?? '').padStart(2, '0')}-`
+  const seen = new Set<string>()
+  const rows: unknown[] = []
+  for (const e of recorded) {
+    const body = JSON.parse(shiftBody(e.body, tape.recordedOn, days)) as { data?: unknown }
+    if (!Array.isArray(body.data)) continue
+    for (const row of body.data as { date?: unknown }[]) {
+      const date = typeof row.date === 'string' ? row.date : ''
+      if (!date.startsWith(prefix) || seen.has(date)) continue
+      seen.add(date)
+      rows.push(row)
+    }
+  }
+  return new Response(JSON.stringify({ data: rows }), { status: 200, headers: { 'content-type': 'application/json' } })
+}
+
 /**
  * Serves non-local requests from `tape`, moved to `today`. A request the tape
  * does not hold gets a 404, which the app does not retry, and its URL goes on
@@ -173,7 +205,14 @@ export function replayingFetch(realFetch: typeof fetch, tape: Tape, today: strin
   return async (input, init) => {
     const url = requestUrl(input)
     if (!onTape(url)) return realFetch(input, init)
-    const entry = byKey.get(tapeKey(url, today))
+    const key = tapeKey(url, today)
+    if (IEM_MONTH_KEY.test(key)) {
+      const month = volunteerMonth(url, key, tape, days)
+      if (month !== null) return month
+      misses.add(url)
+      return new Response('not on the tape', { status: 404 })
+    }
+    const entry = byKey.get(key)
     if (!entry) {
       misses.add(url)
       return new Response('not on the tape', { status: 404 })
