@@ -105,7 +105,7 @@
         { "area_id": "1fcf5f72-53f8-5472-b077-93ece5656dae", "name": "St. Charles River Canyon" }
       ],
       "key_crags": [
-        { "area_id": "198facc2-f25b-5ee9-a386-df4e3c4c5ee2", "name": "Shelf Road", "rock": "pocketed limestone of the Ordovician Manitou and Fremont limestones: 12 of 15 Shelf walls map in that unit, which also holds the Harding sandstone (Tweto 1979); brittle (trad gear blows out), dries within hours", "confidence": "High", "app_rock_type": null },
+        { "area_id": "198facc2-f25b-5ee9-a386-df4e3c4c5ee2", "name": "Shelf Road", "rock": "pocketed limestone of the Ordovician Manitou and Fremont limestones: 12 of 15 Shelf walls map in that unit, which also holds the Harding sandstone (Tweto 1979); brittle (trad gear blows out), dries within hours", "confidence": "High", "app_rock_type": "limestone" },
         { "area_id": "0bd36e88-81be-51e0-b1ff-105fda88468b", "name": "Garden of the Gods", "rock": "porous, fragile sandstone that varies by fin, the Fountain parts firmer; chalk banned, free annual permit, never climb it wet", "confidence": "High", "app_rock_type": null },
         { "area_id": "6739ddfc-0780-59ce-8f38-1afbf957a9a2", "name": "North Cheyenne Canyon", "rock": "mostly Pikes Peak granite, better higher up the canyon; free city permit", "confidence": "High", "app_rock_type": "granite" }
       ]
