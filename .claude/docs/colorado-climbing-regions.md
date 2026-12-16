@@ -127,7 +127,7 @@ face every way, so aspect matters more than the crag.
 
 | Key crag | Rock | Conf. | App stores |
 | --- | --- | --- | --- |
-| Shelf Road (1,196) | pocketed limestone, brittle, dries within hours ([BLM](https://www.blm.gov/visit/shelf-road-sites), [ClimbingHouse](https://climbinghouse.com/shelf-road-rock-guide/)); flat-lying bands about 500 million years old ([SummitPost](https://www.summitpost.org/shelf-road/827139)) | High | **picker** |
+| Shelf Road (1,196) | pocketed limestone, brittle, dries within hours ([BLM](https://www.blm.gov/visit/shelf-road-sites), [ClimbingHouse](https://climbinghouse.com/shelf-road-rock-guide/)); flat-lying bands about 500 million years old ([SummitPost](https://www.summitpost.org/shelf-road/827139)) | High | limestone |
 | Garden of the Gods (180) | porous, fragile sandstone varying by fin, the Fountain parts firmer; never climb it wet; chalk banned; free annual permit ([city](https://coloradosprings.gov/GOG), [MP](https://www.mountainproject.com/area/105744301/garden-of-the-gods)) | High | **picker** |
 | North Cheyenne Canyon (133) | mostly Pikes Peak granite, better higher up; free city permit ([MP](https://www.mountainproject.com/area/105744346/north-cheyenne-canyon)) | High | granite |
 
@@ -139,7 +139,8 @@ Precambrian ([Earthly Musings](https://earthly-musings.blogspot.com/2012/08/)). 
 is the **Manitou and Fremont limestones (High)**, not Rifle's Mississippian Leadville, which is
 missing from eastern Fremont County ([Cañon City Geology Club](https://www.canoncitygeologyclub.com/uploads/4/5/5/2/45523343/short_version_-_overview_of_local_stratigraphy.pdf)).
 Both are partly dolomitized elsewhere ([Wikipedia: Manitou](https://en.wikipedia.org/wiki/Manitou_Limestone)),
-so `limestone` against `limestone_dense` or `dolomite` is still a judgement.
+so the owner chose plain `limestone` (2026-12-16), not Rifle's `limestone_dense`; `AREA_ROCK`
+locks it for every Shelf wall.
 
 ### 7. Central mountains (16 areas: Buena Vista 588, Independence Pass 737, Eagle/Vail 370, 10 Mile Canyon 114, Keystone 152 and small ones)
 
@@ -184,7 +185,8 @@ Rose Dome (Grand County) is quartz-feldspar with nubbins.
 | Unaweep Canyon (2,721) | low-grade metamorphic granite and gneiss, the same basement as the Black Canyon, with quartz monzonite and pegmatite; solid to blocky without warning ([MP](https://www.mountainproject.com/area/106571734/main-canyon-unaweep-granite)); bouldering on Dakota sandstone | High | **picker** |
 | Colorado National Monument (201) | Wingate sandstone towers | High | sandstone_eolian |
 
-Unaweep is the second-largest area in the state by routes and has no rock lock.
+Unaweep is the second-largest area in the state by routes and has no rock lock, by the owner's
+choice (2026-12-16).
 
 ### 11. Gunnison, Crested Butte and the Black Canyon (Gunnison 706 · Montrose 77 · Crested Butte 55 · Silver Basin 4)
 
@@ -244,12 +246,11 @@ sub-area's own point; the top-level point (39.34, -106.26) is the middle of nowh
 
 For the owner to decide; nothing here was changed.
 
-- **Rock locks the research already backs**: Shelf Road (limestone, High) and Unaweep
-  (granite and gneiss, High) are two of the five largest areas and still go to the picker.
-  Shelf is the Ordovician Manitou and Fremont limestones, so which `limestone*` value it takes is a
-  judgement. One-rock crags now High that also go to the picker: Castlewood (conglomerate),
-  East Animas, X Rock and Vogel Canyon (sandstone), Cascade Canyon (limestone), Naturita
-  (Wingate, like Colorado National Monument's `sandstone_eolian`).
+- **Unaweep stays on the picker** (owner, 2026-12-16): its rock runs from solid granite to blocky
+  gneiss without warning. Shelf Road is locked as `limestone`. One-rock crags now High that
+  also go to the picker: Castlewood (conglomerate), East Animas, X Rock and Vogel Canyon
+  (sandstone), Cascade Canyon (limestone), Naturita (Wingate, like Colorado National Monument's
+  `sandstone_eolian`).
 - **Nine bad pins** (above): each a repin with a researched point, or left alone.
 - `apps/api/src/scripts/seedCrags.json` gives Clear Creek Canyon `"granite"` under the id
   `ob-red-rocks-co`; `KNOWN_CRAGS` says `gneiss_schist`. No code reads the file (grep,

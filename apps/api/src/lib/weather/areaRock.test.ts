@@ -37,6 +37,15 @@ describe('AREA_ROCK', () => {
     expect(at('*Arkansas Valley Bouldering')).toBe('granite')
   })
 
+  it('every Shelf Road wall is limestone, and Canon City around it stays unlocked', () => {
+    const shelf = ALL.find((x) => x.name === 'Shelf Road')
+    if (shelf === undefined) throw new Error('no Shelf Road')
+    const walls = ALL.filter((x) => x.parent_id === shelf.uuid)
+    expect(walls.length).toBeGreaterThan(10)
+    for (const w of walls) expect(areaRockAt(w.lat, w.lon)?.rock_type ?? null, w.name).toBe('limestone')
+    expect(searchClimbingAreas('canon city')[0]?.climbing_area?.rock ?? null).toBeNull()
+  })
+
   it('a save at an area’s own point is locked; a pin a kilometre away is not', () => {
     const cat = ALL.find((a) => a.name === 'Cat Wall')
     if (cat === undefined) throw new Error('no Cat Wall')
