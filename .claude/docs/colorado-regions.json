@@ -105,7 +105,7 @@
         { "area_id": "1fcf5f72-53f8-5472-b077-93ece5656dae", "name": "St. Charles River Canyon" }
       ],
       "key_crags": [
-        { "area_id": "198facc2-f25b-5ee9-a386-df4e3c4c5ee2", "name": "Shelf Road", "rock": "pocketed limestone about 500 million years old (Ordovician sea floor), flat-lying bands up to about 80 ft; brittle (trad gear blows out), dries within hours; formation not named by any source found", "confidence": "High", "app_rock_type": null },
+        { "area_id": "198facc2-f25b-5ee9-a386-df4e3c4c5ee2", "name": "Shelf Road", "rock": "pocketed limestone about 500 million years old (Ordovician sea floor), flat-lying bands up to about 80 ft; brittle (trad gear blows out), dries within hours; the region's cliff-forming units are the Ordovician Manitou and Fremont dolomites, and the Leadville is missing in eastern Fremont County; which one Shelf is, no source says", "confidence": "High", "app_rock_type": null },
         { "area_id": "0bd36e88-81be-51e0-b1ff-105fda88468b", "name": "Garden of the Gods", "rock": "porous, fragile sandstone that varies by fin, the Fountain parts firmer; chalk banned, free annual permit, never climb it wet", "confidence": "High", "app_rock_type": null },
         { "area_id": "6739ddfc-0780-59ce-8f38-1afbf957a9a2", "name": "North Cheyenne Canyon", "rock": "mostly Pikes Peak granite, better higher up the canyon; free city permit", "confidence": "High", "app_rock_type": "granite" }
       ]
@@ -167,7 +167,9 @@
         { "area_id": "8cf645bc-93a3-5af3-9272-4e63f4b8249d", "name": "Cross Mountain Boulders" },
         { "area_id": "94d5c581-42ff-574c-a4f3-3caf4d696212", "name": "Wild Mountain" }
       ],
-      "key_crags": []
+      "key_crags": [
+        { "area_id": "c4f65c37-69eb-5503-a839-2f4fd7423342", "name": "Blob Rock (Fish Creek Falls)", "rock": "hard metamorphic rock, very slippery when wet; type not named", "confidence": "Medium", "app_rock_type": null }
+      ]
     },
     {
       "id": "grand-valley",
@@ -217,12 +219,14 @@
       ],
       "key_crags": [
         { "area_id": "aa7b9a02-977d-5d53-a1f0-c1d50038f7e0", "name": "East Animas", "rock": "sandstone", "confidence": "High", "app_rock_type": null },
-        { "area_id": "0965de5d-32d3-55f5-a658-36aa1339adfd", "name": "Ophir", "rock": "granitic igneous rock on the Ophir Wall; locally called diorite or rhyolite, composition disputed", "confidence": "Medium", "app_rock_type": null },
+        { "area_id": "0965de5d-32d3-55f5-a658-36aa1339adfd", "name": "Ophir", "rock": "granitic igneous rock on the Ophir Wall; mapped rock within 3 km is granodiorite and quartz monzonite (also gabbro, rhyolite); climbers say granite or rhyolite", "confidence": "Medium", "app_rock_type": null },
         { "area_id": "2b65208f-82b7-59d8-a799-234c4dd18875", "name": "Cascade Canyon", "rock": "steep limestone sport", "confidence": "High", "app_rock_type": null },
         { "area_id": "f49c0c78-6de8-5f83-a757-77dab32d2f4d", "name": "Golf Wall", "rock": "steep limestone sport", "confidence": "Medium", "app_rock_type": null },
         { "area_id": "5f8c7aac-9c6a-55d5-ad3a-0d400778585a", "name": "X Rock", "rock": "soft sandstone", "confidence": "High", "app_rock_type": null },
         { "area_id": "900e6b35-1080-560d-a3e7-747b48b3a3b5", "name": "Naturita and Paradox Valley", "rock": "Wingate sandstone cracks and towers (Navajo at 16-Z, Dakota at Atomic Energy Crag)", "confidence": "High", "app_rock_type": null },
-        { "area_id": "717cecfb-6a7b-55df-b2cf-b847e05f2faf", "name": "Ouray vicinity (rock)", "rock": "mixed: quartzite (Waterfall Wall), sandstone cut by a basalt dike, crumbly welded tuff (Camp Bird)", "confidence": "Medium", "app_rock_type": null }
+        { "area_id": "717cecfb-6a7b-55df-b2cf-b847e05f2faf", "name": "Ouray vicinity (rock)", "rock": "mixed: quartzite (Waterfall Wall), sandstone cut by a basalt dike, crumbly welded tuff (Camp Bird)", "confidence": "Medium", "app_rock_type": null },
+        { "area_id": "b50ce590-efba-510b-8bf2-29d9b0865b98", "name": "Pillars, The (Pagosa)", "rock": "basalt, quality intermittent", "confidence": "Medium", "app_rock_type": null },
+        { "area_id": "dfd92562-a3f6-5b46-88ac-004be3b1af6c", "name": "Fire and Blood Crag (Pagosa)", "rock": "fine-grained welded tuff, very high quality", "confidence": "Medium", "app_rock_type": null }
       ]
     },
     {

@@ -127,9 +127,12 @@ face every way, so aspect matters more than the crag.
 | Garden of the Gods (180) | porous, fragile sandstone varying by fin, the Fountain parts firmer; never climb it wet; chalk banned; free annual permit ([city](https://coloradosprings.gov/GOG), [MP](https://www.mountainproject.com/area/105744301/garden-of-the-gods)) | High | **picker** |
 | North Cheyenne Canyon (133) | mostly Pikes Peak granite, better higher up; free city permit ([MP](https://www.mountainproject.com/area/105744346/north-cheyenne-canyon)) | High | granite |
 
-No source found names Shelf's formation (Manitou, Fremont, Williams Canyon and Leadville were all
-searched), so which `limestone*` value fits it stays a judgement (**Medium** that it is not
-Rifle's Mississippian Leadville, from the ~500 Ma age).
+No source names the unit Shelf's cliffs are. Around Cañon City the cliff-forming carbonates
+are the Ordovician Manitou and Fremont, both mostly dolomite, and the Leadville is missing from
+eastern Fremont County ([Cañon City Geology Club](https://www.canoncitygeologyclub.com/uploads/4/5/5/2/45523343/short_version_-_overview_of_local_stratigraphy.pdf),
+[Wikipedia: Manitou](https://en.wikipedia.org/wiki/Manitou_Limestone)). So Shelf is **Medium**
+not Rifle's Leadville, and **Low** dolomite rather than limestone: climbers call it limestone,
+and a field check would settle whether `dolomite` fits better than a `limestone*` value.
 
 ### 7. Central mountains (16 areas: Buena Vista 588, Independence Pass 737, Eagle/Vail 370, 10 Mile Canyon 114, Keystone 152 and small ones)
 
@@ -157,8 +160,14 @@ Rifle is `rock-drying-research.md` §4.16's within-crag control for seepage.
 
 ### 9. Northwest (Steamboat Springs 183 · Irish Canyon 26 · Cross Mountain 12 · Wild Mountain 2)
 
-Small and far. Steamboat's crags (Blob Rock, Butcherknife, Seedhouse) have no rock type in any
-source found; Rose Dome (Grand County) is quartz-feldspar with nubbins. No key crag.
+Small and far.
+
+| Key crag | Rock | Conf. | App stores |
+| --- | --- | --- | --- |
+| Blob Rock (Fish Creek Falls, Steamboat) | "hard metamorphic rock", very slippery when wet ([SummitPost](https://www.summitpost.org/blob-rock-5-7-5-11/999276)); the type is not named | Medium | picker |
+
+Butcherknife and Seedhouse have no rock type in any source found; Rose Dome (Grand County) is
+quartz-feldspar with nubbins.
 
 ### 10. Grand Valley and Unaweep (Grand Junction Area 3,666)
 
@@ -187,12 +196,15 @@ Gunnison is one of the coldest valleys in the lower 48 in winter (**Medium**).
 | Cascade Canyon (Durango) | steep limestone sport ([MP](https://mountainproject.com/area/105827468/cascade-canyon)) | High | picker |
 | Golf Wall (Durango) | steep limestone sport (MP, Durango page) | Medium | picker |
 | X Rock (Durango) | soft sandstone ([MP](https://mountainproject.com/area/105820409/x-rock)); pinned in Utah | High | picker |
-| Ophir (151) | "granitic rock" on the Ophir Wall ([MP](https://www.mountainproject.com/area/105807876/ophir)); also called diorite or rhyolite, debated (the USGS quadrangle report refused the fetch) | Medium | picker |
+| Ophir (151) | "granitic rock" on the Ophir Wall ([MP](https://www.mountainproject.com/area/105807876/ophir)); mapped rock within 3 km of the Ophir Needles is granodiorite and quartz monzonite, with gabbro and rhyolite ([Mindat](https://www.mindat.org/feature-5433528.html)); climbers also say rhyolite. The USGS quadrangle report refused the fetch | Medium | picker |
 | Naturita and Paradox Valley (104) | Wingate sandstone cracks and towers, Navajo at 16-Z, Dakota at Atomic Energy Crag ([MP](https://www.mountainproject.com/area/105925205/naturita-and-paradox-valley)) | High | picker |
 | Ouray vicinity (rock) | mixed: quartzite (Waterfall Wall), sandstone cut by a basalt dike, crumbly welded tuff (Camp Bird) ([MP](https://www.mountainproject.com/area/105846105/ouray-vicinity-rock)) | Medium | picker |
+| The Pillars (Pagosa) | basalt, quality intermittent ([MP](https://www.mountainproject.com/area/107659186/the-pillars)) | Medium | picker |
+| Fire and Blood Crag (Pagosa) | fine-grained welded tuff, very high quality (MP, Pagosa page) | Medium | picker |
 
-Durango mixes sandstone and limestone, so its rock belongs on sub-areas. Pagosa Springs' rock is
-not named by any source found. Two of the region's pins are among the nine outside the state.
+Durango and Pagosa both mix rocks, so a lock belongs on sub-areas. Pagosa is volcanic (East Fork
+basalt at Wild River Crag too; Blanco Basin unidentified, "seems like a form of granite"), and
+its top-level pin is on the New Mexico line, though these sub-areas carry their own points. Two of the region's pins are among the nine outside the state.
 
 ### 13. San Luis Valley (San Luis Valley 413 · Crestone 2)
 
