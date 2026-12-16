@@ -6,7 +6,9 @@ This file is the prose around it. The map to look at is `docs/colorado-climbing-
 
 Sources: the OpenBeta snapshot `climbingAreasCo.ts` (route counts below are its cumulative
 `totalClimbs`, last pulled before 2026-12-02), `AREA_ROCK`, `KNOWN_CRAGS`,
-`rock-drying-research.md` §4.9, and the web pages cited inline. Claims are tagged
+`rock-drying-research.md` §4.9, and the web pages cited inline. Every key crag's rock was
+re-checked against those pages on 2026-12-16 (Mountain Project, land agencies, NPS, USGS); none
+was field-checked. Claims are tagged
 **High** (repo-cited or several sources agree), **Medium** (one good source, or well-known
 regional geology), **Low** (inference; check before anything leans on it). None of this
 changes what the app does: rock is the owner's call (`CLAUDE.md`).
@@ -59,11 +61,11 @@ reader chooses. The test fails if that column drifts from the code.
 
 | Key crag | Rock | Conf. | App stores |
 | --- | --- | --- | --- |
-| Poudre Canyon (1,178) | granite with gneiss and schist; quality varies to loose ([MP](https://www.mountainproject.com/area/105744373/poudre-canyon)) | High | picker |
-| Horsetooth Reservoir (324) | Dakota sandstone bouldering ([Wikipedia](https://en.wikipedia.org/wiki/Horsetooth_Reservoir)) | High | picker |
+| Poudre Canyon (1,178) | granite, gneiss and schist, "solid granite to complete choss" ([MP](https://www.mountainproject.com/area/105744373/poudre-canyon)); Greyrock is Log Cabin batholith granite | High | picker |
+| Horsetooth Reservoir (324) | hard Dakota sandstone bouldering ([Wikipedia](https://en.wikipedia.org/wiki/Horsetooth_Reservoir)) | High | picker |
 | Lumpy Ridge (400) | Silver Plume granite | High | granite |
-| Big Thompson Canyon (514) | Precambrian granite and metamorphics | Low | picker |
-| St. Vrain Canyons (654) | granite; Dakota sandstone cliffs NW of Lyons ([MP](https://mountainproject.com/area/105802046/lyons)) | Medium | picker |
+| Big Thompson Canyon (514) | granite and gneiss crags ([MP](https://www.mountainproject.com/area/105744364/big-thompson-canyon)); the canyon crosses every metamorphic zone, low-grade biotite rock at the mouth ([CGS](https://coloradogeologicalsurvey.org/geology/colorado/metamorphic-rocks/)); some rock suspect | Medium | picker |
+| St. Vrain Canyons (654) | granite, Button Rock smoother, South St. Vrain coarser, "superb to choss"; Dakota sandstone cliffs NW of Lyons ([MP](https://www.mountainproject.com/area/105744322/longmont-reservoir-area-aka-buttonrock)) | High | picker |
 
 Estes Park Valley and Fort Collins mix rocks, so `AREA_ROCK` lists only their one-rock
 sub-areas, by design.
@@ -86,24 +88,30 @@ probably over-cautious for Eldorado and the Flatirons.
 | --- | --- | --- | --- |
 | Clear Creek Canyon (1,287) | migmatitic gneiss and gneissic granite | High | gneiss_schist |
 | North Table Mountain / Golden Cliffs (489) | basalt flow | High | basalt |
-| Alderfer/Three Sisters (404) | Precambrian granite/gneiss bouldering | Low | picker |
-| Castlewood Canyon SP (545) | Castle Rock conglomerate | Medium | picker |
+| Alderfer/Three Sisters (404) | granite blocks ([MP](https://www.mountainproject.com/area/106122647/alderferthree-sisters-park)); one aggregator says Silver Plume granite, unconfirmed | Medium | picker |
+| Castlewood Canyon SP (545) | Castle Rock Conglomerate, cobbles cemented by volcanic ash and opal, angular rhyolite clasts ([CPW](https://cpw.state.co.us/placestogo/parks/CastlewoodCanyon/Pages/Geology.aspx)) | High | picker |
 
 Castlewood sits under OpenBeta's "Denver Metropolitan Area Bouldering" (as "Denver South").
 
 ### 4. Front Range high country (nine small areas, 3–104 routes each)
 
 Idaho Springs, Dumont, Empire, Georgetown (Guanella Pass), Silver Plume, Black Hawk, Eldora,
-Rollins Pass, Swamp Rock. Higher and colder than region 3 for the same drive; no key crag
-researched.
+Rollins Pass, Swamp Rock. Higher and colder than region 3 for the same drive.
+
+| Key crag | Rock | Conf. | App stores |
+| --- | --- | --- | --- |
+| Georgetown | granite, the Georgetown Buttress crags to 160 ft ([MP](https://www.mountainproject.com/area/105744355/georgetown)) | Medium | picker |
+| Idaho Springs | gneiss: the district is biotite and granite gneiss, granitic rock sparse (Colorado DNR mining report) | Medium | picker |
+
+Dumont has both granite and gneiss (MP).
 
 ### 5. South Platte (3,019)
 
 | Key crag | Rock | Conf. | App stores |
 | --- | --- | --- | --- |
-| Devil's Head (601) | Pikes Peak granite | Medium | granite |
-| Staunton State Park (317) | Precambrian granite | Medium | granite |
-| Elevenmile Canyon (291) | Pikes Peak granite | Medium | granite |
+| Devil's Head (601) | fine-grained granite ([MP](https://www.mountainproject.com/area/105744261/devils-head)); Pikes Peak batholith by regional geology, no source found | Medium | granite |
+| Staunton State Park (317) | Pikes Peak batholith granite ([CPW](https://cpw.state.co.us/placestogo/parks/Staunton/Pages/Nature.aspx)) | High | granite |
+| Elevenmile Canyon (291) | Pikes Peak batholith granite, pink weathering gray, solid ([SummitPost](https://summitpost.org/elevenmile-canyon/195711)) | High | granite |
 | Cathedral Spires (177) | Pikes Peak granite | Medium | granite |
 | Buffalo Creek (209) | Pikes Peak granite | Medium | granite |
 | Turkey Rocks (125) | Pikes Peak granite, southerly aspect | High | granite |
@@ -115,16 +123,27 @@ face every way, so aspect matters more than the crag.
 
 | Key crag | Rock | Conf. | App stores |
 | --- | --- | --- | --- |
-| Shelf Road (1,196) | pocketed limestone, brittle ([BLM](https://www.blm.gov/visit/shelf-road-sites), [ClimbingHouse](https://climbinghouse.com/shelf-road-rock-guide/)) | High | **picker** |
-| Garden of the Gods (180) | Lyons and Fountain sandstone; chalk banned, permit, fragile wet | Medium | **picker** |
-| North Cheyenne Canyon (133) | Pikes Peak granite | Medium | granite |
+| Shelf Road (1,196) | pocketed limestone, brittle, dries within hours ([BLM](https://www.blm.gov/visit/shelf-road-sites), [ClimbingHouse](https://climbinghouse.com/shelf-road-rock-guide/)); flat-lying bands about 500 million years old ([SummitPost](https://www.summitpost.org/shelf-road/827139)) | High | **picker** |
+| Garden of the Gods (180) | porous, fragile sandstone varying by fin, the Fountain parts firmer; never climb it wet; chalk banned; free annual permit ([city](https://coloradosprings.gov/GOG), [MP](https://www.mountainproject.com/area/105744301/garden-of-the-gods)) | High | **picker** |
+| North Cheyenne Canyon (133) | mostly Pikes Peak granite, better higher up; free city permit ([MP](https://www.mountainproject.com/area/105744346/north-cheyenne-canyon)) | High | granite |
+
+No source names the unit Shelf's cliffs are. Around Cañon City the cliff-forming carbonates
+are the Ordovician Manitou and Fremont, both mostly dolomite, and the Leadville is missing from
+eastern Fremont County ([Cañon City Geology Club](https://www.canoncitygeologyclub.com/uploads/4/5/5/2/45523343/short_version_-_overview_of_local_stratigraphy.pdf),
+[Wikipedia: Manitou](https://en.wikipedia.org/wiki/Manitou_Limestone)). So Shelf is **Medium**
+not Rifle's Leadville, and **Low** dolomite rather than limestone: climbers call it limestone,
+and a field check would settle whether `dolomite` fits better than a `limestone*` value.
 
 ### 7. Central mountains (16 areas: Buena Vista 588, Independence Pass 737, Eagle/Vail 370, 10 Mile Canyon 114, Keystone 152 and small ones)
 
 | Key crag | Rock | Conf. | App stores |
 | --- | --- | --- | --- |
-| Independence Pass (737) | compact granite with gneiss at the Grotto Wall ([MP](https://www.mountainproject.com/area/105744331/independence-pass)) | High | picker |
-| Arkansas Valley Bouldering (209) | Mount Princeton batholith granite | Medium | granite |
+| Independence Pass (737) | "a sometimes confounding mixture of compact granite and metamorphosed gneiss" ([MP](https://www.mountainproject.com/area/105744331/independence-pass)) | High | picker |
+| Arkansas Valley Bouldering (209) | mostly Mount Princeton batholith quartz monzonite, crumbly where geothermally altered ([MP](https://www.mountainproject.com/area/121336797/chalk-creek-canyon), [USGS](https://pubs.usgs.gov/bul/1864/report.pdf)) | Medium | granite |
+| Nathrop Blocks (under it) | Sugarloaf rhyolite, Oligocene ([MP](https://www.mountainproject.com/area/109135042/nathrop-blocks)) | Medium | **granite** |
+
+**The one place the app's stored rock disagrees with the research**: `AREA_ROCK` locks all of
+Buena Vista to granite, so Nathrop Blocks saves as granite although it is rhyolite.
 
 Summer climbing above 8,000 ft. Fairplay and Grand County sit here as the nearest fit.
 
@@ -133,19 +152,28 @@ Summer climbing above 8,000 ft. Fairplay and Grand County sit here as the neares
 | Key crag | Rock | Conf. | App stores |
 | --- | --- | --- | --- |
 | Rifle Mountain Park (452) | Leadville limestone; the tufa sector seeps for months | High | limestone_dense |
-| Glenwood Canyon (225) | Paleozoic limestone over Precambrian granite | Low | picker |
+| Glenwood Canyon (225) | three rocks: limestone at Puoux (west end), Precambrian granite mid-canyon (No Name Canyon), hard banded quartzite at Dead Horse Crag ([MP](https://mountainproject.com/area/105744430/glenwood-canyon), [Puoux](https://www.mountainproject.com/area/105745594/puoux), [Dead Horse](https://www.mountainproject.com/area/106075001/dead-horse-crag)) | High | picker |
+
+Glenwood is a parent that mixes rocks, so a lock belongs on its sub-areas, not on it.
 
 Rifle is `rock-drying-research.md` §4.16's within-crag control for seepage.
 
 ### 9. Northwest (Steamboat Springs 183 · Irish Canyon 26 · Cross Mountain 12 · Wild Mountain 2)
 
-Small and far; no key crag researched.
+Small and far.
+
+| Key crag | Rock | Conf. | App stores |
+| --- | --- | --- | --- |
+| Blob Rock (Fish Creek Falls, Steamboat) | "hard metamorphic rock", very slippery when wet ([SummitPost](https://www.summitpost.org/blob-rock-5-7-5-11/999276)); the type is not named | Medium | picker |
+
+Butcherknife and Seedhouse have no rock type in any source found; Rose Dome (Grand County) is
+quartz-feldspar with nubbins.
 
 ### 10. Grand Valley and Unaweep (Grand Junction Area 3,666)
 
 | Key crag | Rock | Conf. | App stores |
 | --- | --- | --- | --- |
-| Unaweep Canyon (2,721) | Precambrian granite and gneiss, quartz monzonite; bouldering on Dakota sandstone ([MP](https://www.mountainproject.com/area/105744400/unaweep-canyon)) | High | **picker** |
+| Unaweep Canyon (2,721) | low-grade metamorphic granite and gneiss, the same basement as the Black Canyon, with quartz monzonite and pegmatite; solid to blocky without warning ([MP](https://www.mountainproject.com/area/106571734/main-canyon-unaweep-granite)); bouldering on Dakota sandstone | High | **picker** |
 | Colorado National Monument (201) | Wingate sandstone towers | High | sandstone_eolian |
 
 Unaweep is the second-largest area in the state by routes and has no rock lock.
@@ -154,9 +182,9 @@ Unaweep is the second-largest area in the state by routes and has no rock lock.
 
 | Key crag | Rock | Conf. | App stores |
 | --- | --- | --- | --- |
-| Hartman Rocks (210) | granite | Medium | granite |
-| Taylor Canyon (173) | Precambrian granite | Low | picker |
-| Black Canyon of the Gunnison (134) | gneiss and schist with pegmatite; long and serious | High | gneiss_schist |
+| Hartman Rocks (210) | granite over a billion years old, bomber in most places, crumbly in others ([MP](https://www.mountainproject.com/area/105744394/hartman-rocks), [Wikipedia](https://en.wikipedia.org/wiki/Hartman_Rocks_Recreation_Area)) | High | granite |
+| Taylor Canyon (173) | granite, loose in places ([MP](https://www.mountainproject.com/area/105744418/taylor-canyon)) | Medium | picker |
+| Black Canyon of the Gunnison (134) | quartz-mica gneiss and schist cut by pink pegmatite dikes ([NPS](https://www.nps.gov/articles/nps-geodiversity-atlas-black-canyon-of-the-gunnison.htm)); long and serious | High | gneiss_schist |
 
 Gunnison is one of the coldest valleys in the lower 48 in winter (**Medium**).
 
@@ -164,10 +192,19 @@ Gunnison is one of the coldest valleys in the lower 48 in winter (**Medium**).
 
 | Key crag | Rock | Conf. | App stores |
 | --- | --- | --- | --- |
-| East Animas (138) | sedimentary | Low | picker |
-| Ophir (151) | igneous intrusive | Low | picker |
+| East Animas (138) | sandstone ([MP](https://www.mountainproject.com/area/105819668/east-animas), [SummitPost](https://summitpost.org/east-animas-climbing-area/886937)) | High | picker |
+| Cascade Canyon (Durango) | steep limestone sport ([MP](https://mountainproject.com/area/105827468/cascade-canyon)) | High | picker |
+| Golf Wall (Durango) | steep limestone sport (MP, Durango page) | Medium | picker |
+| X Rock (Durango) | soft sandstone ([MP](https://mountainproject.com/area/105820409/x-rock)); pinned in Utah | High | picker |
+| Ophir (151) | "granitic rock" on the Ophir Wall ([MP](https://www.mountainproject.com/area/105807876/ophir)); mapped rock within 3 km of the Ophir Needles is granodiorite and quartz monzonite, with gabbro and rhyolite ([Mindat](https://www.mindat.org/feature-5433528.html)); climbers also say rhyolite. The USGS quadrangle report refused the fetch | Medium | picker |
+| Naturita and Paradox Valley (104) | Wingate sandstone cracks and towers, Navajo at 16-Z, Dakota at Atomic Energy Crag ([MP](https://www.mountainproject.com/area/105925205/naturita-and-paradox-valley)) | High | picker |
+| Ouray vicinity (rock) | mixed: quartzite (Waterfall Wall), sandstone cut by a basalt dike, crumbly welded tuff (Camp Bird) ([MP](https://www.mountainproject.com/area/105846105/ouray-vicinity-rock)) | Medium | picker |
+| The Pillars (Pagosa) | basalt, quality intermittent ([MP](https://www.mountainproject.com/area/107659186/the-pillars)) | Medium | picker |
+| Fire and Blood Crag (Pagosa) | fine-grained welded tuff, very high quality (MP, Pagosa page) | Medium | picker |
 
-The least researched region here, and two of its pins are among the nine outside the state.
+Durango and Pagosa both mix rocks, so a lock belongs on sub-areas. Pagosa is volcanic (East Fork
+basalt at Wild River Crag too; Blanco Basin unidentified, "seems like a form of granite"), and
+its top-level pin is on the New Mexico line, though these sub-areas carry their own points. Two of the region's pins are among the nine outside the state.
 
 ### 13. San Luis Valley (San Luis Valley 413 · Crestone 2)
 
@@ -177,9 +214,18 @@ The least researched region here, and two of its pins are among the nine outside
 
 ### 14. Eastern plains (Vogel Canyon 44 · Pawnee Grasslands 1)
 
+| Key crag | Rock | Conf. | App stores |
+| --- | --- | --- | --- |
+| Vogel Canyon (44) | Dakota sandstone, soft and brittle in places, "very soft after a rain or snow" ([MP](https://www.mountainproject.com/area/111893769/picket-wire-canyon)) | High | picker |
+
 Picket Wire Canyon carries Vogel Canyon's routes.
 
 ### 15. Statewide alpine and ice (Alpine Rock 1,069 · CO Ice & Mixed 75)
+
+| Key crag | Rock | Conf. | App stores |
+| --- | --- | --- | --- |
+| RMNP - Rock (523) | Silver Plume granite at Longs Peak and the Diamond, coarse with tabular feldspar ([NPS](https://www.nps.gov/articles/nps-geodiversity-atlas-rocky-mountain-national-park-colorado.htm)) | High | picker |
+| Mt. Evans (300) | Mount Evans batholith monzogranite and granodiorite ([USGS](https://pubs.usgs.gov/publication/70018241)), climbed as rough, incut granite ([MP](https://www.mountainproject.com/area/106497694/mt-blue-sky-formerly-mount-evans-bouldering)) | High | picker |
 
 OpenBeta files these by discipline, so their sub-areas are all over the state: RMNP rock 523,
 Mt. Evans 300 (its bouldering 166), San Juans 90, Indian Peaks 72. A save here takes the
@@ -189,10 +235,14 @@ sub-area's own point; the top-level point (39.34, -106.26) is the middle of nowh
 
 For the owner to decide; nothing here was changed.
 
+- **Nathrop Blocks saves as granite but is rhyolite** (Medium, one MP source naming the unit).
+  A sub-area entry in `AREA_ROCK` would override Buena Vista's granite for it.
 - **Rock locks the research already backs**: Shelf Road (limestone, High) and Unaweep
   (granite and gneiss, High) are two of the five largest areas and still go to the picker.
-  Shelf's limestone is not Rifle's Leadville, so which `limestone*` value it takes is a
-  judgement.
+  Shelf's formation is unnamed in every source found, so which `limestone*` value it takes is a
+  judgement. One-rock crags now High that also go to the picker: Castlewood (conglomerate),
+  East Animas, X Rock and Vogel Canyon (sandstone), Cascade Canyon (limestone), Naturita
+  (Wingate, like Colorado National Monument's `sandstone_eolian`).
 - **Nine bad pins** (above): each a repin with a researched point, or left alone.
 - `apps/api/src/scripts/seedCrags.json` gives Clear Creek Canyon `"granite"` under the id
   `ob-red-rocks-co`; `KNOWN_CRAGS` says `gneiss_schist`. No code reads the file (grep,

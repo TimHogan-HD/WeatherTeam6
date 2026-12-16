@@ -12,11 +12,11 @@
         { "area_id": "74632cc0-a38c-534d-8344-0ada57f54a44", "name": "Lyons" }
       ],
       "key_crags": [
-        { "area_id": "f27f00b7-1968-5942-bffb-931b2cd00345", "name": "Poudre Canyon", "rock": "granite with gneiss and schist; quality varies to loose", "confidence": "High", "app_rock_type": null },
+        { "area_id": "f27f00b7-1968-5942-bffb-931b2cd00345", "name": "Poudre Canyon", "rock": "granite, gneiss and schist (Greyrock is Log Cabin batholith granite in gneiss and schist); solid granite to choss, helmet country", "confidence": "High", "app_rock_type": null },
         { "area_id": "e2cb5e6d-b1d1-57ec-a75b-a2fbf580feb1", "name": "Horsetooth Reservoir", "rock": "Dakota sandstone bouldering (Lyons/Ingleside sandstone on the west ridges)", "confidence": "High", "app_rock_type": null },
         { "area_id": "9ef89b9d-db55-57cb-b9d3-dac26aa710a4", "name": "Lumpy Ridge", "rock": "Silver Plume granite", "confidence": "High", "app_rock_type": "granite" },
-        { "area_id": "279c5542-b8d6-5385-b9f0-746ce842d276", "name": "Big Thompson Canyon", "rock": "Precambrian granite and metamorphics", "confidence": "Low", "app_rock_type": null },
-        { "area_id": "89eb0289-9906-5fed-8dbf-75620ff6ab2b", "name": "St. Vrain Canyons (Lyons)", "rock": "granite (Button Rock smoother, South St. Vrain coarser); Dakota sandstone cliffs NW of town", "confidence": "Medium", "app_rock_type": null }
+        { "area_id": "279c5542-b8d6-5385-b9f0-746ce842d276", "name": "Big Thompson Canyon", "rock": "granite and gneiss crags (Combat, Monastery, Seam Rock up Cedar Park Rd) in a canyon that crosses every metamorphic zone, low-grade biotite rock near the mouth; quality from solid to suspect", "confidence": "Medium", "app_rock_type": null },
+        { "area_id": "89eb0289-9906-5fed-8dbf-75620ff6ab2b", "name": "St. Vrain Canyons (Lyons)", "rock": "granite (Button Rock smoother, South St. Vrain coarser; quality superb to choss); Dakota sandstone cliffs NW of town", "confidence": "High", "app_rock_type": null }
       ]
     },
     {
@@ -49,8 +49,8 @@
       "key_crags": [
         { "area_id": "8af5df63-9dd1-5fb2-9ef1-c3c3860494f5", "name": "Clear Creek Canyon", "rock": "migmatitic biotite gneiss and gneissic granite", "confidence": "High", "app_rock_type": "gneiss_schist" },
         { "area_id": "054defef-ef8b-511a-8dd3-3f5a56ac32eb", "name": "North Table Mountain / Golden Cliffs", "rock": "basalt cap flow", "confidence": "High", "app_rock_type": "basalt" },
-        { "area_id": "1d93c24d-6b11-598e-ba18-80cc7121feb6", "name": "Alderfer/Three Sisters Park", "rock": "Precambrian granite/gneiss bouldering", "confidence": "Low", "app_rock_type": null },
-        { "area_id": "a4aef32e-321a-5c31-896b-88992dc2273d", "name": "Castlewood Canyon SP", "rock": "Castle Rock conglomerate (rhyolite cap below)", "confidence": "Medium", "app_rock_type": null }
+        { "area_id": "1d93c24d-6b11-598e-ba18-80cc7121feb6", "name": "Alderfer/Three Sisters Park", "rock": "granite blocks (one aggregator names Silver Plume granite, unconfirmed)", "confidence": "Medium", "app_rock_type": null },
+        { "area_id": "a4aef32e-321a-5c31-896b-88992dc2273d", "name": "Castlewood Canyon SP", "rock": "Castle Rock Conglomerate cemented by volcanic ash and opal, with angular rhyolite clasts; short steep cliffs", "confidence": "High", "app_rock_type": null }
       ]
     },
     {
@@ -69,7 +69,10 @@
         { "area_id": "93687494-6194-5ebf-86f3-9c10d8d75040", "name": "Rollins Pass" },
         { "area_id": "cead1f43-24bc-5543-a6fb-bb9cb947f22a", "name": "Swamp Rock" }
       ],
-      "key_crags": []
+      "key_crags": [
+        { "area_id": "ce04e16e-cfbd-59e8-a6d5-c86d5b1cdf08", "name": "Georgetown", "rock": "granite (Georgetown Buttress, crags to 160 ft)", "confidence": "Medium", "app_rock_type": null },
+        { "area_id": "99afb6d1-74e0-5cc9-9f05-f39a511d28c4", "name": "Idaho Springs", "rock": "gneiss (the mining district is biotite and granite gneiss; granitic rock is sparse)", "confidence": "Medium", "app_rock_type": null }
+      ]
     },
     {
       "id": "south-platte",
@@ -80,9 +83,9 @@
         { "area_id": "3008c0fb-0ce5-525b-b50f-6155887d0597", "name": "South Platte" }
       ],
       "key_crags": [
-        { "area_id": "100d5508-4531-5c61-b19e-fa666bc6229a", "name": "Devil's Head", "rock": "Pikes Peak granite", "confidence": "Medium", "app_rock_type": "granite" },
-        { "area_id": "9c4813f1-30d1-5705-96de-19a23e027a4b", "name": "Staunton State Park", "rock": "Precambrian granite", "confidence": "Medium", "app_rock_type": "granite" },
-        { "area_id": "3ba6deba-9e8e-5541-9ce5-51901a67fa83", "name": "Elevenmile Canyon", "rock": "Pikes Peak granite", "confidence": "Medium", "app_rock_type": "granite" },
+        { "area_id": "100d5508-4531-5c61-b19e-fa666bc6229a", "name": "Devil's Head", "rock": "fine-grained granite (Pikes Peak batholith by regional geology, not confirmed by a source)", "confidence": "Medium", "app_rock_type": "granite" },
+        { "area_id": "9c4813f1-30d1-5705-96de-19a23e027a4b", "name": "Staunton State Park", "rock": "Pikes Peak batholith granite", "confidence": "High", "app_rock_type": "granite" },
+        { "area_id": "3ba6deba-9e8e-5541-9ce5-51901a67fa83", "name": "Elevenmile Canyon", "rock": "Pikes Peak batholith granite, pink weathering gray, solid; domes", "confidence": "High", "app_rock_type": "granite" },
         { "area_id": "b1d3d2a7-6fc4-5739-ab04-4cb08768ffc7", "name": "Cathedral Spires Area", "rock": "Pikes Peak granite", "confidence": "Medium", "app_rock_type": "granite" },
         { "area_id": "9b246f2e-be52-52a5-a6c2-cdb3e28ecf82", "name": "Buffalo Creek", "rock": "Pikes Peak granite", "confidence": "Medium", "app_rock_type": "granite" },
         { "area_id": "ace71460-d66b-5c7b-a29a-d998bf196eb7", "name": "Turkey Rocks", "rock": "Pikes Peak granite, southerly aspect", "confidence": "High", "app_rock_type": "granite" }
@@ -102,9 +105,9 @@
         { "area_id": "1fcf5f72-53f8-5472-b077-93ece5656dae", "name": "St. Charles River Canyon" }
       ],
       "key_crags": [
-        { "area_id": "198facc2-f25b-5ee9-a386-df4e3c4c5ee2", "name": "Shelf Road", "rock": "pocketed limestone, brittle (trad gear blows out)", "confidence": "High", "app_rock_type": null },
-        { "area_id": "0bd36e88-81be-51e0-b1ff-105fda88468b", "name": "Garden of the Gods", "rock": "Lyons and Fountain sandstone; chalk banned, permit required, fragile when wet", "confidence": "Medium", "app_rock_type": null },
-        { "area_id": "6739ddfc-0780-59ce-8f38-1afbf957a9a2", "name": "North Cheyenne Canyon", "rock": "Pikes Peak granite", "confidence": "Medium", "app_rock_type": "granite" }
+        { "area_id": "198facc2-f25b-5ee9-a386-df4e3c4c5ee2", "name": "Shelf Road", "rock": "pocketed limestone about 500 million years old (Ordovician sea floor), flat-lying bands up to about 80 ft; brittle (trad gear blows out), dries within hours; the region's cliff-forming units are the Ordovician Manitou and Fremont dolomites, and the Leadville is missing in eastern Fremont County; which one Shelf is, no source says", "confidence": "High", "app_rock_type": null },
+        { "area_id": "0bd36e88-81be-51e0-b1ff-105fda88468b", "name": "Garden of the Gods", "rock": "porous, fragile sandstone that varies by fin, the Fountain parts firmer; chalk banned, free annual permit, never climb it wet", "confidence": "High", "app_rock_type": null },
+        { "area_id": "6739ddfc-0780-59ce-8f38-1afbf957a9a2", "name": "North Cheyenne Canyon", "rock": "mostly Pikes Peak granite, better higher up the canyon; free city permit", "confidence": "High", "app_rock_type": "granite" }
       ]
     },
     {
@@ -131,8 +134,9 @@
         { "area_id": "94fc393a-7686-5544-9499-fa2d1ca099ce", "name": "Green Mountain Reservoir" }
       ],
       "key_crags": [
-        { "area_id": "1cfe9980-37c5-592d-9648-d6fc803c3824", "name": "Independence Pass", "rock": "compact granite with gneiss (Grotto Wall); steep for granite", "confidence": "High", "app_rock_type": null },
-        { "area_id": "847f4138-9db3-596b-8e4d-e1b0884399f2", "name": "Arkansas Valley Bouldering (Buena Vista)", "rock": "Mount Princeton batholith granite", "confidence": "Medium", "app_rock_type": "granite" }
+        { "area_id": "1cfe9980-37c5-592d-9648-d6fc803c3824", "name": "Independence Pass", "rock": "a mix of compact granite and metamorphosed gneiss (Grotto Wall); steep for granite", "confidence": "High", "app_rock_type": null },
+        { "area_id": "847f4138-9db3-596b-8e4d-e1b0884399f2", "name": "Arkansas Valley Bouldering (Buena Vista)", "rock": "mostly Mount Princeton batholith quartz monzonite, crumbly where geothermally altered; Nathrop Blocks are Sugarloaf rhyolite, not granite", "confidence": "Medium", "app_rock_type": "granite" },
+        { "area_id": "033e62e6-a98e-5f43-8420-be5ad5eba55b", "name": "Nathrop Blocks", "rock": "Sugarloaf rhyolite (Oligocene)", "confidence": "Medium", "app_rock_type": "granite" }
       ]
     },
     {
@@ -149,7 +153,7 @@
       ],
       "key_crags": [
         { "area_id": "22dac198-10d8-5ebf-94d5-6e503a0753a0", "name": "Rifle Mountain Park", "rock": "Leadville Formation limestone; tufa sector seeps for months", "confidence": "High", "app_rock_type": "limestone_dense" },
-        { "area_id": "fd4cfe65-eea3-59b9-9a7b-8401d6c7fbe5", "name": "Glenwood Canyon", "rock": "Paleozoic limestone over Precambrian granite", "confidence": "Low", "app_rock_type": null }
+        { "area_id": "fd4cfe65-eea3-59b9-9a7b-8401d6c7fbe5", "name": "Glenwood Canyon", "rock": "three rocks: limestone at the west end (Puoux), Precambrian granite mid-canyon (No Name Canyon, Shoshone to Hanging Lake), hard banded quartzite (Dead Horse Crag)", "confidence": "High", "app_rock_type": null }
       ]
     },
     {
@@ -163,7 +167,9 @@
         { "area_id": "8cf645bc-93a3-5af3-9272-4e63f4b8249d", "name": "Cross Mountain Boulders" },
         { "area_id": "94d5c581-42ff-574c-a4f3-3caf4d696212", "name": "Wild Mountain" }
       ],
-      "key_crags": []
+      "key_crags": [
+        { "area_id": "c4f65c37-69eb-5503-a839-2f4fd7423342", "name": "Blob Rock (Fish Creek Falls)", "rock": "hard metamorphic rock, very slippery when wet; type not named", "confidence": "Medium", "app_rock_type": null }
+      ]
     },
     {
       "id": "grand-valley",
@@ -174,7 +180,7 @@
         { "area_id": "e8ca6047-b04f-5bd0-afb7-9b485b643d4f", "name": "Grand Junction Area" }
       ],
       "key_crags": [
-        { "area_id": "4246501c-a558-5494-8fdc-ef635bbb8bbb", "name": "Unaweep Canyon", "rock": "Precambrian granite and gneiss with quartz monzonite (bouldering on Dakota sandstone)", "confidence": "High", "app_rock_type": null },
+        { "area_id": "4246501c-a558-5494-8fdc-ef635bbb8bbb", "name": "Unaweep Canyon", "rock": "low-grade metamorphic granite and gneiss, the Black Canyon's basement, with quartz monzonite and pegmatite intrusions; solid to blocky without warning (bouldering on Dakota sandstone)", "confidence": "High", "app_rock_type": null },
         { "area_id": "ad22b47b-28bf-545c-bb26-55da9f0f1805", "name": "Colorado National Monument", "rock": "Wingate sandstone towers", "confidence": "High", "app_rock_type": "sandstone_eolian" }
       ]
     },
@@ -190,9 +196,9 @@
         { "area_id": "bf29a20c-bed2-5260-959e-09edc4779149", "name": "Silver Basin" }
       ],
       "key_crags": [
-        { "area_id": "7cd236cb-81e4-5703-b5e4-feba063bf509", "name": "Hartman Rocks", "rock": "granite", "confidence": "Medium", "app_rock_type": "granite" },
-        { "area_id": "fac948d7-629b-5e2a-82de-bd9078f25a68", "name": "Taylor Canyon", "rock": "Precambrian granite", "confidence": "Low", "app_rock_type": null },
-        { "area_id": "dc27c11e-06d3-52cb-bad8-b773996ce911", "name": "Black Canyon of the Gunnison", "rock": "Precambrian gneiss and schist with pegmatite bands; long, serious", "confidence": "High", "app_rock_type": "gneiss_schist" }
+        { "area_id": "7cd236cb-81e4-5703-b5e4-feba063bf509", "name": "Hartman Rocks", "rock": "granite over a billion years old, compared to Joshua Tree; bomber in most places, crumbly in others", "confidence": "High", "app_rock_type": "granite" },
+        { "area_id": "fac948d7-629b-5e2a-82de-bd9078f25a68", "name": "Taylor Canyon", "rock": "granite, solid in most places, loose in others", "confidence": "Medium", "app_rock_type": null },
+        { "area_id": "dc27c11e-06d3-52cb-bad8-b773996ce911", "name": "Black Canyon of the Gunnison", "rock": "Precambrian quartz-mica gneiss and schist criss-crossed by pink pegmatite dikes; long, serious", "confidence": "High", "app_rock_type": "gneiss_schist" }
       ]
     },
     {
@@ -212,8 +218,15 @@
         { "area_id": "71dd7db5-4353-5db6-947f-fee549d1fbc7", "name": "Handies Peak" }
       ],
       "key_crags": [
-        { "area_id": "aa7b9a02-977d-5d53-a1f0-c1d50038f7e0", "name": "East Animas", "rock": "sedimentary (limestone and sandstone)", "confidence": "Low", "app_rock_type": null },
-        { "area_id": "0965de5d-32d3-55f5-a658-36aa1339adfd", "name": "Ophir", "rock": "igneous intrusive", "confidence": "Low", "app_rock_type": null }
+        { "area_id": "aa7b9a02-977d-5d53-a1f0-c1d50038f7e0", "name": "East Animas", "rock": "sandstone", "confidence": "High", "app_rock_type": null },
+        { "area_id": "0965de5d-32d3-55f5-a658-36aa1339adfd", "name": "Ophir", "rock": "granitic igneous rock on the Ophir Wall; mapped rock within 3 km is granodiorite and quartz monzonite (also gabbro, rhyolite); climbers say granite or rhyolite", "confidence": "Medium", "app_rock_type": null },
+        { "area_id": "2b65208f-82b7-59d8-a799-234c4dd18875", "name": "Cascade Canyon", "rock": "steep limestone sport", "confidence": "High", "app_rock_type": null },
+        { "area_id": "f49c0c78-6de8-5f83-a757-77dab32d2f4d", "name": "Golf Wall", "rock": "steep limestone sport", "confidence": "Medium", "app_rock_type": null },
+        { "area_id": "5f8c7aac-9c6a-55d5-ad3a-0d400778585a", "name": "X Rock", "rock": "soft sandstone", "confidence": "High", "app_rock_type": null },
+        { "area_id": "900e6b35-1080-560d-a3e7-747b48b3a3b5", "name": "Naturita and Paradox Valley", "rock": "Wingate sandstone cracks and towers (Navajo at 16-Z, Dakota at Atomic Energy Crag)", "confidence": "High", "app_rock_type": null },
+        { "area_id": "717cecfb-6a7b-55df-b2cf-b847e05f2faf", "name": "Ouray vicinity (rock)", "rock": "mixed: quartzite (Waterfall Wall), sandstone cut by a basalt dike, crumbly welded tuff (Camp Bird)", "confidence": "Medium", "app_rock_type": null },
+        { "area_id": "b50ce590-efba-510b-8bf2-29d9b0865b98", "name": "Pillars, The (Pagosa)", "rock": "basalt, quality intermittent", "confidence": "Medium", "app_rock_type": null },
+        { "area_id": "dfd92562-a3f6-5b46-88ac-004be3b1af6c", "name": "Fire and Blood Crag (Pagosa)", "rock": "fine-grained welded tuff, very high quality", "confidence": "Medium", "app_rock_type": null }
       ]
     },
     {
@@ -238,7 +251,9 @@
         { "area_id": "99c34693-079d-5a18-acbb-68b6b6b24563", "name": "Vogel Canyon" },
         { "area_id": "04a67b54-0143-5b86-a814-f3f833801fec", "name": "Pawnee Grasslands" }
       ],
-      "key_crags": []
+      "key_crags": [
+        { "area_id": "99c34693-079d-5a18-acbb-68b6b6b24563", "name": "Vogel Canyon", "rock": "Dakota sandstone, soft and brittle in places, very soft after rain or snow", "confidence": "High", "app_rock_type": null }
+      ]
     },
     {
       "id": "statewide-alpine-ice",
@@ -250,8 +265,8 @@
         { "area_id": "1fa8fb4e-3301-5cfc-94e0-0401fe922f56", "name": "CO Ice & Mixed" }
       ],
       "key_crags": [
-        { "area_id": "1621a45a-659f-5708-9ba0-bc0a295bfc73", "name": "RMNP - Rock", "rock": "granite (Longs Peak, the Diamond)", "confidence": "Medium", "app_rock_type": null },
-        { "area_id": "c6051197-c75e-5ab8-98ca-5474c5cb2597", "name": "Mt. Evans", "rock": "granite", "confidence": "Medium", "app_rock_type": null }
+        { "area_id": "1621a45a-659f-5708-9ba0-bc0a295bfc73", "name": "RMNP - Rock", "rock": "Silver Plume granite (Longs Peak and the Diamond), coarse with tabular feldspar", "confidence": "High", "app_rock_type": null },
+        { "area_id": "c6051197-c75e-5ab8-98ca-5474c5cb2597", "name": "Mt. Evans", "rock": "Mount Evans batholith monzogranite and granodiorite, climbed as granite; rough, incut boulders", "confidence": "High", "app_rock_type": null }
       ]
     }
   ],
