@@ -67,7 +67,10 @@ What a reading may say, where it comes from, and what the client may assume of t
   at `RAIN_SPLIT_MIN_SCORE` or more with at least two models wet. Never a sentence about
   the rock. **Daily shows no dots** (owner, 2026-11-24, superseding 2026-11-23's #644
   "Model dots"): its rows are Score, Good, Rock and Sun only, beside an hour strip at a crag (owner,
-  2026-12-06, `packages/types/src/dayStrip.ts`).
+  2026-12-06, `packages/types/src/dayStrip.ts`), and under 60 the day's cause in one to
+  three words in the score's colour (owner, 2026-12-15, `lib/dayReason.ts`): its scored
+  hour's `held_back_by`, rain named only when it falls in the climbing hours by that hour,
+  nothing when the API names no cause.
 - **Sun is minutes of bright sunshine, from `THERMAL_MODEL`** (#469–#472;
   `lib/runs/skySeries.ts`, `packages/types/src/sky.ts`; Daily's Sun stat is `sunDayHours`, hours only, a range with "forecasts differ" under it, and Hourly's
   Sun tile; Hourly's Sun lane draws strength instead, `shortwave_wm2` on a printed 0–500 W/m²

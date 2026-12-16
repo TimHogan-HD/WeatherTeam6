@@ -325,7 +325,7 @@ async function run(): Promise<void> {
   let secondLocationId: string | null = null
   const tripIds: string[] = []
   // The Map tab draws with WebGL, which headless Chromium has only in software.
-  const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] })
+  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] })
 
   try {
     // A server already on :5173 would answer the probe below with its own
@@ -405,20 +405,12 @@ async function run(): Promise<void> {
     await page.getByLabel('Passphrase').fill(PASSPHRASE)
     await page.getByRole('button', { name: /sign in|log in/i }).click()
     await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 30_000 })
+    // The session token by its key (`authToken.ts`). Since #768 the device's login-lane token
+    // (`wt6.device.token`) has the same `a.b` shape, and a scan that took the first match sent
+    // it as the session: every API call after sign-in was a 401.
     const token = await page.evaluate(() => {
-      for (const store of [localStorage, sessionStorage]) {
-        for (let i = 0; i < store.length; i++) {
-          const v = store.getItem(store.key(i) ?? '')
-          if (v && /^[\w-]+\.[\w-]+$/.test(v)) return v
-          try {
-            const parsed = JSON.parse(v ?? '') as { token?: unknown }
-            if (typeof parsed.token === 'string') return parsed.token
-          } catch {
-            // not JSON
-          }
-        }
-      }
-      return null
+      const v = localStorage.getItem('wt6.session.token')
+      return v !== null && v !== '' ? v : null
     })
     check('the login screen signs in and stores a token', token !== null)
     if (token === null) throw new Error('no token after sign-in — stopping')
