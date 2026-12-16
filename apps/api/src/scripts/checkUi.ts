@@ -325,7 +325,7 @@ async function run(): Promise<void> {
   let secondLocationId: string | null = null
   const tripIds: string[] = []
   // The Map tab draws with WebGL, which headless Chromium has only in software.
-  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] })
+  const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] })
 
   try {
     // A server already on :5173 would answer the probe below with its own
