@@ -568,6 +568,12 @@ export type WeatherHour = {
    * fixture and harness that never heard of snow keeps scoring as before.
    */
   snow_depth_m?: number | null
+  /**
+   * Snow or a mix is falling in the hour (`precipKindOf` of the models' medians,
+   * the rule the screen's "Snowing now" reads). Crag A caps the hour at
+   * `SNOWING_MAX_SCORE`. **Absent reads as none**, as `snow_depth_m` does.
+   */
+  snow_falling?: boolean
 }
 
 export type EvaluateSeriesOptions = {

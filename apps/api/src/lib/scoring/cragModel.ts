@@ -122,6 +122,28 @@ export const SNOW_FULL_IN = 8
 export const SNOW_FLOOR = 0.5
 
 /**
+ * **An hour with snow falling scores under the Good line, never zero** (owner,
+ * 2026-12-16: Barn Bluff read 71 and Good under "Snowing now" at 28 °F). Dry
+ * snow does not wet the face (`wettingShare`) and the depth starts at nothing,
+ * so until this cap falling snow cost the hour no points at all. It is a
+ * ceiling, not a factor: an hour already under it is unchanged, and the hour
+ * after the snow stops is scored as before. It keeps the 2026-12-09 rule that
+ * snow never zeroes the score. A judgement call nothing has measured.
+ */
+export const SNOWING_MAX_SCORE = 59
+
+/**
+ * The multiplier that brings an hour down to `SNOWING_MAX_SCORE` while snow
+ * falls, 1 otherwise. Expressed as a factor so the score stays `100 × Π` and
+ * `heldBackBy` can name it beside the others. `unsnowed` is the hour's score
+ * before it, unrounded.
+ */
+export function snowingFactorA(snowFalling: boolean | undefined, unsnowed: number | null): number {
+  if (snowFalling !== true || unsnowed === null || !Number.isFinite(unsnowed)) return 1
+  return Math.round(unsnowed) > SNOWING_MAX_SCORE ? SNOWING_MAX_SCORE / unsnowed : 1
+}
+
+/**
  * **Water left on a face at or below freezing is ice** (owner, 2026-12-12:
  * Barn Bluff read upper 70s the day after wet snow froze on it). The face is
  * the air plus the direct sun that reaches that wall (`faceTemperatureC`), so a
@@ -202,7 +224,7 @@ export function shelterScale(cliffAngleDeg: number): number {
 }
 
 /** Friction's three penalties, each 0-1. Their product is `frictionFactorA`. */
-export type FrictionPenalties = Record<Exclude<ScoreLimit, 'wet_rock' | 'snow'>, number>
+export type FrictionPenalties = Record<Exclude<ScoreLimit, 'wet_rock' | 'snowing' | 'snow'>, number>
 
 /**
  * The median wall's margin over the dew point, °C: `T_mass` plus each wall's
@@ -269,7 +291,7 @@ export function frictionFactorA(
 }
 
 /** The order ties are broken in: the rock first, as the readings are. */
-const LIMIT_ORDER: readonly ScoreLimit[] = ['wet_rock', 'snow', 'heat', 'humidity', 'cold']
+const LIMIT_ORDER: readonly ScoreLimit[] = ['wet_rock', 'snowing', 'snow', 'heat', 'humidity', 'cold']
 
 /**
  * **What is holding the score down, most limiting first** (issue #218).
@@ -696,11 +718,15 @@ function finish(
   // Rain on rock that breaks when wet zeroes the hour, not only its word
   // (owner, 2026-12-12: Sandstone read 62 and Wet under 5 mm/h of radar rain).
   const scoredDryness = rainingOnFragile && dryness !== null ? 0 : dryness
-  const score = scoreA(scoredDryness, friction, snow)
+  // Falling snow caps the hour under Good (2026-12-16), after every other factor.
+  const unsnowed =
+    scoredDryness === null || friction === null ? null : 100 * Math.min(1, Math.max(0, scoredDryness)) * Math.min(1, Math.max(0, friction)) * snow
+  const snowing = snowingFactorA(weather.snow_falling, unsnowed)
+  const score = scoreA(scoredDryness, friction, snow * snowing)
   const penalties: ScorePenalties | null =
     fp === null || scoredDryness === null || score === null
       ? null
-      : { wet_rock: Math.min(1, Math.max(0, scoredDryness)), snow, ...fp }
+      : { wet_rock: Math.min(1, Math.max(0, scoredDryness)), snowing, snow, ...fp }
   const fLevel = frictionLevel(friction)
   const condensing = fp === null ? null : isCondensing(margin)
   const level = rockLevelA(dryness, rockType)

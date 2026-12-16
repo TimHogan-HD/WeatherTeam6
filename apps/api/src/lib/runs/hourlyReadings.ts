@@ -31,7 +31,14 @@
  * while still looking plausible. Same rule as the per-day score join in
  * `computeLiveForecast`.
  */
-import { CLIMB_HOURS_DEFAULT, MEASURABLE_PRECIP_MM, RAIN_SPLIT_MIN_SCORE, precipKindOf, rainNowIsCurrent } from '@weatherteam6/types'
+import {
+  CLIMB_HOURS_DEFAULT,
+  MEASURABLE_PRECIP_MM,
+  RAIN_SPLIT_MIN_SCORE,
+  type PrecipKind,
+  precipKindOf,
+  rainNowIsCurrent,
+} from '@weatherteam6/types'
 import type {
   ClimbHours,
   ConditionsWindow,
@@ -242,6 +249,11 @@ export function liveRainMm(rainNow: RainRateNow | null, nowMs: number): number |
  * slush and counts whole (`wettingShare`). Radar's rate reads snow as its water
  * too, so it comes out after the rate goes in.
  */
+/** Snow alone or a mix: either lands snow on the face. */
+function isSnowFalling(kind: PrecipKind | null): boolean {
+  return kind === 'snow' || kind === 'mix'
+}
+
 function toWeatherHours(
   model: ModelRun,
   radar: ReadonlyMap<number, number | null> | null,
@@ -280,6 +292,8 @@ function toWeatherHours(
         shortwave_wm2: h.shortwave_wm2,
         precip_mm,
         snow_depth_m: h.snow_depth_m ?? null,
+        // The same rule as the reading's `precip_kind`, so the capped hour is the one the screen calls snowing.
+        snow_falling: isSnowFalling(precipKindOf(h.rain_median_mm, h.snow_median_mm)),
       }
     })
   return { hours, byRadar }

@@ -9,6 +9,7 @@ import {
 import type { DeterministicRuns, ModelRun, RunHour } from './latestRuns.js'
 import { saturationVapourPressureKpa } from '../scoring/rockThermal.js'
 import { WET_SNOW_MIN_C } from '../weather/rainMedian.js'
+import { SNOWING_MAX_SCORE } from '../scoring/cragModel.js'
 
 /**
  * Every fixture here is built from real instants on a real clock, because the
@@ -282,6 +283,34 @@ describe('the trailing history', () => {
     // A trace says nothing about its kind, and a dry hour is not rain.
     expect(kind('2026-09-22T05:00:00.000Z')).toBeNull()
     expect(kind('2026-09-22T06:00:00.000Z')).toBeNull()
+  })
+
+  it('caps an hour the readings call snowing, by the same medians as its `precip_kind` (2026-12-16)', () => {
+    const at = (iso: string) => Date.parse(iso)
+    const hours = runHours(120, 48).map((h) => {
+      const t = h.valid_at.getTime()
+      // Dry snow at -2 °C, a mix, and a trace too small to name.
+      if (t === at('2026-09-22T14:00:00Z')) return { ...h, rain_median_mm: 1, snow_median_mm: 1, temp_c: -2 }
+      if (t === at('2026-09-22T15:00:00Z')) return { ...h, rain_median_mm: 1, snow_median_mm: 0.5, temp_c: -2 }
+      if (t === at('2026-09-22T16:00:00Z')) return { ...h, rain_median_mm: 0.05, snow_median_mm: 0.05, temp_c: -2 }
+      return h
+    })
+    const models = ['gfs_seamless', 'ecmwf_ifs025', 'icon_seamless']
+    const out = buildHourlyReadings(input({ deterministic: deterministic([model(THERMAL_MODEL, hours, models)]) }))
+    const reading = (iso: string) => out.hours.find((h) => h.valid_at === iso)!
+    const bare = buildHourlyReadings(input({ deterministic: deterministic([model(THERMAL_MODEL, runHours(120, 48), models)]) }))
+    const snow = reading('2026-09-22T14:00:00.000Z')
+    expect(snow.precip_kind).toBe('snow')
+    expect(bare.hours.find((h) => h.valid_at === snow.valid_at)!.score!).toBeGreaterThan(SNOWING_MAX_SCORE)
+    expect(snow.score).toBe(SNOWING_MAX_SCORE)
+    expect(snow.held_back_by![0]).toBe('snowing')
+    // A mix lands snow too; its rain wets the rock as well, which may already hold it lower.
+    const mix = reading('2026-09-22T15:00:00.000Z')
+    expect(mix.precip_kind).toBe('mix')
+    expect(mix.score!).toBeLessThanOrEqual(SNOWING_MAX_SCORE)
+    const trace = reading('2026-09-22T16:00:00.000Z')
+    expect(trace.precip_kind).toBeNull()
+    expect(trace.held_back_by ?? []).not.toContain('snowing')
   })
 
   it('passes the readings model’s snow depth to the score, and names snow as a cause', () => {
