@@ -3,6 +3,7 @@ import {
   SCORE_MODEL_FACTS,
   knownScoreLimits,
   type ClimbHours,
+  type HourlySample,
   type ReadingsDay,
   type ScoreLimit,
   type StripMark,
@@ -23,8 +24,9 @@ import {
  * Rain is named, with its part of the day, only when the cause is the rock
  * and measurable rain (`StripMark.precip`) falls inside the reader's climbing
  * hours no later than the drying clock's lead past the day's hour — rain that
- * could be what wet it. Near-freezing precipitation is not called rain
- * (`NEAR_FREEZING_C`: it may be snow or a mix), and rain before the climbing
+ * could be what wet it. Snow is not called rain (owner, 2026-12-12): an hour
+ * whose `precip_kind` is snow or a mix, or that is near freezing
+ * (`NEAR_FREEZING_C`), leaves the rock's word, and so does rain before the climbing
  * hours leaves the rock's own word, `Wet rock` or `Rock drying`.
  */
 export const LOW_DAY_SCORE = SCORE_MODEL_FACTS.goodHoursMinScore
@@ -51,7 +53,16 @@ function partOfDay(hours: readonly number[]): string | null {
   return null
 }
 
-function rockWords(day: ReadingsDay, marks: readonly StripMark[], climb: ClimbHours, utcOffsetSeconds: number): string {
+type Ctx = { day: ReadingsDay; marks: readonly StripMark[]; hours: readonly HourlySample[]; climb: ClimbHours; utcOffsetSeconds: number }
+
+/** Snow or a mix in the hour starting at local `hour`, by the stamp at its end (`weather.md`). Unknown reads as rain. */
+function frozenAt(ctx: Ctx, hour: number): boolean {
+  const end = ctx.hours.find((h) => h.local_date === ctx.day.local_date && localHourOf(h.valid_at, ctx.utcOffsetSeconds) === hour + 1)
+  return end?.precip_kind === 'snow' || end?.precip_kind === 'mix'
+}
+
+function rockWords(ctx: Ctx): string {
+  const { day, marks, climb, utcOffsetSeconds } = ctx
   const best = day.best
   const bestHour = best === null ? null : localHourOf(best.valid_at, utcOffsetSeconds)
   const rockWord = best?.rock?.level === 'wet' ? 'Wet rock' : 'Rock drying'
@@ -60,15 +71,15 @@ function rockWords(day: ReadingsDay, marks: readonly StripMark[], climb: ClimbHo
   // `rainLeadHours` ahead of the scored hour, so rain ending by then can be the cause.
   const rainHours = marks
     .filter((m) => m.hour >= climb.first && m.hour <= climb.last && m.hour + 1 <= bestHour + SCORE_MODEL_FACTS.rainLeadHours)
-    .filter((m) => (m.kind === 'score' || m.kind === 'gap') && m.precip !== undefined && m.precip.cold === false)
+    .filter((m) => (m.kind === 'score' || m.kind === 'gap') && m.precip !== undefined && m.precip.cold === false && !frozenAt(ctx, m.hour))
     .map((m) => m.hour)
   if (rainHours.length === 0) return rockWord
   const part = partOfDay(rainHours)
   return part === null ? 'Rain' : `${part} rain`
 }
 
-function words(limit: ScoreLimit, day: ReadingsDay, marks: readonly StripMark[], climb: ClimbHours, utcOffsetSeconds: number): string {
-  return limit === 'wet_rock' ? rockWords(day, marks, climb, utcOffsetSeconds) : WORD[limit]
+function words(limit: ScoreLimit, ctx: Ctx): string {
+  return limit === 'wet_rock' ? rockWords(ctx) : WORD[limit]
 }
 
 const wordCount = (s: string) => s.split(' ').length
@@ -78,19 +89,22 @@ export function dayLowReason(input: {
   day: ReadingsDay | null
   /** The day's strip, `dayStrip(…, 'overlay')`, for when rain falls. */
   marks: readonly StripMark[]
+  /** The hourly run's hours, for whether a wet hour's precipitation is snow (`precip_kind`). */
+  hours: readonly HourlySample[]
   climbHours?: ClimbHours | undefined
   utcOffsetSeconds: number
 }): string | null {
-  const { score, day, marks, utcOffsetSeconds } = input
+  const { score, day, marks, hours, utcOffsetSeconds } = input
   const climb = input.climbHours ?? CLIMB_HOURS_DEFAULT
   if (score === null || score >= LOW_DAY_SCORE || day === null || day.best === null) return null
+  const ctx: Ctx = { day, marks, hours, climb, utcOffsetSeconds }
   // Absent (an older API) or null (unscored) says nothing; so does an empty list.
   const limits = knownScoreLimits(day.best.held_back_by ?? [])
   const [first, second] = limits
   if (first === undefined) return null
-  const lead = words(first, day, marks, climb, utcOffsetSeconds)
+  const lead = words(first, ctx)
   if (second === undefined) return lead
-  const next = words(second, day, marks, climb, utcOffsetSeconds).toLowerCase()
+  const next = words(second, ctx).toLowerCase()
   // One to three words (owner): a second cause only when it still fits.
   return wordCount(lead) + wordCount(next) <= 3 ? `${lead}, ${next}` : lead
 }

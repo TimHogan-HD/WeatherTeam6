@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ReadingsDay, ScoreLimit, StripMark } from '@weatherteam6/types'
+import type { HourlySample, PrecipKind, ReadingsDay, ScoreLimit, StripMark } from '@weatherteam6/types'
 import { dayLowReason } from './dayReason.js'
 
 /**
@@ -37,8 +37,37 @@ function marks(wet: readonly number[] = [], cold: readonly number[] = []): Strip
   })
 }
 
-const reason = (score: number | null, d: ReadingsDay | null, m: StripMark[] = marks()) =>
-  dayLowReason({ score, day: d, marks: m, utcOffsetSeconds: 0 })
+/** The run's hour stamped at local `hour` (the end of the hour before it), carrying `kind`. */
+function stamp(hour: number, kind: PrecipKind | null): HourlySample {
+  return {
+    valid_at: `${DATE}T${String(hour).padStart(2, '0')}:00:00.000Z`,
+    local_date: DATE,
+    temp_c: null,
+    dewpoint_c: null,
+    humidity_pct: null,
+    precip_mm: null,
+    wind_kmh: null,
+    wind_gust_kmh: null,
+    wind_dir_deg: null,
+    cloud_pct: null,
+    pressure_hpa: null,
+    temp_c_p10: null,
+    temp_c_p50: null,
+    temp_c_p90: null,
+    wind_kmh_p10: null,
+    wind_kmh_p50: null,
+    wind_kmh_p90: null,
+    precip_mm_mean: 1,
+    precip_mm_p10: null,
+    precip_mm_p90: null,
+    precip_chance_pct: null,
+    member_count: 143,
+    precip_kind: kind,
+  }
+}
+
+const reason = (score: number | null, d: ReadingsDay | null, m: StripMark[] = marks(), hours: HourlySample[] = []) =>
+  dayLowReason({ score, day: d, marks: m, hours, utcOffsetSeconds: 0 })
 
 describe('dayLowReason', () => {
   it('speaks only under 60: 59 has words, 60 has none', () => {
@@ -83,5 +112,15 @@ describe('dayLowReason', () => {
     // Evening rain cannot have wet a 10 AM hour.
     expect(reason(30, day(['wet_rock'], 10, 'drying'), marks([16, 17]))).toBe('Rock drying')
     expect(reason(30, day(['wet_rock'], 14, 'wet'), marks([13], [13]))).toBe('Wet rock')
+  })
+
+  it('never calls snow or a mix rain, above freezing too; rain and unknown kinds stay rain', () => {
+    // The 1 PM hour's precipitation is stamped at 2 PM.
+    expect(reason(30, day(['wet_rock'], 14, 'wet'), marks([13]), [stamp(14, 'snow')])).toBe('Wet rock')
+    expect(reason(30, day(['wet_rock'], 14, 'wet'), marks([13]), [stamp(14, 'mix')])).toBe('Wet rock')
+    expect(reason(30, day(['wet_rock'], 14, 'wet'), marks([13]), [stamp(14, 'rain')])).toBe('Afternoon rain')
+    expect(reason(30, day(['wet_rock'], 14, 'wet'), marks([13]), [stamp(14, null)])).toBe('Afternoon rain')
+    // Snow stamped at the hour's start belongs to the hour before, not this one.
+    expect(reason(30, day(['wet_rock'], 14, 'wet'), marks([13]), [stamp(13, 'snow')])).toBe('Afternoon rain')
   })
 })

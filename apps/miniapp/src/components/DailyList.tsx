@@ -236,6 +236,7 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
                   score: d.score,
                   day: readings.days.find((r) => r.local_date === day.forecast_date) ?? null,
                   marks,
+                  hours,
                   climbHours,
                   utcOffsetSeconds: readings.utcOffsetSeconds,
                 })
