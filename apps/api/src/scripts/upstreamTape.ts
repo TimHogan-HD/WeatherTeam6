@@ -194,6 +194,21 @@ function volunteerMonth(url: string, key: string, tape: Tape, days: number): Res
 }
 
 /**
+ * `key` with every instant's day offset (`@D-14T*`, `@E+1`) moved by `by`. Those
+ * instants are UTC and the key's anchor day is Minnesota's, so the same "last 15 days
+ * to now" window keys one day apart depending on whether UTC has passed midnight:
+ * a tape recorded on a Minnesota evening missed every replay made before one
+ * (#777, USGS and Wisconet). All of a URL's instants come from one clock, so they
+ * move together; a bare date (Open-Meteo's local `start_date`) does not move.
+ */
+export function shiftInstants(key: string, by: number): string {
+  const move = (n: string) => dayOffset(Number(n) + by)
+  return key
+    .replace(/@D([+-]\d+)(?=T\*)/g, (_, n: string) => `@D${move(n)}`)
+    .replace(/@E([+-]\d+)/g, (_, n: string) => `@E${move(n)}`)
+}
+
+/**
  * Serves non-local requests from `tape`, moved to `today`. A request the tape
  * does not hold gets a 404, which the app does not retry, and its URL goes on
  * `misses` for the run to fail on.
@@ -212,7 +227,7 @@ export function replayingFetch(realFetch: typeof fetch, tape: Tape, today: strin
       misses.add(url)
       return new Response('not on the tape', { status: 404 })
     }
-    const entry = byKey.get(key)
+    const entry = byKey.get(key) ?? byKey.get(shiftInstants(key, 1)) ?? byKey.get(shiftInstants(key, -1))
     if (!entry) {
       misses.add(url)
       return new Response('not on the tape', { status: 404 })
