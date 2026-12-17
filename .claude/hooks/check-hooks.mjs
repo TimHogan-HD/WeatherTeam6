@@ -401,6 +401,7 @@ const gateCases = [
       ['finish: the pushed name is the upstream\'s', remoteBranchName('worktree-x', 'origin/claude/s-1'), 'claude/s-1'],
       ['finish: no upstream keeps the local name', remoteBranchName('feat/x', null), 'feat/x'],
       ['finish: an upstream off origin keeps the local name', remoteBranchName('feat/x', 'fork/feat/y'), 'feat/x'],
+      ['finish: a branch tracking the default branch keeps the local name', remoteBranchName('feat/x', 'origin/main', 'main'), 'feat/x'],
     ]
   })(),
 ]
