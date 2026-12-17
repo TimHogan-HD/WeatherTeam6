@@ -31,9 +31,9 @@ How Crag A scores, and what may feed it.
   tree-shaded wall, lagged like `T_surface`, null when the sun was not measured. A day's score is the worst hour of its best 3-hour run inside the
   reader's climbing hours, 08:00 to 18:00 local by default (`dayRepresentative`, `CLIMB_HOURS_DEFAULT`). **Today counts only hours not yet over**
   (`buildHourlyReadings`'s `now`); after 18:00 today has no score. The port has diverged
-  from `.claude/docs/crag-a-reference/model.ts` on purpose since 2026-11-02 in five ways
+  from `.claude/docs/crag-a-reference/model.ts` on purpose since 2026-11-02 in seven ways
   (per-wall condensation, since 2026-11-27 unscored; a drying floor, additive rain, no exponent on dryness;
-  since 2026-12-12 a freeze lock on that floor, with wet snow counted as water; its README
+  since 2026-12-12 a freeze lock on that floor; since 2026-12-16 all snow counted as water and falling snow capped at 59; its README
   records what moved) — a change that moves a
   result needs an argument. **Every constant is a judgement call**; nothing is validated
   against outcomes (#143).
@@ -138,9 +138,10 @@ How Crag A scores, and what may feed it.
   is left out, never read as dry; under `MIN_RAIN_MODELS` the count is null. `/hourly`
   only. `compare:rain-spread` measured the threshold: from 70 up, two or more models wet
   was wet on the gauges six or seven times in ten. Display rules are in `readings.md`.
-  **Its clocks still read each model's snow as rain** (2026-12-09): per-model snowfall is not
-  stored, so a snowy day can gain a wet dot the score's own clock would not give it. Storing
-  it is a storage decision (`check:runs-storage`).
+  **Its clocks read each model's snow as rain**: per-model snowfall is not stored, so a
+  model's snow zeroes the hour it falls where the score's own clock only caps it (2026-12-16:
+  both clocks count the snow as water on the rock). Storing per-model snowfall is a storage
+  decision (`check:runs-storage`).
 - **There is one drying table, `MIN_HOURS`/`MAX_HOURS` in `packages/types/src/dryingWindow.ts`, and everything
   imports it.** Never reintroduce a copy. Not-recorded kinds (`sandstone`, `limestone`,
   `basalt`) take their family's slowest window and `unknown` is the slowest row.
