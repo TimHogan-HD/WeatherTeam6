@@ -84,6 +84,10 @@ route list is `App.tsx`; `vercel.json` rewrites every path to `index.html`.
 /profile               settings, everyone's feedback, invites, How the score works, Sign out
 ```
 
+- **Map pins give way like the basemap's labels** (owner, 2026-12-17, #309). Every place keeps
+  its dot. Where a pin's name and score would overlap another chip or dot, it shows its score
+  alone, then its dot alone, and the name returns as the map zooms in. The higher score keeps
+  its name first (`lib/pinLabels.ts`). The pin's button reads its name and score aloud at every level.
 - **Everything but `/login` and `/join` is inside `RequireAuth`.** It redirects on the
   token being gone, never on a status it saw; `api.ts` is the one place a 401 clears it.
 - **Back is per route** (`src/lib/backTarget.ts`, a pure function overloaded per route, so

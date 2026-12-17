@@ -34,6 +34,7 @@ import { OPENED_FROM_MAP } from '../lib/backTarget.js'
 import { getToken, subscribeToToken } from '../lib/authToken.js'
 import { addPathForPoint, formatPoint, type MapPoint } from '../lib/addCandidate.js'
 import { SINGLE_PIN_ZOOM, initialView, mapPins, type MapPin, type MapView } from '../lib/mapPins.js'
+import { labelLevels, labelPriority, type PinLabelLevel, type PinLayout } from '../lib/pinLabels.js'
 import {
   BASEMAP_STYLE_URL,
   CONTOUR_THRESHOLDS_FT,
@@ -191,6 +192,7 @@ export function MapScreen() {
   const [controlsHeight, setControlsHeight] = useState(0)
 
   const firstView = locations.data === undefined ? null : initialView(pins)
+  const levels = usePinLabelLevels(map, pins)
 
   useEffect(() => {
     const host = hostRef.current
@@ -353,7 +355,9 @@ export function MapScreen() {
 
         {map === null
           ? null
-          : pins.map((pin) => <PinMarker key={pin.id} map={map} pin={pin} onOpen={openPin} onPress={pressPin} />)}
+          : pins.map((pin) => (
+              <PinMarker key={pin.id} map={map} pin={pin} level={levels.get(pin.id) ?? 'full'} onOpen={openPin} onPress={pressPin} />
+            ))}
         {map === null || dropped === null ? null : <DroppedMarker map={map} point={dropped} />}
 
         {emptyList ? (
@@ -623,6 +627,81 @@ function frame(map: MapLibreMap, view: MapView, top: number): void {
   map.fitBounds(view.bounds, { padding, maxZoom: SINGLE_PIN_ZOOM, animate: false })
 }
 
+/** A pin's chip padding and border on each side, as `PinMarker` draws it. */
+const PIN_CHIP_EDGE = spacing.inlineGap + 1
+
+/**
+ * Where a pin's dot and chip sit, as `PinMarker` draws them: the dot centred on
+ * the point with its halo, and the chip after the button's gap.
+ */
+const PIN_GEOMETRY = {
+  dot: mapPin.dot + 2 * mapPin.halo,
+  chipStart: mapPin.dot / 2 + spacing.listGapSm,
+  margin: 2,
+} as const
+
+/**
+ * How much of each pin's chip shows where the map is now (#309). Pins are DOM
+ * markers, so MapLibre's own label collision never sees them: this measures
+ * each chip, projects each point, and lets `labelLevels` decide, again on every
+ * frame the map moves, at most once a frame.
+ *
+ * A chip's full width cannot be read while its name is hidden, so it is kept
+ * from the last time it showed; a pin never seen whole counts as its widest
+ * possible name, which can only hide a label, never let one overlap.
+ */
+function usePinLabelLevels(map: MapLibreMap | null, pins: readonly MapPin[]): ReadonlyMap<string, PinLabelLevel> {
+  const [levels, setLevels] = useState<ReadonlyMap<string, PinLabelLevel>>(() => new Map())
+  const latest = useRef(pins)
+  useEffect(() => {
+    latest.current = pins
+  })
+  const fullWidths = useRef(new Map<string, number>())
+  const pinsKey = pins.map((p) => `${p.id}|${p.lon}|${p.lat}|${p.score}|${p.name}`).join('\n')
+
+  useEffect(() => {
+    if (map === null) return
+    let frame = 0
+    let live = true
+    const layout = () => {
+      frame = 0
+      const container = map.getContainer()
+      const order: PinLayout[] = []
+      for (const pin of [...latest.current].sort(labelPriority)) {
+        const button = container.querySelector<HTMLElement>(`[data-pin-id="${CSS.escape(pin.id)}"]`)
+        const chip = button?.querySelector<HTMLElement>('[data-pin-chip]')
+        if (button == null || chip == null) continue
+        const score = chip.querySelector<HTMLElement>('[data-pin-score]')
+        const scoreWidth = score === null ? null : score.offsetWidth + 2 * PIN_CHIP_EDGE
+        const key = `${pin.id}|${pin.name}|${pin.score}`
+        if (button.dataset['pinLevel'] !== 'score') fullWidths.current.set(key, chip.offsetWidth)
+        const fullWidth =
+          fullWidths.current.get(key) ?? PIN_NAME_MAX_PX + 2 * PIN_CHIP_EDGE + (scoreWidth === null ? 0 : scoreWidth + spacing.listGapSm)
+        const { x, y } = map.project([pin.lon, pin.lat])
+        order.push({ id: pin.id, x, y, fullWidth, scoreWidth, height: chip.offsetHeight })
+      }
+      const next = labelLevels(order, PIN_GEOMETRY)
+      setLevels((prev) => (prev.size === next.size && [...next].every(([id, l]) => prev.get(id) === l) ? prev : next))
+    }
+    const schedule = () => {
+      if (live && frame === 0) frame = requestAnimationFrame(layout)
+    }
+    schedule()
+    map.on('move', schedule)
+    map.on('resize', schedule)
+    // A chip measured before the web font arrives is the fallback font's width.
+    void document.fonts?.ready.then(schedule)
+    return () => {
+      live = false
+      cancelAnimationFrame(frame)
+      map.off('move', schedule)
+      map.off('resize', schedule)
+    }
+  }, [map, pinsKey])
+
+  return levels
+}
+
 /**
  * A pin is a real `<button>` rendered into a MapLibre marker, so it takes
  * focus, answers Enter, and reads its name and score aloud. The marker element
@@ -632,11 +711,13 @@ function frame(map: MapLibreMap, view: MapView, top: number): void {
 function PinMarker({
   map,
   pin,
+  level,
   onOpen,
   onPress,
 }: {
   map: MapLibreMap
   pin: MapPin
+  level: PinLabelLevel
   onOpen: (id: string) => void
   onPress: (id: string) => void
 }) {
@@ -654,6 +735,8 @@ function PinMarker({
     <button
       type="button"
       aria-label={pin.score === null ? pin.name : `${pin.name}, Score ${pin.score}`}
+      data-pin-id={pin.id}
+      data-pin-level={level}
       onPointerDown={() => onPress(pin.id)}
       onClick={() => onOpen(pin.id)}
       style={{ ...bareButton, width: 'auto', ...row(spacing.listGapSm), whiteSpace: 'nowrap' }}
@@ -672,9 +755,13 @@ function PinMarker({
       />
       <span
         aria-hidden
+        data-pin-chip
         style={{
           ...row(spacing.listGapSm),
           alignItems: 'baseline',
+          // Hidden, not removed, when it would collide (#309): it keeps its size to be
+          // measured, and a hidden chip takes no taps, so they reach the map beneath.
+          visibility: level === 'dot' ? 'hidden' : undefined,
           // The glass's ground and rim without its blur: a blurred pane per pin
           // would cost the map frames while it pans.
           backgroundColor: withOpacity(glass.ground, glass.opaqueFill),
@@ -684,8 +771,10 @@ function PinMarker({
         }}
       >
         <span
+          data-pin-name
           style={{
             ...typeV2.dayPick,
+            display: level === 'score' ? 'none' : undefined,
             color: colorsV2.txt1,
             maxWidth: `${PIN_NAME_MAX_PX}px`,
             overflow: 'hidden',
@@ -694,7 +783,7 @@ function PinMarker({
         >
           {pin.name}
         </span>
-        {pin.score === null || ink === null ? null : <span style={{ ...typeV2.guideRowGrade, color: ink }}>{pin.score}</span>}
+        {pin.score === null || ink === null ? null : <span data-pin-score style={{ ...typeV2.guideRowGrade, color: ink }}>{pin.score}</span>}
       </span>
     </button>,
     element,
