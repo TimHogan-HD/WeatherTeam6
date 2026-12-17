@@ -8,6 +8,13 @@
 /** When `account_days` started filling: an account with no day since then reads as unknown, not idle. */
 export const ACCOUNT_DAYS_SINCE = '2026-12-08'
 
+/**
+ * When the app stopped reporting (owner, 2026-12-17: paused for the off-season,
+ * `PAUSED` in `apps/miniapp/src/lib/usage.ts`), so a last seen before it is not
+ * read as someone gone quiet. Set back to null when reporting resumes.
+ */
+export const ACCOUNT_DAYS_PAUSED_SINCE: string | null = '2026-12-17'
+
 export type AccountInput = { id: string; username: string | null; created_at: Date }
 export type AccountDayInput = { user_id: string; day: string; last_seen_at: Date }
 
