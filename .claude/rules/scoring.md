@@ -162,7 +162,8 @@ How Crag A scores, and what may feed it.
   falling caps the hour at `SNOWING_MAX_SCORE` (59)**, one under Good, named `snowing` (owner,
   2026-12-16: Barn Bluff read 71 and Good under "Snowing now" at 28 °F, then Dry the hour it
   stopped); the cap reads `precip_kind`'s rule, so the capped hour is the one the screen
-  calls snowing. Snow on the ground is its own factor,
+  calls snowing, and needs measurable water left after radar's check: an hour radar saw dry
+  is not capped. Snow on the ground is its own factor,
   `snowFactorA` of `THERMAL_MODEL`'s `snow_depth_m`, from 1 down to `SNOW_FLOOR` at
   `SNOW_FULL_IN`, never 0, named `snow` in `held_back_by`. The weather model runs the
   melt: do not bring back a melt rate or a snow store of our own. Null depth reads as no snow.

@@ -294,8 +294,10 @@ function toWeatherHours(
         precip_mm,
         rain_mm,
         snow_depth_m: h.snow_depth_m ?? null,
-        // The same rule as the reading's `precip_kind`, so the capped hour is the one the screen calls snowing.
-        snow_falling: isSnowFalling(precipKindOf(h.rain_median_mm, h.snow_median_mm)),
+        // The same rule as the reading's `precip_kind`, so the capped hour is the one the screen calls
+        // snowing, and only where water still lands once radar has had its say (a dry hour radar confirmed is not capped).
+        snow_falling:
+          isSnowFalling(precipKindOf(h.rain_median_mm, h.snow_median_mm)) && precip_mm !== null && precip_mm >= MEASURABLE_PRECIP_MM,
       }
     })
   return { hours, byRadar }

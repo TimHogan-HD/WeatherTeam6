@@ -629,6 +629,24 @@ describe('radar overrules the median (owner, 2026-11-02)', () => {
     expect(out.rain_radar).toBe(true)
   })
 
+  it('does not cap an hour the models call snow where radar saw nothing land (2026-12-16)', () => {
+    // Real rain three days before grounds the history, so `yesterday_hours` publishes the snow hour.
+    const snowed = runHours(120, 48).map((h) => {
+      const iso = h.valid_at.toISOString()
+      if (iso === '2026-09-17T14:00:00.000Z') return { ...h, rain_median_mm: 6 }
+      if (iso === '2026-09-20T14:00:00.000Z') return { ...h, rain_median_mm: 0.12, snow_median_mm: 0.12, temp_c: -2 }
+      return h
+    })
+    const read = (radarRain: ReadonlyMap<number, number | null> | null) =>
+      buildHourlyReadings(input({ deterministic: deterministic([model(THERMAL_MODEL, snowed, RAIN_MODELS)]), radarRain }))
+        .yesterday_hours?.find((h) => h.valid_at === '2026-09-20T14:00:00.000Z')
+    const modelsOnly = read(null)
+    expect(modelsOnly?.held_back_by).toContain('snowing')
+    const radarDry = read(radarUpTo(NOW, 0))
+    expect(radarDry?.score).not.toBeNull()
+    expect(radarDry?.held_back_by ?? []).not.toContain('snowing')
+  })
+
   it('reads the median alone without radar, and with radar that stops before the rain', () => {
     expect(rockAtNoon(build(null))).not.toBe('dry')
     expect(build(null).rain_radar).toBe(false)
