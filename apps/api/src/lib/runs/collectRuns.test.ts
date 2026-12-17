@@ -110,3 +110,53 @@ describe('startCollection snapshot', () => {
     expect(early.pending).toHaveLength(2)
   })
 })
+
+describe('request and rate-limit counts (#600)', () => {
+  beforeEach(() => {
+    ensembleGates.clear()
+  })
+
+  it('counts every ensemble asked and the ones that ended on a 429, even when the point fails whole', async () => {
+    const { UpstreamStatusError } = await import('../weather/openMeteo.js')
+    const c = startCollection(new Date('2026-11-30T09:00:00Z'))
+    releaseLocations()
+    await settle()
+    // As `fetchEnsembleBlock` throws it: its own message, the 429 as the cause.
+    ensembleGates.get(44)!.reject(
+      new Error('Open-Meteo ensemble returned 429: Minutely API request limit exceeded.', {
+        cause: new UpstreamStatusError(429, 'Minutely API request limit exceeded.'),
+      }),
+    )
+    ensembleGates.get(45)!.reject(new Error('fetch failed', { cause: new Error('ECONNRESET') }))
+    const result = await c.done
+
+    // Both points attempted only the ensemble and lost it, so both fail whole.
+    expect(result.failed).toHaveLength(2)
+    expect(result.fetches).toEqual({ thermal: 0, forecastOnly: 0, ensemble: 2 })
+    expect(result.rateLimited).toEqual({ thermal: 0, forecastOnly: 0, ensemble: 1 })
+  })
+
+  it('counts nothing for a model not asked, and no 429 for a fetch that answered', async () => {
+    const c = startCollection(new Date('2026-11-30T09:00:00Z'))
+    releaseLocations()
+    await settle()
+    ensembleGates.forEach((g) => g.resolve())
+    const result = await c.done
+    expect(result.failed).toEqual([])
+    expect(result.fetches).toEqual({ thermal: 0, forecastOnly: 0, ensemble: 2 })
+    expect(result.rateLimited).toEqual({ thermal: 0, forecastOnly: 0, ensemble: 0 })
+  })
+})
+
+describe('isRateLimited', () => {
+  it('finds a 429 on the error or down its cause chain, and nothing else', async () => {
+    const { UpstreamStatusError } = await import('../weather/openMeteo.js')
+    const { isRateLimited } = await import('./collectRuns.js')
+    expect(isRateLimited(new UpstreamStatusError(429, null))).toBe(true)
+    expect(isRateLimited(new Error('outer', { cause: new UpstreamStatusError(429, 'x') }))).toBe(true)
+    expect(isRateLimited(new UpstreamStatusError(503, null))).toBe(false)
+    expect(isRateLimited(new Error('HTTP 429'))).toBe(false)
+    expect(isRateLimited('429')).toBe(false)
+    expect(isRateLimited(null)).toBe(false)
+  })
+})

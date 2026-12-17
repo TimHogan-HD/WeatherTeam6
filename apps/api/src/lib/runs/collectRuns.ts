@@ -9,7 +9,7 @@ import {
   staleSources,
   type CollectedModel,
 } from '../weather/modelMetadata.js'
-import { fetchEnsembleRun, type ForecastLocation } from '../weather/openMeteo.js'
+import { UpstreamStatusError, fetchEnsembleRun, type ForecastLocation } from '../weather/openMeteo.js'
 import { FORECAST_ONLY_MODELS, fetchForecastOnlyRuns, fetchThermalRun } from './deterministicFetch.js'
 import { THERMAL_MODEL } from './hourlyReadings.js'
 import { pointKeyForPlace } from './pointKey.js'
@@ -51,6 +51,34 @@ export type CollectResult = {
    */
   staleMetadata: string[]
   unreadableMetadata: string[]
+  /**
+   * Fetches made this collection, by kind, and how many of them ended on
+   * Open-Meteo's rate limit (429) (#600). One per point per kind asked: a
+   * fetch's retries, and the ensemble's one-model fallback, are inside it.
+   *
+   * **The failure lists cannot say how many were asked.** "4 ensembles failed"
+   * is one in four points or every point asked, and Open-Meteo charges an
+   * ensemble request for every member of every model, so the volume is the
+   * question. cron-job.org keeps the reply for 37 hours where Hobby keeps
+   * Vercel's logs for one, so the counts go in the reply.
+   */
+  fetches: Record<FetchKind, number>
+  rateLimited: Record<FetchKind, number>
+}
+
+export type FetchKind = 'thermal' | 'forecastOnly' | 'ensemble'
+
+const noFetches = (): Record<FetchKind, number> => ({ thermal: 0, forecastOnly: 0, ensemble: 0 })
+
+/**
+ * Whether a fetch ended on an HTTP 429, anywhere down its `cause` chain: the
+ * ensemble wraps `fetchWithRetry`'s `UpstreamStatusError` in its own message.
+ */
+export function isRateLimited(err: unknown): boolean {
+  for (let e: unknown = err, depth = 0; e instanceof Error && depth < 5; e = e.cause, depth++) {
+    if (e instanceof UpstreamStatusError && e.status === 429) return true
+  }
+  return false
 }
 
 /**
@@ -81,6 +109,10 @@ type PointOutcome = {
   runsConfirmed: number
   deterministicOk: boolean
   ensembleOk: boolean
+  /** Every fetch it attempted failed: the point goes in `failed`, not the partial lists. */
+  allFailed: boolean
+  fetches: Record<FetchKind, number>
+  rateLimited: Record<FetchKind, number>
 }
 
 /** Each point's newest stored `fetched_at` per model. */
@@ -152,6 +184,8 @@ export function startCollection(now: Date = new Date()): Collection {
     ensembleFailed: [],
     staleMetadata: [],
     unreadableMetadata: [],
+    fetches: noFetches(),
+    rateLimited: noFetches(),
   }
   let pending: Set<string> | null = null
   let complete = false
@@ -170,6 +204,8 @@ export function startCollection(now: Date = new Date()): Collection {
     ensembleFailed: [...result.ensembleFailed],
     staleMetadata: [...result.staleMetadata],
     unreadableMetadata: [...result.unreadableMetadata],
+    fetches: { ...result.fetches },
+    rateLimited: { ...result.rateLimited },
     complete,
     pending: pending === null ? null : [...pending],
   })
@@ -231,6 +267,15 @@ async function runCollection(
       result.runsStored += entry.value.runsStored
       result.hoursStored += entry.value.hoursStored
       result.runsConfirmed += entry.value.runsConfirmed
+      for (const kind of Object.keys(result.fetches) as FetchKind[]) {
+        result.fetches[kind] += entry.value.fetches[kind]
+        result.rateLimited[kind] += entry.value.rateLimited[kind]
+      }
+      if (entry.value.allFailed) {
+        result.failed.push(key)
+        logger.error({ pointKey: key }, '[collectRuns] point failed: every fetch failed')
+        return
+      }
       // A location that stored *one* of its two runs is a partial collection,
       // and saying so is the whole point — see `CollectResult`.
       if (!entry.value.deterministicOk) result.deterministicFailed.push(key)
@@ -315,11 +360,22 @@ async function runCollection(
 
     // Every attempted fetch failing is a failure of the point, not a quiet
     // zero. A point with nothing to fetch attempted nothing and is fine.
+    // Returned, not thrown, so its fetches and 429s are still counted.
     const attempted = [thermalRun, otherRuns, ensemble].filter(
       (r) => r.status === 'rejected' || r.value !== null,
     )
-    if (attempted.length > 0 && attempted.every((r) => r.status === 'rejected')) {
-      throw new Error(`every fetch failed for point ${point_key}`)
+    const allFailed = attempted.length > 0 && attempted.every((r) => r.status === 'rejected')
+
+    const fetches = noFetches()
+    const rateLimited = noFetches()
+    for (const [kind, run] of [
+      ['thermal', thermalRun],
+      ['forecastOnly', otherRuns],
+      ['ensemble', ensemble],
+    ] as const) {
+      if (run.status === 'fulfilled' && run.value === null) continue
+      fetches[kind] += 1
+      if (run.status === 'rejected' && isRateLimited(run.reason)) rateLimited[kind] += 1
     }
 
     return {
@@ -328,6 +384,9 @@ async function runCollection(
       runsConfirmed,
       deterministicOk,
       ensembleOk: ensemble.status === 'fulfilled',
+      allFailed,
+      fetches,
+      rateLimited,
     }
   }
 
