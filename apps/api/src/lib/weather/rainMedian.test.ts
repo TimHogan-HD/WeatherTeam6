@@ -40,7 +40,7 @@ function result(series: Record<string, (number | null)[]>): DeterministicResult 
   }
 }
 
-describe('wettingShare (owner, 2026-12-12)', () => {
+describe('wettingShare: what falls as rain would (owner, 2026-12-12)', () => {
   it('counts snow whole from WET_SNOW_MIN_C, and only its rain a tenth below', () => {
     expect(wettingShare(2, 2, WET_SNOW_MIN_C)).toBe(1)
     expect(wettingShare(2, 2, WET_SNOW_MIN_C - 0.1)).toBe(0)

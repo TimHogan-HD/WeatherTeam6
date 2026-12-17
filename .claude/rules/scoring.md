@@ -123,7 +123,7 @@ How Crag A scores, and what may feed it.
   or four hours) leaves the median. **The hour covering now takes radar's live rate**
   (2026-12-12, `toWeatherHours`): a current `/rain-now` frame (`rainNowIsCurrent`) at or above
   `MEASURABLE_PRECIP_MM` raises that one hour's rain to at least the rate, before
-  `liquidShare` takes the snow out. It adds rain, never removes it. Barn Bluff scored 62 under
+  `wettingShare` splits off the snow. It adds rain, never removes it. Barn Bluff scored 62 under
   1.5 mm/h because the hour read the median's 0.3 mm. A caller that is not reading now (the
   trip recorder, the checks) passes no rate. Only a median-carrying run is checked. `readings.rain_radar`
   is true when radar decided an hour, and the Overview's source line then says
@@ -153,11 +153,15 @@ How Crag A scores, and what may feed it.
   rain, adds the hour's rain and sizes it again. There is no storm total and no 24-hour gap:
   a shower after a partial dry-out never restarts the window and never erases a soak. Do not
   bring `model.ts`'s 24-hour storm grouping back.
-- **Snow is not rain, and it lowers the score without blanking it** (owner, 2026-12-09).
-  The drying clock reads only the rain in an hour (`liquidShare` of the models' precipitation
-  and snowfall medians; unknown snow is rain), **except wet snow** (owner, 2026-12-12):
-  in air at `WET_SNOW_MIN_C` (0.5 °C) or warmer it is slush and counts whole (`wettingShare`,
-  `rainMedian.ts`). Snow on the ground is its own factor,
+- **Snow is water on the rock, and it lowers the score without blanking it** (owner,
+  2026-12-09; 2026-12-16). The drying clock reads all of an hour's precipitation, snow
+  included, at any temperature; the freeze lock keeps it on a frozen face. While it falls,
+  only rain, and slush in air at `WET_SNOW_MIN_C` (0.5 °C) or warmer (owner, 2026-12-12),
+  zeroes the hour (`WeatherHour.rain_mm`, `wettingShare` in `rainMedian.ts`). **Colder snow
+  falling caps the hour at `SNOWING_MAX_SCORE` (59)**, one under Good, named `snowing` (owner,
+  2026-12-16: Barn Bluff read 71 and Good under "Snowing now" at 28 °F, then Dry the hour it
+  stopped); the cap reads `precip_kind`'s rule, so the capped hour is the one the screen
+  calls snowing. Snow on the ground is its own factor,
   `snowFactorA` of `THERMAL_MODEL`'s `snow_depth_m`, from 1 down to `SNOW_FLOOR` at
   `SNOW_FULL_IN`, never 0, named `snow` in `held_back_by`. The weather model runs the
   melt: do not bring back a melt rate or a snow store of our own. Null depth reads as no snow.
@@ -205,6 +209,13 @@ How Crag A scores, and what may feed it.
 - **Every degradation path must withhold, never inflate** (#21, #32, #34). Any change to the
   score starts from *"what does this say when the inputs are missing"*, never from
   re-weighting (`scoring-findings.md` §6c).
+- **Common sense is a test, not a hope** (owner, 2026-12-16: "there's a level of common sense
+  that we need to have in play here"). `lib/runs/commonSense.test.ts` states outcomes a
+  climber would, in plain words (snowing now is never Good, fresh snow on a frozen face is
+  not Dry, raining hard is 0), through the path `/hourly` takes. A scoring change that breaks
+  a line is wrong unless the owner changes the line first. **Before adding a rule, ask
+  whether it removes an exception or adds one**; a fix for one screen that opens another
+  gets a line here first.
 - **Do not rebuild the five-component scorer** (deleted 2026-10-01); git history has it.
 
 ## State machine: forecast window

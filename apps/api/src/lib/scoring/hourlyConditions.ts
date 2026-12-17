@@ -560,8 +560,19 @@ export type WeatherHour = {
   wind_kmh: number | null
   cloud_pct: number | null
   shortwave_wm2: number | null
-  /** The precipitation that wets the face: rain, never the snow in it (2026-12-09). */
+  /**
+   * Everything that lands on the face, as water, snow included (owner,
+   * 2026-12-16: snow at 28 °F read Dry the hour it stopped). The drying clock
+   * reads it whole; the freeze lock keeps it while the face is frozen.
+   */
   precip_mm: number | null
+  /**
+   * What inside `precip_mm` falls as rain would (rain, and slush above freezing),
+   * for the hour it falls: at `FALLING_RAIN_MM` it zeroes that hour; colder snow
+   * only caps it (`SNOWING_MAX_SCORE`).
+   * **Absent reads as `precip_mm`**, all rain.
+   */
+  rain_mm?: number | null
   /**
    * Snow on flat ground at the stamp, m, from the readings' own model. Crag A's
    * snow factor. **Absent or null reads as no snow** — optional so every

@@ -64,7 +64,7 @@ domain guard.
   **The hour covering now takes radar's live rate** (2026-12-12): a current `/rain-now`
   frame at or above 0.1 mm/h raises that hour's rain to at least the rate, so rain falling
   on the crag reads as rain at once rather than three or four hours later, when stored radar
-  reaches it. The snow share still comes out after (`liquidShare`).
+  reaches it. The rain/snow split for that hour is taken after (`wettingShare`).
 - **Falling rain:** an hour with ≥ `FALLING_RAIN_MM` (0.5 mm, `REWETTING_PRECIP_MM`) reads
   dryness 0 whatever the storm's size — rain you would see on the rock (owner, 2026-10-26).
   The same six-hour mean means a lone shower under 3 mm never reads as rain falling in a
@@ -112,13 +112,16 @@ domain guard.
   Barn Bluff scored 0 from noon on 2026-10-25 for about 0.03" forecast over a dry afternoon.
   Now a mist dips to ~90 and only a full soak reaches 0; the time to dry, and so the hour the
   rock reads `dry`, is unchanged.
-- **Snow** (owner, 2026-12-09, replacing a temperature rule and guessed melt rates). Falling snow
-  does not wet a face the way rain does, so the clock reads only the rain:
-  `toWeatherHours` multiplies the hour's (radar-checked) median by `liquidShare`, the share of
-  the four models' precipitation median that is not their snowfall median
-  (`weather_run_hours.snow_median_mm`, water at Open-Meteo's 7 cm : 10 mm). Unknown snow is
-  rain. **Wet snow counts whole** (owner, 2026-12-12): in air at `WET_SNOW_MIN_C` (0.5 °C,
-  about 33 °F) or warmer it lands as slush, so `wettingShare` returns 1. Snow already lying is its own factor, `snowFactorA(snow_depth_m)`, from
+- **Snow** (owner, 2026-12-09; reworked 2026-12-16). **Snow that falls on the rock is water on
+  the rock, at any temperature**: the clock reads the hour's whole (radar-checked) median,
+  snow included (`weather_run_hours.snow_median_mm`, water at Open-Meteo's 7 cm : 10 mm),
+  and the freeze lock keeps it while the face is frozen. Until 2026-12-16 the clock read
+  only the rain below 0.5 °C, so Barn Bluff read Dry the hour 28 °F snow stopped.
+  **While it falls**, rain at `FALLING_RAIN_MM` zeroes the hour and so does slush
+  (`wettingShare`: all of it in air at `WET_SNOW_MIN_C`, 0.5 °C, or warmer, owner 2026-12-12;
+  colder, `liquidShare`, the rain's share; unknown snow is rain). Colder snow never zeroes
+  the hour; it caps it at `SNOWING_MAX_SCORE` (59, one under Good), named `snowing` in
+  `held_back_by`, when the hour's `precip_kind` is snow or a mix. Snow already lying is its own factor, `snowFactorA(snow_depth_m)`, from
   `THERMAL_MODEL`'s snowpack on flat ground: 1 with none, falling in a straight line to
   `SNOW_FLOOR` (0.5) at `SNOW_FULL_IN` (8 in) and deeper, named `snow` in `held_back_by`.
   The model runs the melt, so the score keeps no snow of its own; the owner wanted snow to

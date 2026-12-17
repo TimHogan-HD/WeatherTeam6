@@ -8,7 +8,6 @@ import {
 } from './hourlyReadings.js'
 import type { DeterministicRuns, ModelRun, RunHour } from './latestRuns.js'
 import { saturationVapourPressureKpa } from '../scoring/rockThermal.js'
-import { WET_SNOW_MIN_C } from '../weather/rainMedian.js'
 import { SNOWING_MAX_SCORE } from '../scoring/cragModel.js'
 
 /**
@@ -243,8 +242,7 @@ describe('the trailing history', () => {
     expect(before.every((h) => h.rock === null || h.rock.level === 'dry')).toBe(true)
   })
 
-  it('dries rock through precipitation the models call snow in freezing air, and wets it through the same amount of rain (2026-12-09)', () => {
-    // The storm's air: below `WET_SNOW_MIN_C` its snow stays off the clock.
+  it('wets rock through snow as through the same amount of rain, whatever the air (2026-12-16)', () => {
     const storm = (snow: number | null, tempC = -1) =>
       runHours(120, 48).map((h) =>
         h.valid_at.getTime() >= Date.parse('2026-09-19T08:00:00Z') && h.valid_at.getTime() <= Date.parse('2026-09-19T11:00:00Z')
@@ -258,11 +256,9 @@ describe('the trailing history', () => {
     expect(read(0)).toBe('wet')
     // Unknown snow is rain.
     expect(read(null)).toBe('wet')
-    // All snow: the face is not wetted, so no wet reading rests on the storm.
-    expect(read(3)).not.toBe('wet')
-    // Wet snow (owner, 2026-12-12): the same snow in air at or above `WET_SNOW_MIN_C` wets the face as its water.
-    expect(read(3, WET_SNOW_MIN_C)).toBe('wet')
-    expect(read(3, WET_SNOW_MIN_C - 0.1)).not.toBe('wet')
+    // All snow, at -1 °C and at -10 °C: Barn Bluff read Dry the hour 28 °F snow stopped.
+    expect(read(3)).toBe('wet')
+    expect(read(3, -10)).toBe('wet')
   })
 
   it('names each published hour rain, snow or a mix from the same medians (2026-12-12)', () => {
@@ -289,8 +285,8 @@ describe('the trailing history', () => {
     const at = (iso: string) => Date.parse(iso)
     const hours = runHours(120, 48).map((h) => {
       const t = h.valid_at.getTime()
-      // Dry snow at -2 °C, a mix, and a trace too small to name.
-      if (t === at('2026-09-22T14:00:00Z')) return { ...h, rain_median_mm: 1, snow_median_mm: 1, temp_c: -2 }
+      // A first light hour of snow at -2 °C on dry rock, a mix, and a trace too small to name.
+      if (t === at('2026-09-22T14:00:00Z')) return { ...h, rain_median_mm: 0.12, snow_median_mm: 0.12, temp_c: -2 }
       if (t === at('2026-09-22T15:00:00Z')) return { ...h, rain_median_mm: 1, snow_median_mm: 0.5, temp_c: -2 }
       if (t === at('2026-09-22T16:00:00Z')) return { ...h, rain_median_mm: 0.05, snow_median_mm: 0.05, temp_c: -2 }
       return h
@@ -303,7 +299,7 @@ describe('the trailing history', () => {
     expect(snow.precip_kind).toBe('snow')
     expect(bare.hours.find((h) => h.valid_at === snow.valid_at)!.score!).toBeGreaterThan(SNOWING_MAX_SCORE)
     expect(snow.score).toBe(SNOWING_MAX_SCORE)
-    expect(snow.held_back_by![0]).toBe('snowing')
+    expect(snow.held_back_by).toContain('snowing')
     // A mix lands snow too; its rain wets the rock as well, which may already hold it lower.
     const mix = reading('2026-09-22T15:00:00.000Z')
     expect(mix.precip_kind).toBe('mix')
@@ -725,10 +721,11 @@ describe('radar’s live rate in the hour covering now', () => {
     expect(build(frame(4, 1.5)).hours.filter((h) => h.valid_at < NOON)).toEqual(before)
   })
 
-  it('takes the snow out after the rate goes in, so a snow squall in freezing air does not zero the score', () => {
+  it('puts a snow squall’s water on the clock, but never zeroes the hour in freezing air (2026-12-16)', () => {
     const snow = mist({ snow_median_mm: 0.3, temp_c: -1 })
-    expect(at(build(frame(4, 1.5), snow), NOON)?.score).toBe(at(build(null, snow), NOON)?.score)
-    expect(at(build(frame(4, 1.5), snow), NOON)?.score).toBeGreaterThan(0)
+    const squall = at(build(frame(4, 1.5), snow), NOON)?.score
+    expect(squall!).toBeLessThan(at(build(null, snow), NOON)!.score!)
+    expect(squall!).toBeGreaterThan(0)
   })
 
   it('keeps wet snow above freezing in, so slush under radar zeroes the hour (2026-12-12)', () => {

@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest'
+import { saturationVapourPressureKpa } from '../scoring/rockThermal.js'
+import { THERMAL_MODEL, buildHourlyReadings } from './hourlyReadings.js'
+import type { RunHour } from './latestRuns.js'
+
+/**
+ * **What a climber would say, checked on every scoring change** (owner,
+ * 2026-12-16: "there's a level of common sense that we need to have in play").
+ *
+ * Every other scoring test checks a piece of the model against its own rule,
+ * which proves the code agrees with itself (`defect-patterns.md` §11). Snow at
+ * 28 °F passed all of them while the screen said 71 and Good under "Snowing
+ * now", and Dry the hour it stopped. These are outcomes in plain words, through
+ * the same path `/hourly` takes, and they hold whatever the model's insides
+ * become. **A scoring change that breaks one is wrong, or the owner changes the
+ * line in words first.** Add a line when the field finds a screen that says
+ * something no climber would.
+ */
+
+const NOW = new Date('2026-12-16T12:00:00Z')
+const HOUR = 3_600_000
+const GOOD = 60
+
+function dewPointC(tempC: number, rhPct: number): number {
+  const es = saturationVapourPressureKpa(tempC)!
+  const ln = Math.log((es * rhPct) / 100 / 0.6108)
+  return (237.3 * ln) / (17.27 - ln)
+}
+
+type Weather = { tempC?: number; rhPct?: number; sun?: boolean; rainMm?: number; snowMm?: number }
+
+/** Five days back and two ahead of NOW, dry and still; `at(h)` is the weather `h` hours from NOW. */
+function story(at: (h: number) => Weather = () => ({})): RunHour[] {
+  const out: RunHour[] = []
+  for (let h = -120; h <= 48; h++) {
+    const w = { tempC: 8, rhPct: 50, sun: true, rainMm: 0, snowMm: 0, ...at(h) }
+    const daylight = ((h % 24) + 24) % 24 < 6 || ((h % 24) + 24) % 24 > 20 ? false : w.sun
+    const water = w.rainMm + w.snowMm
+    out.push({
+      valid_at: new Date(NOW.getTime() + h * HOUR),
+      temp_c: w.tempC,
+      dewpoint_c: dewPointC(w.tempC, w.rhPct),
+      humidity_pct: w.rhPct,
+      precip_mm: water,
+      wind_kmh: 8,
+      wind_gust_kmh: 12,
+      wind_dir_deg: 200,
+      cloud_pct: daylight ? 0 : 100,
+      precip_prob_pct: water > 0 ? 90 : 0,
+      pressure_hpa: 1012,
+      shortwave_wm2: daylight ? 400 : 0,
+      sunshine_s: daylight ? 3600 : 0,
+      rain_median_mm: water,
+      snow_median_mm: w.snowMm,
+      snow_depth_m: 0,
+    })
+  }
+  return out
+}
+
+/** The reading for the hour `h` hours from NOW. */
+function readAt(hours: RunHour[], h: number) {
+  const out = buildHourlyReadings({
+    deterministic: {
+      models: [
+        {
+          model: THERMAL_MODEL,
+          hours,
+          probability_is_shared: false,
+          rain_models: ['gfs_seamless', 'ecmwf_ifs025', 'icon_seamless'],
+          fetched_at: NOW,
+          checked_at: NOW,
+        },
+      ],
+      unavailable_models: [],
+      utc_offset_seconds: 0,
+      fetched_at: NOW,
+      checked_at: NOW,
+    },
+    dates: ['2026-12-16', '2026-12-17', '2026-12-18'],
+    utcOffsetSeconds: 0,
+    rockType: 'granite',
+    lat: 44.57,
+    lon: -92.53,
+    now: NOW,
+  })
+  const iso = new Date(NOW.getTime() + h * HOUR).toISOString()
+  const reading = out.hours.find((r) => r.valid_at === iso)
+  if (reading === undefined) throw new Error(`no reading at ${iso}: ${out.unavailable_reason}`)
+  return reading
+}
+
+/** Snow, rain or slush from `from` to `to` hours from NOW, in `tempC` air under cloud. */
+const falling = (from: number, to: number, w: Weather) => (h: number): Weather =>
+  h >= from && h <= to ? { sun: false, rhPct: 95, ...w } : {}
+
+describe('common sense (owner, 2026-12-16)', () => {
+  it('snowing now at 28 °F on rock that was dry: not Good', () => {
+    const r = readAt(story(falling(0, 3, { tempC: -2, snowMm: 0.5 })), 2)
+    expect(r.precip_kind).toBe('snow')
+    expect(r.score!).toBeLessThan(GOOD)
+    expect(r.score!).toBeGreaterThan(0)
+  })
+
+  it('a first light hour of snow on dry rock: not Good', () => {
+    const r = readAt(story(falling(0, 0, { tempC: -2, snowMm: 0.12 })), 0)
+    expect(r.score!).toBeLessThan(GOOD)
+  })
+
+  it('two hours after a snow at 28 °F, still freezing and grey: not Dry, not Good', () => {
+    const after = (h: number): Weather => (h > 3 ? { tempC: -2, rhPct: 85, sun: false } : {})
+    const hours = story((h) => ({ ...after(h), ...falling(0, 3, { tempC: -2, snowMm: 0.8 })(h) }))
+    const r = readAt(hours, 5)
+    expect(r.rock?.level).not.toBe('dry')
+    expect(r.score!).toBeLessThan(GOOD)
+  })
+
+  it('raining hard now: 0', () => {
+    expect(readAt(story(falling(0, 3, { tempC: 8, rainMm: 3 })), 2).score).toBe(0)
+  })
+
+  it('slush at 34 °F coming down now: 0', () => {
+    expect(readAt(story(falling(0, 3, { tempC: 1, snowMm: 3 })), 2).score).toBe(0)
+  })
+
+  it('a dry, sunny, 46 °F afternoon after a dry week: Dry and Good', () => {
+    const r = readAt(story(), 3)
+    expect(r.rock?.level).toBe('dry')
+    expect(r.score!).toBeGreaterThanOrEqual(GOOD)
+  })
+})
