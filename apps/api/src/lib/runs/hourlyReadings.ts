@@ -31,7 +31,14 @@
  * while still looking plausible. Same rule as the per-day score join in
  * `computeLiveForecast`.
  */
-import { CLIMB_HOURS_DEFAULT, MEASURABLE_PRECIP_MM, RAIN_SPLIT_MIN_SCORE, precipKindOf, rainNowIsCurrent } from '@weatherteam6/types'
+import {
+  CLIMB_HOURS_DEFAULT,
+  MEASURABLE_PRECIP_MM,
+  RAIN_SPLIT_MIN_SCORE,
+  type PrecipKind,
+  precipKindOf,
+  rainNowIsCurrent,
+} from '@weatherteam6/types'
 import type {
   ClimbHours,
   ConditionsWindow,
@@ -235,13 +242,19 @@ export function liveRainMm(rainNow: RainRateNow | null, nowMs: number): number |
  * hour's worth: it can add rain, never remove it, so a dry hour is unchanged.
  * The hour is `readingNow`'s, the stamp nearest `nowMs`.
  *
- * **Then the snow comes out** (owner, 2026-12-09): snow does not wet a face the
- * way rain does, so the clock reads only `liquidShare` of the hour, and the
- * snow already lying reaches the score as `snow_depth_m` instead. **Except wet
- * snow** (owner, 2026-12-12): in air at `WET_SNOW_MIN_C` or warmer it lands as
- * slush and counts whole (`wettingShare`). Radar's rate reads snow as its water
- * too, so it comes out after the rate goes in.
+ * **Snow wets the face as its water, at any temperature** (owner, 2026-12-16,
+ * replacing 2026-12-09's rain-only clock and 2026-12-12's 0.5 °C wet-snow line:
+ * Barn Bluff read Dry the hour 28 °F snow stopped). The freeze lock keeps it on
+ * a frozen face. `rain_mm` is what falls as rain would (`wettingShare`: rain,
+ * and slush above `WET_SNOW_MIN_C`), for the hour it falls: that zeroes the
+ * hour, colder snow only caps it. Radar's rate reads snow as its
+ * water too, so the split is taken after the rate goes in.
  */
+/** Snow alone or a mix: either lands snow on the face. */
+function isSnowFalling(kind: PrecipKind | null): boolean {
+  return kind === 'snow' || kind === 'mix'
+}
+
 function toWeatherHours(
   model: ModelRun,
   radar: ReadonlyMap<number, number | null> | null,
@@ -267,10 +280,10 @@ function toWeatherHours(
         precip_mm = liveMm
         byRadar = true
       }
-      // Only the rain wets the face (2026-12-09), and wet snow in air above
-      // freezing (2026-12-12). Radar reads snow as its water too, so the
-      // models' share is taken after radar has had its say.
-      if (median && precip_mm !== null) precip_mm *= wettingShare(h.rain_median_mm, h.snow_median_mm, h.temp_c)
+      // Snow wets the face as its water (2026-12-16); only rain, and slush above
+      // freezing (2026-12-12), zeroes the hour it falls. Radar reads snow as its
+      // water too, so the split is taken after radar has had its say.
+      const rain_mm = median && precip_mm !== null ? precip_mm * wettingShare(h.rain_median_mm, h.snow_median_mm, h.temp_c) : precip_mm
       return {
         valid_at: h.valid_at.toISOString(),
         air_temp_c: h.temp_c,
@@ -279,7 +292,12 @@ function toWeatherHours(
         cloud_pct: h.cloud_pct,
         shortwave_wm2: h.shortwave_wm2,
         precip_mm,
+        rain_mm,
         snow_depth_m: h.snow_depth_m ?? null,
+        // The same rule as the reading's `precip_kind`, so the capped hour is the one the screen calls
+        // snowing, and only where water still lands once radar has had its say (a dry hour radar confirmed is not capped).
+        snow_falling:
+          isSnowFalling(precipKindOf(h.rain_median_mm, h.snow_median_mm)) && precip_mm !== null && precip_mm >= MEASURABLE_PRECIP_MM,
       }
     })
   return { hours, byRadar }
@@ -346,7 +364,8 @@ function pastDays(
   utcOffsetSeconds: number,
   climbHours: ClimbHours,
 ): PastReadingsDay[] {
-  const rainAt = new Map(weather.map((w) => [Date.parse(w.valid_at), w.precip_mm]))
+  // A past day's rain is its rain, as the screen names it; the snow in it is not called rain.
+  const rainAt = new Map(weather.map((w) => [Date.parse(w.valid_at), w.rain_mm === undefined ? w.precip_mm : w.rain_mm]))
   const byDate = new Map<string, typeof past>()
   for (const p of past) byDate.set(p.date, [...(byDate.get(p.date) ?? []), p])
 
@@ -431,7 +450,9 @@ function addRainSplit(
     const own = new Map(run.hours.map((h) => [h.valid_at.getTime(), h.precip_mm]))
     const series = weather.map((w) => {
       const date = localDateString(new Date(w.valid_at), input.utcOffsetSeconds)
-      return date < firstDate ? w : { ...w, precip_mm: own.get(Date.parse(w.valid_at)) ?? null }
+      // Each model's own precipitation, read whole as rain, as its clock always has (`scoring.md`).
+      const mm = own.get(Date.parse(w.valid_at)) ?? null
+      return date < firstDate ? w : { ...w, precip_mm: mm, rain_mm: mm }
     })
     const evaluated = evaluateCragA(series, {
       rockType: input.rockType,

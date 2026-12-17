@@ -78,8 +78,10 @@ export function ScoreExplainerParts({ rangeF, rockType = null }: { rangeF: Range
 
       <Part title="Snow">
         <P>
-          Snow falling doesn’t start the drying clock: only the rain in the forecast does. Snow on the ground
-          takes points off instead, more the deeper it is, up to {`${f.snowFullIn}" `}or more, and never the whole score.
+          Snow that lands on the rock is water on the rock, and the drying clock counts it like rain. On a frozen face it
+          stays until the face thaws. While snow falls, the hour scores no more than {f.snowingMaxScore}, under Good; slush
+          in air above freezing scores 0, as rain does. Snow on the ground takes points off too, more the deeper it is, up
+          to {`${f.snowFullIn}" `}or more, and never the whole score.
           The depth is the forecast model’s, for open ground, so a north face can hold snow after it reads clear.
         </P>
       </Part>

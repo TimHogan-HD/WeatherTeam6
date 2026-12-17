@@ -14,6 +14,8 @@ import {
   SNOW_FLOOR,
   SNOW_FULL_IN,
   snowFactorA,
+  snowingFactorA,
+  SNOWING_MAX_SCORE,
   condensationMarginA,
   dayRepresentative,
   drynessTrack,
@@ -47,6 +49,8 @@ describe('SCORE_MODEL_FACTS', () => {
     expect(SCORE_MODEL_FACTS.fallingRainInPerHour).toBeCloseTo(FALLING_RAIN_MM / 25.4, 2)
     expect(SCORE_MODEL_FACTS.rainLeadHours).toBe(RAIN_WINDOW.after)
     expect(SCORE_MODEL_FACTS.snowFullIn).toBe(SNOW_FULL_IN)
+    expect(SCORE_MODEL_FACTS.snowingMaxScore).toBe(SNOWING_MAX_SCORE)
+    expect(SNOWING_MAX_SCORE).toBe(DEFAULT_WINDOW_MIN_SCORE - 1)
   })
 })
 
@@ -146,7 +150,7 @@ describe('condensation is published and never scored (owner, 2026-11-27)', () =>
     const h = out[night]!
     expect(h.friction?.condensing).toBe(true)
     const p = h.diagnostics.penalties!
-    expect(Object.keys(p).sort()).toEqual(['cold', 'heat', 'humidity', 'snow', 'wet_rock'])
+    expect(Object.keys(p).sort()).toEqual(['cold', 'heat', 'humidity', 'snow', 'snowing', 'wet_rock'])
     expect(Object.keys(p)).not.toContain('condensation')
   })
 
@@ -456,6 +460,30 @@ describe('snow (owner, 2026-12-09)', () => {
     expect(heldBackBy(bare[at]!.diagnostics.penalties) ?? []).not.toContain('snow')
   })
 
+  // Barn Bluff, 2026-12-16: 71 and Good under "Snowing now" at 28 °F, with dry rock and no depth yet.
+  it('caps an hour with snow falling one under Good, names it, and leaves the rock dry (2026-12-16)', () => {
+    const at = 100
+    const bare = crag(series(120))
+    expect(bare[at]!.score!).toBeGreaterThan(SNOWING_MAX_SCORE)
+    const out = crag(series(120, (i) => (i === at ? { snow_falling: true } : {})))
+    expect(out[at]!.score).toBe(SNOWING_MAX_SCORE)
+    expect(heldBackBy(out[at]!.diagnostics.penalties)![0]).toBe('snowing')
+    expect(out[at]!.rock?.level).toBe(bare[at]!.rock?.level)
+    // Only the falling hour: the next one scores as before.
+    expect(out[at + 1]!.score).toBe(bare[at + 1]!.score)
+    expect(heldBackBy(bare[at]!.diagnostics.penalties) ?? []).not.toContain('snowing')
+  })
+
+  it('leaves an hour already under the cap alone, and never zeroes it', () => {
+    expect(snowingFactorA(true, 40)).toBe(1)
+    expect(snowingFactorA(true, 59.4)).toBe(1)
+    expect(Math.round(59.6 * snowingFactorA(true, 59.6))).toBe(SNOWING_MAX_SCORE)
+    expect(Math.round(100 * snowingFactorA(true, 100))).toBe(SNOWING_MAX_SCORE)
+    expect(snowingFactorA(false, 100)).toBe(1)
+    expect(snowingFactorA(undefined, 100)).toBe(1)
+    expect(snowingFactorA(true, null)).toBe(1)
+  })
+
   it('no longer stores sub-freezing precipitation to melt back onto the rock at the thaw', () => {
     // A wet hour at -3 °C, a day below freezing, then a sunny thaw. The melt
     // model wetted the rock again at the thaw; now nothing does, so once the
@@ -618,7 +646,7 @@ describe('dayRepresentative', () => {
 })
 
 describe('heldBackBy', () => {
-  const clear = { wet_rock: 1, snow: 1, heat: 1, humidity: 1, cold: 1 }
+  const clear = { wet_rock: 1, snowing: 1, snow: 1, heat: 1, humidity: 1, cold: 1 }
 
   it('names the penalties most limiting first', () => {
     expect(heldBackBy({ ...clear, humidity: 0.8, heat: 0.6 })).toEqual(['heat', 'humidity'])
@@ -630,7 +658,7 @@ describe('heldBackBy', () => {
   })
 
   it('names the largest of several small penalties that together cost a point', () => {
-    const small = { wet_rock: 0.997, snow: 1, heat: 0.996, humidity: 0.998, cold: 0.999 }
+    const small = { wet_rock: 0.997, snowing: 1, snow: 1, heat: 0.996, humidity: 0.998, cold: 0.999 }
     expect(heldBackBy(small)).toEqual(['heat'])
   })
 
@@ -655,7 +683,7 @@ describe('heldBackBy', () => {
         continue
       }
       expect(p).not.toBeNull()
-      const product = p!.wet_rock * p!.snow * p!.heat * p!.humidity * p!.cold
+      const product = p!.wet_rock * p!.snowing * p!.snow * p!.heat * p!.humidity * p!.cold
       expect(Math.round(100 * product)).toBe(h.score)
       expect(heldBackBy(p)!.length > 0).toBe(h.score < 100)
       for (const l of heldBackBy(p) ?? []) named.add(l)

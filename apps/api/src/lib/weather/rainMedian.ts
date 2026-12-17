@@ -57,8 +57,8 @@ export type RainMedian = {
   byLocal: ReadonlyMap<string, number | null>
   /**
    * **The snow inside `byLocal`, as water, mm** (2026-12-09): the same models'
-   * six-hour means of their `snowfall`, medianed the same way. Only the rest of
-   * the precipitation wets the face (`liquidShare`). A median of its own, so it
+   * six-hour means of their `snowfall`, medianed the same way. All of it wets
+   * the face; only the rest is rain (`liquidShare`). A median of its own, so it
    * need not be less than `byLocal`'s; null where fewer than `MIN_RAIN_MODELS`
    * answered snowfall.
    */
@@ -67,9 +67,10 @@ export type RainMedian = {
 
 /**
  * **The share of an hour's precipitation that falls as rain**, 0-1, from the
- * stored medians: snow falling on a vertical face does not wet it the way rain
- * does (owner, 2026-12-09). Unknown snow is rain, the direction to be wrong in:
- * a run stored before the column, or an hour too few models answered.
+ * stored medians. All of it wets the face (2026-12-16); this share is what
+ * zeroes the hour it falls, as rain does and snow does not. Unknown snow is
+ * rain, the direction to be wrong in: a run stored before the column, or an
+ * hour too few models answered.
  */
 export function liquidShare(totalMm: number | null, snowMm: number | null): number {
   if (totalMm === null || snowMm === null || !Number.isFinite(totalMm) || !Number.isFinite(snowMm)) return 1
@@ -78,15 +79,14 @@ export function liquidShare(totalMm: number | null, snowMm: number | null): numb
 }
 
 /**
- * **Snow falling at or above this air temperature wets the face as its water**
- * (owner, 2026-12-12: wet snow at 34 °F on Barn Bluff). It lands as slush and
- * runs, so the drying clock counts it whole, in the hour it falls. Not a melt
- * model: snow below it is still left out, and snow lying on the ground is the
- * snow factor's.
+ * **Snow falling at or above this air temperature is slush, and falls as rain
+ * does** (owner, 2026-12-12: wet snow at 34 °F on Barn Bluff): it zeroes the
+ * hour it falls in. Colder snow only caps that hour (`SNOWING_MAX_SCORE`).
+ * Either way all of it goes on the drying clock as water (2026-12-16).
  */
 export const WET_SNOW_MIN_C = 0.5
 
-/** The share of an hour's precipitation that wets the face: all of it in air at `WET_SNOW_MIN_C` or warmer, else `liquidShare`. */
+/** The share of an hour's precipitation that falls as rain would: all of it in air at `WET_SNOW_MIN_C` or warmer, else `liquidShare`. */
 export function wettingShare(totalMm: number | null, snowMm: number | null, airC: number | null): number {
   if (airC !== null && Number.isFinite(airC) && airC >= WET_SNOW_MIN_C) return 1
   return liquidShare(totalMm, snowMm)

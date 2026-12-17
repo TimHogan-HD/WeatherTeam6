@@ -57,6 +57,13 @@ judged test days were not checked for frozen faces. Measured instead on the port
 (PR #765): Barn Bluff on 2026-12-13 at 2 PM 98 → 62; ten winters of MSP ASOS, days not dry
 103 → 277 of 1,554. `scoring.md` holds the rule.
 
+**Seventh divergence, 2026-12-16: all snow is water on the rock, and falling snow caps the
+hour** (owner, after Barn Bluff read 71 and Good under "Snowing now" at 28 °F, then Dry the
+hour it stopped; #782). Snow at any temperature now goes on the clock whole, and the freeze
+lock holds it on a frozen face. Only rain, and slush at 0.5 °C or warmer, zeroes the hour it
+falls; colder snow caps it at 59. Not run against `accuracy()`; held by
+`lib/runs/commonSense.test.ts` instead.
+
 **Fourth divergence, 2026-11-10: no exponent on dryness** (#536, owner). `model.ts` scores
 `dryness^0.55`, which on the squared ramp is drying progress to the power 1.1: the curve #137
 asked for was gone from the number. The port scores `dryness`. Run cut to `accuracy()` on a

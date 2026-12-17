@@ -8,7 +8,7 @@ import {
 } from './hourlyReadings.js'
 import type { DeterministicRuns, ModelRun, RunHour } from './latestRuns.js'
 import { saturationVapourPressureKpa } from '../scoring/rockThermal.js'
-import { WET_SNOW_MIN_C } from '../weather/rainMedian.js'
+import { SNOWING_MAX_SCORE } from '../scoring/cragModel.js'
 
 /**
  * Every fixture here is built from real instants on a real clock, because the
@@ -242,8 +242,7 @@ describe('the trailing history', () => {
     expect(before.every((h) => h.rock === null || h.rock.level === 'dry')).toBe(true)
   })
 
-  it('dries rock through precipitation the models call snow in freezing air, and wets it through the same amount of rain (2026-12-09)', () => {
-    // The storm's air: below `WET_SNOW_MIN_C` its snow stays off the clock.
+  it('wets rock through snow as through the same amount of rain, whatever the air (2026-12-16)', () => {
     const storm = (snow: number | null, tempC = -1) =>
       runHours(120, 48).map((h) =>
         h.valid_at.getTime() >= Date.parse('2026-09-19T08:00:00Z') && h.valid_at.getTime() <= Date.parse('2026-09-19T11:00:00Z')
@@ -257,11 +256,9 @@ describe('the trailing history', () => {
     expect(read(0)).toBe('wet')
     // Unknown snow is rain.
     expect(read(null)).toBe('wet')
-    // All snow: the face is not wetted, so no wet reading rests on the storm.
-    expect(read(3)).not.toBe('wet')
-    // Wet snow (owner, 2026-12-12): the same snow in air at or above `WET_SNOW_MIN_C` wets the face as its water.
-    expect(read(3, WET_SNOW_MIN_C)).toBe('wet')
-    expect(read(3, WET_SNOW_MIN_C - 0.1)).not.toBe('wet')
+    // All snow, at -1 °C and at -10 °C: Barn Bluff read Dry the hour 28 °F snow stopped.
+    expect(read(3)).toBe('wet')
+    expect(read(3, -10)).toBe('wet')
   })
 
   it('names each published hour rain, snow or a mix from the same medians (2026-12-12)', () => {
@@ -282,6 +279,34 @@ describe('the trailing history', () => {
     // A trace says nothing about its kind, and a dry hour is not rain.
     expect(kind('2026-09-22T05:00:00.000Z')).toBeNull()
     expect(kind('2026-09-22T06:00:00.000Z')).toBeNull()
+  })
+
+  it('caps an hour the readings call snowing, by the same medians as its `precip_kind` (2026-12-16)', () => {
+    const at = (iso: string) => Date.parse(iso)
+    const hours = runHours(120, 48).map((h) => {
+      const t = h.valid_at.getTime()
+      // A first light hour of snow at -2 °C on dry rock, a mix, and a trace too small to name.
+      if (t === at('2026-09-22T14:00:00Z')) return { ...h, rain_median_mm: 0.12, snow_median_mm: 0.12, temp_c: -2 }
+      if (t === at('2026-09-22T15:00:00Z')) return { ...h, rain_median_mm: 1, snow_median_mm: 0.5, temp_c: -2 }
+      if (t === at('2026-09-22T16:00:00Z')) return { ...h, rain_median_mm: 0.05, snow_median_mm: 0.05, temp_c: -2 }
+      return h
+    })
+    const models = ['gfs_seamless', 'ecmwf_ifs025', 'icon_seamless']
+    const out = buildHourlyReadings(input({ deterministic: deterministic([model(THERMAL_MODEL, hours, models)]) }))
+    const reading = (iso: string) => out.hours.find((h) => h.valid_at === iso)!
+    const bare = buildHourlyReadings(input({ deterministic: deterministic([model(THERMAL_MODEL, runHours(120, 48), models)]) }))
+    const snow = reading('2026-09-22T14:00:00.000Z')
+    expect(snow.precip_kind).toBe('snow')
+    expect(bare.hours.find((h) => h.valid_at === snow.valid_at)!.score!).toBeGreaterThan(SNOWING_MAX_SCORE)
+    expect(snow.score).toBe(SNOWING_MAX_SCORE)
+    expect(snow.held_back_by).toContain('snowing')
+    // A mix lands snow too; its rain wets the rock as well, which may already hold it lower.
+    const mix = reading('2026-09-22T15:00:00.000Z')
+    expect(mix.precip_kind).toBe('mix')
+    expect(mix.score!).toBeLessThanOrEqual(SNOWING_MAX_SCORE)
+    const trace = reading('2026-09-22T16:00:00.000Z')
+    expect(trace.precip_kind).toBeNull()
+    expect(trace.held_back_by ?? []).not.toContain('snowing')
   })
 
   it('passes the readings model’s snow depth to the score, and names snow as a cause', () => {
@@ -604,6 +629,24 @@ describe('radar overrules the median (owner, 2026-11-02)', () => {
     expect(out.rain_radar).toBe(true)
   })
 
+  it('does not cap an hour the models call snow where radar saw nothing land (2026-12-16)', () => {
+    // Real rain three days before grounds the history, so `yesterday_hours` publishes the snow hour.
+    const snowed = runHours(120, 48).map((h) => {
+      const iso = h.valid_at.toISOString()
+      if (iso === '2026-09-17T14:00:00.000Z') return { ...h, rain_median_mm: 6 }
+      if (iso === '2026-09-20T14:00:00.000Z') return { ...h, rain_median_mm: 0.12, snow_median_mm: 0.12, temp_c: -2 }
+      return h
+    })
+    const read = (radarRain: ReadonlyMap<number, number | null> | null) =>
+      buildHourlyReadings(input({ deterministic: deterministic([model(THERMAL_MODEL, snowed, RAIN_MODELS)]), radarRain }))
+        .yesterday_hours?.find((h) => h.valid_at === '2026-09-20T14:00:00.000Z')
+    const modelsOnly = read(null)
+    expect(modelsOnly?.held_back_by).toContain('snowing')
+    const radarDry = read(radarUpTo(NOW, 0))
+    expect(radarDry?.score).not.toBeNull()
+    expect(radarDry?.held_back_by ?? []).not.toContain('snowing')
+  })
+
   it('reads the median alone without radar, and with radar that stops before the rain', () => {
     expect(rockAtNoon(build(null))).not.toBe('dry')
     expect(build(null).rain_radar).toBe(false)
@@ -696,10 +739,11 @@ describe('radar’s live rate in the hour covering now', () => {
     expect(build(frame(4, 1.5)).hours.filter((h) => h.valid_at < NOON)).toEqual(before)
   })
 
-  it('takes the snow out after the rate goes in, so a snow squall in freezing air does not zero the score', () => {
+  it('puts a snow squall’s water on the clock, but never zeroes the hour in freezing air (2026-12-16)', () => {
     const snow = mist({ snow_median_mm: 0.3, temp_c: -1 })
-    expect(at(build(frame(4, 1.5), snow), NOON)?.score).toBe(at(build(null, snow), NOON)?.score)
-    expect(at(build(frame(4, 1.5), snow), NOON)?.score).toBeGreaterThan(0)
+    const squall = at(build(frame(4, 1.5), snow), NOON)?.score
+    expect(squall!).toBeLessThan(at(build(null, snow), NOON)!.score!)
+    expect(squall!).toBeGreaterThan(0)
   })
 
   it('keeps wet snow above freezing in, so slush under radar zeroes the hour (2026-12-12)', () => {

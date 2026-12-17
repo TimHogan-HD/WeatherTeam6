@@ -113,13 +113,35 @@ export const FALLING_RAIN_MM = REWETTING_PRECIP_MM
  * them.
  *
  * It replaced a melt model (snow water stored below 0.5 °C, melted at a guessed
- * rate back onto the drying clock, dryness capped at 0.25 while 1 mm lay):
- * falling snow does not wet a face the way rain does, and melt depends on more
- * than any rate here could know. The weather model runs its own snowpack, so
+ * rate back onto the drying clock, dryness capped at 0.25 while 1 mm lay): melt
+ * depends on more than any rate here could know. Snow that lands on the face
+ * is the drying clock's, as water (2026-12-16). The weather model runs its own snowpack, so
  * the score reads that model's depth and keeps no snow of its own.
  */
 export const SNOW_FULL_IN = 8
 export const SNOW_FLOOR = 0.5
+
+/**
+ * **An hour with snow falling scores under the Good line, never zero** (owner,
+ * 2026-12-16: Barn Bluff read 71 and Good under "Snowing now" at 28 °F). Snow
+ * goes on the drying clock as its water (`WeatherHour.precip_mm`), but unlike
+ * rain it does not zero the hour it falls, so a first light hour of snow on dry
+ * rock still scored high. It is a ceiling: an hour already under it is
+ * unchanged. It keeps the 2026-12-09 rule that snow never zeroes the score. A
+ * judgement call nothing has measured.
+ */
+export const SNOWING_MAX_SCORE = 59
+
+/**
+ * The multiplier that brings an hour down to `SNOWING_MAX_SCORE` while snow
+ * falls, 1 otherwise. Expressed as a factor so the score stays `100 × Π` and
+ * `heldBackBy` can name it beside the others. `unsnowed` is the hour's score
+ * before it, unrounded.
+ */
+export function snowingFactorA(snowFalling: boolean | undefined, unsnowed: number | null): number {
+  if (snowFalling !== true || unsnowed === null || !Number.isFinite(unsnowed)) return 1
+  return Math.round(unsnowed) > SNOWING_MAX_SCORE ? SNOWING_MAX_SCORE / unsnowed : 1
+}
 
 /**
  * **Water left on a face at or below freezing is ice** (owner, 2026-12-12:
@@ -202,7 +224,7 @@ export function shelterScale(cliffAngleDeg: number): number {
 }
 
 /** Friction's three penalties, each 0-1. Their product is `frictionFactorA`. */
-export type FrictionPenalties = Record<Exclude<ScoreLimit, 'wet_rock' | 'snow'>, number>
+export type FrictionPenalties = Record<Exclude<ScoreLimit, 'wet_rock' | 'snowing' | 'snow'>, number>
 
 /**
  * The median wall's margin over the dew point, °C: `T_mass` plus each wall's
@@ -269,7 +291,7 @@ export function frictionFactorA(
 }
 
 /** The order ties are broken in: the rock first, as the readings are. */
-const LIMIT_ORDER: readonly ScoreLimit[] = ['wet_rock', 'snow', 'heat', 'humidity', 'cold']
+const LIMIT_ORDER: readonly ScoreLimit[] = ['wet_rock', 'snowing', 'snow', 'heat', 'humidity', 'cold']
 
 /**
  * **What is holding the score down, most limiting first** (issue #218).
@@ -305,6 +327,12 @@ export function scoreA(dryness: number | null, friction: number | null, snow = 1
   const f = Math.min(1, Math.max(0, friction))
   const s = Math.min(1, Math.max(0, snow))
   return Math.round(100 * d * f * s)
+}
+
+/** The rain inside an hour's precipitation; absent reads as all of it. */
+function rainOf(h: WeatherHour): number | null {
+  const rain = h.rain_mm === undefined ? h.precip_mm : h.rain_mm
+  return rain === null || !Number.isFinite(rain) ? null : rain
 }
 
 const remainingRamp = (remaining: number, need: number): number =>
@@ -413,7 +441,9 @@ export function drynessTrack(
       out.push(null)
       continue
     }
-    out.push(wetMm >= FALLING_RAIN_MM ? 0 : remainingRamp(remainingR, maxHours))
+    // Rain falling zeroes the hour; snow falling is water on the clock and the cap's to hold (2026-12-16).
+    const rainMm = rainOf(h)
+    out.push(rainMm !== null && rainMm >= FALLING_RAIN_MM ? 0 : remainingRamp(remainingR, maxHours))
   }
   return out
 }
@@ -515,7 +545,7 @@ export function evaluateCragA(
     const xs = walls.map((w) => w.dry[i] ?? null)
     const dry = xs.some((x) => x === null) ? null : median(xs as number[])
     // No one wall's clock, so no one wall's drying hours.
-    const raining = fallingOn(hours[i]!.precip_mm, WET_MM, rockType)
+    const raining = fallingOn(rainOf(hours[i]!), WET_MM, rockType)
     const gains = walls.map((w) => w.evaluated[i]?.diagnostics.solar_gain_c ?? null)
     return {
       ...finish(h, hours[i]!, dry, rockType, null, raining, gains, options.range),
@@ -635,6 +665,7 @@ export function evaluateWallA(
       : hours.map((h) => ({
           ...h,
           precip_mm: h.precip_mm === null ? null : h.precip_mm * scale,
+          ...(h.rain_mm === undefined ? {} : { rain_mm: h.rain_mm === null ? null : h.rain_mm * scale }),
         }))
   const evaluated = evaluateHourlyConditions(sheltered, {
     rockType,
@@ -659,7 +690,7 @@ export function evaluateWallA(
       dry[i] ?? null,
       rockType,
       h.diagnostics.effective_dry_hours,
-      fallingOn(sheltered[i]!.precip_mm, wetThreshold, rockType),
+      fallingOn(rainOf(sheltered[i]!), wetThreshold, rockType),
       [h.diagnostics.solar_gain_c],
       options.range,
       sun[i] ?? null,
@@ -696,11 +727,15 @@ function finish(
   // Rain on rock that breaks when wet zeroes the hour, not only its word
   // (owner, 2026-12-12: Sandstone read 62 and Wet under 5 mm/h of radar rain).
   const scoredDryness = rainingOnFragile && dryness !== null ? 0 : dryness
-  const score = scoreA(scoredDryness, friction, snow)
+  // Falling snow caps the hour under Good (2026-12-16), after every other factor.
+  const unsnowed =
+    scoredDryness === null || friction === null ? null : 100 * Math.min(1, Math.max(0, scoredDryness)) * Math.min(1, Math.max(0, friction)) * snow
+  const snowing = snowingFactorA(weather.snow_falling, unsnowed)
+  const score = scoreA(scoredDryness, friction, snow * snowing)
   const penalties: ScorePenalties | null =
     fp === null || scoredDryness === null || score === null
       ? null
-      : { wet_rock: Math.min(1, Math.max(0, scoredDryness)), snow, ...fp }
+      : { wet_rock: Math.min(1, Math.max(0, scoredDryness)), snowing, snow, ...fp }
   const fLevel = frictionLevel(friction)
   const condensing = fp === null ? null : isCondensing(margin)
   const level = rockLevelA(dryness, rockType)
