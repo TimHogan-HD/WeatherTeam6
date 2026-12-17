@@ -81,7 +81,7 @@ export function liquidShare(totalMm: number | null, snowMm: number | null): numb
 /**
  * **Snow falling at or above this air temperature is slush, and falls as rain
  * does** (owner, 2026-12-12: wet snow at 34 °F on Barn Bluff): it zeroes the
- * hour it falls in. Colder snow only caps that hour (`SNOWING_MAX_SCORE`).
+ * hour it falls in. Colder snow only caps that hour (`FALLING_MAX_SCORE`).
  * Either way all of it goes on the drying clock as water (2026-12-16).
  */
 export const WET_SNOW_MIN_C = 0.5

@@ -76,6 +76,17 @@ describe('breakdownRows', () => {
     expect(rows[0]!.eases).not.toBeNull()
   })
 
+  it('names rain and snow falling apart, each with the cap and no penalty size (2026-12-16)', () => {
+    const rain = breakdownRows({ ...base, readings: [reading(0, ['raining']), reading(1, [])], limits: ['raining'], now: reading(0, ['raining']) })
+    expect(rain[0]).toMatchObject({
+      label: 'Raining',
+      figure: 'rain falling',
+      rule: 'While rain falls, the hour scores no more than 59, under Good; from 0.02" an hour it scores 0.',
+    })
+    const snow = breakdownRows({ ...base, readings: [reading(0, ['snowing']), reading(1, [])], limits: ['snowing'], now: reading(0, ['snowing']) })
+    expect(snow[0]).toMatchObject({ label: 'Snowing', figure: 'snow falling', rule: 'While snow falls, the hour scores no more than 59, under Good.' })
+  })
+
   it('quotes the range as unknown rather than guessing it', () => {
     const rows = breakdownRows({ ...base, rangeF: null, limits: ['heat'], now: reading(0, ['heat']) })
     expect(rows[0]?.rule).toBe('Points come off once the air is above your range.')

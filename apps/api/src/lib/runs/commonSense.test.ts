@@ -115,6 +115,15 @@ describe('common sense (owner, 2026-12-16)', () => {
     expect(r.score!).toBeLessThan(GOOD)
   })
 
+  it('light rain falling now on rock that was dry: not Good', () => {
+    // 0.1 to 0.4 mm/h: under the line that zeroes the hour, over the one the screen calls rain.
+    for (const rainMm of [0.1, 0.2, 0.4]) {
+      const r = readAt(story(falling(0, 2, { tempC: 8, rainMm })), 0)
+      expect(r.precip_kind).toBe('rain')
+      expect(r.score!).toBeLessThan(GOOD)
+    }
+  })
+
   it('raining hard now: 0', () => {
     expect(readAt(story(falling(0, 3, { tempC: 8, rainMm: 3 })), 2).score).toBe(0)
   })

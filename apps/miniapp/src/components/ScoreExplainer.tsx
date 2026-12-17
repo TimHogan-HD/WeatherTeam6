@@ -56,7 +56,8 @@ export function ScoreExplainerParts({ rangeF, rockType = null }: { rangeF: Range
         <P>
           Rain starts a drying clock. A light shower needs a short wait and only dents the score;
           {` ${f.fullSoakIn}" `}or more needs the rock’s full drying time below and drops it to zero. While rain
-          you’d see on the rock is falling ({`${f.fallingRainInPerHour}" `}an hour or more), the score is zero. The clock
+          you’d see on the rock is falling ({`${f.fallingRainInPerHour}" `}an hour or more), the score is zero; lighter rain
+          holds the hour to {f.fallingMaxScore}, under Good. The clock
           counts rain due in the next {f.rainLeadHours} hours, so rock can read wet just before rain arrives; the
           crag’s overview says when it’s due. Sun, dry air and wind speed drying up. The forecast’s sunshine warms eight
           imagined walls, one facing each direction, by the hour; the crag takes the middle one, so one sunny face
@@ -79,7 +80,7 @@ export function ScoreExplainerParts({ rangeF, rockType = null }: { rangeF: Range
       <Part title="Snow">
         <P>
           Snow that lands on the rock is water on the rock, and the drying clock counts it like rain. On a frozen face it
-          stays until the face thaws. While snow falls, the hour scores no more than {f.snowingMaxScore}, under Good; slush
+          stays until the face thaws. While snow falls, the hour scores no more than {f.fallingMaxScore}, under Good; slush
           in air above freezing scores 0, as rain does. Snow on the ground takes points off too, more the deeper it is, up
           to {`${f.snowFullIn}" `}or more, and never the whole score.
           The depth is the forecast model’s, for open ground, so a north face can hold snow after it reads clear.

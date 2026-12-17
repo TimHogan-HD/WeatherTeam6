@@ -8,7 +8,7 @@ import {
 } from './hourlyReadings.js'
 import type { DeterministicRuns, ModelRun, RunHour } from './latestRuns.js'
 import { saturationVapourPressureKpa } from '../scoring/rockThermal.js'
-import { SNOWING_MAX_SCORE } from '../scoring/cragModel.js'
+import { FALLING_MAX_SCORE } from '../scoring/cragModel.js'
 
 /**
  * Every fixture here is built from real instants on a real clock, because the
@@ -297,13 +297,13 @@ describe('the trailing history', () => {
     const bare = buildHourlyReadings(input({ deterministic: deterministic([model(THERMAL_MODEL, runHours(120, 48), models)]) }))
     const snow = reading('2026-09-22T14:00:00.000Z')
     expect(snow.precip_kind).toBe('snow')
-    expect(bare.hours.find((h) => h.valid_at === snow.valid_at)!.score!).toBeGreaterThan(SNOWING_MAX_SCORE)
-    expect(snow.score).toBe(SNOWING_MAX_SCORE)
+    expect(bare.hours.find((h) => h.valid_at === snow.valid_at)!.score!).toBeGreaterThan(FALLING_MAX_SCORE)
+    expect(snow.score).toBe(FALLING_MAX_SCORE)
     expect(snow.held_back_by).toContain('snowing')
     // A mix lands snow too; its rain wets the rock as well, which may already hold it lower.
     const mix = reading('2026-09-22T15:00:00.000Z')
     expect(mix.precip_kind).toBe('mix')
-    expect(mix.score!).toBeLessThanOrEqual(SNOWING_MAX_SCORE)
+    expect(mix.score!).toBeLessThanOrEqual(FALLING_MAX_SCORE)
     const trace = reading('2026-09-22T16:00:00.000Z')
     expect(trace.precip_kind).toBeNull()
     expect(trace.held_back_by ?? []).not.toContain('snowing')
@@ -696,9 +696,11 @@ describe('radar’s live rate in the hour covering now', () => {
 
   it('scores the hour covering now as wet rock while radar rains on it', () => {
     const before = at(build(null), NOON)
-    // The defect: drying, and a score a Good window can hold.
+    // The defect: drying, and a climbable score under 1.5 mm/h. Since 2026-12-16 the median's
+    // 0.3 mm alone caps the hour under Good, but only radar's rate puts it at 0.
     expect(before?.rock?.level).toBe('drying')
-    expect(before?.score).toBeGreaterThan(DEFAULT_WINDOW_MIN_SCORE)
+    expect(before?.score).toBeGreaterThan(0)
+    expect(before?.held_back_by).toContain('raining')
     const out = build(frame(4, 1.5))
     expect(at(out, NOON)?.score).toBe(0)
     expect(at(out, NOON)?.rock?.level).toBe('wet')

@@ -120,8 +120,9 @@ domain guard.
   **While it falls**, rain at `FALLING_RAIN_MM` zeroes the hour and so does slush
   (`wettingShare`: all of it in air at `WET_SNOW_MIN_C`, 0.5 °C, or warmer, owner 2026-12-12;
   colder, `liquidShare`, the rain's share; unknown snow is rain). Colder snow never zeroes
-  the hour; it caps it at `SNOWING_MAX_SCORE` (59, one under Good), named `snowing` in
-  `held_back_by`, when the hour's `precip_kind` is snow or a mix. Snow already lying is its own factor, `snowFactorA(snow_depth_m)`, from
+  the hour, and lighter rain does not: anything measurable falling caps the hour at
+  `FALLING_MAX_SCORE` (59, one under Good), named `snowing` in `held_back_by` when the hour's
+  `precip_kind` is snow or a mix and `raining` otherwise (`WeatherHour.falling`). Snow already lying is its own factor, `snowFactorA(snow_depth_m)`, from
   `THERMAL_MODEL`'s snowpack on flat ground: 1 with none, falling in a straight line to
   `SNOW_FLOOR` (0.5) at `SNOW_FULL_IN` (8 in) and deeper, named `snow` in `held_back_by`.
   The model runs the melt, so the score keeps no snow of its own; the owner wanted snow to

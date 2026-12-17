@@ -55,6 +55,7 @@ import {
   bestWindow,
   SIGNIFICANT_HOURLY_PRECIP_MM,
   type HourlyConditions,
+  type FallingKind,
   type WeatherHour,
 } from '../scoring/hourlyConditions.js'
 import {
@@ -250,9 +251,14 @@ export function liveRainMm(rainNow: RainRateNow | null, nowMs: number): number |
  * hour, colder snow only caps it. Radar's rate reads snow as its
  * water too, so the split is taken after the rate goes in.
  */
-/** Snow alone or a mix: either lands snow on the face. */
-function isSnowFalling(kind: PrecipKind | null): boolean {
-  return kind === 'snow' || kind === 'mix'
+/**
+ * What falls in an hour for Crag A's cap: snow alone or a mix lands snow on the
+ * face; anything else measurable, unknown included, reads as rain (`readings.md`).
+ * Null under `MEASURABLE_PRECIP_MM` of the hour's water after radar's check.
+ */
+function fallingOf(kind: PrecipKind | null, precipMm: number | null): FallingKind | null {
+  if (precipMm === null || !(precipMm >= MEASURABLE_PRECIP_MM)) return null
+  return kind === 'snow' || kind === 'mix' ? 'snow' : 'rain'
 }
 
 function toWeatherHours(
@@ -295,9 +301,8 @@ function toWeatherHours(
         rain_mm,
         snow_depth_m: h.snow_depth_m ?? null,
         // The same rule as the reading's `precip_kind`, so the capped hour is the one the screen calls
-        // snowing, and only where water still lands once radar has had its say (a dry hour radar confirmed is not capped).
-        snow_falling:
-          isSnowFalling(precipKindOf(h.rain_median_mm, h.snow_median_mm)) && precip_mm !== null && precip_mm >= MEASURABLE_PRECIP_MM,
+        // raining or snowing, and only where water still lands once radar has had its say (a dry hour radar confirmed is not capped).
+        falling: fallingOf(precipKindOf(h.rain_median_mm, h.snow_median_mm), precip_mm),
       }
     })
   return { hours, byRadar }
