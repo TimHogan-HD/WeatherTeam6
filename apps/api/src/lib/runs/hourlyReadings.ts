@@ -53,7 +53,6 @@ import type {
 } from '@weatherteam6/types'
 import {
   bestWindow,
-  SIGNIFICANT_HOURLY_PRECIP_MM,
   type HourlyConditions,
   type FallingKind,
   type WeatherHour,
@@ -313,30 +312,28 @@ function toWeatherHours(
  * until the Precip tab wanted them, thrown away. Rock state only.
  *
  * **An hour is published only once its state no longer rests on the walk's
- * starting assumption.** The drying clock begins the walk at zero hours dried
- * — "it just rained" — because it cannot see further back. Until rain resets
- * it inside the walk, a wet or drying hour says as much about that assumption
- * as about the weather, so it goes out as `null`, a gap. A `dry` hour stands:
- * starting the clock drier could only have left it dry. Measured on the first
- * fixture: without this, the first days of every history read wet.
+ * starting assumption.** The drying clock begins the walk soaked — "it just
+ * rained" — because it cannot see further back. An hour is known when the walk
+ * from rock dry before the series reads it the same (`CragAHour.start_free`):
+ * any true start lies between the two. Until #787 the first 0.5 mm hour marked
+ * everything after it known, from before #533, when rain reset the clock; since
+ * #533 rain adds to what is left, so a shower on the assumed soak still rests
+ * on it. Measured on the first fixture: without this, the first days of every
+ * history read wet.
  */
-function pastHours<H extends HourlyConditions>(
-  evaluated: readonly H[],
+function pastHours(
+  evaluated: readonly CragAHour[],
   weather: readonly WeatherHour[],
   input: BuildReadingsInput,
-): { hour: H; weather: WeatherHour | undefined; date: string; rockKnown: boolean }[] {
+): { hour: CragAHour; weather: WeatherHour | undefined; date: string; rockKnown: boolean }[] {
   const firstDate = input.dates[0]
   if (firstDate === undefined) return []
   const weatherAt = new Map(weather.map((w) => [w.valid_at, w]))
-  let reset = false
-  const out: { hour: H; weather: WeatherHour | undefined; date: string; rockKnown: boolean }[] = []
+  const out: { hour: CragAHour; weather: WeatherHour | undefined; date: string; rockKnown: boolean }[] = []
   for (const h of evaluated) {
     const date = localDateString(new Date(h.valid_at), input.utcOffsetSeconds)
     if (date >= firstDate) break
-    const w = weatherAt.get(h.valid_at)
-    const mm = w?.precip_mm ?? null
-    if (mm !== null && mm >= SIGNIFICANT_HOURLY_PRECIP_MM) reset = true
-    out.push({ hour: h, weather: w, date, rockKnown: h.rock !== null && (reset || h.rock.level === 'dry') })
+    out.push({ hour: h, weather: weatherAt.get(h.valid_at), date, rockKnown: h.rock !== null && h.start_free })
   }
   return out
 }
@@ -350,7 +347,7 @@ function historyRock(past: ReturnType<typeof pastHours>): RockHistoryHour[] {
  * entered the next day (`HourlyReadings.yesterday_hours`). An hour whose rock
  * rests on the walk's starting guess is left out, never published as read.
  */
-function yesterdayHours(past: ReturnType<typeof pastHours<CragAHour>>, firstDate: string | undefined): HourlyReading[] {
+function yesterdayHours(past: ReturnType<typeof pastHours>, firstDate: string | undefined): HourlyReading[] {
   if (firstDate === undefined) return []
   const dayMs = Date.parse(`${firstDate}T00:00:00Z`)
   if (!Number.isFinite(dayMs)) return []
@@ -364,7 +361,7 @@ function yesterdayHours(past: ReturnType<typeof pastHours<CragAHour>>, firstDate
  * inside is not whole and is left out.
  */
 function pastDays(
-  past: ReturnType<typeof pastHours<CragAHour>>,
+  past: ReturnType<typeof pastHours>,
   weather: readonly WeatherHour[],
   utcOffsetSeconds: number,
   climbHours: ClimbHours,

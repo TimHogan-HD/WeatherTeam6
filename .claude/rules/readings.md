@@ -26,8 +26,9 @@ What a reading may say, where it comes from, and what the client may assume of t
   another model's numbers.
 - **`readings.rock_history`** is the rock's state for stored hours before the window, rock
   only. A history hour is published only once it no longer rests on the walk's "it just
-  rained" start: wet or drying before real rain resets the clock goes out `null`; `dry`
-  stands. `rockByStamp` (`apps/miniapp/src/lib/precipHistory.ts`) joins it by local stamp; an
+  rained" start: the walk from rock dry before the series must read it the same
+  (`CragAHour.start_free`, #787), else it goes out `null`; `dry` stands. A shower is no
+  reset, since rain adds to what the start left (#533). `rockByStamp` (`apps/miniapp/src/lib/precipHistory.ts`) joins it by local stamp; an
   absent field draws no rock. **`readings.yesterday_hours`** is the one exception to "rock
   only": the day before the window as full readings, only the hours whose rock is known, for
   the forecast check entered the next day (owner, 2026-11-16; `spanReading`). One day, not

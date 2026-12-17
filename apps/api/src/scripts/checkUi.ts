@@ -947,6 +947,17 @@ async function run(): Promise<void> {
     // fetches before the finger lifts, and the screen draws from the list's
     // copy of the location instead of asking for it again. Read on the recent
     // rain, which only the crag screen asks for.
+    // The list's copy is trusted only until the clock hour turns (`freshForMs`,
+    // #598), so a crag opened just past the hour rightly asks again: main's run
+    // at 13:00:05 on 2026-12-17 failed this way. Near the hour, wait it out and
+    // reload so the list's copy belongs to the hour the step runs in.
+    const toNextHour = 3_600_000 - (Date.now() % 3_600_000)
+    if (toNextHour < 120_000) {
+      await page.waitForTimeout(toNextHour + 1_000)
+      await page.reload()
+      await page.locator('[role="button"]').first().waitFor({ timeout: 30_000 })
+      await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => undefined)
+    }
     const requested: string[] = []
     const onRequest = (req: { url(): string }) => {
       if (req.url().startsWith(API)) requested.push(new URL(req.url()).pathname)

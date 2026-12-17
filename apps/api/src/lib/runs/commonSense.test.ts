@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { saturationVapourPressureKpa } from '../scoring/rockThermal.js'
 import { THERMAL_MODEL, buildHourlyReadings } from './hourlyReadings.js'
 import type { RunHour } from './latestRuns.js'
+import type { RockType } from '@weatherteam6/types'
 
 /**
  * **What a climber would say, checked on every scoring change** (owner,
@@ -59,7 +60,7 @@ function story(at: (h: number) => Weather = () => ({})): RunHour[] {
 }
 
 /** The reading for the hour `h` hours from NOW. */
-function readAt(hours: RunHour[], h: number) {
+function readAt(hours: RunHour[], h: number, rockType: RockType = 'granite') {
   const out = buildHourlyReadings({
     deterministic: {
       models: [
@@ -79,7 +80,7 @@ function readAt(hours: RunHour[], h: number) {
     },
     dates: ['2026-12-16', '2026-12-17', '2026-12-18'],
     utcOffsetSeconds: 0,
-    rockType: 'granite',
+    rockType,
     lat: 44.57,
     lon: -92.53,
     now: NOW,
@@ -136,5 +137,11 @@ describe('common sense (owner, 2026-12-16)', () => {
     const r = readAt(story(), 3)
     expect(r.rock?.level).toBe('dry')
     expect(r.score!).toBeGreaterThanOrEqual(GOOD)
+  })
+
+  it('a trace of snow on dry sandstone in a freezing week: not Wet days later', () => {
+    // #787: one 0.06 mm hour made the walk's assumed soak real, and it froze for a week.
+    const cold = (h: number): Weather => ({ tempC: -8, rhPct: 92, sun: false, ...(h === -110 ? { snowMm: 0.06 } : {}) })
+    for (const h of [0, 12, 24]) expect(readAt(story(cold), h, 'sandstone_soft').rock?.level).not.toBe('wet')
   })
 })

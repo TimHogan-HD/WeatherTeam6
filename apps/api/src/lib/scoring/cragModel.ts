@@ -367,7 +367,8 @@ const remainingRamp = (remaining: number, need: number): number =>
  * at all when the air is near ice saturation (`iceCanSublimate`). The water
  * left when it thaws still needs its hours, so sandstone's wait starts again
  * from where the ice held it, never from dry. The series' assumed first-hour soak
- * never freezes: until real rain is seen the floor still runs. Before it, Sandstone read Wet 17 at 11am on
+ * never freezes, before or after real rain: the floor works it off and only the
+ * real water above it turns to ice (#787). Before the floor, Sandstone read Wet 17 at 11am on
  * 2026-10-31, three days after rain, while a friend stood at bone-dry rock;
  * the clock had credited a few hours of the seventy since.
  *
@@ -390,18 +391,22 @@ export function drynessTrack(
   maxRate: number,
   /** Each hour's face temperature (`faceTemperatureC`); absent, no hour freezes. */
   faceC?: readonly (number | null)[],
+  /** Which walk: the series' assumed first-hour soak (#176), or rock dry before the series (`pastHours`' bound). */
+  start: 'soaked' | 'dry' = 'soaked',
 ): (number | null)[] {
   const fullSoakMm = FULL_SOAK_IN * 25.4
   const needFor = (mm: number): number => maxHours * Math.min(1, Math.sqrt(mm / fullSoakMm))
   /** The rain that would need `remaining` hours: `needFor` run backwards. A full window is a full soak. */
   const rainFor = (remaining: number): number =>
     maxHours <= 0 ? 0 : fullSoakMm * Math.pow(Math.min(1, remaining / maxHours), 2)
-  let remainingR = maxHours
+  let remainingR = start === 'soaked' ? maxHours : 0
   // After an hour whose rain is unknown, withhold until a full window would have dried.
   let unknownR = 0
-  // Until real rain is seen, the water is the assumed soak (#176): it never freezes, so the
-  // floor still works it off within `maxHours` and a gap cannot become a frozen Wet.
-  let seenRain = false
+  // **The assumed soak is tracked apart from real water** (#787). It never freezes: the floor
+  // works it off within `maxHours`, frozen or not, so rain we never saw cannot read as frozen
+  // Wet. Only the water above it, real rain, turns to ice. Until #787 one wetting hour of any
+  // size made all of it real: a 0.06 mm trace held soft sandstone's assumed soak frozen for a week.
+  let assumedR = remainingR
   const out: (number | null)[] = []
 
   for (let i = 0; i < hours.length; i++) {
@@ -413,15 +418,17 @@ export function drynessTrack(
       unknownR = maxHours
     } else if (wetMm >= wetThresholdMm) {
       // Never less than before: `needFor` rises with rain, and float error must not dry the rock.
+      const realMm = Math.max(0, rainFor(remainingR) - rainFor(assumedR)) + wetMm
       remainingR = Math.max(remainingR, needFor(rainFor(remainingR) + wetMm))
-      seenRain = true
+      // Past a full soak the real water displaces the assumed: a real soak leaves none of it.
+      assumedR = Math.min(assumedR, needFor(Math.max(0, rainFor(remainingR) - realMm)))
     } else {
       const e1 = evaluated[i]?.diagnostics.effective_dry_hours ?? null
       const e0 = i > 0 ? (evaluated[i - 1]?.diagnostics.effective_dry_hours ?? null) : null
       const raw = e1 !== null && e0 !== null ? e1 - e0 : null
       // An unknown face is frozen: the clock does not run on what it cannot read.
       const face = faceC === undefined ? undefined : (faceC[i] ?? null)
-      const frozen = seenRain && face !== undefined && (face === null || face <= FREEZE_FACE_C)
+      const frozen = face !== undefined && (face === null || face <= FREEZE_FACE_C)
       // Every dry hour above freezing credits at least one (owner, 2026-11-02).
       const floorInc = raw === null ? 0 : Math.min(Math.max(raw, 1), maxRate)
       let inc = 0
@@ -436,7 +443,17 @@ export function drynessTrack(
       }
       // A gap's withholding is not water, so ice does not prolong it.
       unknownR = Math.max(0, unknownR - floorInc)
-      remainingR = Math.max(0, remainingR - inc)
+      if (!frozen) {
+        remainingR = Math.max(0, remainingR - inc)
+        assumedR = Math.max(0, assumedR - inc)
+      } else {
+        // The real water is what the clock holds above the assumed soak, as rain; it dries at
+        // the ice rate while the assumed soak keeps the floor. Sized together again, as rain adds.
+        const realR = Math.max(0, needFor(Math.max(0, rainFor(remainingR) - rainFor(assumedR))) - inc)
+        assumedR = Math.max(0, assumedR - floorInc)
+        remainingR = needFor(rainFor(assumedR) + rainFor(realR))
+      }
+      assumedR = Math.min(assumedR, remainingR)
     }
 
     if (evaluated[i]?.diagnostics.effective_dry_hours == null || wetMm === null || unknownR > 0) {
@@ -508,6 +525,12 @@ export type CragAHour = HourlyConditions & {
    * gate: `condensation_margin_c` stays that.
    */
   shade_margin_c: number | null
+  /**
+   * The hour's dryness does not rest on the series' assumed first-hour soak
+   * (#176): the walk from rock dry before the series reads the same. Not
+   * published; `pastHours` publishes a history hour only when it is true (#787).
+   */
+  start_free: boolean
 }
 
 /** Null when any wall's temperature is missing — a pair from seven walls could miss the sunniest. */
@@ -541,11 +564,17 @@ export function evaluateCragA(
     const evaluated = evaluateHourlyConditions(hours, { rockType, cliffAngleDeg: 0, wall })
     // No skyline at the crag level: each compass wall sees the sun its direction allows.
     const face = faceTemperatureC(hours, sunWarmingC(hours, wall))
-    return { evaluated, dry: drynessTrack(hours, evaluated, maxHours, WET_MM, maxDryingRate(rockType), face) }
+    return {
+      evaluated,
+      dry: drynessTrack(hours, evaluated, maxHours, WET_MM, maxDryingRate(rockType), face),
+      fromDry: drynessTrack(hours, evaluated, maxHours, WET_MM, maxDryingRate(rockType), face, 'dry'),
+    }
   })
   return flat.map((h, i) => {
     const xs = walls.map((w) => w.dry[i] ?? null)
     const dry = xs.some((x) => x === null) ? null : median(xs as number[])
+    const ys = walls.map((w) => w.fromDry[i] ?? null)
+    const fromDry = ys.some((y) => y === null) ? null : median(ys as number[])
     // No one wall's clock, so no one wall's drying hours.
     const raining = fallingOn(rainOf(hours[i]!), WET_MM, rockType)
     const gains = walls.map((w) => w.evaluated[i]?.diagnostics.solar_gain_c ?? null)
@@ -554,6 +583,7 @@ export function evaluateCragA(
       rock_sun_shade: sunShade(walls.map((w) => w.evaluated[i]?.t_surface_c ?? null)),
       // The flat series carries no wall, so its margin is the mass with no sun.
       shade_margin_c: h.condensation_margin_c,
+      start_free: dry !== null && dry === fromDry,
     }
   })
 }
