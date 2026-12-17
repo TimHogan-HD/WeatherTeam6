@@ -1313,6 +1313,13 @@ async function run(): Promise<void> {
       pinBox !== null && pinBox.x + pinBox.width <= VIEWPORT.width,
       `ends at ${pinBox ? pinBox.x + pinBox.width : '?'}`,
     )
+    // #309: colliding labels step down to the score, then the dot. A lone pin
+    // collides with nothing, so it keeps its name; a measuring slip that read a
+    // pin against its own dot would hide every label on the map.
+    await page.waitForTimeout(500)
+    const pinLevel = await pin.getAttribute('data-pin-level')
+    const nameShown = await pin.locator('[data-pin-name]').isVisible()
+    check('a lone pin keeps its whole label', pinLevel === 'full' && nameShown, `level ${pinLevel ?? '?'}, name ${nameShown ? 'shown' : 'hidden'}`)
     await page.locator('.maplibregl-canvas').waitFor({ timeout: 30_000 })
     const attribution = (await page.locator('.maplibregl-ctrl-attrib').innerText().catch(() => '')).replace(/\s+/g, ' ')
     check(
