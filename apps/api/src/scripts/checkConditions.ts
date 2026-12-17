@@ -61,7 +61,7 @@
 // Runtime imports are deferred into run(): `../db/index.js` throws at import
 // time when DATABASE_URL is unset, which would pre-empt the friendly message.
 
-import type { ReadingField, ReadingsSummary } from '@weatherteam6/types'
+import { knownScoreLimits, type ReadingField, type ReadingsSummary } from '@weatherteam6/types'
 // Type-only, so it is erased at compile time and does not pull `db` in at
 // import time — the reason every other import here is deferred into run().
 
@@ -304,12 +304,11 @@ async function run(): Promise<void> {
 
     const held = readings.now.held_back_by
     info('held_back_by', held == null ? '(none)' : held.length === 0 ? '(nothing)' : held.join(' > '))
-    const known = ['wet_rock', 'heat', 'humidity', 'cold']
     check(
       'what holds the score down arrives as names, with the score and only with it (#218)',
       readings.now.score === null
         ? held === null
-        : Array.isArray(held) && held.every((l) => known.includes(l)),
+        : Array.isArray(held) && knownScoreLimits(held).length === held.length,
       JSON.stringify(held),
     )
   }
