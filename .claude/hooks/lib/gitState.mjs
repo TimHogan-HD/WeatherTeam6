@@ -54,6 +54,25 @@ export function currentBranch(cwd) {
 }
 
 /**
+ * **The name a branch is pushed under**: its upstream's on origin, else its own.
+ * A worktree session pushes `HEAD:<session branch>` while its local branch keeps
+ * the worktree's name, so matching PRs on the local name missed its own open PR
+ * and the Stop hook re-fired "no open PR" turn after turn (#789, 2026-12-17).
+ */
+export function remoteBranchName(local, upstream) {
+  return typeof upstream === 'string' && upstream.startsWith('origin/') && upstream.length > 'origin/'.length
+    ? upstream.slice('origin/'.length)
+    : local
+}
+
+/** `remoteBranchName` of the checked-out branch, null on a detached HEAD. */
+export function pushedBranch(cwd) {
+  const b = currentBranch(cwd)
+  if (!b) return null
+  return remoteBranchName(b, git(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}'], cwd))
+}
+
+/**
  * The repository's default branch. Read from the remote HEAD ref rather than
  * assumed, so this does not silently do the wrong thing on a repo using
  * `master` or `develop`.
