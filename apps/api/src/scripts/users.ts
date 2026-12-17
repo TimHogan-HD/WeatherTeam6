@@ -2,7 +2,8 @@
  * Who has been using the app (owner, 2026-12-08; `docs/usage-log.md`): every
  * account with when it joined, when it last opened a screen, on how many
  * Central days in the window, and what it has saved. Last seen and active days
- * come from `account_days`, filled since 2026-12-08 by `POST /usage`; which
+ * come from `account_days`, filled since 2026-12-08 by `POST /usage` and
+ * paused since 2026-12-17 (`ACCOUNT_DAYS_PAUSED_SINCE`); which
  * screens anyone opened stays anonymous (`npm run usage`).
  *
  * Usage, from `apps/api`:
@@ -11,7 +12,7 @@
  *
  * Read-only. console rather than the logger is deliberate — the output is the result.
  */
-import { ACCOUNT_DAYS_SINCE, agoLabel, summarizeAccounts } from '../lib/usage/accounts.js'
+import { ACCOUNT_DAYS_PAUSED_SINCE, ACCOUNT_DAYS_SINCE, agoLabel, summarizeAccounts } from '../lib/usage/accounts.js'
 
 /** `YYYY-MM-DD` of `at` on a Central calendar, matching how `account_days.day` is written. */
 function centralDay(at: Date): string {
@@ -50,7 +51,11 @@ async function run(): Promise<void> {
       windowStart: centralDay(new Date(now.getTime() - (days - 1) * 86_400_000)),
     })
 
-    console.log(`\n${lines.length} accounts. Last seen and active days are recorded since ${ACCOUNT_DAYS_SINCE}; "—" is not seen since then.\n`)
+    const recorded =
+      ACCOUNT_DAYS_PAUSED_SINCE === null
+        ? `recorded since ${ACCOUNT_DAYS_SINCE}`
+        : `recorded from ${ACCOUNT_DAYS_SINCE} until ${ACCOUNT_DAYS_PAUSED_SINCE}, when the app's reports were paused; nothing after that is counted`
+    console.log(`\n${lines.length} accounts. Last seen and active days are ${recorded}; "—" is not seen in that span.\n`)
     console.log(
       `  ${'account'.padEnd(20)} ${'joined'.padEnd(10)}  ${'last seen'.padEnd(12)} ${`days/${days}`.padStart(8)} ${'crags'.padStart(6)} ${'feedback'.padStart(9)}`,
     )

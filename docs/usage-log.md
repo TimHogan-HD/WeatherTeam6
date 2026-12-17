@@ -7,7 +7,8 @@ once that question is answered; the steps are below.
 **Paused** (owner, 2026-12-17) until the climbing season returns: off-season use was too
 thin to read. `PAUSED` in `apps/miniapp/src/lib/usage.ts` stops the app sending any report,
 so nothing lands in `usage_events` or `account_days` (last seen) after the deploy. The route,
-tables, scripts and `check:usage` are untouched; resuming is setting `PAUSED` to `false`.
+tables, scripts and `check:usage` are untouched; resuming is setting `PAUSED` to `false` and
+`ACCOUNT_DAYS_PAUSED_SINCE` (`apps/api/src/lib/usage/accounts.ts`, which `npm run users` prints) to null.
 `npm run usage` and `npm run users` still read what was recorded before the pause.
 
 ## What it records

@@ -22,7 +22,8 @@ const VISIT = crypto.randomUUID()
  * **Paused for the off-season** (owner, 2026-12-17): December use is too thin
  * to read anything from. While true the app sends no report, so neither the
  * usage log nor last seen (`account_days`) records anything. Set it back to
- * `false` when the climbing season returns; the server side is untouched.
+ * `false` when the climbing season returns, and `ACCOUNT_DAYS_PAUSED_SINCE`
+ * (`apps/api/src/lib/usage/accounts.ts`) to null; the server side is untouched.
  */
 const PAUSED = true
 
