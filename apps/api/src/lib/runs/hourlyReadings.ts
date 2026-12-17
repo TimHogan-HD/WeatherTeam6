@@ -261,7 +261,7 @@ function fallingOf(kind: PrecipKind | null, precipMm: number | null): FallingKin
   return kind === 'snow' || kind === 'mix' ? 'snow' : 'rain'
 }
 
-function toWeatherHours(
+export function toWeatherHours(
   model: ModelRun,
   radar: ReadonlyMap<number, number | null> | null,
   rainNow: RainRateNow | null,
