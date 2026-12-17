@@ -552,6 +552,9 @@ function readingsFrom(
 }
 
 /** One hour of weather, as the deterministic + ensemble join already produces it. */
+/** What falls in an hour, for Crag A's cap: a mix is `snow`, an unknown kind `rain`. */
+export type FallingKind = 'rain' | 'snow'
+
 export type WeatherHour = {
   /** UTC instant, ISO 8601. */
   valid_at: string
@@ -569,7 +572,7 @@ export type WeatherHour = {
   /**
    * What inside `precip_mm` falls as rain would (rain, and slush above freezing),
    * for the hour it falls: at `FALLING_RAIN_MM` it zeroes that hour; colder snow
-   * only caps it (`SNOWING_MAX_SCORE`).
+   * only caps it (`FALLING_MAX_SCORE`).
    * **Absent reads as `precip_mm`**, all rain.
    */
   rain_mm?: number | null
@@ -580,11 +583,13 @@ export type WeatherHour = {
    */
   snow_depth_m?: number | null
   /**
-   * Snow or a mix is falling in the hour (`precipKindOf` of the models' medians,
-   * the rule the screen's "Snowing now" reads). Crag A caps the hour at
-   * `SNOWING_MAX_SCORE`. **Absent reads as none**, as `snow_depth_m` does.
+   * What is falling in the hour, once measurable water lands after radar's
+   * check: `snow` for snow or a mix, `rain` for anything else, unknown kind
+   * included (`precipKindOf`, the rule the screen's "Raining now" and
+   * "Snowing now" read). Crag A caps the hour at `FALLING_MAX_SCORE`.
+   * **Absent or null reads as nothing falling**, as `snow_depth_m` does.
    */
-  snow_falling?: boolean
+  falling?: FallingKind | null
 }
 
 export type EvaluateSeriesOptions = {

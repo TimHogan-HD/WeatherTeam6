@@ -152,6 +152,7 @@ export const HELD_BACK_LABEL = 'Score breakdown';
 
 export const SCORE_LIMIT_LABELS: Record<ScoreLimit, string> = {
   wet_rock: 'Wet rock',
+  raining: 'Raining',
   snowing: 'Snowing',
   snow: 'Snow',
   heat: 'Heat',
@@ -192,8 +193,8 @@ export const SCORE_MODEL_FACTS = {
   rainLeadHours: 2,
   /** Snow on the ground at or past this many inches takes the most it can; less takes less. */
   snowFullIn: 8,
-  /** An hour with snow falling scores at most this: one under the Good line, never zero (owner, 2026-12-16). */
-  snowingMaxScore: 59,
+  /** An hour with rain or snow falling scores at most this: one under the Good line (owner, 2026-12-16). Rain from `fallingRainInPerHour` scores 0. */
+  fallingMaxScore: 59,
 } as const;
 
 /** The reader's temperature range in °F, or null while it is not known. */
@@ -209,6 +210,7 @@ export function heldBackReason(limit: ScoreLimit, rock: RockReading | null, rang
   switch (limit) {
     case 'wet_rock':
       return rock?.level === 'wet' ? 'wet' : 'drying';
+    case 'raining':
     case 'snowing':
       return 'falling';
     case 'snow':

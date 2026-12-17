@@ -276,14 +276,14 @@ export type FrictionLevel = 'poor' | 'fair' | 'good' | 'great';
 export type RockReading = { level: RockLevel; qualified: boolean };
 
 /**
- * One of Crag A's six multiplicative penalties: the rock's wetness, snow
- * falling (2026-12-16), snow on the ground (2026-12-09), then friction's heat,
+ * One of Crag A's seven multiplicative penalties: the rock's wetness, rain
+ * or snow falling (2026-12-16), snow on the ground (2026-12-09), then friction's heat,
  * humidity and cold.
  * Condensation was one until 2026-11-27 (`cragModel.condensationMarginA`).
  * **A name, never a value** — the magnitude fence lets the ordering reach a
  * screen and keeps the 0-1 factor in `diagnostics`.
  */
-export type ScoreLimit = 'wet_rock' | 'snowing' | 'snow' | 'heat' | 'humidity' | 'cold';
+export type ScoreLimit = 'wet_rock' | 'raining' | 'snowing' | 'snow' | 'heat' | 'humidity' | 'cold';
 
 export type FrictionReading = {
   level: FrictionLevel;

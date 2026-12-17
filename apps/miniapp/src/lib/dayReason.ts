@@ -37,6 +37,7 @@ export type DayReasonTone = 'rain' | 'wet' | 'drying' | 'snow' | 'heat' | 'humid
 export type DayReason = { words: string; tone: DayReasonTone }
 
 const WORD: Record<Exclude<ScoreLimit, 'wet_rock'>, DayReason> = {
+  raining: { words: 'Raining', tone: 'rain' },
   snowing: { words: 'Snowing', tone: 'snow' },
   snow: { words: 'Snow on ground', tone: 'snow' },
   heat: { words: 'Hot', tone: 'heat' },

@@ -49,6 +49,7 @@ import {
   dryingWindowHours,
   evaluateHourlyConditions,
   frictionLevel,
+  type FallingKind,
   type HourlyConditions,
   type RockLevel,
   type ScorePenalties,
@@ -122,25 +123,26 @@ export const SNOW_FULL_IN = 8
 export const SNOW_FLOOR = 0.5
 
 /**
- * **An hour with snow falling scores under the Good line, never zero** (owner,
- * 2026-12-16: Barn Bluff read 71 and Good under "Snowing now" at 28 °F). Snow
- * goes on the drying clock as its water (`WeatherHour.precip_mm`), but unlike
- * rain it does not zero the hour it falls, so a first light hour of snow on dry
+ * **An hour with rain or snow falling scores under the Good line** (owner,
+ * 2026-12-16: Barn Bluff read 71 and Good under "Snowing now" at 28 °F; light
+ * rain on dry rock read 81 under "Raining now"). Water goes on the drying clock
+ * as it lands (`WeatherHour.precip_mm`), but under `FALLING_RAIN_MM` rain does
+ * not zero the hour, and colder snow never does, so a first light hour on dry
  * rock still scored high. It is a ceiling: an hour already under it is
  * unchanged. It keeps the 2026-12-09 rule that snow never zeroes the score. A
  * judgement call nothing has measured.
  */
-export const SNOWING_MAX_SCORE = 59
+export const FALLING_MAX_SCORE = 59
 
 /**
- * The multiplier that brings an hour down to `SNOWING_MAX_SCORE` while snow
- * falls, 1 otherwise. Expressed as a factor so the score stays `100 × Π` and
+ * The multiplier that brings an hour down to `FALLING_MAX_SCORE` while rain or
+ * snow falls (`WeatherHour.falling`), 1 otherwise. Expressed as a factor so the score stays `100 × Π` and
  * `heldBackBy` can name it beside the others. `unsnowed` is the hour's score
  * before it, unrounded.
  */
-export function snowingFactorA(snowFalling: boolean | undefined, unsnowed: number | null): number {
-  if (snowFalling !== true || unsnowed === null || !Number.isFinite(unsnowed)) return 1
-  return Math.round(unsnowed) > SNOWING_MAX_SCORE ? SNOWING_MAX_SCORE / unsnowed : 1
+export function fallingFactorA(falling: FallingKind | null | undefined, uncapped: number | null): number {
+  if ((falling !== 'rain' && falling !== 'snow') || uncapped === null || !Number.isFinite(uncapped)) return 1
+  return Math.round(uncapped) > FALLING_MAX_SCORE ? FALLING_MAX_SCORE / uncapped : 1
 }
 
 /**
@@ -224,7 +226,7 @@ export function shelterScale(cliffAngleDeg: number): number {
 }
 
 /** Friction's three penalties, each 0-1. Their product is `frictionFactorA`. */
-export type FrictionPenalties = Record<Exclude<ScoreLimit, 'wet_rock' | 'snowing' | 'snow'>, number>
+export type FrictionPenalties = Record<Exclude<ScoreLimit, 'wet_rock' | 'raining' | 'snowing' | 'snow'>, number>
 
 /**
  * The median wall's margin over the dew point, °C: `T_mass` plus each wall's
@@ -291,7 +293,7 @@ export function frictionFactorA(
 }
 
 /** The order ties are broken in: the rock first, as the readings are. */
-const LIMIT_ORDER: readonly ScoreLimit[] = ['wet_rock', 'snowing', 'snow', 'heat', 'humidity', 'cold']
+const LIMIT_ORDER: readonly ScoreLimit[] = ['wet_rock', 'raining', 'snowing', 'snow', 'heat', 'humidity', 'cold']
 
 /**
  * **What is holding the score down, most limiting first** (issue #218).
@@ -727,15 +729,17 @@ function finish(
   // Rain on rock that breaks when wet zeroes the hour, not only its word
   // (owner, 2026-12-12: Sandstone read 62 and Wet under 5 mm/h of radar rain).
   const scoredDryness = rainingOnFragile && dryness !== null ? 0 : dryness
-  // Falling snow caps the hour under Good (2026-12-16), after every other factor.
-  const unsnowed =
+  // Falling rain or snow caps the hour under Good (2026-12-16), after every other factor.
+  const uncapped =
     scoredDryness === null || friction === null ? null : 100 * Math.min(1, Math.max(0, scoredDryness)) * Math.min(1, Math.max(0, friction)) * snow
-  const snowing = snowingFactorA(weather.snow_falling, unsnowed)
-  const score = scoreA(scoredDryness, friction, snow * snowing)
+  const fallingCap = fallingFactorA(weather.falling, uncapped)
+  const raining = weather.falling === 'rain' ? fallingCap : 1
+  const snowing = weather.falling === 'snow' ? fallingCap : 1
+  const score = scoreA(scoredDryness, friction, snow * fallingCap)
   const penalties: ScorePenalties | null =
     fp === null || scoredDryness === null || score === null
       ? null
-      : { wet_rock: Math.min(1, Math.max(0, scoredDryness)), snowing, snow, ...fp }
+      : { wet_rock: Math.min(1, Math.max(0, scoredDryness)), raining, snowing, snow, ...fp }
   const fLevel = frictionLevel(friction)
   const condensing = fp === null ? null : isCondensing(margin)
   const level = rockLevelA(dryness, rockType)
