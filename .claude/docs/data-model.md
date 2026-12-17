@@ -24,7 +24,7 @@ route_ticks               -- logbook (OpenBeta ids, no FK); no screen reads it s
 route_todos               -- logbook (OpenBeta ids, no FK); no screen reads it since #713, kept
 area_locations            -- recorded boulder positions, shared by every account
 account_days              -- one row per account per Central day it opened a screen (owner, 2026-12-08); POST /usage writes, npm run users reads; no screen or visit id
-usage_events              -- temporary: screens and crag tabs opened, by random visit id, no account (only an owner flag) and no FK; POST /usage (docs/usage-log.md)
+usage_events              -- temporary: screens and crag tabs opened, by random visit id, no account (only an owner flag) and no FK; POST /usage (docs/usage-log.md); both paused by the app since 2026-12-17
 user_preferences
 walls                     -- the reader's own walls, listed as Yours in the Crag tab (#713)
 wall_watches              -- walls a reader watches for damp, per account, by WallKey (no FK on the wall); /wall-watches

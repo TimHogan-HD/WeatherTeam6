@@ -18,12 +18,21 @@ import { insightsRoute } from './speedInsights.js'
  */
 const VISIT = crypto.randomUUID()
 
+/**
+ * **Paused for the off-season** (owner, 2026-12-17): December use is too thin
+ * to read anything from. While true the app sends no report, so neither the
+ * usage log nor last seen (`account_days`) records anything. Set it back to
+ * `false` when the climbing season returns; the server side is untouched.
+ */
+const PAUSED = true
+
 /** The routes `LocationDetail` draws, whose report carries the open tab and comes from there. */
 export function reportsItsOwnTab(screen: string): boolean {
   return screen === '/location/:id' || screen.startsWith('/location/:id/wall/')
 }
 
 function report(screen: string, tab: DetailTabKey | null): void {
+  if (PAUSED) return
   // An automated browser (the nightly `check:ui` run, Playwright) is not a reader,
   // and without an account its rows could not be told apart and removed.
   if (navigator.webdriver) return
