@@ -185,9 +185,11 @@ How Crag A scores, and what may feed it.
   walls, skyline and trees for Wall A's). At or below `FREEZE_FACE_C` an hour dries at the
   evaporative rate taken at the face, never the floor, and not at all at
   `ICE_SATURATION_SHARE` of ice saturation; an unknown face is frozen. The water left at the
-  thaw still needs its hours. **The series' assumed first-hour soak never freezes** (#176):
-  until real rain is seen the floor runs, so rain we never saw cannot read as frozen Wet, and
-  ice never prolongs a gap's withholding. **The crag's score stays Crag A's median**: the freeze shows
+  thaw still needs its hours. **The series' assumed first-hour soak never freezes** (#176,
+  #787): the clock carries it apart from real water, the floor works it off frozen or not, and
+  only the water above it turns to ice, so rain we never saw cannot read as frozen Wet and a
+  0.06 mm trace freezes as a trace, not as the soak. Rain past a full soak displaces it. Ice
+  never prolongs a gap's withholding. **The crag's score stays Crag A's median**: the freeze shows
   per wall on the sun and shade line, never by letting the best wall stand in for the crag.
 - **Condensation is not scored** (owner, 2026-11-27, superseding 2026-11-02's half-score
   floor). It halved Sandstone's forecast for a dry 44 °F day after a cold week (Saturday

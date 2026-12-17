@@ -217,6 +217,21 @@ describe('the trailing history', () => {
     for (const at of unread) expect(published.has(at)).toBe(false)
   })
 
+  it('does not take a shower on the walk’s starting guess as a reset (#787)', () => {
+    // 0.6 mm, over the old "real rain" line, early in a short history on slow rock: since #533
+    // rain adds to what the guess left, so the hours after it still rest on the guess.
+    const hours = runHours(48, 48).map((h) =>
+      h.valid_at.getTime() === Date.parse('2026-09-19T14:00:00Z') ? { ...h, rain_median_mm: 0.6, precip_mm: 0.6 } : h,
+    )
+    const out = buildHourlyReadings(
+      input({ deterministic: deterministic([model(THERMAL_MODEL, hours, ['gfs_seamless', 'ecmwf_ifs025', 'icon_seamless'])]), rockType: 'sandstone' }),
+    )
+    const history = (out.rock_history ?? []).filter((h) => h.valid_at > '2026-09-19T14:00:00.000Z')
+    expect(history.length).toBeGreaterThan(0)
+    expect(history.every((h) => h.rock === null || h.rock.level === 'dry')).toBe(true)
+    expect((out.yesterday_hours ?? []).every((h) => h.rock?.level === 'dry')).toBe(true)
+  })
+
   it('keeps an hour the model could not read as null, never as dry', () => {
     const history = buildHourlyReadings(input()).rock_history ?? []
     // The first hours of the walk precede T_mass's span: there is no reading yet.

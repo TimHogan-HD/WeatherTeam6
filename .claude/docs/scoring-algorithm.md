@@ -101,7 +101,8 @@ domain guard.
   the face (`dryingRateMultiplier`, water's saturation, about 3% fast at -3 °C), with no
   floor, and not at all once the air holds `ICE_SATURATION_SHARE` (95%) of ice saturation at
   the face (`iceCanSublimate`). An unknown face is frozen. The series' assumed first-hour
-  soak (#176) never freezes: until real rain is seen the floor runs. The water left at the thaw still
+  soak (#176) never freezes: it is carried apart from real water and the floor works it off,
+  frozen or not; only the water above it is ice, and rain past a full soak displaces it (#787). The water left at the thaw still
   needs its hours, so sandstone's wait runs after the ice. A sunny wall thaws in sub-freezing
   air and a tree-shaded one stays locked, as a winter study of Niagara Escarpment cliffs
   found. Both constants are guesses.

@@ -773,6 +773,41 @@ describe('the freeze lock (owner, 2026-12-12)', () => {
     expect(frozen).toEqual(open)
   })
 
+  it('freezes a trace on the assumed soak as a trace, not the soak (#787)', () => {
+    // A 0.06 mm hour twenty hours in, then a still, saturated freeze: no sublimation at all.
+    const hours = series(240, (i) => ({ air_temp_c: -8, dewpoint_c: -8, shortwave_wm2: 0, cloud_pct: 100, precip_mm: i === 20 ? 0.06 : 0 }))
+    const face = hours.map(() => -8)
+    const trace = track(hours, 'sandstone_soft', face)
+    const maxHours = dryingWindowHours('sandstone_soft', 0).maxHours
+    // The trace alone needs maxHours × √(0.06 mm / full soak); frozen, that much stays.
+    const traceNeed = maxHours * Math.sqrt(0.06 / (FULL_SOAK_IN * 25.4))
+    const traceDry = Math.pow((maxHours - traceNeed) / maxHours, 2)
+    for (const i of [130, 180, 239]) {
+      expect(at(trace, i)).toBeCloseTo(traceDry, 6)
+      expect(rockLevelA(at(trace, i), 'sandstone_soft')).not.toBe('wet')
+    }
+  })
+
+  it('a real soak leaves none of the assumed soak to dry on the floor (#787)', () => {
+    // 20 mm, past a full soak, then a saturated freeze: all of it is real, so all of it is ice.
+    const hours = series(100, (i) => ({ air_temp_c: -8, dewpoint_c: -8, shortwave_wm2: 0, cloud_pct: 100, precip_mm: i < 4 ? 5 : 0 }))
+    const held = track(hours, 'carbonate_cherty', hours.map(() => -8))
+    expect(at(held, 90)).toBe(at(held, 4))
+    expect(rockLevelA(at(held, 90), 'carbonate_cherty')).toBe('wet')
+  })
+
+  it('the walk from dry rock matches the soaked one once a real soak resets it (#787)', () => {
+    const hours = series(100, (i) => ({ air_temp_c: -8, dewpoint_c: -8, precip_mm: i >= 30 && i < 34 ? 5 : 0, shortwave_wm2: 0, cloud_pct: 100 }))
+    const ev = evaluateHourlyConditions(hours, { rockType: 'carbonate_cherty', cliffAngleDeg: 0, wall: null })
+    const run = (start: 'soaked' | 'dry') =>
+      drynessTrack(hours, ev, 24, WET_MM, maxDryingRate('carbonate_cherty'), hours.map(() => -8), start)
+    const soaked = run('soaked')
+    const fromDry = run('dry')
+    expect(at(fromDry, 10)).toBe(1)
+    expect(at(soaked, 10)).toBeLessThan(1)
+    expect(soaked.slice(34)).toEqual(fromDry.slice(34))
+  })
+
   it('reads a face as its air plus the sun on it; unmeasured sun as none', () => {
     const hours = series(3, () => ({ air_temp_c: -3 }))
     expect(faceTemperatureC(hours, [0, 5, null])).toEqual([-3, 2, -3])
@@ -786,13 +821,14 @@ describe('the freeze lock (owner, 2026-12-12)', () => {
       const lh = i % 24
       return {
         valid_at: new Date(start + (i + 1) * HOUR_MS).toISOString(),
-        // Wet snow at 1 °C overnight, then a clear day at -3 °C in dry air.
+        // Wet snow at 1 °C overnight, a full soak so none of the walk's assumed soak is left
+        // (#787: that part never freezes), then a clear day at -3 °C in dry air.
         air_temp_c: i < 6 ? 1 : -3,
         dewpoint_c: i < 6 ? 0 : -14,
         wind_kmh: 8,
         cloud_pct: i < 6 ? 100 : 0,
         shortwave_wm2: i >= 6 && lh > 8 && lh < 16 ? 400 * Math.sin((Math.PI * (lh - 8)) / 8) : 0,
-        precip_mm: i < 6 ? 1.5 : 0,
+        precip_mm: i < 6 ? 3 : 0,
       }
     })
     const wall = { lat: winter.foot.lat, lon: winter.foot.lon, aspectDeg: winter.aspect_deg, cliffAngleDeg: 0 }
