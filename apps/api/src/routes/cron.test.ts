@@ -53,6 +53,8 @@ const base: CollectSnapshot = {
   ensembleFailed: [],
   staleMetadata: [],
   unreadableMetadata: [],
+  fetches: { thermal: 0, forecastOnly: 0, ensemble: 1 },
+  rateLimited: { thermal: 0, forecastOnly: 0, ensemble: 0 },
   complete: false,
   pending: ['pt:45,-93@400'],
 }

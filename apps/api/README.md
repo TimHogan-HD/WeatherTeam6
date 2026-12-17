@@ -88,6 +88,12 @@ and the rest runs on through `afterResponse` (Vercel's `waitUntil`) inside the 6
 `maxDuration`. The `[collectRuns] collection complete`/`incomplete` log line is the record of
 how a call ended, not cron-job.org's saved response.
 
+**Its reply counts the fetches and the 429s** (#600, 2026-12-17): `fetches` and
+`rateLimited`, each by kind (`thermal`, `forecastOnly`, `ensemble`). Hobby keeps Vercel's logs
+for an hour; cron-job.org keeps each saved reply for about 37 hours
+(`/jobs/<id>/history/<identifier>`, `jobHistoryDetails.body`), so that is where to read a day of
+rate limiting. On a reply sent at 25 s they cover only the points settled by then.
+
 **`check-alerts` does the same** (2026-12-15). One slow NWS point held a run to 29.8 s, and
 cron-job.org reported six of seven calls failed that evening while every location was stamped.
 It replies `complete: false, refreshFailed: null` at 25 s and finishes after.
