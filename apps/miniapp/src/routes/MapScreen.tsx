@@ -721,13 +721,24 @@ function PinMarker({
   onOpen: (id: string) => void
   onPress: (id: string) => void
 }) {
-  const [element] = useState(() => document.createElement('div'))
+  const [element] = useState(() => {
+    const div = document.createElement('div')
+    // The marker's box spans dot and chip even while the chip is hidden (#309), so it
+    // and the button let taps through; only the dot and a shown chip take them.
+    div.style.pointerEvents = 'none'
+    return div
+  })
   useEffect(() => {
     const marker = new Marker({ element, anchor: 'left', offset: [-mapPin.dot / 2, 0] })
       .setLngLat([pin.lon, pin.lat])
       .addTo(map)
     return () => void marker.remove()
   }, [map, element, pin.lon, pin.lat])
+  // A labelled pin sits above one shown as a dot, so where two dots touch, the one
+  // whose name shows takes the tap.
+  useEffect(() => {
+    element.style.setProperty('z-index', level === 'full' ? '2' : level === 'score' ? '1' : '0')
+  }, [element, level])
 
   const dot = pin.tone === null ? colorsV2.txtMuted : colors[pin.tone]
   const ink = pin.tone === null ? null : toneColors(pin.tone, 'badge').value
@@ -739,11 +750,12 @@ function PinMarker({
       data-pin-level={level}
       onPointerDown={() => onPress(pin.id)}
       onClick={() => onOpen(pin.id)}
-      style={{ ...bareButton, width: 'auto', ...row(spacing.listGapSm), whiteSpace: 'nowrap' }}
+      style={{ ...bareButton, width: 'auto', ...row(spacing.listGapSm), whiteSpace: 'nowrap', pointerEvents: 'none' }}
     >
       <span
         aria-hidden
         style={{
+          pointerEvents: 'auto',
           width: `${mapPin.dot}px`,
           height: `${mapPin.dot}px`,
           flex: 'none',
@@ -760,8 +772,10 @@ function PinMarker({
           ...row(spacing.listGapSm),
           alignItems: 'baseline',
           // Hidden, not removed, when it would collide (#309): it keeps its size to be
-          // measured, and a hidden chip takes no taps, so they reach the map beneath.
+          // measured. Its box still widens the button's, so it hands its taps to
+          // whatever is beneath, a neighbour's label or the map.
           visibility: level === 'dot' ? 'hidden' : undefined,
+          pointerEvents: level === 'dot' ? 'none' : 'auto',
           // The glass's ground and rim without its blur: a blurred pane per pin
           // would cost the map frames while it pans.
           backgroundColor: withOpacity(glass.ground, glass.opaqueFill),
