@@ -8,6 +8,7 @@ import {
   planCollection,
   staleSources,
   type CollectedModel,
+  type CollectionPlan,
 } from '../weather/modelMetadata.js'
 import { UpstreamStatusError, fetchEnsembleRun, type ForecastLocation } from '../weather/openMeteo.js'
 import { FORECAST_ONLY_MODELS, fetchForecastOnlyRuns, fetchThermalRun } from './deterministicFetch.js'
@@ -43,6 +44,13 @@ export type CollectResult = {
   deterministicFailed: string[]
   ensembleFailed: string[]
   /**
+   * Point keys whose ensemble was due but left for the next collection, because
+   * this one had asked for `ENSEMBLE_FETCHES_PER_RUN` already (#600). Not a
+   * failure: the stored run stands, unconfirmed, and is the oldest in line next
+   * time.
+   */
+  ensembleDeferred: string[]
+  /**
    * Metadata sources whose last run is older than `STALE_AFTER_MS`, and those
    * that could not be read. **Either one means `MODEL_SOURCES` needs looking
    * at** — Open-Meteo has renamed datasets before, and a retired name reads as a
@@ -69,6 +77,35 @@ export type CollectResult = {
 export type FetchKind = 'thermal' | 'forecastOnly' | 'ensemble'
 
 const noFetches = (): Record<FetchKind, number> => ({ thermal: 0, forecastOnly: 0, ensemble: 0 })
+
+/**
+ * The most ensembles one collection asks Open-Meteo for (#600).
+ *
+ * Open-Meteo rate-limits per IP per minute and weighs an ensemble request by its
+ * members, so a collection's ensembles all leave in one burst against one
+ * minute's allowance. Measured in collect-runs' replies over 24 hours from
+ * 2026-12-17 13:00 UTC: with 13 ensembles in the burst, 3 ended on a 429 in 19
+ * of 21 hours (5 and 6 in the other two); with 3, none did. So about 10 fit
+ * beside the deterministic fetches, and 8 leaves room for those to grow. The
+ * rest wait for the next collection, which cron-job.org runs at :00 and :30, so
+ * two collections cover 16 points an hour.
+ */
+export const ENSEMBLE_FETCHES_PER_RUN = 8
+
+/**
+ * Which due ensembles this collection fetches: the oldest stored copy first,
+ * a point with none before any, then by key so the choice is stable.
+ */
+export function pickEnsembleFetches(
+  due: readonly { key: string; fetchedAt: Date | null }[],
+  limit: number = ENSEMBLE_FETCHES_PER_RUN,
+): Set<string> {
+  const age = (d: Date | null): number => (d === null ? -Infinity : d.getTime())
+  const order = [...due].sort(
+    (a, b) => age(a.fetchedAt) - age(b.fetchedAt) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0),
+  )
+  return new Set(order.slice(0, Math.max(0, limit)).map((p) => p.key))
+}
 
 /**
  * Whether a fetch ended on an HTTP 429, anywhere down its `cause` chain: the
@@ -182,6 +219,7 @@ export function startCollection(now: Date = new Date()): Collection {
     failed: [],
     deterministicFailed: [],
     ensembleFailed: [],
+    ensembleDeferred: [],
     staleMetadata: [],
     unreadableMetadata: [],
     fetches: noFetches(),
@@ -202,6 +240,7 @@ export function startCollection(now: Date = new Date()): Collection {
     failed: [...result.failed],
     deterministicFailed: [...result.deterministicFailed],
     ensembleFailed: [...result.ensembleFailed],
+    ensembleDeferred: [...result.ensembleDeferred],
     staleMetadata: [...result.staleMetadata],
     unreadableMetadata: [...result.unreadableMetadata],
     fetches: { ...result.fetches },
@@ -289,6 +328,17 @@ async function runCollection(
     )
   }
 
+  // Planned for every point before any fetch, so the ensembles can be rationed
+  // across them (`ENSEMBLE_FETCHES_PER_RUN`).
+  const plans = new Map<string, CollectionPlan>(
+    points.map(([key]) => [key, planCollection(stored.get(key) ?? new Map(), availability.runs, now)]),
+  )
+  const ensembleDue = [...plans]
+    .filter(([, plan]) => plan.fetch.includes('ensemble'))
+    .map(([key]) => ({ key, fetchedAt: stored.get(key)?.get('ensemble') ?? null }))
+  const ensembleAsked = pickEnsembleFetches(ensembleDue)
+  result.ensembleDeferred = ensembleDue.filter((p) => !ensembleAsked.has(p.key)).map((p) => p.key).sort()
+
   await Promise.all(
     points.map(async ([point_key, point]) => {
       const outcome = await collectPoint(point_key, point).then(
@@ -300,8 +350,9 @@ async function runCollection(
   )
 
   async function collectPoint(point_key: string, point: ForecastLocation): Promise<PointOutcome> {
-    const plan = planCollection(stored.get(point_key) ?? new Map(), availability.runs, now)
+    const plan = plans.get(point_key) ?? planCollection(stored.get(point_key) ?? new Map(), availability.runs, now)
     const wanted = new Set<CollectedModel>(plan.fetch)
+    if (!ensembleAsked.has(point_key)) wanted.delete('ensemble')
     const others = FORECAST_ONLY_MODELS.filter((m) => wanted.has(m))
 
     // The three upstream calls are independent, and one failing must not
@@ -401,6 +452,7 @@ async function runCollection(
     failed: result.failed.length,
     deterministicFailed: result.deterministicFailed.length,
     ensembleFailed: result.ensembleFailed.length,
+    ensembleDeferred: result.ensembleDeferred.length,
     staleMetadata: result.staleMetadata.join(','),
     unreadableMetadata: result.unreadableMetadata.join(','),
   }

@@ -75,7 +75,7 @@ throwaway. `VERCEL_TOKEN` is team-scoped and reaches `https://api.vercel.com` wi
 it is how env vars get set, because the Vercel MCP's `projectEnvVars` 403s.
 
 **cron-job.org** calls all six routes (checked 2026-12-15): `check-alerts` and
-`collect-sensors` every 30 minutes, `collect-runs` hourly at :00, `collect-radar` at :15,
+`collect-sensors` every 30 minutes, `collect-runs` at :00 and :30, `collect-radar` at :15,
 `prune-runs` at :45, and `record-trips` every six hours. A cloud session reads each job's
 history through `api.cron-job.org` (`/jobs`, `/jobs/<id>/history`). `collect-sensors` needs
 `GOVEE_API_KEY` on this project and answers 503 without it; a thermometer Govee's cloud reports
@@ -93,6 +93,13 @@ how a call ended, not cron-job.org's saved response.
 for an hour; cron-job.org keeps each saved reply for about 37 hours
 (`/jobs/<id>/history/<identifier>`, `jobHistoryDetails.body`), so that is where to read a day of
 rate limiting. On a reply sent at 25 s they cover only the points settled by then.
+
+**A collection asks for at most 8 ensembles** (`ENSEMBLE_FETCHES_PER_RUN`, #600, 2026-12-18),
+the oldest copies first; the rest are `ensembleDeferred` and go next time, which is why the job
+runs twice an hour. The first day of counts showed the ceiling: of 13 ensembles in one burst, 3
+ended on Open-Meteo's per-minute limit in 19 of 21 hours, and of 3, none. Raise the cap only
+against a day of replies with `rateLimited.ensemble` at 0. Two runs reach 16 places an hour; past
+that, add a run (:15 is taken by `collect-radar`, so :20 and :40) rather than raise the cap.
 
 **`check-alerts` does the same** (2026-12-15). One slow NWS point held a run to 29.8 s, and
 cron-job.org reported six of seven calls failed that evening while every location was stamped.

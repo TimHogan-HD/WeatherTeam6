@@ -51,6 +51,7 @@ const base: CollectSnapshot = {
   failed: [],
   deterministicFailed: [],
   ensembleFailed: [],
+  ensembleDeferred: [],
   staleMetadata: [],
   unreadableMetadata: [],
   fetches: { thermal: 0, forecastOnly: 0, ensemble: 1 },
