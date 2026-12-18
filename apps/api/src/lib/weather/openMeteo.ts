@@ -76,7 +76,7 @@ const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast'
 /** The archive of past model runs, for harnesses that replay a past season (`compare:ice-history`). */
 const HISTORICAL_FORECAST_URL = 'https://historical-forecast-api.open-meteo.com/v1/forecast'
 
-/** Local dates, inclusive, `YYYY-MM-DD`: a past span from the archive instead of days around now. */
+/** UTC dates, inclusive, `YYYY-MM-DD`: a past span from the archive instead of days around now. */
 export type DateRange = { readonly start: string; readonly end: string }
 export const ENSEMBLE_URL = 'https://ensemble-api.open-meteo.com/v1/ensemble'
 /**
@@ -1257,10 +1257,11 @@ function buildDeterministicUrl(
   url.searchParams.set('models', models.join(','))
   url.searchParams.set('hourly', DETERMINISTIC_HOURLY_VARS.join(','))
   if (range !== undefined) {
-    // The archive takes a span instead of days around now; the rest of the request is the same.
+    // The archive takes a span instead of days around now. UTC, so spans fetched in pieces
+    // join without a daylight-saving change between them; the caller supplies local time.
     url.searchParams.set('start_date', range.start)
     url.searchParams.set('end_date', range.end)
-    url.searchParams.set('timezone', 'auto')
+    url.searchParams.set('timezone', 'GMT')
     return url
   }
   url.searchParams.set('forecast_days', String(forecastDays))

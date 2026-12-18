@@ -1,7 +1,7 @@
 /**
  * **Does real ice outlive the week of history? Replayed over past winters.**
  *
- * `npm run compare:ice-history --workspace=apps/api [-- --winters 2025,2024] [--rock sandstone_soft]`
+ * `npm run compare:ice-history --workspace=apps/api [-- --winters 2025,2024] [--rock sandstone_soft] [--crags red wing,sandstone] [--chunk-days 7]`
  *
  * Issue #787 item 2. Water on a frozen face is held as ice, but only while the
  * storm that brought it is inside the series: production reads `TRAILING_DAYS`
@@ -27,7 +27,12 @@ import { TRAILING_DAYS } from '../lib/runs/deterministicFetch.js'
 import { THERMAL_MODEL, toWeatherHours } from '../lib/runs/hourlyReadings.js'
 import type { RunHour } from '../lib/runs/latestRuns.js'
 import type { WeatherHour } from '../lib/scoring/hourlyConditions.js'
-import { fetchDeterministicHourly, localTimeToUtc } from '../lib/weather/openMeteo.js'
+import {
+  fetchDeterministicHourly,
+  localTimeToUtc,
+  type DeterministicResult,
+  type ModelHourly,
+} from '../lib/weather/openMeteo.js'
 import { RAIN_MODELS, rainMedian } from '../lib/weather/rainMedian.js'
 import { replayIceHistory, type IceTally } from './iceHistory.js'
 
@@ -41,21 +46,63 @@ function arg(name: string): string | undefined {
   return i === -1 ? undefined : process.argv[i + 1]
 }
 
+/** Days per archive request: GFS and ECMWF spans of a fortnight or more hang past the timeout. */
+const CHUNK_DAYS = Number(arg('chunk-days') ?? 7)
+const CHUNK_TRIES = 4
+const CHUNK_PAUSE_MS = 30_000
+
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
+const isoDate = (d: Date): string => d.toISOString().slice(0, 10)
+
+/**
+ * The archive's answer for one winter, asked a chunk at a time and joined per
+ * model before the rain median, so its six-hour window runs across the joins.
+ * Hours are UTC (`DateRange`); the local clock for climbing hours is the
+ * longitude's standard time, at most an hour off where daylight saving runs
+ * (to early November and from mid March).
+ */
 async function winterSeries(
   lat: number,
   lon: number,
   winter: number,
 ): Promise<{ hours: WeatherHour[]; offset: number } | null> {
-  const res = await fetchDeterministicHourly({ lat, lon, elevation_m: null }, RAIN_MODELS, 0, 0, {
-    start: `${winter}-10-15`,
-    end: `${winter + 1}-03-31`,
-  })
+  const models = new Map<string, ModelHourly>()
+  let fetchedAt = new Date()
+  const last = new Date(`${winter + 1}-03-31T00:00:00Z`)
+  for (let from = new Date(`${winter}-10-15T00:00:00Z`); from <= last; ) {
+    const to = new Date(Math.min(last.getTime(), from.getTime() + (CHUNK_DAYS - 1) * 86_400_000))
+    let res: DeterministicResult | null = null
+    for (let attempt = 1; res === null; attempt++) {
+      try {
+        res = await fetchDeterministicHourly({ lat, lon, elevation_m: null }, RAIN_MODELS, 0, 0, {
+          start: isoDate(from),
+          end: isoDate(to),
+        })
+      } catch (err) {
+        if (attempt >= CHUNK_TRIES) throw err
+        await sleep(CHUNK_PAUSE_MS * attempt)
+      }
+    }
+    fetchedAt = res.fetched_at
+    for (const m of res.models) {
+      const had = models.get(m.model)
+      models.set(m.model, had === undefined ? { ...m, hours: [...m.hours] } : { ...had, hours: [...had.hours, ...m.hours] })
+    }
+    from = new Date(to.getTime() + 86_400_000)
+  }
+  const res: DeterministicResult = {
+    models: [...models.values()],
+    unavailable_models: RAIN_MODELS.filter((m) => !models.has(m)),
+    utc_offset_seconds: 0,
+    model_elevation_m: null,
+    fetched_at: fetchedAt,
+  }
   const rain = rainMedian(res)
   const thermal = res.models.find((m) => m.model === THERMAL_MODEL)
   if (thermal === undefined || rain === null) return null
   const hours: RunHour[] = []
   for (const h of thermal.hours) {
-    const at = localTimeToUtc(h.valid_at_local, res.utc_offset_seconds)
+    const at = localTimeToUtc(h.valid_at_local, 0)
     if (at === null) continue
     const { valid_at_local: _local, snowfall_cm: _snow, ...rest } = h
     hours.push({
@@ -70,10 +117,10 @@ async function winterSeries(
     hours,
     probability_is_shared: null,
     rain_models: rain.models,
-    fetched_at: res.fetched_at,
-    checked_at: res.fetched_at,
+    fetched_at: fetchedAt,
+    checked_at: fetchedAt,
   }
-  return { hours: toWeatherHours(run, null, null, 0).hours, offset: res.utc_offset_seconds }
+  return { hours: toWeatherHours(run, null, null, 0).hours, offset: Math.round(lon / 15) * 3600 }
 }
 
 const pct = (k: number, n: number): string => (n === 0 ? '—' : `${((100 * k) / n).toFixed(1)}%`)
@@ -86,9 +133,11 @@ async function main(): Promise<void> {
     throw new Error(`--rock must be one of ${ROCK_TYPES.join(', ')}`)
   }
   const seen = new Set<string>()
+  const only = arg('crags')?.split(',').map((n) => n.trim().toLowerCase())
   const crags = KNOWN_CRAGS.filter((c) => {
     const lat = (c.bbox.south + c.bbox.north) / 2
     if (lat < MIN_LAT || seen.has(c.facts)) return false
+    if (only !== undefined && !only.some((n) => c.name.toLowerCase().includes(n))) return false
     seen.add(c.facts)
     return true
   })
