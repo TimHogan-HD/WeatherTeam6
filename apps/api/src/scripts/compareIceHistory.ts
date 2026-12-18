@@ -48,6 +48,7 @@ function arg(name: string): string | undefined {
 
 /** Days per archive request: GFS and ECMWF spans of a fortnight or more hang past the timeout. */
 const CHUNK_DAYS = Number(arg('chunk-days') ?? 7)
+if (!Number.isInteger(CHUNK_DAYS) || CHUNK_DAYS < 1) throw new Error('--chunk-days must be a positive whole number')
 const CHUNK_TRIES = 4
 const CHUNK_PAUSE_MS = 30_000
 
