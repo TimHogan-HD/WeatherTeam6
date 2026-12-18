@@ -102,7 +102,10 @@ Upstream fetches, ensemble statistics, and how runs are stored, read and pruned.
 - **`collect-runs` fetches a model only when Open-Meteo published since our copy**
   (`lib/weather/modelMetadata.ts`, `MODEL_SOURCES`). Every doubt fetches, including a copy
   `REFETCH_BACKSTOP_MS` (6 h) old. Non-empty `staleMetadata` or `unreadableMetadata` means
-  the mapping needs updating.
+  the mapping needs updating. **At most `ENSEMBLE_FETCHES_PER_RUN` (8) ensembles per
+  collection, oldest copy first** (#600): Open-Meteo weighs an ensemble by its members and
+  limits per minute, and 13 at once lost 3 to 429s nearly every hour. The rest are
+  `ensembleDeferred`, and the job runs at :00 and :30 so every point is reached each hour.
 - **A panel reads the newest stored run per model, each with its own age** (#179).
   Freshness is `checked_at` (null reads as `fetched_at`). `lib/runs/latestRuns.ts` serves
   stored runs while any was checked inside `RUN_MAX_AGE_MINUTES`, keeps a model inside
