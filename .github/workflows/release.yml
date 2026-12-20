@@ -1,0 +1,93 @@
+name: release
+
+# Moves `production`, the branch both Vercel projects serve to everyone, to a
+# commit on `main` that has already been tried on the beta (2026-12-20).
+# `main` itself deploys only to the beta domains. Run it from the Actions tab
+# ("Run workflow"); leave the commit blank to release main's latest.
+#
+# It only ever moves `production` forward along `main`: a plain push, never a
+# force, so a commit that is not ahead of the current release is refused. A
+# bad release is undone by Vercel's Instant Rollback, then fixed forward.
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit on main to release (blank for main's latest)
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  checks: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Choose the commit
+        id: pick
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --quiet origin production 2>/dev/null || true
+          sha=$(git rev-parse --verify "${INPUT_SHA:-origin/main}^{commit}")
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "::error::$sha is not on main."
+            exit 1
+          fi
+          if git rev-parse --verify --quiet origin/production >/dev/null; then
+            current=$(git rev-parse origin/production)
+            if [ "$current" = "$sha" ]; then
+              echo "::error::$sha is already released."
+              exit 1
+            fi
+            if ! git merge-base --is-ancestor "$current" "$sha"; then
+              echo "::error::$sha is not ahead of the current release $current. Roll back in Vercel instead."
+              exit 1
+            fi
+            range="$current..$sha"
+          else
+            range="$sha^!"
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "range=$range" >> "$GITHUB_OUTPUT"
+
+      # `ci` runs on every push to main; a release waits for it to have passed
+      # on exactly this commit.
+      - name: Require a green ci on it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.pick.outputs.sha }}
+        run: |
+          set -euo pipefail
+          conclusion=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${SHA}/check-runs?check_name=ci&per_page=100" \
+            --jq '[.check_runs[] | select(.app.slug == "github-actions")] | sort_by(.completed_at) | last | .conclusion // "none"')
+          if [ "$conclusion" != "success" ]; then
+            echo "::error::ci on $SHA is '$conclusion', not success."
+            exit 1
+          fi
+
+      - name: Move production
+        env:
+          SHA: ${{ steps.pick.outputs.sha }}
+          RANGE: ${{ steps.pick.outputs.range }}
+        run: |
+          set -euo pipefail
+          git push origin "$SHA:refs/heads/production"
+          {
+            echo "## Released \`${SHA:0:7}\` to production"
+            echo
+            echo "Vercel builds each project whose files changed. What this release adds:"
+            echo
+            git log --format='- %s (%h)' "$RANGE" -- | head -100
+          } >> "$GITHUB_STEP_SUMMARY"

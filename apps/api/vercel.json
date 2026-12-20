@@ -2,8 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run bundle",
   "outputDirectory": "public",
-  "git": { "deploymentEnabled": { "*": false, "**": false, "main": true } },
-  "ignoreCommand": "git diff --quiet \"${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}\" HEAD -- . ../../packages ../../package.json ../../package-lock.json || exit 1",
+  "git": { "deploymentEnabled": { "*": false, "**": false, "main": true, "production": true } },
+  "ignoreCommand": "[ -n \"$VERCEL_GIT_PREVIOUS_SHA\" ] && git diff --quiet \"$VERCEL_GIT_PREVIOUS_SHA\" HEAD -- . ../../packages ../../package.json ../../package-lock.json || exit 1",
   "regions": ["cle1"],
   "functions": {
     "api/index.ts": {
