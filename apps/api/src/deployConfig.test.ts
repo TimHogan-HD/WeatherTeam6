@@ -79,7 +79,9 @@ describe('the Vercel deployment budget', () => {
   })
 
   // The command itself, run the way Vercel runs it: from the app's directory,
-  // exit 0 to skip and 1 to build. Vercel leaves the previous SHA empty on a
+  // exit 0 to skip and 1 to build. Vercel builds on Linux and so does CI; on
+  // Windows there is no POSIX bash to run it with, so the runs below are
+  // Linux and macOS only (the text assertions run everywhere). Vercel leaves the previous SHA empty on a
   // branch's first deployment; the old `HEAD^` fallback then skipped the first
   // release of `production` whenever its last commit did not touch the app.
   const ignore = (app: (typeof APPS)[number], previousSha: string): number | null =>
@@ -88,21 +90,26 @@ describe('the Vercel deployment budget', () => {
       env: { ...process.env, VERCEL_GIT_PREVIOUS_SHA: previousSha },
     }).status
 
-  it.each(APPS)('%s skips a build when its last deployed commit is this one', (app) => {
+  const posix = it.skipIf(process.platform === 'win32')
+
+  posix.each(APPS)('%s skips a build when its last deployed commit is this one', (app) => {
     const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot(), encoding: 'utf8' }).stdout.trim()
     expect(head).toMatch(/^[0-9a-f]{40}$/)
     expect(ignore(app, head)).toBe(0)
   })
 
-  it.each(APPS)('%s builds on a branch with no deployment yet', (app) => {
-    // Whether a fallback base would skip depends on what HEAD touched, so the
-    // run alone cannot catch one coming back; the guard is asserted as text too.
+  // Whether a fallback base would skip depends on what HEAD touched, so a run
+  // alone cannot catch one coming back; the guard is asserted as text too.
+  it.each(APPS)('%s has no fallback base for a branch with no deployment yet', (app) => {
     expect(config(app).ignoreCommand).toMatch(/^\[ -n "\$VERCEL_GIT_PREVIOUS_SHA" \] && /)
     expect(config(app).ignoreCommand).not.toContain(':-')
+  })
+
+  posix.each(APPS)('%s builds on a branch with no deployment yet', (app) => {
     expect(ignore(app, '')).toBe(1)
   })
 
-  it.each(APPS)('%s builds when its last deployed commit is unknown', (app) => {
+  posix.each(APPS)('%s builds when its last deployed commit is unknown', (app) => {
     expect(ignore(app, '0'.repeat(40))).toBe(1)
   })
 })
