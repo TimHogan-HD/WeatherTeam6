@@ -16,13 +16,26 @@ devDependencies, and the root postinstall that builds the shared packages dies w
 intentionally empty `public/`; without it, deploys fail with "No Output Directory named public
 found".
 
+**Two channels: beta from `main`, production from `production`** (2026-12-20). Each project's
+Production Branch (Settings, Environments, Production, Branch Tracking) is `production`, so a
+push to `main` is a preview deployment, served at the project's `-beta` domain, which is assigned
+to the `main` branch (Settings, Domains): `weatherteam6-beta.vercel.app` and
+`weather-team6-api-beta.vercel.app`. Those are project domains, so Vercel Authentication
+(`all_except_custom_domains`) leaves them open like production's; every other preview URL stays
+behind it. The web app's `vercel.json` sends `/api` from the beta host to the beta API and from
+any other host to production's. The `release` workflow moves `production` forward to a commit on
+`main` whose `ci` passed; rolling back is Vercel's Instant Rollback, then a fix forward. Preview
+environment variables are the beta's: `DATABASE_URL` there must be production's, and
+`API_SHARED_SECRET` differs (below).
+
 **Deploys are limited on purpose.** The Hobby plan allows 100 deployments a day; on 2026-09-30 a
 morning of PRs spent them all (59 on unused previews) and the last fix could not ship until the
 next day. Both `vercel.json` files (this one and `apps/miniapp`'s) set `git.deploymentEnabled`
-to main-only and an `ignoreCommand` that skips a build when the app's directory, `packages/` and
-the root manifests are unchanged since its last deployment (when that commit is beyond Vercel's
-10-commit clone, `|| exit 1` turns git's error into a build). `src/deployConfig.test.ts` holds
-both.
+to `main` and `production` only, and an `ignoreCommand` that skips a build when the app's
+directory, `packages/` and the root manifests are unchanged since its last deployment on that
+branch. An unknown base builds: a branch's first deployment, where Vercel leaves the previous SHA
+empty, or a commit beyond Vercel's 10-commit clone, where `|| exit 1` turns git's error into a
+build. `src/deployConfig.test.ts` holds both, and runs the command.
 
 **The function runs in `cle1` (Cleveland, AWS us-east-2), next to Neon.** `regions` in
 `vercel.json` overrides the project setting; Hobby allows one region. Vercel's default is `iad1`,
@@ -51,8 +64,9 @@ as the table and cannot run at the 512 MB cap.
 
 The API is `https://weather-team6-api.vercel.app`; `/health` is the unauthenticated probe.
 
-**A fresh merge is not a deploy.** Check the deployment's state and commit before probing
-production. Env vars apply to new deployments only.
+**A fresh merge is not a deploy, and not a release.** A merge reaches the beta; production
+changes only when the `release` workflow moves `production`. Check the deployment's state, target
+and commit before probing either. Env vars apply to new deployments only.
 
 **An unauthenticated 401 proves only that the gate is shut.** Every `/api/v1/*` path 401s
 whether or not it exists, so check the deployment's commit SHA. A missing `DEFAULT_USER_ID`

@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -9,10 +10,13 @@ import { describe, expect, it } from 'vitest'
  * opens (they sit behind Vercel SSO) and most of the rest rebuilding the
  * project a change did not touch — so the last fix of the day could not ship.
  *
- * Both projects therefore deploy from `main` only, and each skips a build when
- * nothing it is built from changed since its last deployment. A git error
- * (an unknown previous SHA in a shallow clone) exits non-zero, which builds:
- * the failure direction is a spent deployment, never a missed release.
+ * Both projects therefore deploy from two branches only, and each skips a build
+ * when nothing it is built from changed since its last deployment on that
+ * branch. `main` is the beta (each project's preview, at its `-beta` domain);
+ * `production` is what friends use, moved only by the `release` workflow
+ * (2026-12-20). An unknown base (a branch's first deployment, or a commit
+ * beyond the shallow clone) builds: the failure direction is a spent
+ * deployment, never a missed release.
  */
 const APPS = ['api', 'miniapp'] as const
 
@@ -20,7 +24,7 @@ type VercelJson = {
   regions?: string[]
   git?: { deploymentEnabled?: Record<string, boolean> }
   ignoreCommand?: string
-  rewrites?: { source: string; destination: string }[]
+  rewrites?: { source: string; destination: string; has?: { type: string; value: string }[] }[]
   headers?: { source: string; headers: { key: string; value: string }[] }[]
 }
 
@@ -45,9 +49,11 @@ function config(app: (typeof APPS)[number]): VercelJson {
 }
 
 describe('the Vercel deployment budget', () => {
-  it.each(APPS)('%s deploys from main and from no other branch', (app) => {
+  it.each(APPS)('%s deploys from main and production and from no other branch', (app) => {
     const enabled = config(app).git?.deploymentEnabled
     expect(enabled?.main).toBe(true)
+    expect(enabled?.production).toBe(true)
+    expect(Object.keys(enabled ?? {}).sort()).toEqual(['*', '**', 'main', 'production'])
     expect(enabled?.['*']).toBe(false)
     // `*` stops at a slash, and every branch here is `fix/…` or `feat/…`.
     expect(enabled?.['**']).toBe(false)
@@ -70,6 +76,41 @@ describe('the Vercel deployment budget', () => {
   // that way on 2026-11-04. A base it cannot see means "build", not "error".
   it.each(APPS)('%s builds when its last deployed commit is out of reach', (app) => {
     expect(config(app).ignoreCommand?.endsWith(' || exit 1')).toBe(true)
+  })
+
+  // The command itself, run the way Vercel runs it: from the app's directory,
+  // exit 0 to skip and 1 to build. Vercel builds on Linux and so does CI; on
+  // Windows there is no POSIX bash to run it with, so the runs below are
+  // Linux and macOS only (the text assertions run everywhere). Vercel leaves the previous SHA empty on a
+  // branch's first deployment; the old `HEAD^` fallback then skipped the first
+  // release of `production` whenever its last commit did not touch the app.
+  const ignore = (app: (typeof APPS)[number], previousSha: string): number | null =>
+    spawnSync('bash', ['-c', config(app).ignoreCommand ?? ''], {
+      cwd: join(repoRoot(), 'apps', app),
+      env: { ...process.env, VERCEL_GIT_PREVIOUS_SHA: previousSha },
+    }).status
+
+  const posix = it.skipIf(process.platform === 'win32')
+
+  posix.each(APPS)('%s skips a build when its last deployed commit is this one', (app) => {
+    const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot(), encoding: 'utf8' }).stdout.trim()
+    expect(head).toMatch(/^[0-9a-f]{40}$/)
+    expect(ignore(app, head)).toBe(0)
+  })
+
+  // Whether a fallback base would skip depends on what HEAD touched, so a run
+  // alone cannot catch one coming back; the guard is asserted as text too.
+  it.each(APPS)('%s has no fallback base for a branch with no deployment yet', (app) => {
+    expect(config(app).ignoreCommand).toMatch(/^\[ -n "\$VERCEL_GIT_PREVIOUS_SHA" \] && /)
+    expect(config(app).ignoreCommand).not.toContain(':-')
+  })
+
+  posix.each(APPS)('%s builds on a branch with no deployment yet', (app) => {
+    expect(ignore(app, '')).toBe(1)
+  })
+
+  posix.each(APPS)('%s builds when its last deployed commit is unknown', (app) => {
+    expect(ignore(app, '0'.repeat(40))).toBe(1)
   })
 })
 
@@ -94,9 +135,17 @@ describe('the API runs next to its database', () => {
  * would be answered with the app's own `index.html`.
  */
 describe('the web app reaches the API at its own address', () => {
+  // The beta web app (`main`, at its `-beta` domain) must call the beta API, or
+  // a change to both would be tried against production's API. The host rule
+  // comes first; any other host, production's included, reaches production.
   it('forwards /api to the API before anything else is rewritten', () => {
     const rewrites = config('miniapp').rewrites ?? []
     expect(rewrites[0]).toEqual({
+      source: '/api/:path*',
+      has: [{ type: 'host', value: 'weatherteam6-beta.vercel.app' }],
+      destination: 'https://weather-team6-api-beta.vercel.app/api/:path*',
+    })
+    expect(rewrites[1]).toEqual({
       source: '/api/:path*',
       destination: 'https://weather-team6-api.vercel.app/api/:path*',
     })
