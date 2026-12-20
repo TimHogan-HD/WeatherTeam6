@@ -8,6 +8,12 @@ name: release
 # It only ever moves `production` forward along `main`: a plain push, never a
 # force, so a commit that is not ahead of the current release is refused. A
 # bad release is undone by Vercel's Instant Rollback, then fixed forward.
+#
+# The push uses the `RELEASE_TOKEN` secret, not `GITHUB_TOKEN`: GitHub refuses
+# any ref update that brings in a change to `.github/workflows/` from a token
+# without the `workflows` permission, and `GITHUB_TOKEN` cannot be given it
+# (review on #791). The secret is a fine-grained token for this repository
+# alone with Contents and Workflows read and write.
 on:
   workflow_dispatch:
     inputs:
@@ -28,10 +34,20 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
+      - name: Require the release token
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          if [ -z "$RELEASE_TOKEN" ]; then
+            echo "::error::The RELEASE_TOKEN secret is not set (see the comment at the top of release.yml)."
+            exit 1
+          fi
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN }}
 
       - name: Choose the commit
         id: pick
