@@ -73,6 +73,11 @@ type EnsembleResponse = {
 }
 
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast'
+/** The archive of past model runs, for harnesses that replay a past season (`compare:ice-history`). */
+const HISTORICAL_FORECAST_URL = 'https://historical-forecast-api.open-meteo.com/v1/forecast'
+
+/** UTC dates, inclusive, `YYYY-MM-DD`: a past span from the archive instead of days around now. */
+export type DateRange = { readonly start: string; readonly end: string }
 export const ENSEMBLE_URL = 'https://ensemble-api.open-meteo.com/v1/ensemble'
 /**
  * All four models are requested **and all four are read** (2026-08-26). Until
@@ -1244,12 +1249,21 @@ function buildDeterministicUrl(
   models: readonly string[],
   forecastDays: number,
   pastDays: number,
+  range?: DateRange,
 ): URL {
-  const url = new URL(FORECAST_URL)
+  const url = new URL(range === undefined ? FORECAST_URL : HISTORICAL_FORECAST_URL)
   url.searchParams.set('latitude', String(location.lat))
   url.searchParams.set('longitude', String(location.lon))
   url.searchParams.set('models', models.join(','))
   url.searchParams.set('hourly', DETERMINISTIC_HOURLY_VARS.join(','))
+  if (range !== undefined) {
+    // The archive takes a span instead of days around now. UTC, so spans fetched in pieces
+    // join without a daylight-saving change between them; the caller supplies local time.
+    url.searchParams.set('start_date', range.start)
+    url.searchParams.set('end_date', range.end)
+    url.searchParams.set('timezone', 'GMT')
+    return url
+  }
   url.searchParams.set('forecast_days', String(forecastDays))
   // Only sent when a caller asks for it, so the URL every existing caller builds
   // is byte-identical to what it was. The v2 model's T_mass needs days of
@@ -1278,8 +1292,9 @@ async function requestDeterministic(
   models: readonly string[],
   forecastDays: number,
   pastDays: number,
+  range?: DateRange,
 ): Promise<DeterministicFetch> {
-  const url = buildDeterministicUrl(location, models, forecastDays, pastDays)
+  const url = buildDeterministicUrl(location, models, forecastDays, pastDays, range)
   const res = await fetchWithRetry(url.toString())
 
   if (!res.ok) {
@@ -1360,6 +1375,8 @@ export async function fetchDeterministicHourly(
   forecastDays = 7,
   /** Hours of already-observed weather to prepend. 0 keeps the request unchanged. */
   pastDays = 0,
+  /** A past span from the archive instead; `forecastDays` and `pastDays` are then unused. Harnesses only. */
+  range?: DateRange,
 ): Promise<DeterministicResult> {
   const fetched_at = new Date()
   const empty = {
@@ -1370,7 +1387,7 @@ export async function fetchDeterministicHourly(
   }
   if (models.length === 0) return { ...empty, unavailable_models: [] }
 
-  const first = await requestDeterministic(location, models, forecastDays, pastDays)
+  const first = await requestDeterministic(location, models, forecastDays, pastDays, range)
   if (first.kind === 'no-coverage') return { ...empty, unavailable_models: [...models] }
 
   const parsed = parseDeterministicHourly(first.body.hourly ?? {}, models)
@@ -1401,7 +1418,7 @@ export async function fetchDeterministicHourly(
   const settled = await Promise.allSettled(
     models.map(async (model) => ({
       model,
-      result: await requestDeterministic(location, [model], forecastDays, pastDays),
+      result: await requestDeterministic(location, [model], forecastDays, pastDays, range),
     })),
   )
 
