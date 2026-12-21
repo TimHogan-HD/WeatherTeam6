@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { OutlookDay, TripOutlook } from '@weatherteam6/types'
 import { renderInRouter } from '../../test/renderInRouter.js'
-import { TripCrags, TripRain, buildTripCrag } from './TripDays.js'
+import { TripCrags, TripDays, TripRain, buildTripCrag } from './TripDays.js'
 
 const DATES = ['2026-10-03', '2026-10-04']
 const SPAN = { from: 8, to: 18 }
@@ -49,6 +49,16 @@ describe('TripRain', () => {
     const html = renderInRouter(<TripRain crag={crag(o)} tripDays={2} />)
     expect(html).toContain('no total yet')
     expect(html).not.toContain('likely')
+  })
+})
+
+describe('high and low beside the score (owner, 2026-12-21)', () => {
+  it('draws each day’s own on one crag’s rows, and a dash where the outlook has no day', () => {
+    const html = renderInRouter(<TripDays crag={crag(outlook([{ ...day('2026-10-03', 0), temp_c_max: 20 }]))} span={SPAN} onOpenDay={() => {}} />)
+    const figures = html.split('data-high-low=""').slice(1)
+    expect(figures).toHaveLength(2)
+    expect(figures[0]).toContain('>68<')
+    expect(figures[1]).not.toContain('>68<')
   })
 })
 

@@ -89,9 +89,10 @@ export function defaultHour(hours: readonly Hour[], readMs: number | null, nowMs
 /** The read hour, large. */
 function Hero({ h, dayLabel, dayLine, isNow, showScore, precipLabel }: { h: Hour; dayLabel: string; dayLine: string | null; isNow: boolean; showScore: boolean; precipLabel: string }) {
   const rock = h.t.reading?.rock?.level
-  const facts: { label: string; value: string; widest: string | readonly string[]; color?: string }[] = [
+  const facts: { label: string; value: string; widest: string | readonly string[]; color?: string; lead?: boolean }[] = [
+    // First and largest, as on Today (owner, 2026-12-21). A city's hero already prints it large.
+    { label: 'Air', value: tempText(h.r?.tempF), widest: WIDEST.temp, lead: showScore },
     ...(showScore ? [{ label: 'Rock', value: rock == null ? EM_DASH : ROCK_LABELS[rock], widest: ['Drying', 'Wet', 'Dry'] }] : []),
-    { label: 'Air', value: tempText(h.r?.tempF), widest: WIDEST.temp },
     { label: 'Wind', value: h.r?.windMph == null ? EM_DASH : `${h.r.windMph} mph`, widest: '88 mph' },
     {
       label: precipLabel,
@@ -136,11 +137,11 @@ function Hero({ h, dayLabel, dayLine, isNow, showScore, precipLabel }: { h: Hour
           <p style={{ ...typeV2.lead, fontSize: '14px', color: colorsV2.txt2, margin: '5px 0 0', minHeight: '20px' }}>{dayLine ?? ''}</p>
         </div>
       </div>
-      <p style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 16px', margin: '14px 0 0', ...typeV2.lead, fontSize: '14px', color: colorsV2.txtMuted }}>
+      <p style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '4px 16px', margin: '14px 0 0', ...typeV2.lead, fontSize: '14px', color: colorsV2.txtMuted }}>
         {facts.map((f) => (
           <span key={f.label}>
             {f.label}
-            <b style={{ ...fig, fontSize: '17px', color: f.color ?? colorsV2.txt1, marginLeft: '5px' }}>
+            <b style={{ ...fig, fontSize: f.lead === true ? '30px' : '17px', lineHeight: f.lead === true ? '32px' : undefined, color: f.color ?? colorsV2.txt1, marginLeft: '5px' }}>
               <Steady widest={f.widest}>{f.value}</Steady>
             </b>
           </span>
