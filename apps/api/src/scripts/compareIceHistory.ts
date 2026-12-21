@@ -21,6 +21,14 @@
  * analysis rain and the freeze lock's guesses (`scoring.md`). The archive
  * stores each model's runs, not `collect-runs`' copies, so a gap here is the
  * archive's. Network only, no database. Its output is the result.
+ *
+ * **Results, run 2026-12-21: real, and rare.** Winter 2025-26, every crag here:
+ * the week read Good and the season under Good at 15 of 16,560 climbing-hour
+ * "now"s, 4 of them at or below freezing, and Dry on not Dry at 0.2%. Seven of
+ * the 15 were Sandstone's (48 h rock). Over three winters Sandstone had 15 of
+ * 1,660 and Red Wing 1; Willow River and Palisade Head had none. At Sandstone,
+ * 14 days of history took Dry on not Dry from 4.4% to 0.4% (2025-26) and from
+ * 5.9% to 0.7% (2024-25). `TRAILING_DAYS` stays 7: a longer trail is storage.
  */
 import { KNOWN_CRAGS, ROCK_TYPES, type RockType } from '@weatherteam6/types'
 import { TRAILING_DAYS } from '../lib/runs/deterministicFetch.js'
