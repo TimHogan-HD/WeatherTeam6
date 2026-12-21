@@ -260,7 +260,7 @@ function fallingOf(kind: PrecipKind | null, precipMm: number | null): FallingKin
   return kind === 'snow' || kind === 'mix' ? 'snow' : 'rain'
 }
 
-function toWeatherHours(
+export function toWeatherHours(
   model: ModelRun,
   radar: ReadonlyMap<number, number | null> | null,
   rainNow: RainRateNow | null,
@@ -277,7 +277,7 @@ function toWeatherHours(
     .map((h) => {
       let precip_mm = median ? h.rain_median_mm : h.precip_mm
       if (median && radar !== null) {
-        const checked = radarChecked(precip_mm, h.valid_at.getTime(), radarAt)
+        const checked = radarChecked(precip_mm, h.valid_at.getTime(), radarAt, h.snow_median_mm)
         precip_mm = checked.precip_mm
         byRadar ||= checked.byRadar
       }

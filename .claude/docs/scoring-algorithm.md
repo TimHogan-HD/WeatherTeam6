@@ -116,6 +116,8 @@ domain guard.
 - **Snow** (owner, 2026-12-09; reworked 2026-12-16). **Snow that falls on the rock is water on
   the rock, at any temperature**: the clock reads the hour's whole (radar-checked) median,
   snow included (`weather_run_hours.snow_median_mm`, water at Open-Meteo's 7 cm : 10 mm),
+  and radar reading dry does not zero an hour the models call snow (owner, 2026-12-21, #787:
+  it had been erasing 18% of the snow hours airport gauges caught, `compare:radar-snow`),
   and the freeze lock keeps it while the face is frozen. Until 2026-12-16 the clock read
   only the rain below 0.5 °C, so Barn Bluff read Dry the hour 28 °F snow stopped.
   **While it falls**, rain at `FALLING_RAIN_MM` zeroes the hour and so does slush
