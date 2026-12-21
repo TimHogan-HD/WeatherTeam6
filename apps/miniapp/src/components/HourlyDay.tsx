@@ -137,7 +137,7 @@ function Hero({ h, dayLabel, dayLine, isNow, showScore, precipLabel }: { h: Hour
           <p style={{ ...typeV2.lead, fontSize: '14px', color: colorsV2.txt2, margin: '5px 0 0', minHeight: '20px' }}>{dayLine ?? ''}</p>
         </div>
       </div>
-      <p style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '4px 16px', margin: '14px 0 0', ...typeV2.lead, fontSize: '14px', color: colorsV2.txtMuted }}>
+      <p style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '4px 12px', margin: '14px 0 0', ...typeV2.lead, fontSize: '14px', color: colorsV2.txtMuted }}>
         {facts.map((f) => (
           <span key={f.label}>
             {f.label}
