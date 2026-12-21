@@ -348,6 +348,16 @@ describe('radarCheckedRecent: the Precip tab reads the radar-checked rain the cl
     expect(out.hours[15]).toEqual(recent(mm, 0.5).hours[15])
   })
 
+  it('keeps the rain just before a changeover to snow, whose snow the clock’s six hours reach (#787)', () => {
+    // Rain at 15:00, snow from 17:00: 15:00's window ends at 17:00, 14:00's at 16:00.
+    const mm = Array.from({ length: 21 }, (_, i) => (i === 14 || i === 15 || i >= 17 ? 0.6 : 0))
+    const r = recent(mm)
+    const hours = r.hours.map((h, i) => (i >= 17 ? { ...h, rain_mm: 0, snowfall_cm: 0.4 } : h))
+    const out = radarCheckedRecent({ ...r, hours }, radar(20))
+    expect(out.hours[15]).toEqual(hours[15])
+    expect(out.hours[14]).toMatchObject({ precip_mm: 0, model_precip_mm: 0.6 })
+  })
+
   it('reads radar at the hour’s UTC end, not its local stamp', () => {
     // Radar rain keyed at local 15:00's true end: the hour is wet and raised to radar's amount.
     const mm = Array.from({ length: 21 }, (_, i) => (i === 15 ? 1 : 0))

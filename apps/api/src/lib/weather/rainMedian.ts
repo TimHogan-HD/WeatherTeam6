@@ -264,7 +264,9 @@ export function radarChecked(
  * Each hour goes through `radarChecked` with the tab's own per-hour median, so
  * the veto and the "larger of the two" are the clock's rules. The clock applies
  * them to six-hour means and the tab to single hours (see `recentPrecipMedian`),
- * so a shower keeps its hour here.
+ * so a shower keeps its hour here. The snow that lifts the veto is averaged over
+ * the clock's six hours all the same, or the two would part at a changeover from
+ * rain to snow.
  *
  * `valid_at_local` is turned back into the hour's end with the response's one
  * offset: Open-Meteo stamps a whole response with a single offset
@@ -283,11 +285,12 @@ export function radarCheckedRecent(
   if (radar === null) return { ...recent, rain_radar: false }
   const offsetMs = (Number.isFinite(recent.utc_offset_seconds) ? recent.utc_offset_seconds : 0) * 1000
   const radarAt = (ms: number) => radar.get(ms)
+  const snowByLocal = new Map(recent.hours.map((h) => [h.valid_at_local, h.snowfall_cm ?? null]))
   let byRadar = false
   const hours = recent.hours.map((h): RecentPrecipHour => {
     const endMs = Date.parse(`${h.valid_at_local}:00Z`) - offsetMs
     if (!Number.isFinite(endMs)) return h
-    const checked = radarChecked(h.precip_mm, endMs, radarAt, h.snowfall_cm ?? null)
+    const checked = radarChecked(h.precip_mm, endMs, radarAt, windowMean(snowByLocal, h.valid_at_local))
     byRadar ||= checked.byRadar
     const mm = checked.precip_mm
     if (!checked.byRadar || mm === null || mm === h.precip_mm) return h
