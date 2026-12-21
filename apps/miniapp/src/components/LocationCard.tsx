@@ -35,8 +35,9 @@ import { CRAG_FLY_ATTR, CRAG_FLY_ID_ATTR, flyingCragId } from '../lib/cragFly.js
 /**
  * One crag as a row of the Conditions list, in the hybrid look
  * (`docs/handoffs/design-mockups/weatherteam6-hybrid.html`, `listScreen`): the
- * name, Dryness and the rock, today's good hours and score, and the hour's
- * score large on the right with "now" under it. Radar's "Raining" pill, when
+ * name, Dryness and the rock, today's good hours and score, the picked
+ * day's high and low (`HighLow`), and the hour's score large on the right with
+ * "now" under it. Radar's "Raining" pill, when
  * there is one, closes the text column (#313).
  *
  * **The conditions call is skipped entirely for a non-climbing location.** A

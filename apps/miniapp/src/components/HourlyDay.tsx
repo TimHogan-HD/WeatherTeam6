@@ -34,7 +34,7 @@ import { Steady, WIDEST } from './Steady.js'
  *
  * - **The hero** is the hour read: its day and time, its score large in its
  *   own colour, the hour's word (`hourWord`, Today's rule), the day's good
- *   hours, then Rock, Air, Wind and Rain.
+ *   hours, then Air (largest), Rock, Wind and Rain.
  * - **Hour by hour** is Today's score bar over the reader's climbing hours plus
  *   one each side (`stripHours`), with air, rain, wind and sun as guide-line
  *   bar lanes on the bar's own hour columns. Slide anywhere on it, or use the arrow keys,

@@ -74,8 +74,8 @@ import { RockNowRow } from './RockNowRow.js'
  * Today, Next days, Right now.
  *
  * **At a crag: "should I go, and when?"** The hero shows one score, the hour
- * covering now ("Score at 2pm"), beside a verdict from the readings, then Rock,
- * Air, Wind and Rain now and the sun and shade walls line (#445). Below it:
+ * covering now ("Score at 2pm"), beside a verdict from the readings, then Air
+ * (largest), Rock, Wind and Rain now and the sun and shade walls line (#445). Below it:
  * Your window today (runs of hours named by their own cause, with a sun lane),
  * Best part of the day, Before you go, Why it is N (the causes, biggest first,
  * never a penalty size) and the link to Hourly over the sources line. No week:
