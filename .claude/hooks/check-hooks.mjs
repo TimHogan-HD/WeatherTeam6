@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { classifyPr, latestPerName, onlyRequired, ownPrVerdict, prsToFinish } from './lib/prWait.mjs'
 import { reviewCoversHead } from './lib/reviewGate.mjs'
-import { landedPr } from './lib/gitState.mjs'
+import { landedPr, remoteBranchName } from './lib/gitState.mjs'
 import { FULL, INCREMENTAL, LIGHT, lastReviewedSha, normalizeDiff, pickScope } from './lib/reviewScope.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -396,6 +396,12 @@ const gateCases = [
       ['finish: a draft on the own branch never blocks', held([pr({ isDraft: true })]), ''],
       ['finish: only the own PR is held', held([pr({ headRefName: 'feat/other' }), pr({ number: 7 })]), '7'],
       ['finish: no isDraft field is not a draft', held([pr({ isDraft: undefined })]), '9'],
+      // #789, 2026-12-17: a worktree pushes HEAD:<session branch>; its PR is that branch's.
+      ['finish: a branch pushed under another name finds its PR', held([pr({ headRefName: remoteBranchName('worktree-x', 'origin/feat/x') })], 'feat/x'), '9'],
+      ['finish: the pushed name is the upstream\'s', remoteBranchName('worktree-x', 'origin/claude/s-1'), 'claude/s-1'],
+      ['finish: no upstream keeps the local name', remoteBranchName('feat/x', null), 'feat/x'],
+      ['finish: an upstream off origin keeps the local name', remoteBranchName('feat/x', 'fork/feat/y'), 'feat/x'],
+      ['finish: a branch tracking the default branch keeps the local name', remoteBranchName('feat/x', 'origin/main', 'main'), 'feat/x'],
     ]
   })(),
 ]

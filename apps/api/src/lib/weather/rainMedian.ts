@@ -265,8 +265,8 @@ export function radarChecked(
  * the veto and the "larger of the two" are the clock's rules. The clock applies
  * them to six-hour means and the tab to single hours (see `recentPrecipMedian`),
  * so a shower keeps its hour here. The snow that lifts the veto is averaged over
- * the clock's six hours all the same, or the two would part at a changeover from
- * rain to snow.
+ * the clock's six hours all the same, so the two agree at a changeover from rain
+ * to snow, unless the models disagree on which hour the snow starts.
  *
  * `valid_at_local` is turned back into the hour's end with the response's one
  * offset: Open-Meteo stamps a whole response with a single offset

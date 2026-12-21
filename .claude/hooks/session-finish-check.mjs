@@ -42,6 +42,7 @@ import {
   isGitRepo,
   mergedPullRequestFor,
   openPullRequests,
+  pushedBranch,
   unpushedCommits,
   workingTreeChanges,
 } from './lib/gitState.mjs'
@@ -100,6 +101,8 @@ if (existsSync('.claude/.wip')) {
 }
 
 const branch = currentBranch()
+// PRs are matched on the name the branch is pushed under (`remoteBranchName`).
+const prBranch = pushedBranch() ?? branch
 const base = defaultBranch()
 
 // Detached HEAD or an undiscoverable default branch: not a state this hook
@@ -175,11 +178,11 @@ if (branch === base) {
   // REST calls, so not before the uncommitted and unpushed checks.
   prs = openPullRequests()
   if (prs !== null) {
-    const mine = prs.find((p) => p.headRefName === branch)
+    const mine = prs.find((p) => p.headRefName === prBranch)
     const branchHasCommits = (git(['log', `origin/${base}..HEAD`, '--oneline']) ?? '').trim()
     // A squash-merged branch still reads as ahead (2026-11-11: this fired
     // after nearly every merge). A merged PR at this exact head is shipped.
-    const landed = !mine && branchHasCommits ? mergedPullRequestFor(branch, git(['rev-parse', 'HEAD'])) : null
+    const landed = !mine && branchHasCommits ? mergedPullRequestFor(prBranch, git(['rev-parse', 'HEAD'])) : null
     if (landed !== null) {
       process.stdout.write(`"${branch}" was merged in #${landed}; switch back with: git checkout ${base}\n`)
       process.exit(0)
@@ -208,7 +211,7 @@ const allowAuto = autoMergeAllowed()
 // merge when it's green" and the owner asked "done?" in session after session.
 if (branch !== base) {
   const own = ownPrVerdict({
-    pr: prs.find((p) => p.headRefName === branch),
+    pr: prs.find((p) => p.headRefName === prBranch),
     backgroundTasks,
     stopHookActive,
     autoMergeAllowed: allowAuto,
@@ -223,7 +226,7 @@ if (allowAuto === true) process.exit(0)
 
 // Only this branch's PR, and not a draft (`prsToFinish`): any other PR is another
 // session's work.
-const green = prsToFinish({ prs, branch }).filter(
+const green = prsToFinish({ prs, branch: prBranch }).filter(
   (p) => p.mergeable === 'MERGEABLE' && checksArePassing(p),
 )
 // The fallback path, with auto-merge not allowed. GitHub's required `review`

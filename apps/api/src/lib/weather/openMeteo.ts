@@ -73,7 +73,7 @@ type EnsembleResponse = {
 }
 
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast'
-/** The archive of past model runs, for harnesses that replay a past season (`compare:radar-snow`). */
+/** The archive of past model runs, for harnesses that replay a past season (`compare:ice-history`, `compare:radar-snow`). */
 const HISTORICAL_FORECAST_URL = 'https://historical-forecast-api.open-meteo.com/v1/forecast'
 
 /** UTC dates, inclusive, `YYYY-MM-DD`: a past span from the archive instead of days around now. */
