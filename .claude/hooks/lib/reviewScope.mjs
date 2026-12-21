@@ -13,8 +13,8 @@
 
 import { REVIEW_HEADING } from './reviewGate.mjs'
 
-export const FULL = { mode: 'full', model: 'claude-opus-5-5', maxTurns: 40 }
-export const INCREMENTAL = { mode: 'incremental', model: 'claude-sonnet-5-5', maxTurns: 20 }
+export const FULL = { mode: 'full', model: 'claude-opus-5-6', maxTurns: 40 }
+export const INCREMENTAL = { mode: 'incremental', model: 'claude-sonnet-5-6', maxTurns: 20 }
 /**
  * A full review that does not need Opus (2026-11-10): a Dependabot bump, or a
  * diff that changes no code — only Markdown and images. Of 40 runs measured
@@ -22,7 +22,7 @@ export const INCREMENTAL = { mode: 'incremental', model: 'claude-sonnet-5-5', ma
  * a version string. Any code file in the diff, or a diff that cannot be read,
  * keeps the Opus review.
  */
-export const LIGHT = { mode: 'full', model: 'claude-sonnet-5-5', maxTurns: 20 }
+export const LIGHT = { mode: 'full', model: 'claude-sonnet-5-6', maxTurns: 20 }
 
 const NO_CODE = /\.(md|png|jpe?g|gif|webp|svg)$/i
 
