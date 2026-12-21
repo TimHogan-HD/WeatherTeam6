@@ -16,13 +16,26 @@ devDependencies, and the root postinstall that builds the shared packages dies w
 intentionally empty `public/`; without it, deploys fail with "No Output Directory named public
 found".
 
+**Two channels: beta from `main`, production from `production`** (2026-12-20). Each project's
+Production Branch (Settings, Environments, Production, Branch Tracking) is `production`, so a
+push to `main` is a preview deployment, served at the project's `-beta` domain, which is assigned
+to the `main` branch (Settings, Domains): `weatherteam6-beta.vercel.app` and
+`weather-team6-api-beta.vercel.app`. Those are project domains, so Vercel Authentication
+(`all_except_custom_domains`) leaves them open like production's; every other preview URL stays
+behind it. The web app's `vercel.json` sends `/api` from the beta host to the beta API and from
+any other host to production's. The `release` workflow moves `production` forward to a commit on
+`main` whose `ci` passed; rolling back is Vercel's Instant Rollback, then a fix forward. Preview
+environment variables are the beta's: `DATABASE_URL` there must be production's, and
+`API_SHARED_SECRET` differs (below).
+
 **Deploys are limited on purpose.** The Hobby plan allows 100 deployments a day; on 2026-09-30 a
 morning of PRs spent them all (59 on unused previews) and the last fix could not ship until the
 next day. Both `vercel.json` files (this one and `apps/miniapp`'s) set `git.deploymentEnabled`
-to main-only and an `ignoreCommand` that skips a build when the app's directory, `packages/` and
-the root manifests are unchanged since its last deployment (when that commit is beyond Vercel's
-10-commit clone, `|| exit 1` turns git's error into a build). `src/deployConfig.test.ts` holds
-both.
+to `main` and `production` only, and an `ignoreCommand` that skips a build when the app's
+directory, `packages/` and the root manifests are unchanged since its last deployment on that
+branch. An unknown base builds: a branch's first deployment, where Vercel leaves the previous SHA
+empty, or a commit beyond Vercel's 10-commit clone, where `|| exit 1` turns git's error into a
+build. `src/deployConfig.test.ts` holds both, and runs the command.
 
 **The function runs in `cle1` (Cleveland, AWS us-east-2), next to Neon.** `regions` in
 `vercel.json` overrides the project setting; Hobby allows one region. Vercel's default is `iad1`,
@@ -51,8 +64,9 @@ as the table and cannot run at the 512 MB cap.
 
 The API is `https://weather-team6-api.vercel.app`; `/health` is the unauthenticated probe.
 
-**A fresh merge is not a deploy.** Check the deployment's state and commit before probing
-production. Env vars apply to new deployments only.
+**A fresh merge is not a deploy, and not a release.** A merge reaches the beta; production
+changes only when the `release` workflow moves `production`. Check the deployment's state, target
+and commit before probing either. Env vars apply to new deployments only.
 
 **An unauthenticated 401 proves only that the gate is shut.** Every `/api/v1/*` path 401s
 whether or not it exists, so check the deployment's commit SHA. A missing `DEFAULT_USER_ID`
@@ -75,7 +89,7 @@ throwaway. `VERCEL_TOKEN` is team-scoped and reaches `https://api.vercel.com` wi
 it is how env vars get set, because the Vercel MCP's `projectEnvVars` 403s.
 
 **cron-job.org** calls all six routes (checked 2026-12-15): `check-alerts` and
-`collect-sensors` every 30 minutes, `collect-runs` hourly at :00, `collect-radar` at :15,
+`collect-sensors` every 30 minutes, `collect-runs` at :00 and :30, `collect-radar` at :15,
 `prune-runs` at :45, and `record-trips` every six hours. A cloud session reads each job's
 history through `api.cron-job.org` (`/jobs`, `/jobs/<id>/history`). `collect-sensors` needs
 `GOVEE_API_KEY` on this project and answers 503 without it; a thermometer Govee's cloud reports
@@ -93,6 +107,13 @@ how a call ended, not cron-job.org's saved response.
 for an hour; cron-job.org keeps each saved reply for about 37 hours
 (`/jobs/<id>/history/<identifier>`, `jobHistoryDetails.body`), so that is where to read a day of
 rate limiting. On a reply sent at 25 s they cover only the points settled by then.
+
+**A collection asks for at most 8 ensembles** (`ENSEMBLE_FETCHES_PER_RUN`, #600, 2026-12-18),
+the oldest copies first; the rest are `ensembleDeferred` and go next time, which is why the job
+runs twice an hour. The first day of counts showed the ceiling: of 13 ensembles in one burst, 3
+ended on Open-Meteo's per-minute limit in 19 of 21 hours, and of 3, none. Raise the cap only
+against a day of replies with `rateLimited.ensemble` at 0. Two runs reach 16 places an hour; past
+that, add a run (:15 is taken by `collect-radar`, so :20 and :40) rather than raise the cap.
 
 **`check-alerts` does the same** (2026-12-15). One slow NWS point held a run to 29.8 s, and
 cron-job.org reported six of seven calls failed that evening while every location was stamped.

@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // Two saved places. The locations read is held open by `locationsGate` so a
 // snapshot can be taken before the points are known.
 let releaseLocations: () => void = () => {}
+// The newest stored run per point and model, as `newestFetches` reads it.
+let storedRows: { point_key: string; model: string; fetched_at: Date }[] = []
 const rows = [
   { lat: '44.0000', lon: '-92.0000', elevation_m: '300' },
   { lat: '45.0000', lon: '-93.0000', elevation_m: '400' },
@@ -15,7 +17,7 @@ const db = {
       }),
   }),
   selectDistinctOn: () => ({
-    from: () => ({ where: () => ({ orderBy: async () => [] }) }),
+    from: () => ({ where: () => ({ orderBy: async () => storedRows }) }),
   }),
 }
 vi.mock('../../db/index.js', () => ({ db, pool: {} }))
@@ -48,7 +50,8 @@ vi.mock('./storeRun.js', () => ({
   confirmRuns: async () => 0,
 }))
 
-const { startCollection } = await import('./collectRuns.js')
+const { ENSEMBLE_FETCHES_PER_RUN, pickEnsembleFetches, startCollection } = await import('./collectRuns.js')
+const { pointKeyForPlace } = await import('./pointKey.js')
 
 async function settle(): Promise<void> {
   for (let i = 0; i < 20; i++) await Promise.resolve()
@@ -158,5 +161,66 @@ describe('isRateLimited', () => {
     expect(isRateLimited(new Error('HTTP 429'))).toBe(false)
     expect(isRateLimited('429')).toBe(false)
     expect(isRateLimited(null)).toBe(false)
+  })
+})
+
+describe('ensemble ration (#600)', () => {
+  const at = (iso: string): Date => new Date(iso)
+
+  it('takes the oldest copies first, a point with none before any, then by key', () => {
+    const picked = pickEnsembleFetches(
+      [
+        // Key order would pick a, b, c: age has to win, then key breaks the tie.
+        { key: 'a', fetchedAt: at('2026-12-18T10:00:00Z') },
+        { key: 'e', fetchedAt: at('2026-12-18T08:00:00Z') },
+        { key: 'b', fetchedAt: null },
+        { key: 'd', fetchedAt: at('2026-12-18T08:00:00Z') },
+        { key: 'c', fetchedAt: at('2026-12-18T09:00:00Z') },
+      ],
+      3,
+    )
+    expect([...picked].sort()).toEqual(['b', 'd', 'e'])
+  })
+
+  it('asks for every due point under the limit, and none at a limit of 0', () => {
+    const due = [{ key: 'a', fetchedAt: null }, { key: 'b', fetchedAt: null }]
+    expect(pickEnsembleFetches(due, 8).size).toBe(2)
+    expect(pickEnsembleFetches(due, 0).size).toBe(0)
+  })
+
+  it('fetches only the ration and names the rest deferred, not failed', async () => {
+    const saved = rows.splice(0, rows.length)
+    const points = Array.from({ length: ENSEMBLE_FETCHES_PER_RUN + 2 }, (_, i) => ({
+      lat: `${40 + i}.0000`,
+      lon: '-92.0000',
+      elevation_m: '300',
+    }))
+    rows.push(...points)
+    const keyOf = (p: (typeof points)[number]): string =>
+      pointKeyForPlace({ lat: parseFloat(p.lat), lon: parseFloat(p.lon), elevation_m: parseFloat(p.elevation_m) })
+    // The first two points hold the freshest copies, so they are the ones left
+    // for the next collection, against key order.
+    storedRows = points.map((p, i) => ({
+      point_key: keyOf(p),
+      model: 'ensemble',
+      fetched_at: new Date(Date.UTC(2026, 11, 18, 0, 59 - i)),
+    }))
+    ensembleGates.clear()
+    try {
+      const c = startCollection(new Date('2026-12-18T12:00:00Z'))
+      releaseLocations()
+      await settle()
+      expect(ensembleGates.size).toBe(ENSEMBLE_FETCHES_PER_RUN)
+      ensembleGates.forEach((g) => g.resolve())
+      const result = await c.done
+      expect(result.fetches.ensemble).toBe(ENSEMBLE_FETCHES_PER_RUN)
+      expect(result.ensembleDeferred).toEqual(points.slice(0, 2).map(keyOf).sort())
+      expect(result.ensembleFailed).toEqual([])
+      expect(result.failed).toEqual([])
+      expect(c.snapshot().ensembleDeferred).toEqual(result.ensembleDeferred)
+    } finally {
+      rows.splice(0, rows.length, ...saved)
+      storedRows = []
+    }
   })
 })
