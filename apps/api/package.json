@@ -60,6 +60,7 @@
     "compare:ice-history": "tsx src/scripts/compareIceHistory.ts",
     "collect:mrms": "tsx src/scripts/collectMrms.ts",
     "compare:mrms": "tsx src/scripts/compareMrms.ts",
+    "compare:radar-snow": "tsx src/scripts/compareRadarSnow.ts",
     "compare:rain-spread": "tsx src/scripts/compareRainSpread.ts",
     "compare:hourly-v2": "tsx src/scripts/compareHourlyV2.ts",
     "compare:thermal": "tsx src/scripts/compareThermal.ts",

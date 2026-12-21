@@ -11,7 +11,7 @@
  *
  * **Then checked against NOAA radar, as the clock is** (`radarChecked`, issue
  * #468): where MRMS saw no measurable rain across an hour's six-hour window the
- * hour reads dry, and where it saw rain the larger of radar and the median
+ * hour reads dry (unless the models call it snow, #787), and where it saw rain the larger of radar and the median
  * stands. Before #468 the tab drew the median alone and could show a storm the
  * score had already ruled out.
  */

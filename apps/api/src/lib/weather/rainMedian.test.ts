@@ -271,33 +271,42 @@ describe('radarChecked: radar overrules the median, cautiously (owner, 2026-11-0
   }
 
   it('zeroes the hour when radar read no rain across the whole window', () => {
-    expect(radarChecked(1.2, T0, radar(0))).toEqual({ precip_mm: 0, byRadar: true })
+    expect(radarChecked(1.2, T0, radar(0), 0)).toEqual({ precip_mm: 0, byRadar: true })
   })
 
   it('counts the window as dry only under 0.1 mm in total, not per hour', () => {
     // 0.02 mm in each of six hours is 0.12 mm: rain fell, so the median stands.
-    expect(radarChecked(1.2, T0, radar(0.02))).toEqual({ precip_mm: 1.2, byRadar: true })
-    expect(radarChecked(1.2, T0, radar(0.01))).toEqual({ precip_mm: 0, byRadar: true })
+    expect(radarChecked(1.2, T0, radar(0.02), 0)).toEqual({ precip_mm: 1.2, byRadar: true })
+    expect(radarChecked(1.2, T0, radar(0.01), 0)).toEqual({ precip_mm: 0, byRadar: true })
   })
 
   it('takes the larger of radar’s hour and the median when radar saw rain', () => {
-    expect(radarChecked(0.4, T0, radar(0, { 0: 3 }))).toEqual({ precip_mm: 3, byRadar: true })
+    expect(radarChecked(0.4, T0, radar(0, { 0: 3 }), 0)).toEqual({ precip_mm: 3, byRadar: true })
     // Radar under the median never takes the models' rain away on a wet day.
-    expect(radarChecked(2, T0, radar(0, { 0: 0.5 }))).toEqual({ precip_mm: 2, byRadar: true })
+    expect(radarChecked(2, T0, radar(0, { 0: 0.5 }), 0)).toEqual({ precip_mm: 2, byRadar: true })
     // Rain elsewhere in the window, none this hour: the median stands.
-    expect(radarChecked(2, T0, radar(0, { [-3]: 1 }))).toEqual({ precip_mm: 2, byRadar: true })
+    expect(radarChecked(2, T0, radar(0, { [-3]: 1 }), 0)).toEqual({ precip_mm: 2, byRadar: true })
   })
 
   it('leaves the median alone when any hour of the window has no radar, at either end', () => {
     for (const o of [-3, 0, 2]) {
-      expect(radarChecked(1.2, T0, radar(0, { [o]: null }))).toEqual({ precip_mm: 1.2, byRadar: false })
+      expect(radarChecked(1.2, T0, radar(0, { [o]: null }), 0)).toEqual({ precip_mm: 1.2, byRadar: false })
     }
     // The newest hours: their window reaches past the newest radar hour.
-    expect(radarChecked(1.2, T0, (ms) => (ms > T0 ? undefined : 0))).toEqual({ precip_mm: 1.2, byRadar: false })
+    expect(radarChecked(1.2, T0, (ms) => (ms > T0 ? undefined : 0), 0)).toEqual({ precip_mm: 1.2, byRadar: false })
+  })
+
+  it('never zeroes an hour the models call snow, which radar under-reads (#787)', () => {
+    expect(radarChecked(0.4, T0, radar(0), 0.01)).toEqual({ precip_mm: 0.4, byRadar: false })
+    // Snow radar did see still takes the larger of the two.
+    expect(radarChecked(0.4, T0, radar(0, { 0: 3 }), 0.4)).toEqual({ precip_mm: 3, byRadar: true })
+    // No snow, or snow nobody could say: radar's dry stands.
+    expect(radarChecked(0.4, T0, radar(0), 0)).toEqual({ precip_mm: 0, byRadar: true })
+    expect(radarChecked(0.4, T0, radar(0), null)).toEqual({ precip_mm: 0, byRadar: true })
   })
 
   it('keeps a gap a gap: no median, no reading, whatever radar says', () => {
-    expect(radarChecked(null, T0, radar(5))).toEqual({ precip_mm: null, byRadar: false })
+    expect(radarChecked(null, T0, radar(5), 0)).toEqual({ precip_mm: null, byRadar: false })
   })
 })
 
@@ -307,8 +316,8 @@ describe('radarCheckedRecent: the Precip tab reads the radar-checked rain the cl
   /** Local stamps 2026-11-01T00:00 onward, and each one's UTC end. */
   const local = (i: number) => new Date(Date.UTC(2026, 10, 1, i)).toISOString().slice(0, 16)
   const endMs = (i: number) => Date.UTC(2026, 10, 1, i) - OFFSET * 1000
-  const recent = (mm: number[]) => ({
-    hours: mm.map((precip_mm, i) => ({ valid_at_local: local(i), precip_mm, rain_mm: precip_mm, snowfall_cm: 0.5 })),
+  const recent = (mm: number[], snowfall_cm = 0) => ({
+    hours: mm.map((precip_mm, i) => ({ valid_at_local: local(i), precip_mm, rain_mm: precip_mm, snowfall_cm })),
     utc_offset_seconds: OFFSET,
     from_date: '2026-11-01',
     models: ['ecmwf_ifs025', 'gfs_global', 'icon_global', 'gem_global'],
@@ -333,10 +342,26 @@ describe('radarCheckedRecent: the Precip tab reads the radar-checked rain the cl
     expect(out.hours[10]).toEqual(recent(mm).hours[10])
   })
 
+  it('keeps an hour the models call snow, as the clock does (#787)', () => {
+    const mm = Array.from({ length: 21 }, (_, i) => (i === 15 ? 0.6 : 0))
+    const out = radarCheckedRecent(recent(mm, 0.5), radar(20))
+    expect(out.hours[15]).toEqual(recent(mm, 0.5).hours[15])
+  })
+
+  it('keeps the rain just before a changeover to snow, whose snow the clock’s six hours reach (#787)', () => {
+    // Rain at 15:00, snow from 17:00: 15:00's window ends at 17:00, 14:00's at 16:00.
+    const mm = Array.from({ length: 21 }, (_, i) => (i === 14 || i === 15 || i >= 17 ? 0.6 : 0))
+    const r = recent(mm)
+    const hours = r.hours.map((h, i) => (i >= 17 ? { ...h, rain_mm: 0, snowfall_cm: 0.4 } : h))
+    const out = radarCheckedRecent({ ...r, hours }, radar(20))
+    expect(out.hours[15]).toEqual(hours[15])
+    expect(out.hours[14]).toMatchObject({ precip_mm: 0, model_precip_mm: 0.6 })
+  })
+
   it('reads radar at the hour’s UTC end, not its local stamp', () => {
     // Radar rain keyed at local 15:00's true end: the hour is wet and raised to radar's amount.
     const mm = Array.from({ length: 21 }, (_, i) => (i === 15 ? 1 : 0))
-    const out = radarCheckedRecent(recent(mm), radar(20, { 15: 4 }))
+    const out = radarCheckedRecent(recent(mm, 0.5), radar(20, { 15: 4 }))
     expect(out.hours[15]).toMatchObject({ precip_mm: 4, model_precip_mm: 1, rain_mm: 1, snowfall_cm: 0.5 })
     // Read at the local stamp as if it were UTC, the same radar would sit six hours off and veto it.
     const wrong = new Map([...radar(26, {})].map(([ms, v]) => [ms, ms === Date.UTC(2026, 10, 1, 15) ? 4 : v]))

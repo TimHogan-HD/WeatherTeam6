@@ -216,6 +216,10 @@ export function recentPrecipMedian(fetched: RecentPrecipByModel): RecentPrecip {
  * - **Radar read under `MEASURABLE_PRECIP_MM` across the whole six hours the
  *   median averages** (`RAIN_WINDOW`): the hour is dry. This is the veto. It
  *   cuts the days the models' rain kept dry rock reading wet.
+ * - **Unless the models call any of it snow** (`snow` above 0): the median
+ *   stands (owner, 2026-12-21, #787). Radar under-reads snow. Where an airport
+ *   reported snow with 0.2 mm or more in its gauge, the veto zeroed 18% of the
+ *   hours, and wet or iced rock then read dry. Unknown snow keeps the veto.
  * - **Radar saw rain in that window:** the larger of radar's hour and the
  *   median. Radar alone misses light rain the gauges catch (#281, #282), so it
  *   may add rain but never take away the models' rain on a wet day.
@@ -226,7 +230,7 @@ export function recentPrecipMedian(fetched: RecentPrecipByModel): RecentPrecip {
  * Measured by `compare:mrms` on 14 Minnesota pairs over 30 days against the
  * airport gauges: lost days fell on every rock type (quartzite 4.5% to 2.9%,
  * sandstone 8.9% to 6.7%, limestone 5.5% to 5.0%) while missed wet rock moved
- * between -1.1 and +2.0 points.
+ * between -1.1 and +2.0 points. The snow exception is `compare:radar-snow`'s.
  *
  * Returns `byRadar` true when radar decided the hour, so the readings can say
  * the clock's rain was checked against it.
@@ -235,6 +239,8 @@ export function radarChecked(
   median: number | null,
   validAtMs: number,
   radarAt: (ms: number) => number | null | undefined,
+  /** The models' snow in the same hour, any unit: only whether there is some is read. Null is unknown. */
+  snow: number | null,
 ): { precip_mm: number | null; byRadar: boolean } {
   if (median === null) return { precip_mm: null, byRadar: false }
   let total = 0
@@ -243,7 +249,9 @@ export function radarChecked(
     if (v === null || v === undefined) return { precip_mm: median, byRadar: false }
     total += v
   }
-  if (total < MEASURABLE_PRECIP_MM) return { precip_mm: 0, byRadar: true }
+  if (total < MEASURABLE_PRECIP_MM) {
+    return snow !== null && snow > 0 ? { precip_mm: median, byRadar: false } : { precip_mm: 0, byRadar: true }
+  }
   return { precip_mm: Math.max(radarAt(validAtMs)!, median), byRadar: true }
 }
 
@@ -256,7 +264,9 @@ export function radarChecked(
  * Each hour goes through `radarChecked` with the tab's own per-hour median, so
  * the veto and the "larger of the two" are the clock's rules. The clock applies
  * them to six-hour means and the tab to single hours (see `recentPrecipMedian`),
- * so a shower keeps its hour here.
+ * so a shower keeps its hour here. The snow that lifts the veto is averaged over
+ * the clock's six hours all the same, so the two agree at a changeover from rain
+ * to snow, unless the models disagree on which hour the snow starts.
  *
  * `valid_at_local` is turned back into the hour's end with the response's one
  * offset: Open-Meteo stamps a whole response with a single offset
@@ -275,11 +285,12 @@ export function radarCheckedRecent(
   if (radar === null) return { ...recent, rain_radar: false }
   const offsetMs = (Number.isFinite(recent.utc_offset_seconds) ? recent.utc_offset_seconds : 0) * 1000
   const radarAt = (ms: number) => radar.get(ms)
+  const snowByLocal = new Map(recent.hours.map((h) => [h.valid_at_local, h.snowfall_cm ?? null]))
   let byRadar = false
   const hours = recent.hours.map((h): RecentPrecipHour => {
     const endMs = Date.parse(`${h.valid_at_local}:00Z`) - offsetMs
     if (!Number.isFinite(endMs)) return h
-    const checked = radarChecked(h.precip_mm, endMs, radarAt)
+    const checked = radarChecked(h.precip_mm, endMs, radarAt, windowMean(snowByLocal, h.valid_at_local))
     byRadar ||= checked.byRadar
     const mm = checked.precip_mm
     if (!checked.byRadar || mm === null || mm === h.precip_mm) return h

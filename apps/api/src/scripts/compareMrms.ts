@@ -51,11 +51,11 @@ type Rain = (key: HourKey) => number | null
  * it, the plain veto the owner did not choose, kept for comparison: radar dry
  * across the window zeroes the hour, and otherwise the median stands.
  */
-function radarVeto(radar: Rain, median: Rain, larger: boolean): Rain {
+function radarVeto(radar: Rain, median: Rain, larger: boolean, snow: Rain): Rain {
   const radarAt = (ms: number) => radar(hourKey(new Date(ms)))
   return (k) => {
     const m = median(k)
-    const checked = radarChecked(m, Date.parse(`${k}:00:00Z`), radarAt)
+    const checked = radarChecked(m, Date.parse(`${k}:00:00Z`), radarAt, larger ? snow(k) : 0)
     return larger || checked.precip_mm === 0 ? checked.precip_mm : m
   }
 }
@@ -99,9 +99,13 @@ async function modelled(lat: number, lon: number) {
   if (!thermal) throw new Error('gfs_seamless did not answer')
   const utc = (local: string) => localTimeToUtc(local, det.utc_offset_seconds)
   const shipped = new Map<HourKey, number | null>()
-  for (const [local, mm] of rainMedian(det)?.byLocal ?? []) {
+  const snow = new Map<HourKey, number | null>()
+  const median = rainMedian(det)
+  for (const [local, mm] of median?.byLocal ?? []) {
     const when = utc(local)
-    if (when) shipped.set(hourKey(when), mm)
+    if (when === null) continue
+    shipped.set(hourKey(when), mm)
+    snow.set(hourKey(when), median?.snowByLocal.get(local) ?? null)
   }
   const base = thermal.hours.flatMap((h) => {
     const when = utc(h.valid_at_local)
@@ -117,7 +121,7 @@ async function modelled(lat: number, lon: number) {
     }
     return [{ key: hourKey(when), localHour: Number(h.valid_at_local.slice(11, 13)), weather }]
   })
-  return { base, shipped }
+  return { base, shipped, snow }
 }
 
 type Tally = { hit: number; miss: number; falseAlarm: number; correctDry: number }
@@ -249,8 +253,8 @@ async function run(): Promise<void> {
               const b = ap.shipped.get(k) ?? null
               return a === null || b === null ? null : Math.max(a, b)
             }],
-            ['radar veto on shipped', radarVeto(mAirport, (k) => ap.shipped.get(k) ?? null, false)],
-            ['radar veto, else larger', radarVeto(mAirport, (k) => ap.shipped.get(k) ?? null, true)],
+            ['radar veto on shipped', radarVeto(mAirport, (k) => ap.shipped.get(k) ?? null, false, () => 0)],
+            ['radar veto, else larger', radarVeto(mAirport, (k) => ap.shipped.get(k) ?? null, true, (k) => ap.snow.get(k) ?? null)],
           ], rock)
       }
 

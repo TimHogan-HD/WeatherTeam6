@@ -117,7 +117,9 @@ How Crag A scores, and what may feed it.
   fell since, and is what the drying clock and "since real rain" count from.
 - **At a US crag, NOAA radar overrules that median, cautiously** (owner, 2026-11-02,
   `radarChecked` in `rainMedian.ts`, measured by `compare:mrms` #452): radar under
-  `MEASURABLE_PRECIP_MM` across the median's whole six-hour window zeroes the hour; radar
+  `MEASURABLE_PRECIP_MM` across the median's whole six-hour window zeroes the hour, **unless the models call any of
+  it snow** (owner, 2026-12-21, #787: radar under-reads snow, and the veto was erasing 18% of
+  the snow hours airport gauges caught, `compare:radar-snow`); radar
   rain there gives the larger of radar's hour and the median, never less than the models.
   Any hour of the window without radar (outside the US, not collected yet, the newest three
   or four hours) leaves the median. **The hour covering now takes radar's live rate**
@@ -165,7 +167,7 @@ How Crag A scores, and what may feed it.
   now"). `WeatherHour.falling` names it: `snowing` for snow or a mix, `raining` for the rest,
   unknown kind included. The cap reads `precip_kind`'s rule, so the capped hour is the one the
   screen calls raining or snowing, and needs measurable water left after radar's check: an
-  hour radar saw dry is not capped. Snow on the ground is its own factor,
+  hour radar saw dry is not capped, unless the models call it snow (#787). Snow on the ground is its own factor,
   `snowFactorA` of `THERMAL_MODEL`'s `snow_depth_m`, from 1 down to `SNOW_FLOOR` at
   `SNOW_FULL_IN`, never 0, named `snow` in `held_back_by`. The weather model runs the
   melt: do not bring back a melt rate or a snow store of our own. Null depth reads as no snow.
