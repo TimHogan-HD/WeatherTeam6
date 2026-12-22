@@ -15,7 +15,7 @@ import {
   type ObservedConditions,
 } from '@weatherteam6/types'
 import { haversineKm } from '../lib/weather/asosGauge.js'
-import { ASOS_STATIONS } from '../lib/weather/asosStations.js'
+import { asosStations } from '../lib/weather/asosStations.js'
 import { GOOD_SCORE, POOR_SCORE } from './tripLead.js'
 
 /**
@@ -70,7 +70,7 @@ const ZONE_MAX_KM = 150
 function zoneOf(check: StoredCheck): string {
   if (check.lat === null || check.lon === null) return 'UTC'
   let nearest = { km: ZONE_MAX_KM, tz: '' }
-  for (const [, lat, lon, tz] of ASOS_STATIONS) {
+  for (const [, lat, lon, tz] of asosStations()) {
     const km = haversineKm(check.lat, check.lon, lat, lon)
     if (km <= nearest.km) nearest = { km, tz }
   }

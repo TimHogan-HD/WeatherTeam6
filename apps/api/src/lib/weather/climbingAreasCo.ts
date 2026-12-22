@@ -4,9 +4,10 @@
  * CC0 (github.com/OpenBeta/climbing-data); credited because the app names every source.
  * Every area under USA > Colorado with at least one climb and a coordinate, most climbs first.
  */
+import { once } from '../once.js'
 import type { ClimbingArea } from './climbingAreas.js'
 
-export const CO_CLIMBING_AREAS: readonly ClimbingArea[] = [
+export const coClimbingAreas = once((): readonly ClimbingArea[] => [
   {"uuid":"decc1251-4a67-52b9-b23f-3243e10e93d0","name":"Boulder","parent":null,"parent_id":null,"climbs":5140,"lat":39.98356,"lon":-105.31626},
   {"uuid":"e8ca6047-b04f-5bd0-afb7-9b485b643d4f","name":"Grand Junction Area","parent":null,"parent_id":null,"climbs":3666,"lat":39.055,"lon":-108.60602},
   {"uuid":"3008c0fb-0ce5-525b-b50f-6155887d0597","name":"South Platte","parent":null,"parent_id":null,"climbs":3019,"lat":39.20238,"lon":-105.31153},
@@ -6042,4 +6043,4 @@ export const CO_CLIMBING_AREAS: readonly ClimbingArea[] = [
   {"uuid":"ff107ec5-e832-51ab-a6d8-44432d5b66a9","name":"Ante Meridiem Rock","parent":"Rising Sun Area","parent_id":"b6e7b645-9716-5396-8613-6bda8f192d83","climbs":1,"lat":38.89967,"lon":-108.50685},
   {"uuid":"ff479854-399e-5271-bf40-836b9ac5ebeb","name":"Tremor Stone","parent":"Pebbleton Boulder Area","parent_id":"43b5c134-e6f1-57f4-ba10-be7094078149","climbs":1,"lat":38.89728,"lon":-108.5015},
   {"uuid":"ff92f2d5-1bce-537a-b081-95b5de088217","name":"Cosmo","parent":"Otis Peak","parent_id":"64811f23-75aa-5afa-937f-f7e306116e59","climbs":1,"lat":40.2922,"lon":-105.6805},
-]
+])

@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { AREA_ROCK, ROCK_TYPES } from '@weatherteam6/types'
 import { areaRockAt, searchClimbingAreas } from './climbingAreas.js'
 import { resolveRockType } from '../locations/resolveRockType.js'
-import { CO_CLIMBING_AREAS } from './climbingAreasCo.js'
-import { MN_CLIMBING_AREAS } from './climbingAreasMn.js'
-import { UT_CLIMBING_AREAS } from './climbingAreasUt.js'
+import { coClimbingAreas } from './climbingAreasCo.js'
+import { mnClimbingAreas } from './climbingAreasMn.js'
+import { utClimbingAreas } from './climbingAreasUt.js'
 
-const ALL = [...MN_CLIMBING_AREAS, ...CO_CLIMBING_AREAS, ...UT_CLIMBING_AREAS]
+const ALL = [...mnClimbingAreas(), ...coClimbingAreas(), ...utClimbingAreas()]
 
 describe('AREA_ROCK', () => {
   it.each(AREA_ROCK.map((a) => [a.name, a] as const))('%s is an area in a snapshot, with a real rock type', (_, a) => {

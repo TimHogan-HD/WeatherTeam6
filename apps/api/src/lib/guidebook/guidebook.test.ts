@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { GuidebookRoute } from '@weatherteam6/types'
 import { applyOverlay, CRAG_MAX_SPAN_KM, GUIDEBOOK_REACH_KM, guidebookFor, type SnapshotArea } from './guidebook.js'
-import { MN_GUIDEBOOK } from './guidebookMn.js'
+import { mnGuidebook } from './guidebookMn.js'
 import { REPINNED_AREAS } from '../weather/climbingAreaRepins.js'
 import { ELDON, GUIDEBOOK_OVERLAY, VICKSBURG, type OverlayArea } from './guidebookOverlay.js'
 import { stopsGuidebookProblem } from '../feedback/parseFeedback.js'
@@ -240,13 +240,13 @@ describe('the Minnesota snapshot', () => {
   })
 
   it("carries routes' Mountain Project ids, which OpenBeta's bulk query drops", () => {
-    const routes = MN_GUIDEBOOK.flatMap((a) => a.routes)
+    const routes = mnGuidebook().flatMap((a) => a.routes)
     const withId = routes.filter((r) => r.mp_id !== null).length
     expect(withId / routes.length).toBeGreaterThan(0.9)
   })
 
   it('applies the committed overlay with nothing skipped, and leaves no problem loose on Eldon', () => {
-    const { areas, problems } = applyOverlay(MN_GUIDEBOOK, GUIDEBOOK_OVERLAY)
+    const { areas, problems } = applyOverlay(mnGuidebook(), GUIDEBOOK_OVERLAY)
     expect(problems).toEqual([])
     expect(areas.find((a) => a.id === ELDON)?.routes).toEqual([])
     const ids = GUIDEBOOK_OVERLAY.flatMap((b) => [b.id, ...b.routes.map((r) => r.id)])
@@ -280,7 +280,7 @@ describe('the Minnesota snapshot', () => {
 
   it('carries every re-pin in the committed guidebook snapshot', () => {
     for (const [uuid, point] of REPINNED_AREAS) {
-      const a = MN_GUIDEBOOK.find((x) => x.id === uuid)
+      const a = mnGuidebook().find((x) => x.id === uuid)
       expect(a && { lat: a.lat, lon: a.lon }, uuid).toEqual(point)
     }
   })
@@ -329,7 +329,7 @@ describe('the Minnesota snapshot', () => {
   })
 
   it('carries no OpenBeta sentinel as a wall position', () => {
-    const positions = MN_GUIDEBOOK.flatMap((a) => a.routes.map((r) => r.left_right))
+    const positions = mnGuidebook().flatMap((a) => a.routes.map((r) => r.left_right))
     expect(positions.every((p) => p === null || (p >= 0 && p < 999999))).toBe(true)
   })
 })

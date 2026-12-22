@@ -2,6 +2,7 @@ import { placeClockOf } from '@weatherteam6/types'
 import { and, asc, desc, eq, gte, inArray, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { weatherEnsembleHours, weatherRunHours, weatherRuns } from '../../db/schema.js'
+import { batchReads } from '../batchReads.js'
 import { describeError } from '../http.js'
 import { logger } from '../logger.js'
 import {
@@ -76,6 +77,7 @@ export type RunHour = Omit<HourlyPoint, 'valid_at_local' | 'snowfall_cm'> & {
 
 export type ModelRun = {
   readonly model: string
+  /** Empty for a stored model the caller did not ask the hours of (`loadStoredDeterministic`'s `hoursOf`). */
   readonly hours: readonly RunHour[]
   /**
    * **`null` means unknown, not "no".** A stored row that predates the flag, or
@@ -159,43 +161,109 @@ type StoredRunRow = {
 }
 
 /**
- * The newest run of each model at a point that was checked at or after
- * `cutoff`.
+ * The newest run of each model at each point that was checked at or after `at`.
  *
  * **Per model, not per batch.** Models are fetched only when upstream changes,
  * so one point's current runs carry different `fetched_at`s by design, and a
  * collection whose fetch failed for one model must not hide that model's
  * previous copy (issue #179). Each model carries its own age instead.
  */
-async function newestRunPerModel(
-  pointKey: string,
-  kind: 'deterministic' | 'ensemble',
-  cutoff: Date,
-): Promise<StoredRunRow[]> {
-  const rows = await db
-    .selectDistinctOn([weatherRuns.model], {
-      id: weatherRuns.id,
-      model: weatherRuns.model,
-      shared: weatherRuns.precip_prob_is_shared,
-      rain_models: weatherRuns.rain_models,
-      offset: weatherRuns.utc_offset_seconds,
-      raw: weatherRuns.raw,
-      fetched_at: weatherRuns.fetched_at,
-      checked_at: checkedAt,
-    })
-    .from(weatherRuns)
-    .where(
-      and(
-        eq(weatherRuns.point_key, pointKey),
-        eq(weatherRuns.kind, kind),
-        gte(checkedAt, cutoff),
-      ),
-    )
-    .orderBy(weatherRuns.model, desc(weatherRuns.fetched_at))
+function newestRuns(kind: 'deterministic' | 'ensemble'): (pointKey: string, at: number) => Promise<StoredRunRow[] | undefined> {
+  return batchReads(async (pointKeys, at) => {
+    const rows = await db
+      .selectDistinctOn([weatherRuns.point_key, weatherRuns.model], {
+        point_key: weatherRuns.point_key,
+        id: weatherRuns.id,
+        model: weatherRuns.model,
+        shared: weatherRuns.precip_prob_is_shared,
+        rain_models: weatherRuns.rain_models,
+        offset: weatherRuns.utc_offset_seconds,
+        raw: weatherRuns.raw,
+        fetched_at: weatherRuns.fetched_at,
+        checked_at: checkedAt,
+      })
+      .from(weatherRuns)
+      .where(
+        and(
+          inArray(weatherRuns.point_key, pointKeys),
+          eq(weatherRuns.kind, kind),
+          gte(checkedAt, new Date(at)),
+        ),
+      )
+      .orderBy(weatherRuns.point_key, weatherRuns.model, desc(weatherRuns.fetched_at))
 
-  // A raw `sql` column comes back as the driver's string, not a Date.
-  return rows.map(({ raw, ...r }) => ({ ...r, time_zone: zoneFromColumn(raw), checked_at: new Date(r.checked_at) }))
+    // A raw `sql` column comes back as the driver's string, not a Date.
+    return groupBy(rows, (r) => r.point_key, ({ point_key: _point, raw, ...r }) => ({ ...r, time_zone: zoneFromColumn(raw), checked_at: new Date(r.checked_at) }))
+  })
 }
+const newestDeterministic = newestRuns('deterministic')
+const newestEnsemble = newestRuns('ensemble')
+
+/** Rows by key, each key's in the order they came back. */
+function groupBy<R, V>(rows: readonly R[], keyOf: (row: R) => string, valueOf: (row: R) => V): Map<string, V[]> {
+  const out = new Map<string, V[]>()
+  for (const row of rows) {
+    const bucket = out.get(keyOf(row))
+    if (bucket) bucket.push(valueOf(row))
+    else out.set(keyOf(row), [valueOf(row)])
+  }
+  return out
+}
+
+/** Hours are read by run id alone, with no time bound. */
+const NO_BOUND = 0
+
+const runHours = batchReads(async (runIds) => {
+  const rows = await db
+    .select()
+    .from(weatherRunHours)
+    .where(inArray(weatherRunHours.run_id, runIds))
+    .orderBy(asc(weatherRunHours.valid_at))
+  return groupBy(rows, (h) => h.run_id, (h): RunHour => ({
+    valid_at: h.valid_at,
+    temp_c: h.temp_c,
+    dewpoint_c: h.dewpoint_c,
+    humidity_pct: h.humidity_pct,
+    precip_mm: h.precip_mm,
+    wind_kmh: h.wind_kmh,
+    wind_gust_kmh: h.wind_gust_kmh,
+    wind_dir_deg: h.wind_dir_deg,
+    cloud_pct: h.cloud_pct,
+    precip_prob_pct: h.precip_prob_pct,
+    pressure_hpa: h.pressure_hpa,
+    shortwave_wm2: h.shortwave_wm2,
+    sunshine_s: h.sunshine_s,
+    rain_median_mm: h.rain_median_mm,
+    snow_median_mm: h.snow_median_mm,
+    snow_depth_m: h.snow_depth_m,
+  }))
+})
+
+const ensembleHours = batchReads(async (runIds) => {
+  const rows = await db
+    .select()
+    .from(weatherEnsembleHours)
+    .where(inArray(weatherEnsembleHours.run_id, runIds))
+    .orderBy(asc(weatherEnsembleHours.valid_at))
+  return groupBy(rows, (r) => r.run_id, (r): EnsembleRunHour => ({
+    valid_at: r.valid_at,
+    precip_mm_p10: r.precip_mm_p10,
+    precip_mm_p50: r.precip_mm_p50,
+    precip_mm_p90: r.precip_mm_p90,
+    temp_c_p10: r.temp_c_p10,
+    temp_c_p50: r.temp_c_p50,
+    temp_c_p90: r.temp_c_p90,
+    wind_kmh_p10: r.wind_kmh_p10,
+    wind_kmh_p50: r.wind_kmh_p50,
+    wind_kmh_p90: r.wind_kmh_p90,
+    precip_mm_mean: r.precip_mm_mean,
+    // A row stored before the column existed. Null is carried through as
+    // unknown so the odds are withheld rather than shown as 0%.
+    members_wet: r.members_wet,
+    member_count: r.member_count,
+    model_member_counts: asCounts(r.model_member_counts),
+  }))
+})
 
 function oldest(dates: readonly Date[]): Date | null {
   let out: Date | null = null
@@ -217,49 +285,23 @@ function newest(dates: readonly Date[]): Date | null {
  * see this at all: vitest never opens a connection, so the per-model
  * selection, the cutoff and the nulls surviving as nulls are invisible to the
  * test suite.
+ *
+ * `hoursOf` names the models whose hours the caller reads; every other model
+ * comes back with its run and an empty `hours`, so the ages and
+ * `unavailable_models` still say what is stored. Absent: every model's.
  */
 export async function loadStoredDeterministic(
   pointKey: string,
   cutoff: Date,
+  hoursOf?: readonly string[],
 ): Promise<DeterministicRuns | null> {
-  const runs = await newestRunPerModel(pointKey, 'deterministic', cutoff)
+  const runs = (await newestDeterministic(pointKey, cutoff.getTime())) ?? []
   if (runs.length === 0) return null
 
-  const hours = await db
-    .select()
-    .from(weatherRunHours)
-    .where(
-      inArray(
-        weatherRunHours.run_id,
-        runs.map((r) => r.id),
-      ),
-    )
-    .orderBy(asc(weatherRunHours.valid_at))
-
-  const byRun = new Map<string, RunHour[]>()
-  for (const h of hours) {
-    const bucket = byRun.get(h.run_id)
-    const row: RunHour = {
-      valid_at: h.valid_at,
-      temp_c: h.temp_c,
-      dewpoint_c: h.dewpoint_c,
-      humidity_pct: h.humidity_pct,
-      precip_mm: h.precip_mm,
-      wind_kmh: h.wind_kmh,
-      wind_gust_kmh: h.wind_gust_kmh,
-      wind_dir_deg: h.wind_dir_deg,
-      cloud_pct: h.cloud_pct,
-      precip_prob_pct: h.precip_prob_pct,
-      pressure_hpa: h.pressure_hpa,
-      shortwave_wm2: h.shortwave_wm2,
-      sunshine_s: h.sunshine_s,
-      rain_median_mm: h.rain_median_mm,
-      snow_median_mm: h.snow_median_mm,
-      snow_depth_m: h.snow_depth_m,
-    }
-    if (bucket) bucket.push(row)
-    else byRun.set(h.run_id, [row])
-  }
+  const wanted = runs.filter((r) => hoursOf === undefined || hoursOf.includes(r.model))
+  const byRun = new Map(
+    await Promise.all(wanted.map(async (r) => [r.id, await runHours(r.id, NO_BOUND)] as const)),
+  )
 
   const models: ModelRun[] = runs.map((r) => ({
     model: r.model,
@@ -317,14 +359,18 @@ async function storedOrNull<T>(pointKey: string, load: () => Promise<T | null>):
  * @throws {Error} only when the upstream fetch fails and there was nothing
  * stored inside `STORED_MODEL_MAX_AGE_MINUTES`. A storage failure is logged and
  * the live data is still returned.
+ *
+ * `hoursOf` limits a **stored** read to those models' hours
+ * (`loadStoredDeterministic`). A live fetch still gets and stores every model.
  */
 export async function getDeterministicRuns(
   point: ForecastLocation,
   now: Date = new Date(),
+  hoursOf?: readonly string[],
 ): Promise<DeterministicRuns> {
   const pointKey = pointKeyForPlace(point)
   const stored = await storedOrNull(pointKey, () =>
-    loadStoredDeterministic(pointKey, cutoffFrom(now, STORED_MODEL_MAX_AGE_MINUTES)),
+    loadStoredDeterministic(pointKey, cutoffFrom(now, STORED_MODEL_MAX_AGE_MINUTES), hoursOf),
   )
   if (stored !== null && collectionIsRunning(newest(stored.models.map((m) => m.checked_at)), now)) {
     return stored
@@ -412,35 +458,12 @@ export async function loadStoredEnsemble(
   pointKey: string,
   cutoff: Date,
 ): Promise<EnsembleRuns | null> {
-  const runs = await newestRunPerModel(pointKey, 'ensemble', cutoff)
+  const runs = (await newestEnsemble(pointKey, cutoff.getTime())) ?? []
   const run = runs.find((r) => r.model === ENSEMBLE_RUN_MODEL)
   if (!run) return null
 
-  const rows = await db
-    .select()
-    .from(weatherEnsembleHours)
-    .where(eq(weatherEnsembleHours.run_id, run.id))
-    .orderBy(asc(weatherEnsembleHours.valid_at))
-
   return {
-    hours: rows.map((r) => ({
-      valid_at: r.valid_at,
-      precip_mm_p10: r.precip_mm_p10,
-      precip_mm_p50: r.precip_mm_p50,
-      precip_mm_p90: r.precip_mm_p90,
-      temp_c_p10: r.temp_c_p10,
-      temp_c_p50: r.temp_c_p50,
-      temp_c_p90: r.temp_c_p90,
-      wind_kmh_p10: r.wind_kmh_p10,
-      wind_kmh_p50: r.wind_kmh_p50,
-      wind_kmh_p90: r.wind_kmh_p90,
-      precip_mm_mean: r.precip_mm_mean,
-      // A row stored before the column existed. Null is carried through as
-      // unknown so the odds are withheld rather than shown as 0%.
-      members_wet: r.members_wet,
-      member_count: r.member_count,
-      model_member_counts: asCounts(r.model_member_counts),
-    })),
+    hours: (await ensembleHours(run.id, NO_BOUND)) ?? [],
     utc_offset_seconds: run.offset,
     time_zone: run.time_zone,
     fetched_at: run.fetched_at,
@@ -584,12 +607,10 @@ function isRewetDays(value: unknown): value is RewetDay[] {
   )
 }
 
-async function loadStoredEnsembleDaily(
-  pointKey: string,
-  cutoff: Date,
-): Promise<{ daily: EnsembleDaily; checked_at: Date } | null> {
+const newestEnsembleDaily = batchReads(async (pointKeys, at) => {
   const rows = await db
-    .select({
+    .selectDistinctOn([weatherRuns.point_key], {
+      point_key: weatherRuns.point_key,
       daily: weatherRuns.ensemble_daily,
       offset: weatherRuns.utc_offset_seconds,
       raw: weatherRuns.raw,
@@ -598,14 +619,20 @@ async function loadStoredEnsembleDaily(
     .from(weatherRuns)
     .where(
       and(
-        eq(weatherRuns.point_key, pointKey),
+        inArray(weatherRuns.point_key, pointKeys),
         eq(weatherRuns.model, ENSEMBLE_RUN_MODEL),
-        gte(checkedAt, cutoff),
+        gte(checkedAt, new Date(at)),
       ),
     )
-    .orderBy(desc(weatherRuns.fetched_at))
-    .limit(1)
-  const row = rows[0]
+    .orderBy(weatherRuns.point_key, desc(weatherRuns.fetched_at))
+  return new Map(rows.map((r) => [r.point_key, r]))
+})
+
+async function loadStoredEnsembleDaily(
+  pointKey: string,
+  cutoff: Date,
+): Promise<{ daily: EnsembleDaily; checked_at: Date } | null> {
+  const row = await newestEnsembleDaily(pointKey, cutoff.getTime())
   if (!row) return null
   const parsed = parseStoredDaily(row.daily)
   if (parsed === null) return null

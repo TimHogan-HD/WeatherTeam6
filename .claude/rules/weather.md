@@ -132,4 +132,10 @@ Upstream fetches, ensemble statistics, and how runs are stored, read and pruned.
   24 rows per US crag a day.
 - **`raw` holds the run's zone and nothing else**, `{ timezone }` (`runZone.ts`); no run has
   stored a payload since 2026-09-29. **Retention is 2 days** (`pruneRuns.ts`) because
-  Neon's free tier caps the project at 512 MB — a capacity limit, not a preference.
+  Neon's free tier capped the project at 512 MB. The cap is 1 GB now, and 2 days stays
+  (audit decision 19, 2026-12-22).
+- **Stored reads are batched by `batchReads`** (`lib/batchReads.ts`): calls made in one turn
+  share one query, so `GET /list` costs the same queries for one crag as for thirteen. A new
+  per-crag read on the list goes through it; `check:list-reads` counts them.
+- **`readingsOnly` reads `THERMAL_MODEL`'s hours alone.** The other stored models come back with
+  their ages and an empty `hours`, which is "not asked for", never "no data".

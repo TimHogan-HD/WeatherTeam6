@@ -4,9 +4,10 @@
  * CC0 (github.com/OpenBeta/climbing-data); credited because the app names every source.
  * Every area under USA > Minnesota with at least one climb and a coordinate, most climbs first.
  */
+import { once } from '../once.js'
 import type { ClimbingArea } from './climbingAreas.js'
 
-export const MN_CLIMBING_AREAS: readonly ClimbingArea[] = [
+export const mnClimbingAreas = once((): readonly ClimbingArea[] => [
   {"uuid":"ec0de6c1-dc65-5419-8326-028ed274cf48","name":"Duluth Area (Rock and Ice)","parent":null,"parent_id":null,"climbs":433,"lat":46.75529,"lon":-92.15666},
   {"uuid":"63085c94-b228-52dd-919c-76692a9990de","name":"Duluth Rock Climbs","parent":"Duluth Area (Rock and Ice)","parent_id":"ec0de6c1-dc65-5419-8326-028ed274cf48","climbs":408,"lat":46.79421,"lon":-92.10443},
   {"uuid":"e7659e06-f7af-5876-b3c2-1d0655546b83","name":"Duluth Bouldering","parent":"Duluth Rock Climbs","parent_id":"63085c94-b228-52dd-919c-76692a9990de","climbs":381,"lat":46.7989,"lon":-92.14719},
@@ -321,4 +322,4 @@ export const MN_CLIMBING_AREAS: readonly ClimbingArea[] = [
   {"uuid":"d5d498cc-9633-57eb-9882-db17bafdf267","name":"Tree Boulder","parent":"Bouldering @ Blue Mounds","parent_id":"30a45958-e575-57da-a3a8-5dd6cc749cab","climbs":1,"lat":43.69637,"lon":-96.18611},
   {"uuid":"fd43a054-be8f-5e04-a13a-081b608a6de6","name":"South Gorge","parent":"Ropes","parent_id":"c874ac0c-af99-5815-86d3-8564035e90f5","climbs":1,"lat":48.27007,"lon":-92.51887},
   {"uuid":"ffb06674-e4c9-5940-b382-81e788890430","name":"Slabs, The","parent":"M&M Hill - Crane Lake","parent_id":"1064dfe3-3cd6-541a-be74-cfdac7851f64","climbs":1,"lat":48.24438,"lon":-92.45974},
-]
+])

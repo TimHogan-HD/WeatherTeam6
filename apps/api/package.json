@@ -35,6 +35,7 @@
     "check:edit-location": "tsx src/scripts/checkEditLocationApi.ts",
     "check:conditions": "tsx src/scripts/checkConditions.ts",
     "check:list": "tsx src/scripts/checkList.ts",
+    "check:list-reads": "tsx src/scripts/checkListReads.ts",
     "check:delete-trip": "tsx src/scripts/checkDeleteTrip.ts",
     "check:edit-trip": "tsx src/scripts/checkEditTrip.ts",
     "check:overlaps": "tsx src/scripts/checkOverlaps.ts",

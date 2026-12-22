@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { CO_CLIMBING_AREAS } from './climbingAreasCo.js'
+import { coClimbingAreas } from './climbingAreasCo.js'
 import { resolveRockType } from '../locations/resolveRockType.js'
 
 /**
@@ -23,14 +23,14 @@ const MAP = JSON.parse(
   readFileSync(new URL('../../../../../.claude/docs/colorado-regions.json', import.meta.url), 'utf8'),
 ) as Regions
 
-const BY_ID = new Map(CO_CLIMBING_AREAS.map((a) => [a.uuid, a]))
+const BY_ID = new Map(coClimbingAreas().map((a) => [a.uuid, a]))
 
 describe('colorado-regions.json', () => {
   it('puts every top-level Colorado area in exactly one region, under its current name', () => {
     const listed = MAP.regions.flatMap((r) => r.top_level_areas)
     const ids = listed.map((a) => a.area_id)
     expect(new Set(ids).size, 'an area is in two regions').toBe(ids.length)
-    const topLevel = CO_CLIMBING_AREAS.filter((a) => a.parent_id === null)
+    const topLevel = coClimbingAreas().filter((a) => a.parent_id === null)
     expect([...ids].sort()).toEqual(topLevel.map((a) => a.uuid).sort())
     for (const a of listed) expect(a.name, a.area_id).toBe(BY_ID.get(a.area_id)?.name)
   })
@@ -55,7 +55,7 @@ describe('colorado-regions.json', () => {
   it('lists exactly the areas pinned outside Colorado', () => {
     // The same box buildColoradoMap.ts draws, so an area is either on the map or in this list.
     const box = MAP.colorado_box
-    const outside = CO_CLIMBING_AREAS.filter(
+    const outside = coClimbingAreas().filter(
       (a) => a.lat < box.south || a.lat > box.north || a.lon < box.west || a.lon > box.east,
     ).map((a) => a.uuid)
     expect(MAP.pins_outside_colorado.area_ids.map((a) => a.area_id).sort()).toEqual(outside.sort())

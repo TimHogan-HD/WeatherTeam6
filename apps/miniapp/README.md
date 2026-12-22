@@ -164,7 +164,9 @@ The client-side routes are listed in `App.tsx`: `/login`, `/`, `/location/:id` a
 editor and wall pages, `/add`, `/feedback`, and the bottom bar's sections.
 
 **`/map` is its own chunk** (`React.lazy` in `App.tsx`), with MapLibre's worker beside it,
-so the list's bundle does not carry MapLibre. Its tiles, glyphs, sprites and terrain load
+so the list's bundle does not carry MapLibre. MapLibre and React each have a file of their
+own (`vite.config.ts`), so a release that changes only the app leaves them on the phone;
+`npm run check:web-chunks` (root) holds that. The map's tiles, glyphs, sprites and terrain load
 straight from `tiles.openfreemap.org` and `s3.amazonaws.com`, and its radar tiles from
 `mesonet.agron.iastate.edu`, the one exception to proxying external calls
 (`.claude/rules/architecture.md`); `vercel.json`'s CSP names those three hosts and `blob:`
