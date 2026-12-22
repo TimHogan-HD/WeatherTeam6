@@ -74,6 +74,24 @@ export const COLLECTED_MODELS: readonly CollectedModel[] = [...DETERMINISTIC_MOD
 export const REFETCH_BACKSTOP_MS = 6 * 60 * 60 * 1000
 
 /**
+ * How long after a dataset's availability time a fetch may still be answered
+ * from the run before it (W3-08), so a copy taken inside it is fetched again.
+ *
+ * Open-Meteo copies each run to several servers, and its docs say to wait 10
+ * minutes after the availability time. Its forecast host takes longer: polled
+ * every 10 s on 2026-12-22, a new time was first served 5 to 15 minutes after
+ * the moment it names (HRRR twice, NBM once). Without this, a blend fetched for
+ * one part's run while another part was still arriving read as current until
+ * something else published, up to `REFETCH_BACKSTOP_MS`. The ensemble host
+ * served its data before the time it names (two runs, the same day), so it
+ * keeps the documented 10: a repeat ensemble is the dearest request made here.
+ */
+export const SETTLE_MS: Readonly<Record<MetadataHost, number>> = {
+  forecast: 20 * 60 * 1000,
+  ensemble: 10 * 60 * 1000,
+}
+
+/**
  * A dataset whose last run is older than this is reported as stale. Twice the
  * slowest cadence in the table (12 h), plus room for one late run.
  */
@@ -157,8 +175,9 @@ export async function fetchAvailability(): Promise<{ runs: Availability; unreada
  * Whether `collect-runs` must fetch this model again.
  *
  * Every uncertain case answers yes: no stored copy, a copy past the backstop,
- * or any part whose metadata could not be read. Only "every part was read and
- * none published after our copy" skips.
+ * any part whose metadata could not be read, or a copy taken so soon after a
+ * part published that it may hold the run before (`SETTLE_MS`). Only "every
+ * part was read and had settled before our copy" skips.
  */
 export function needsFetch(
   model: CollectedModel,
@@ -170,7 +189,7 @@ export function needsFetch(
   if (now.getTime() - lastFetchedAt.getTime() >= REFETCH_BACKSTOP_MS) return true
   return MODEL_SOURCES[model].some((source) => {
     const run = availability.get(sourceKey(source))
-    return run === undefined || run.availableAt.getTime() > lastFetchedAt.getTime()
+    return run === undefined || run.availableAt.getTime() + SETTLE_MS[source.host] > lastFetchedAt.getTime()
   })
 }
 
