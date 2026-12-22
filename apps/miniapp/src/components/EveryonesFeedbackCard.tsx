@@ -5,7 +5,7 @@ import { Sect } from './charts/liquid.js'
 import { useAccount } from '../hooks/useAccount.js'
 import { useAllFeedback, useResolveFeedback } from '../hooks/useFeedback.js'
 import { feedbackLines } from '../lib/feedback.js'
-import { InlineError } from './States.js'
+import { ActionError, InlineError } from './States.js'
 
 /**
  * Profile's card of every account's open feedback, for the owner alone
@@ -80,7 +80,7 @@ function EveryonesFeedback() {
           })}
         </ul>
       )}
-      {resolve.isError ? <InlineError message="Couldn’t mark that done. Try again." /> : null}
+      {resolve.isError ? <ActionError message="Couldn’t mark that done. Try again." /> : null}
     </section>
   )
 }

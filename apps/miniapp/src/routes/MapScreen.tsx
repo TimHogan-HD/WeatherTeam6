@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSPrope
 import type { RadarLayers } from '@weatherteam6/types'
 import { createPortal } from 'react-dom'
 import { useNavigate } from '../hooks/useNavigate.js'
+import { usePageTitle } from '../hooks/usePageTitle.js'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import {
   AttributionControl,
@@ -240,6 +241,7 @@ export function MapScreen() {
 
   const [dropped, setDropped] = useState<MapPoint | null>(null)
   useLongPress(map, setDropped)
+  usePageTitle('Map')
 
   const { reading, locate, cancel } = useCurrentPosition()
   const showFix = useCallback(
@@ -394,7 +396,7 @@ export function MapScreen() {
               <span role="status" style={{ ...typeV2.body, color: colorsV2.txt1 }}>
                 {reading.message}
               </span>
-              <button type="button" aria-label="Dismiss" style={{ ...bareButton, width: 'auto' }} onClick={cancel}>
+              <button type="button" aria-label="Dismiss" style={dismissButton} onClick={cancel}>
                 <CrossIcon color={colorsV2.txtMuted} />
               </button>
             </div>
@@ -421,9 +423,9 @@ export function MapScreen() {
 
           {dropped === null ? null : (
             <section aria-label="Add this spot" style={{ ...surfaceV2, ...interactive, ...stack(spacing.listGap), alignSelf: 'stretch' }}>
-              <div style={{ ...row(spacing.listGap), justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <div style={{ ...row(spacing.listGap), justifyContent: 'space-between', alignItems: 'center' }}>
                 <Sect title="Add this spot" />
-                <button type="button" aria-label="Dismiss" style={{ ...bareButton, width: 'auto' }} onClick={() => setDropped(null)}>
+                <button type="button" aria-label="Dismiss" style={dismissButton} onClick={() => setDropped(null)}>
                   <CrossIcon color={colorsV2.txtMuted} />
                 </button>
               </div>
@@ -488,7 +490,7 @@ function RadarLegend({ scale }: { scale: LegendScale }) {
         textAlign: 'left',
         ...(open
           ? { ...stack(spacing.tight), padding: `${spacing.listGap}px ${spacing.cardPad}px`, borderRadius: `${radius.chipMd}px` }
-          : { ...row(spacing.listGap), padding: `${spacing.tight}px ${spacing.cardPad}px`, borderRadius: `${radius.full}px` }),
+          : { ...row(spacing.listGap), minHeight: '24px', padding: `${spacing.tight}px ${spacing.cardPad}px`, borderRadius: `${radius.full}px` }),
       }}
     >
       {open ? (
@@ -569,6 +571,16 @@ function writeLegendOpen(open: boolean): void {
 const LOCATE_SIZE = 42
 
 const interactive: CSSProperties = { pointerEvents: 'auto' }
+
+/** A cross with a thumb's worth of room round it. */
+const dismissButton: CSSProperties = {
+  ...bareButton,
+  width: '44px',
+  height: '44px',
+  display: 'grid',
+  placeItems: 'center',
+  flexShrink: 0,
+}
 
 const overlayCard: CSSProperties = {
   ...surfaceV2,
@@ -1187,7 +1199,7 @@ function RadarTimeline({ loop, drawn, tiles }: { loop: RadarLoop; drawn: Timelin
           aria-label="Radar time"
           aria-valuetext={label}
           onChange={(e) => loop.pick(Number(e.currentTarget.value))}
-          style={{ width: '100%', height: '20px', margin: 0, accentColor: colorsV2.brand }}
+          style={{ width: '100%', height: '24px', margin: 0, accentColor: colorsV2.brand }}
         />
         {/* Where radar ends and the forecast starts: solid, then dashed. */}
         <span style={{ display: 'flex', gap: '2px' }} aria-hidden="true">

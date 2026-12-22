@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useLocation as useRouterLocation, useParams } from 'react-router-dom'
 import { useNavigate } from '../hooks/useNavigate.js'
+import { usePageTitle } from '../hooks/usePageTitle.js'
 import { colorsV2, radius, spacing } from '@weatherteam6/design/tokens'
 import {
   DEFAULT_PREFERENCES,
@@ -45,6 +46,7 @@ export function TripList() {
   const navigate = useNavigate()
   const trips = useTrips()
   const today = deviceToday()
+  usePageTitle('Trips')
   const openNew = () => void navigate(NEW_TRIP_PATH)
   return (
     <main style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
@@ -159,6 +161,9 @@ function TripCard({ trip, today, onOpen }: { trip: Trip; today: string; onOpen: 
   )
 }
 
+/** One line of the name, the gap, and one line of what is under it. */
+const HEAD_HEIGHT = `calc(${typeV2.listTitle.lineHeight} + ${spacing.tight}px + ${typeV2.rowSmall.lineHeight})`
+
 /**
  * The top of a trip's screens and its form: a crumb up a level and Feedback,
  * then the name large with its dates under it (the mockup's `.toprow` and
@@ -177,6 +182,7 @@ export function TripHead({
   feedbackLocationId?: string | null
   feedback?: boolean
 }) {
+  usePageTitle(title)
   return (
     <header style={{ ...headerBand, gap: `${spacing.listGap}px` }}>
       <div style={{ ...row(spacing.cellPad), justifyContent: 'space-between', minHeight: '40px' }}>
@@ -187,7 +193,12 @@ export function TripHead({
         {feedback ? <FeedbackButton locationId={feedbackLocationId} /> : null}
       </div>
       <div style={stack(spacing.tight)}>
-        {title === null ? null : <h1 style={{ ...typeV2.listTitle, overflowWrap: 'anywhere' }}>{title}</h1>}
+        {title === null ? (
+          // The name and its dates' room while they load, so nothing under them moves when they arrive.
+          <div aria-hidden="true" style={{ height: HEAD_HEIGHT }} />
+        ) : (
+          <h1 style={{ ...typeV2.listTitle, overflowWrap: 'anywhere' }}>{title}</h1>
+        )}
         {meta === null || meta === '' ? null : <p style={{ ...typeV2.rowSmall, color: colorsV2.txtMuted }}>{meta}</p>}
       </div>
     </header>
@@ -497,8 +508,8 @@ function TripForm({ title, backLabel, path, saved, initial, onBack, pending, fai
             <ClimbHoursSteppers hours={draft.climbHours} onChange={(climbHours) => setDraft((d) => ({ ...d, climbHours }))} />
           )}
         </fieldset>
-        {tried && problem !== null ? <p style={{ ...typeV2.body, color: colorsV2.poorInk }}>{problem}</p> : null}
-        {failed === null ? null : <p style={{ ...typeV2.body, color: colorsV2.poorInk }}>{failed}</p>}
+        {tried && problem !== null ? <p role="alert" style={{ ...typeV2.body, color: colorsV2.poorInk }}>{problem}</p> : null}
+        {failed === null ? null : <p role="alert" style={{ ...typeV2.body, color: colorsV2.poorInk }}>{failed}</p>}
         <button type="submit" disabled={pending} style={{ ...brandButton, width: '100%', marginTop: `${spacing.listGap}px` }}>
           {submitLabel}
         </button>

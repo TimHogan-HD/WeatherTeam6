@@ -1,9 +1,10 @@
 import { useCallback, type ReactNode } from 'react'
-import { useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { colorsV2, motion, spacing } from '@weatherteam6/design/tokens'
 import { typeV2 } from '../theme/tokens.css.js'
 import { stack } from '../theme/styles.js'
 import { usePullToRefresh } from '../hooks/usePullToRefresh.js'
+import { refreshQueries } from '../lib/refresh.js'
 import { pullDisplacement, pullMessage, type PullPhase } from '../lib/pullToRefresh.js'
 
 /**
@@ -89,19 +90,4 @@ function PullPanel({
       {message === null || freshness === null ? null : <p style={typeV2.meta}>{freshness}</p>}
     </div>
   )
-}
-
-/**
- * Refetches every query on screen and says whether all of them answered. A
- * failed refetch keeps its last data, so the screen stays drawn either way.
- */
-async function refreshQueries(
-  queryClient: QueryClient,
-  skip: ((queryKey: readonly unknown[]) => boolean) | undefined,
-): Promise<boolean> {
-  await queryClient.refetchQueries({ type: 'active', predicate: (q) => skip?.(q.queryKey) !== true })
-  return !queryClient
-    .getQueryCache()
-    .findAll({ type: 'active' })
-    .some((q) => q.state.status === 'error')
 }

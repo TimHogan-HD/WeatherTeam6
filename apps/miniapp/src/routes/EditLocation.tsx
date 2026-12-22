@@ -8,10 +8,11 @@ import { brandButton, sectionV2, fieldV2, stack } from '../theme/styles.js'
 import { Sect } from '../components/charts/liquid.js'
 import { backTarget, detailTabPath } from '../lib/backTarget.js'
 import { ApiError } from '../lib/api.js'
+import { saveFailedLine } from '../lib/saveFailed.js'
 import { draftFrom, rockLocked, updateFor, type EditDraft } from '../lib/editLocation.js'
 import { useLocation, useUpdateLocation } from '../hooks/useLocations.js'
 import { Screen } from '../components/Screen.js'
-import { InlineError, Skeleton } from '../components/States.js'
+import { ActionError, InlineError, Skeleton } from '../components/States.js'
 
 /**
  * `/location/:id/edit` — a crag's rock type (scoring Phase 4b, the client half
@@ -98,7 +99,7 @@ function EditForm({ location, onSaved }: { location: Location; onSaved: () => vo
         )}
       </Section>
 
-      {update.isError ? <InlineError message={saveErrorLine(update.error)} /> : null}
+      {update.isError ? <ActionError message={saveErrorLine(update.error)} /> : null}
 
       {rockLocked(location) ? null : (
         <button
@@ -122,7 +123,7 @@ function saveErrorLine(error: unknown): string {
   if (error instanceof ApiError && error.status === 409) {
     return 'This crag’s rock type is now set. Reopen to see it.'
   }
-  return 'Couldn’t save. Check your connection and try again.'
+  return saveFailedLine('Couldn’t save.', error)
 }
 
 function Section({ title, note, children }: { title: string; note: string; children: ReactNode }) {

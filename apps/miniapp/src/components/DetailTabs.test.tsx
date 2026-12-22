@@ -198,13 +198,13 @@ describe('DetailView — tabs', () => {
 
   it('shows the daily rows on Daily and the day hour by hour on Hourly', () => {
     const daily = render({ active: 'daily' })
-    expect(daily).toMatch(/<span>Seven days</)
+    expect(daily).toMatch(/<h2[^>]*>Seven days</)
     // The seven-day strip was removed from Daily on 2026-09-28 (owner): the
     // V2 rows carry the figures, and the Hourly tab carries the hours.
     expect(daily).not.toContain('Hour by hour')
 
     const hourly = render({ active: 'hourly' })
-    expect(hourly).not.toMatch(/<span>Seven days</)
+    expect(hourly).not.toMatch(/<h2[^>]*>Seven days</)
     // The day strip, the hour read, then one slider across the bar and lanes (owner, 2026-12-09).
     expect(hourly).toMatch(/aria-pressed="true" aria-label="Today, /)
     expect(hourly).toContain('data-hourly-hero')
@@ -355,7 +355,7 @@ describe('DetailView — tabs', () => {
         }}
       />,
     )
-    expect(html).toMatch(/<span>Seven days</)
+    expect(html).toMatch(/<h2[^>]*>Seven days</)
     expect(html).not.toContain('can&#x27;t be opened')
   })
 
@@ -392,7 +392,7 @@ describe('DetailView — tabs', () => {
       <DetailView isClimbingLocation forecast={ok([day(DAY_1)])} />,
     )
     expect(html).not.toContain('role="tablist"')
-    expect(html).toMatch(/<span>Seven days</)
+    expect(html).toMatch(/<h2[^>]*>Seven days</)
   })
 })
 
@@ -472,7 +472,7 @@ describe('DetailView — the Overview tab', () => {
    */
   /** One card's markup, by its h2. Throws when missing: an empty slice made every `not.toContain` pass vacuously. */
   const card = (html: string, title: string) => {
-    const start = html.search(new RegExp(`<h2[^>]*><span>${title}<`))
+    const start = html.search(new RegExp(`<h2[^>]*>${title}<`))
     if (start < 0) throw new Error(`no "${title}" card`)
     return html.slice(start, html.indexOf('</section>', start))
   }

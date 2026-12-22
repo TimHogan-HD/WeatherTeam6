@@ -131,7 +131,7 @@ export function SaveBar({
         </label>
       ) : null}
 
-      {error === null ? null : <span style={{ ...typeV2.body, color: colorsV2.poorInk }}>{error}</span>}
+      {error === null ? null : <span role="alert" style={{ ...typeV2.body, color: colorsV2.poorInk }}>{error}</span>}
 
       <button
         type="button"

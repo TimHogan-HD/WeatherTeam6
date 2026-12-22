@@ -6,6 +6,8 @@ import { formatLocalHour, formatLocalHourShort } from '../../lib/format.js'
 import type { SeriesDatum } from './hourlySeries.js'
 import { StreamIn } from './StreamIn.js'
 import { Steady, WIDEST } from '../Steady.js'
+import { CHART_UNITS } from '../../lib/labelUnits.js'
+import { useLabelUnits } from '../../hooks/useLabelUnits.js'
 
 /**
  * The hybrid look's charts (`docs/handoffs/design-mockups/weatherteam6-hybrid.html`,
@@ -19,7 +21,7 @@ import { Steady, WIDEST } from '../Steady.js'
  * gap, not close up.
  */
 
-export const LIQUID_W = 390
+export const LIQUID_W = CHART_UNITS
 export const LIQUID_PX = 18
 
 export type Pt = readonly [number, number]
@@ -180,8 +182,9 @@ export function Label({
   color?: string
   children: ReactNode
 }) {
+  const size = useLabelUnits()(LABEL_SIZE)
   return (
-    <text x={x} y={y} fontFamily={LABEL_FONT} fontSize={LABEL_SIZE} fill={color} textAnchor={anchor}>
+    <text x={x} y={y} fontFamily={LABEL_FONT} fontSize={size} fill={color} textAnchor={anchor}>
       {children}
     </text>
   )
@@ -196,25 +199,25 @@ export function Label({
 const SCALE_EDGE = 10
 const SCALE_GAP = 4
 /**
- * A `Label`'s size in viewBox units: 11, which draws at 12 px or more wherever the
- * chart is 425 px wide or wider (the owner's phone draws it at about 13). It was
- * 9 until the 12 px floor (#644).
+ * A `Label`'s size in viewBox units on the owner's phone, where it draws at
+ * about 13 px. A narrower screen shrinks the drawing, so everything set at this
+ * size goes through `useLabelUnits`, which holds it at 12 px or more.
  */
 export const LABEL_SIZE = 11
-/** A label character's widest advance, 0.6 em, at `LABEL_SIZE`: Barlow's figures run narrower, so the gutter never clips one. */
-const LABEL_CHAR_W = LABEL_SIZE * 0.6
+/** A label character's widest advance in em: Barlow's figures run narrower, so the gutter never clips one. */
+const LABEL_CHAR_EM = 0.6
 
 /** The longest scale figure at each side, in characters; 0 for a side with none. */
 export type ScaleChars = { left: number; right: number }
 
-/** The plot's inset at a side whose longest figure is `chars` long. A side with none keeps `LIQUID_PX`. */
-function gutter(chars: number): number {
-  return chars === 0 ? LIQUID_PX : SCALE_EDGE + chars * LABEL_CHAR_W + SCALE_GAP
+/** The plot's inset at a side whose longest figure is `chars` long, set at `size`. A side with none keeps `LIQUID_PX`. */
+function gutter(chars: number, size: number): number {
+  return chars === 0 ? LIQUID_PX : SCALE_EDGE + chars * size * LABEL_CHAR_EM + SCALE_GAP
 }
 
-/** The plot's left and right edges, in viewBox units, for figures this long at each side. */
-export function plotSpan(chars: ScaleChars): { left: number; right: number } {
-  return { left: gutter(chars.left), right: LIQUID_W - gutter(chars.right) }
+/** The plot's left and right edges, in viewBox units, for figures this long at each side, set at `size` (`useLabelUnits`). */
+export function plotSpan(chars: ScaleChars, size: number): { left: number; right: number } {
+  return { left: gutter(chars.left, size), right: LIQUID_W - gutter(chars.right, size) }
 }
 
 /** A scale figure in its gutter, centred on the gridline at `y`. */
@@ -245,9 +248,9 @@ export type TimeAxis = {
   x: (ms: number) => number
 }
 
-/** The day's hours across the plot, first hour at its left edge and last at its right. */
-export function timeAxis(fromMs: number, toMs: number, chars: ScaleChars = { left: 0, right: 0 }): TimeAxis {
-  const { left, right } = plotSpan(chars)
+/** The day's hours across the plot, first hour at its left edge and last at its right, clear of scale figures set at `size`. */
+export function timeAxis(fromMs: number, toMs: number, chars: ScaleChars, size: number): TimeAxis {
+  const { left, right } = plotSpan(chars, size)
   return { fromMs, toMs, left, right, x: scale(fromMs, toMs, left, right) }
 }
 
@@ -540,10 +543,13 @@ export function KeyRow({ keys }: { keys: readonly { label: string; swatch: KeySw
   )
 }
 
-/** A glass card's heading and what its right side says. */
+/**
+ * A glass card's heading and what its right side says. The aside sits beside
+ * the heading, not in it, so the heading's name is the title alone.
+ */
 export function Sect({ title, aside }: { title: string; aside?: string | null }) {
   return (
-    <h2
+    <div
       style={{
         ...typeV2.sect,
         display: 'flex',
@@ -553,10 +559,10 @@ export function Sect({ title, aside }: { title: string; aside?: string | null })
         margin: '0 0 8px',
       }}
     >
-      <span>{title}</span>
+      <h2 style={{ font: 'inherit', color: 'inherit' }}>{title}</h2>
       {aside === undefined || aside === null ? null : (
         <em style={{ ...typeV2.sectAside, fontStyle: 'normal', textTransform: 'none', textAlign: 'right' }}>{aside}</em>
       )}
-    </h2>
+    </div>
   )
 }

@@ -35,6 +35,8 @@ import { Steady } from '../components/Steady.js'
 import { useLocations } from '../hooks/useLocations.js'
 import { forgetTrip, useDeleteTrip, useTrip, useTripForecast, useTripSummary, useTripTrend } from '../hooks/useTrips.js'
 import { useNow } from '../hooks/useNow.js'
+import { useDrawTogether } from '../hooks/useDrawTogether.js'
+import { triedOnce } from '../lib/firstTry.js'
 import { useSecondTap } from '../hooks/useSecondTap.js'
 import { NEW_TRIP_PATH, backTarget, checkInPath, editTripPath, hourlyDayPath, tripCragPath } from '../lib/backTarget.js'
 import type { DayReadings } from '../lib/overview.js'
@@ -192,9 +194,23 @@ export function TripScreen() {
       scoresFailed: scoresFailed(id),
     })
 
+  // The warnings sit above the days and the trip's own card under them, so all of it is
+  // drawn in one go: as they answered one by one, each moved Delete under a thumb.
+  const drawn = useDrawTogether(
+    trip.isLoadingError ||
+      (triedOnce(trip) &&
+        triedOnce(locations) &&
+        (over
+          ? triedOnce(summary)
+          : (climbHours !== null || triedOnce(prefs)) && triedOnce(forecast) &&
+            alerts.every(triedOnce) &&
+            // The crags are listed best first, so a score arriving late would swap two rows.
+            hourly.every((h, i) => !scoredIds.includes(ids[i] ?? '') || triedOnce(h)))),
+  )
+
   const body =
-    trip.isPending ? (
-      <Skeleton height={200} />
+    !drawn || trip.isPending ? (
+      <Skeleton height={320} />
     ) : trip.isLoadingError ? (
       <InlineError message="Couldn't load this trip." onRetry={() => void trip.refetch()} />
     ) : over && focus !== null ? (
@@ -265,9 +281,9 @@ export function TripScreen() {
       />
       <div style={{ ...stack(spacing.listGapLg), padding: `0 ${spacing.sectionGap}px`, paddingBottom: navClearance }}>
         <DataAge />
-        {over ? null : <TripAlerts crags={(focus === null ? ids : [focus]).map(alertsFor)} now={now} />}
+        {over || !drawn ? null : <TripAlerts crags={(focus === null ? ids : [focus]).map(alertsFor)} now={now} />}
         {body}
-        {t === undefined ? null : (
+        {t === undefined || !drawn ? null : (
           <GuideCard title="Trip" label="Trip">
             {over ? null : (
               <SourcesNote
@@ -304,7 +320,7 @@ export function TripScreen() {
                 </Steady>
               </button>
             </div>
-            {remove.isError ? <p style={{ ...typeV2.note, color: colorsV2.poorInk }}>Couldn’t delete the trip.</p> : null}
+            {remove.isError ? <p role="alert" style={{ ...typeV2.note, color: colorsV2.poorInk }}>Couldn’t delete the trip.</p> : null}
           </GuideCard>
         )}
       </div>

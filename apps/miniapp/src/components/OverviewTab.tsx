@@ -423,14 +423,14 @@ function WhySection({ props, now }: { props: OverviewTabProps; now: Now }) {
           ))}
         </ol>
       )}
-      <p style={{ margin: '4px 0 0', paddingTop: '10px', borderTop: `1px solid ${colorsV2.line}`, ...typeV2.note }}>
+      <p style={{ margin: '4px 0 0', borderTop: `1px solid ${colorsV2.line}`, ...typeV2.note }}>
         <a
           href={SCORE_EXPLAINER_PATH}
           onClick={(e) => {
             e.preventDefault()
             navigate(SCORE_EXPLAINER_PATH)
           }}
-          style={{ color: colorsV2.brandInk, textDecoration: 'none' }}
+          style={{ display: 'inline-flex', alignItems: 'center', minHeight: '44px', color: colorsV2.brandInk, textDecoration: 'none' }}
         >
           How the score works ›
         </a>

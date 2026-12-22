@@ -5,8 +5,9 @@ import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton, brandButton, sectionV2, quietButton, row, stack, wellV2 } from '../theme/styles.js'
 import { Sect } from './charts/liquid.js'
 import { useAccount, useCancelInvite, useCreateInvite, useInvites } from '../hooks/useAccount.js'
+import { saveFailedLine } from '../lib/saveFailed.js'
 import { useNow } from '../hooks/useNow.js'
-import { InlineError } from './States.js'
+import { ActionError, InlineError } from './States.js'
 
 /**
  * Profile's invite card, for the owner alone (`GET /me`'s `can_invite`; the
@@ -82,7 +83,7 @@ export function InviteCard() {
         </div>
       )}
 
-      {create.isError ? <InlineError message="Couldn’t create a link. Check your connection and try again." /> : null}
+      {create.isError ? <ActionError message={saveFailedLine('Couldn’t create a link.', create.error)} /> : null}
 
       <button
         // Keyed so the two looks are two elements: their styles mix shorthand
@@ -95,7 +96,7 @@ export function InviteCard() {
           create.mutate()
         }}
         style={{
-          ...(link === null ? { ...brandButton, width: '100%' } : { ...bareButton, ...typeV2.cardLink }),
+          ...(link === null ? { ...brandButton, width: '100%' } : { ...bareButton, ...typeV2.cardLink, minHeight: '44px' }),
           textAlign: 'center',
           opacity: create.isPending ? 0.5 : 1,
         }}
@@ -161,7 +162,7 @@ function InviteList({ cancel }: { cancel: ReturnType<typeof useCancelInvite> }) 
           )
         })}
       </ul>
-      {cancel.isError ? <InlineError message="Couldn’t cancel that link. Try again." /> : null}
+      {cancel.isError ? <ActionError message="Couldn’t cancel that link. Try again." /> : null}
     </div>
   )
 }

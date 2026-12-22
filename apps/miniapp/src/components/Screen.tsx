@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { colorsV2, spacing } from '@weatherteam6/design/tokens'
 import { layout, typeV2 } from '../theme/tokens.css.js'
 import { bareButton, bottomClearance, row } from '../theme/styles.js'
+import { usePageTitle } from '../hooks/usePageTitle.js'
 import { FeedbackButton } from './FeedbackButton.js'
 import { OfflineLine } from './DataAge.js'
 
@@ -29,6 +30,7 @@ type ScreenProps = {
  * allowance, and on the web it doubled what the inset already clears.
  */
 export function Screen({ title, onBack, action, feedback = false, children }: ScreenProps) {
+  usePageTitle(title)
   return (
     <main
       style={{

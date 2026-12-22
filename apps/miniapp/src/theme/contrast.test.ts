@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { colorsV2 } from '@weatherteam6/design/tokens'
+import { colors, colorsV2 } from '@weatherteam6/design/tokens'
+import { fieldV2 } from './styles.js'
+import { typeV2 } from './tokens.css.js'
 
 /**
  * The text-contrast floor (WCAG 2.2 SC 1.4.3, AA: 4.5:1 for text under 24 px / 18.5 px
@@ -36,6 +38,22 @@ const TEXT: Record<string, { color: string; on: readonly (keyof typeof SURFACES)
   brandInk: { color: colorsV2.brandInk, on: ['bg', 'surface', 'card', 'raised'] },
   // On `raised` too since the tonal-steps pick (2026-11-24), which lifted it from 4.18:1.
   txtTab: { color: colorsV2.txtTab, on: ['bg', 'surface', 'card', 'raised'] },
+  // The inks for words and figures that carry a reading, and the score's own colours, printed as the number.
+  goodInk: { color: colorsV2.goodInk, on: ['bg', 'surface', 'card', 'raised'] },
+  fairInk: { color: colorsV2.fairInk, on: ['bg', 'surface', 'card', 'raised'] },
+  poorInk: { color: colorsV2.poorInk, on: ['bg', 'surface', 'card', 'raised'] },
+  good: { color: colors.good, on: ['bg', 'surface', 'card', 'raised'] },
+  fair: { color: colors.fair, on: ['bg', 'surface', 'card', 'raised'] },
+  poor: { color: colors.poor, on: ['bg', 'surface', 'card', 'raised'] },
+  rain: { color: colorsV2.rain, on: ['bg', 'surface', 'card', 'raised'] },
+  rainMark: { color: colorsV2.rainMark, on: ['bg', 'surface', 'card', 'raised'] },
+  rainLine: { color: colorsV2.rainLine, on: ['bg', 'surface', 'card', 'raised'] },
+  rainAmount: { color: colorsV2.rainAmount, on: ['bg', 'surface', 'card', 'raised'] },
+  agreementInk: { color: colorsV2.agreementInk, on: ['bg', 'surface', 'card', 'raised'] },
+  legend: { color: colorsV2.legend, on: ['bg', 'surface', 'card', 'raised'] },
+  wind: { color: colorsV2.wind, on: ['bg', 'surface', 'card', 'raised'] },
+  sun: { color: colorsV2.sun, on: ['bg', 'surface', 'card', 'raised'] },
+  airNeutral: { color: colorsV2.airNeutral, on: ['bg', 'surface', 'card', 'raised'] },
 }
 
 describe('text contrast on every surface (WCAG 1.4.3, 4.5:1)', () => {
@@ -47,10 +65,34 @@ describe('text contrast on every surface (WCAG 1.4.3, 4.5:1)', () => {
     }
   }
 
+  it('onBrand on a filled brand button', () => {
+    expect(contrastRatio(colorsV2.onBrand, colorsV2.brand)).toBeGreaterThanOrEqual(FLOOR)
+  })
+
   it('measures the way WCAG does: black on white is 21, and a colour on itself is 1', () => {
     expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 5)
     expect(contrastRatio(colorsV2.card, colorsV2.card)).toBe(1)
     // A pair that fails, so the floor is shown to bite: the hairline, which is not text.
     expect(contrastRatio(colorsV2.line, colorsV2.raised)).toBeLessThan(FLOOR)
+  })
+})
+
+/** What a control needs to be seen at all: WCAG 1.4.11, 3:1 against what it sits on. */
+describe('a field’s border on every surface (WCAG 1.4.11, 3:1)', () => {
+  for (const [name, surface] of Object.entries(SURFACES)) {
+    it(`fieldLine on ${name}`, () => {
+      expect(contrastRatio(colorsV2.fieldLine, surface)).toBeGreaterThanOrEqual(3)
+    })
+  }
+
+  it('is what `fieldV2` draws', () => {
+    expect(JSON.stringify(fieldV2)).toContain(colorsV2.fieldLine)
+  })
+})
+
+describe('the smallest text', () => {
+  it('is 12 px in every `typeV2` token', () => {
+    const small = Object.entries(typeV2).filter(([, t]) => parseFloat(String(t.fontSize)) < 12)
+    expect(small.map(([name]) => name)).toEqual([])
   })
 })

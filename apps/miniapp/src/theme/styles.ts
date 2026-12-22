@@ -80,7 +80,7 @@ export const fieldV2: CSSProperties = {
   boxSizing: 'border-box',
   padding: `${spacing.cellPad}px ${spacing.listGapLg}px`,
   backgroundColor: colorsV2.surface,
-  ...hairline(colorsV2.line),
+  ...hairline(colorsV2.fieldLine),
   borderRadius: `${radius.chipMd}px`,
   colorScheme: 'dark',
 }
@@ -133,6 +133,19 @@ export function toneColors(tone: ToneName, surface: 'pill' | 'badge') {
     label: withOpacity(ink, 0.75),
     value: ink,
   }
+}
+
+/** Off screen but read aloud: a line, a heading or a status only a screen reader needs. */
+export const visuallyHidden: CSSProperties = {
+  position: 'absolute',
+  width: '1px',
+  height: '1px',
+  margin: '-1px',
+  padding: 0,
+  overflow: 'hidden',
+  clipPath: 'inset(50%)',
+  whiteSpace: 'nowrap',
+  border: 0,
 }
 
 /** Vertical rhythm helpers. Values come from `spacing`; nothing here invents one. */

@@ -1,5 +1,7 @@
 import { colorsV2 } from '@weatherteam6/design/tokens'
 import { cToF, mmToIn, type TripTrendPoint } from '@weatherteam6/types'
+import { useLabelUnits } from '../../hooks/useLabelUnits.js'
+import { TEXT_FLOOR_PX } from '../../lib/labelUnits.js'
 import { typeV2 } from '../../theme/tokens.css.js'
 import { barPath } from '../charts/DayStrip.js'
 import { chartColors, chartColorsV2, BAR_MIN_H, BAR_RADIUS, LINE_W, WHISKER_W } from '../charts/chartStyle.js'
@@ -8,20 +10,19 @@ import { niceTicks } from '../../lib/chartTicks.js'
 import { dateLabel, deviceToday, rainCompared, trendMarks } from '../../lib/trips.js'
 
 const VIEW_W = 420
-const VIEW_H = 204
 const PAD_L = 48
 const PAD_R = 40
 const PAD_T = 12
 const PAD_B = 36
-const PLOT_B = VIEW_H - PAD_B
+const PLOT_B = 168
 /** The x axis's title: its dates are when each forecast was made, not trip days. */
 const X_TITLE = 'Forecast made on →'
 const RAIN_COLOR = chartColorsV2.rain
 const HIGH_COLOR = chartColors.temperature
 
 /** An axis label inside the SVG, which takes `fill` rather than `color`. */
-function tickProps(fill: string) {
-  return { fill, fontFamily: typeV2.axisTick.fontFamily, fontSize: typeV2.axisTick.fontSize }
+function tickProps(fill: string, size: number) {
+  return { fill, fontFamily: typeV2.axisTick.fontFamily, fontSize: size }
 }
 
 /** The rain axis never shrinks below a tenth of an inch, so a dry trip still reads as dry. */
@@ -38,6 +39,12 @@ const RAIN_MIN_TOP_IN = 0.1
  * enters the horizon, and filled it would read as the forecast getting wetter.
  */
 export function TripTrendChart({ points }: { points: readonly TripTrendPoint[] }) {
+  // The gutters grow with the labels, which grow on a narrow phone to hold 12 px.
+  const size = useLabelUnits(VIEW_W)(TEXT_FLOOR_PX)
+  const grow = size / TEXT_FLOOR_PX
+  const padL = PAD_L * grow
+  const padR = PAD_R * grow
+  const height = PLOT_B + PAD_B * grow
   const marks = trendMarks(points)
   const first = marks[0]
   const last = marks[marks.length - 1]
@@ -45,8 +52,8 @@ export function TripTrendChart({ points }: { points: readonly TripTrendPoint[] }
 
   const x = linearScale(
     first.ms === last.ms ? { min: first.ms - 1, max: first.ms + 1 } : { min: first.ms, max: last.ms },
-    PAD_L + 14,
-    VIEW_W - PAD_R - 14,
+    padL + 14,
+    VIEW_W - padR - 14,
   )
 
   const rainTop = Math.max(
@@ -67,7 +74,7 @@ export function TripTrendChart({ points }: { points: readonly TripTrendPoint[] }
       ? null
       : linearScale({ min: highTicks[0] ?? highDomain.min, max: highTicks[highTicks.length - 1] ?? highDomain.max }, PLOT_B, PAD_T)
 
-  const barW = Math.max(3, Math.min(14, ((VIEW_W - PAD_L - PAD_R) / marks.length) * 0.45))
+  const barW = Math.max(3, Math.min(14, ((VIEW_W - padL - padR) / marks.length) * 0.45))
   const highPoints = yHigh === null
     ? []
     : marks.flatMap((m, i) => {
@@ -93,18 +100,18 @@ export function TripTrendChart({ points }: { points: readonly TripTrendPoint[] }
     marks.length === 1 || deviceToday(new Date(first.ms)) === deviceToday(new Date(last.ms)) ? [last] : [first, last]
 
   return (
-    <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} width="100%" role="img" aria-label={label} style={{ display: 'block' }}>
+    <svg viewBox={`0 0 ${VIEW_W} ${height}`} width="100%" role="img" aria-label={label} style={{ display: 'block' }}>
       {rainTicks.map((v, i) => (
         <g key={`r${v}`}>
           <line
-            x1={PAD_L}
-            x2={VIEW_W - PAD_R}
+            x1={padL}
+            x2={VIEW_W - padR}
             y1={yRain(v)}
             y2={yRain(v)}
             stroke={colorsV2.grid}
             strokeDasharray={i === 0 ? undefined : '2 4'}
           />
-          <text x={PAD_L - 6} y={yRain(v) + 3} textAnchor="end" {...tickProps(RAIN_COLOR)}>
+          <text x={padL - 6} y={yRain(v) + 3 * grow} textAnchor="end" {...tickProps(RAIN_COLOR, size)}>
             {i === rainTicks.length - 1 ? `${v.toFixed(1)} in` : v.toFixed(1)}
           </text>
         </g>
@@ -112,7 +119,7 @@ export function TripTrendChart({ points }: { points: readonly TripTrendPoint[] }
       {yHigh === null
         ? null
         : highTicks.map((v, i) => (
-            <text key={`h${v}`} x={VIEW_W - PAD_R + 6} y={yHigh(v) + 3} {...tickProps(HIGH_COLOR)}>
+            <text key={`h${v}`} x={VIEW_W - padR + 6} y={yHigh(v) + 3 * grow} {...tickProps(HIGH_COLOR, size)}>
               {i === highTicks.length - 1 ? `${v}°F` : `${v}°`}
             </text>
           ))}
@@ -174,14 +181,14 @@ export function TripTrendChart({ points }: { points: readonly TripTrendPoint[] }
         <text
           key={`x${m.ms}`}
           x={x(m.ms)}
-          y={PLOT_B + 16}
+          y={PLOT_B + 16 * grow}
           textAnchor={marks.length === 1 ? 'middle' : xLabels.length === 2 && i === 0 ? 'start' : 'end'}
-          {...tickProps(colorsV2.txtMuted)}
+          {...tickProps(colorsV2.txtMuted, size)}
         >
           {dateLabel(deviceToday(new Date(m.ms)))}
         </text>
       ))}
-      <text x={(PAD_L + VIEW_W - PAD_R) / 2} y={VIEW_H - 4} textAnchor="middle" {...tickProps(colorsV2.txt2)}>
+      <text x={(padL + VIEW_W - padR) / 2} y={height - 4} textAnchor="middle" {...tickProps(colorsV2.txt2, size)}>
         {X_TITLE}
       </text>
     </svg>

@@ -274,7 +274,7 @@ function Lane({
                     right: '-4px',
                     bottom: `calc(${typeof f === 'string' ? 0 : Math.max(f.v <= 0 ? 0 : Math.max(8, Math.min(1, f.v) * 100), f.cap === undefined ? 0 : Math.min(1, f.cap) * 100)}% + ${typeof f !== 'string' && f.cap !== undefined ? 4 : 2}px)`,
                     textAlign: 'center',
-                    fontSize: '10.5px',
+                    fontSize: '12px',
                     lineHeight: 1,
                     fontWeight: on ? 700 : 500,
                     color: on ? colorsV2.txt1 : colorsV2.txt2,
@@ -293,14 +293,14 @@ function Lane({
         })}
       </div>
       {under === undefined ? null : (
-        <div aria-hidden="true" style={{ display: 'grid', gridTemplateColumns: `repeat(${hours.length}, minmax(0, 1fr))`, columnGap: '2px', height: '12px', marginTop: '3px' }}>
+        <div aria-hidden="true" style={{ display: 'grid', gridTemplateColumns: `repeat(${hours.length}, minmax(0, 1fr))`, columnGap: '2px', height: '14px', marginTop: '3px' }}>
           {hours.map((h) => {
             const on = h.t.hour === picked
             return (
               <span
                 key={h.t.hour}
                 data-lane-under=""
-                style={{ textAlign: 'center', margin: '0 -4px', fontSize: '10px', lineHeight: '12px', fontWeight: on ? 700 : 500, color: on ? colorsV2.rain : colorsV2.rainLine, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}
+                style={{ textAlign: 'center', margin: '0 -4px', fontSize: '12px', lineHeight: '14px', fontWeight: on ? 700 : 500, color: on ? colorsV2.rain : colorsV2.rainLine, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}
               >
                 {under(h)}
               </span>

@@ -1,5 +1,7 @@
 import { colorsV2, spacing } from '@weatherteam6/design/tokens'
 import { cToF, mmToIn, type TripDayTrend } from '@weatherteam6/types'
+import { useLabelUnits } from '../../hooks/useLabelUnits.js'
+import { TEXT_FLOOR_PX } from '../../lib/labelUnits.js'
 import { typeV2 } from '../../theme/tokens.css.js'
 import { barPath } from '../charts/DayStrip.js'
 import { chartColors, chartColorsV2, BAR_MIN_H, BAR_RADIUS, WHISKER_W } from '../charts/chartStyle.js'
@@ -18,8 +20,8 @@ const HIGH_COLOR = chartColors.temperature
 /** As on the whole-trip chart: a dry trip still reads as dry. */
 const RAIN_MIN_TOP_IN = 0.1
 
-function tickProps(fill: string) {
-  return { fill, fontFamily: typeV2.axisTick.fontFamily, fontSize: typeV2.axisTick.fontSize }
+function tickProps(fill: string, size: number) {
+  return { fill, fontFamily: typeV2.axisTick.fontFamily, fontSize: size }
 }
 
 /**
@@ -33,11 +35,16 @@ function tickProps(fill: string) {
  * figure is a missing mark, never a zero-height bar.
  */
 export function TripDayTrendChart({ days }: { days: readonly TripDayTrend[] }) {
+  // The gutters grow with the labels, which grow on a narrow phone to hold 12 px.
+  const size = useLabelUnits(VIEW_W)(TEXT_FLOOR_PX)
+  const grow = size / TEXT_FLOOR_PX
+  const padL = PAD_L * grow
+  const padR = PAD_R * grow
   const marks = dayTrendMarks(days)
   if (marks.length === 0) return null
 
-  const colW = (VIEW_W - PAD_L - PAD_R) / marks.length
-  const cx = (i: number) => PAD_L + colW * (i + 0.5)
+  const colW = (VIEW_W - padL - padR) / marks.length
+  const cx = (i: number) => padL + colW * (i + 0.5)
   const barW = Math.max(6, Math.min(18, colW * 0.16))
 
   const rainsIn = marks.flatMap((m) => [m.firstRainMm, m.lastRainMm].flatMap((v) => (v === null ? [] : [mmToIn(v)])))
@@ -69,14 +76,14 @@ export function TripDayTrendChart({ days }: { days: readonly TripDayTrend[] }) {
         {rainTicks.map((v, i) => (
           <g key={`r${v}`}>
             <line
-              x1={PAD_L}
-              x2={VIEW_W - PAD_R}
+              x1={padL}
+              x2={VIEW_W - padR}
               y1={yRain(v)}
               y2={yRain(v)}
               stroke={colorsV2.grid}
               strokeDasharray={i === 0 ? undefined : '2 4'}
             />
-            <text x={PAD_L - 6} y={yRain(v) + 3} textAnchor="end" {...tickProps(RAIN_COLOR)}>
+            <text x={padL - 6} y={yRain(v) + 3 * grow} textAnchor="end" {...tickProps(RAIN_COLOR, size)}>
               {i === rainTicks.length - 1 ? `${v.toFixed(2)} in` : v.toFixed(2)}
             </text>
           </g>
@@ -84,7 +91,7 @@ export function TripDayTrendChart({ days }: { days: readonly TripDayTrend[] }) {
         {yHigh === null
           ? null
           : highTicks.map((v, i) => (
-              <text key={`h${v}`} x={VIEW_W - PAD_R + 6} y={yHigh(v) + 3} {...tickProps(HIGH_COLOR)}>
+              <text key={`h${v}`} x={VIEW_W - padR + 6} y={yHigh(v) + 3 * grow} {...tickProps(HIGH_COLOR, size)}>
                 {i === highTicks.length - 1 ? `${v}°F` : `${v}°`}
               </text>
             ))}
@@ -157,8 +164,8 @@ export function TripDayTrendChart({ days }: { days: readonly TripDayTrend[] }) {
         style={{
           display: 'grid',
           gridTemplateColumns: `repeat(${marks.length}, 1fr)`,
-          paddingLeft: `${(PAD_L / VIEW_W) * 100}%`,
-          paddingRight: `${(PAD_R / VIEW_W) * 100}%`,
+          paddingLeft: `${(padL / VIEW_W) * 100}%`,
+          paddingRight: `${(padR / VIEW_W) * 100}%`,
           marginTop: `${spacing.micro}px`,
         }}
       >
