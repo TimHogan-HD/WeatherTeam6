@@ -2,8 +2,10 @@ name: release
 
 # Moves `production`, the branch both Vercel projects serve to everyone, to a
 # commit on `main` that has already been tried on the beta (2026-12-20).
-# `main` itself deploys only to the beta domains. Run it from the Actions tab
-# ("Run workflow"); leave the commit blank to release main's latest.
+# Not in use: the beta setup (#635) is on hold (owner, 2026-12-22), so `main`
+# deploys to everyone. Once it is done, `main` deploys only to the beta
+# domains. Run it from the Actions tab ("Run workflow"); leave the commit
+# blank to release main's latest.
 #
 # It only ever moves `production` forward along `main`: a plain push, never a
 # force, so a commit that is not ahead of the current release is refused. A

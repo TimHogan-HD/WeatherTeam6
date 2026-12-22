@@ -16,18 +16,19 @@ devDependencies, and the root postinstall that builds the shared packages dies w
 intentionally empty `public/`; without it, deploys fail with "No Output Directory named public
 found".
 
-**Two channels: beta from `main`, production from `production`** (2026-12-20). **Not active until
-the owner finishes the setup in #635**: on 2026-12-22 there was no `production` branch, both beta
-addresses answered 404, and every merge to `main` went live. It is active when
+**Two channels: beta from `main`, production from `production`** (2026-12-20). **Not set up, and
+on full hold** (owner, 2026-12-22): there is no `production` branch, both beta addresses answer
+404, and every merge to `main` goes live. The setup steps are in #635. It is active when
 `https://weather-team6-api-beta.vercel.app/health` and `https://weatherteam6-beta.vercel.app`
-both answer 200. The rest of this section describes it once set up. Each project's Production Branch (Settings, Environments, Production,
-Branch Tracking) is `production`, so a push to `main` is a preview deployment, served at the
-project's `-beta` domain, which is assigned to the `main` branch (Settings, Domains):
-`weatherteam6-beta.vercel.app` and `weather-team6-api-beta.vercel.app`. The web app's
-`vercel.json` sends `/api` from the beta host to the beta API and from any other host to
-production's. The `release` workflow moves `production` forward to a commit on `main` whose `ci`
-passed, then waits until both live sites serve it. Preview environment variables are the beta's:
-`DATABASE_URL` there must be production's, and `API_SHARED_SECRET` differs (below).
+both answer 200. The rest of this section describes it once set up. Each project's Production
+Branch (Settings, Environments, Production, Branch Tracking) is `production`, so a push to `main`
+is a preview deployment, served at the project's `-beta` domain, which is assigned to the `main`
+branch (Settings, Domains): `weatherteam6-beta.vercel.app` and
+`weather-team6-api-beta.vercel.app`. The web app's `vercel.json` sends `/api` from the beta host
+to the beta API and from any other host to production's. The `release` workflow moves
+`production` forward to a commit on `main` whose `ci` passed, then waits until both live sites
+serve it. Preview environment variables are the beta's: `DATABASE_URL` there must be
+production's, and `API_SHARED_SECRET` differs (below).
 
 **Each beta domain needs a Deployment Protection Exception**, or it asks for a Vercel login. Both
 projects use Standard Protection (`all_except_custom_domains`), which
