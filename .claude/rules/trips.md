@@ -32,7 +32,7 @@ Trip outlooks, recorded trends, editing, and the ended-trip summary.
   recorded_at)`, with `recorded_at` the cron firing's hour. Two trips to one crag share a
   record, a trip's dates can change without losing it, and a rerun inside the hour
   replaces its row. `POST /api/cron/record-trips` (`recordTripDays`) writes from the
-  location's local today to the horizon; scores come from `getHourlySeries` under the
+  location's local today to the horizon; scores come from `getScoredSeries` under the
   location owner's range, with `scored_run_fetched_at` naming the stored run, and a
   non-crag records weather only. **A location writes nothing unless every source it needs
   answered**: nulls over a good hour would read as "no rain". The one exception is
