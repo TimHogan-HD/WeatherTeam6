@@ -4,6 +4,7 @@ import type {
   TripDayGauge,
   TripDayLookBack,
   TripDayOutcome,
+  TripDaySpan,
   TripDayTrend,
   TripDayTrendPoint,
   TripDayVolunteerGauge,
@@ -91,6 +92,33 @@ export function tripDayTrends(input: { dates: readonly string[]; records: readon
         : { recorded_at: r.recorded_at.toISOString(), precip_mm_mean: r.precip_mm_mean, temp_c_max: r.temp_c_max }
     return { local_date, first: point(pool[0]), last: point(pool[pool.length - 1]) }
   })
+}
+
+function spanOf(records: readonly DayWeatherRecord[]): TripDaySpan | null {
+  const dates = records.map((r) => r.local_date).sort()
+  const first = dates[0]
+  const last = dates[dates.length - 1]
+  return first === undefined || last === undefined ? null : { first, last, days: dates.length }
+}
+
+/**
+ * Which trip days one trend point's rain total and warmest high covered, read
+ * from the day records of the same firing: the recorder writes both in one
+ * transaction, from one outlook. `records` are one location's, inside the trip.
+ *
+ * The rain span is withheld unless it holds exactly the days the point says it
+ * totalled, so a point is never dated by records that do not match it.
+ */
+export function trendPointSpans(
+  point: { recorded_at: Date; days_covered: number | null; high_c_max: number | null },
+  records: readonly DayWeatherRecord[],
+): { rain_span: TripDaySpan | null; high_span: TripDaySpan | null } {
+  const same = records.filter((r) => r.recorded_at.getTime() === point.recorded_at.getTime())
+  const rain = spanOf(same.filter((r) => r.precip_mm_mean !== null))
+  return {
+    rain_span: rain !== null && rain.days === point.days_covered ? rain : null,
+    high_span: point.high_c_max === null ? null : spanOf(same.filter((r) => r.temp_c_max !== null)),
+  }
 }
 
 /** Every date from `start` to `end`, inclusive. */
