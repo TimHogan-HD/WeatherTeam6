@@ -28,8 +28,9 @@ Tokens, accounts and invites, the login cap, CORS and Express hardening.
 - **`describeError` (`lib/describeError.ts`) drops a failed query's values** (one is the password
   hash) and a class 22 error's message (it quotes the refused value). An error that may come
   from the database is logged through it, never as
-  `err.message`. The logger runs every `err` field through it as well (`lib/logger.ts`), so a
-  call site that forgets still leaks nothing; a value under another key gets no such help.
+  `err.message`. The logger runs every `err` field through it as well (`lib/logger.ts`), which
+  catches a call site that forgets. It covers nothing else: not a value under another key,
+  and not a call with no message string, where pino copies the raw message into `msg`.
 - **The owner reads and resolves everyone's open feedback** on Profile (`GET /feedback/all`,
   403 for anyone else; `POST /feedback/:id/resolve` skips the user filter for the owner
   alone; delete stays own-row only). `check:invites` covers it. Every other feedback route
