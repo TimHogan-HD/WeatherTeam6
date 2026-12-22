@@ -134,6 +134,7 @@ jobs:
       # Each needs nothing but the local app and the database; the ones that
       # call a weather upstream (check:add-location, check:conditions, ...) are
       # left out so this job never spends the shared Open-Meteo allowance.
+      # check:record-trips calls one too, and runs from its recorded tape.
       # Each script's own command comes from apps/api/package.json, run with
       # the preload that points the driver at the proxy.
       - name: Database checks (throwaway Postgres)
@@ -147,7 +148,7 @@ jobs:
           run_with_proxy() {
             local file
             file=$(node -p "require('./package.json').scripts['$1'].replace(/^tsx /, '')")
-            npx tsx --import ./src/scripts/localPostgresPreload.ts $file
+            npx tsx --import ./src/scripts/localPostgresPreload.ts $file "${@:2}"
           }
           run_with_proxy db:seed
           for c in auth invites edit-location delete-trip edit-trip feedback logbook preferences usage sensors; do
@@ -155,6 +156,9 @@ jobs:
             run_with_proxy "check:$c"
             echo "::endgroup::"
           done
+          echo "::group::check:record-trips (replayed)"
+          run_with_proxy check:record-trips --replay
+          echo "::endgroup::"
 
       # The web app end to end (check:ui), replaying the recorded upstream tape,
       # so it reads our code and never Open-Meteo's mood (owner, 2026-12-15,
