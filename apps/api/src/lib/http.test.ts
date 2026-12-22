@@ -1,5 +1,6 @@
+import { DrizzleQueryError } from 'drizzle-orm'
 import { describe, it, expect } from 'vitest'
-import { describeError, isIsoDate, isUuid } from './http.js'
+import { containsNul, describeError, isIsoDate, isUuid } from './http.js'
 
 describe('isUuid', () => {
   it('accepts a well-formed uuid in either case', () => {
@@ -49,6 +50,31 @@ describe('describeError', () => {
     expect(described).toContain('attempt two')
   })
 
+  it("keeps drizzle's SQL and drops the values it was run with", () => {
+    const cause = Object.assign(new Error('duplicate key value violates unique constraint "users_username"'), { code: '23505' })
+    const err = new DrizzleQueryError('insert into "users" ("password_hash") values ($1)', ['scrypt$secret-hash'], cause)
+    expect(err.message).toContain('secret-hash') // what it would have logged
+    const described = describeError(err)
+    expect(described).not.toContain('secret-hash')
+    expect(described).toContain('insert into "users"')
+    expect(described).toContain('23505')
+    expect(described).toContain('duplicate key')
+    // The same text with the shape lost: rethrown inside a message, or thrown as a string.
+    expect(describeError(new Error(`collect: ${err.message}`))).not.toContain('secret-hash')
+    expect(describeError(err.message)).not.toContain('secret-hash')
+  })
+
+  it('cuts a very long statement', () => {
+    expect(describeError(new DrizzleQueryError('x'.repeat(5000), [])).length).toBeLessThan(600)
+  })
+
+  it('leaves out a class 22 message, which quotes the refused value', () => {
+    const cause = Object.assign(new Error('invalid input syntax for type integer: "marker-value"'), { code: '22P02' })
+    const described = describeError(new DrizzleQueryError('select $1', ['marker-value'], cause))
+    expect(described).not.toContain('marker-value')
+    expect(described).toContain('22P02')
+  })
+
   it('caps the number of nested errors it reports', () => {
     const described = describeError({
       errors: [{ message: 'a' }, { message: 'b' }, { message: 'c' }, { message: 'd' }],
@@ -88,6 +114,23 @@ describe('describeError', () => {
     expect(describeError(null)).toBe('null')
     expect(describeError(undefined)).toBe('undefined')
     expect(describeError(42)).toBe('42')
+  })
+})
+
+describe('containsNul', () => {
+  it('finds one in a nested value, an array or a key', () => {
+    expect(containsNul({ a: { b: ['x', 'y\0'] } })).toBe(true)
+    expect(containsNul({ 'a\0': 1 })).toBe(true)
+  })
+
+  it('passes ordinary bodies', () => {
+    for (const body of [undefined, null, {}, { a: 0, b: null, c: ['0', '\\0', '\n'] }]) expect(containsNul(body)).toBe(false)
+  })
+
+  it('survives nesting that would exhaust a recursive walk', () => {
+    let deep: unknown = 'end\0'
+    for (let i = 0; i < 100_000; i++) deep = [deep]
+    expect(containsNul(deep)).toBe(true)
   })
 })
 

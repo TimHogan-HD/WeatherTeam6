@@ -1,5 +1,5 @@
 import { and, eq, inArray } from 'drizzle-orm'
-import type { ClimbHours, UpdateTripInput } from '@weatherteam6/types'
+import { tripTooLong, type ClimbHours, type UpdateTripInput } from '@weatherteam6/types'
 import { db } from '../../db/index.js'
 import { locations, tripLocations, tripRainRecords, trips } from '../../db/schema.js'
 import { MAX_NAME_LENGTH, isIsoDate, isUuid } from '../http.js'
@@ -69,6 +69,7 @@ export type UpdateTripResult =
   | { status: 'trip_not_found' }
   | { status: 'location_not_found' }
   | { status: 'bad_dates' }
+  | { status: 'too_long' }
 
 /**
  * Apply a patch to one of the caller's trips, in one transaction.
@@ -94,6 +95,8 @@ export async function updateTrip(userId: string, tripId: string, patch: TripPatc
     const start = patch.startDate ?? current.start_date
     const end = patch.endDate ?? current.end_date
     if (end < start) return { status: 'bad_dates' }
+    const saved = { startDate: current.start_date, endDate: current.end_date }
+    if (tripTooLong({ startDate: start, endDate: end }, saved)) return { status: 'too_long' }
 
     if (patch.cragIds !== undefined) {
       const owned = await tx

@@ -27,6 +27,27 @@ export function isUuid(value: string): boolean {
  */
 export const MAX_NAME_LENGTH = 200
 
+/**
+ * True when any string or key in a parsed JSON body holds a NUL character.
+ * Postgres can store one in neither `text` nor `jsonb`, so it would surface as
+ * a 500 from whichever insert or lookup met it first. Walked with a list rather
+ * than by recursion: a small body can nest deep enough to exhaust the stack.
+ */
+export function containsNul(body: unknown): boolean {
+  const pending: unknown[] = [body]
+  while (pending.length > 0) {
+    const value = pending.pop()
+    if (typeof value === 'string') {
+      if (value.includes('\0')) return true
+    } else if (Array.isArray(value)) {
+      for (const item of value as unknown[]) pending.push(item)
+    } else if (typeof value === 'object' && value !== null) {
+      for (const [key, item] of Object.entries(value)) pending.push(key, item)
+    }
+  }
+  return false
+}
+
 /** Upper bound on a free-text search query (crag search, place geocoding). */
 export const MAX_QUERY_LENGTH = 100
 
@@ -43,6 +64,34 @@ export function isIsoDate(value: unknown): value is string {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
 }
 
+/** Enough of a failed statement to find it; a bulk insert's placeholders run to thousands. */
+const MAX_LOGGED_SQL = 500
+
+/**
+ * drizzle wraps every driver error in one whose message is
+ * `Failed query: <sql>\nparams: <values>`, and the values are whatever the
+ * statement was given: a password hash, a username, someone's feedback. The SQL
+ * holds only placeholders, so it stays and everything from `params:` on goes.
+ * Matched on the text as well as the shape, because an error rethrown as a
+ * string or inside another message keeps the text and loses the shape.
+ */
+function withoutQueryParams(message: string): string {
+  const start = message.indexOf('Failed query: ')
+  if (start === -1) return message
+  const params = message.indexOf('\nparams:', start)
+  const sql = params === -1 ? message : message.slice(0, params)
+  return sql.length > MAX_LOGGED_SQL ? `${sql.slice(0, MAX_LOGGED_SQL)}…` : sql
+}
+
+/**
+ * Postgres's class 22, "data exception". Its messages quote the value that was
+ * refused (`invalid input syntax for type uuid: "…"`), so only the code is
+ * logged. The other classes name columns and constraints, not values.
+ */
+function quotesItsValue(code: unknown): boolean {
+  return typeof code === 'string' && /^22[0-9A-Z]{3}$/.test(code)
+}
+
 /**
  * Turn an unknown throwable into a single readable log line.
  *
@@ -53,10 +102,11 @@ export function isIsoDate(value: unknown): value is string {
  * Only known-safe fields are read, and the object is never serialised wholesale.
  * Driver errors can carry the client config, connection string included, so
  * `JSON.stringify(err)` would put credentials in the log — the one thing the
- * logging rules forbid outright.
+ * logging rules forbid outright. **A message is not safe by itself either**:
+ * see `withoutQueryParams` and `quotesItsValue`.
  */
 export function describeError(err: unknown, depth = 0): string {
-  if (typeof err === 'string') return err
+  if (typeof err === 'string') return withoutQueryParams(err)
   if (err === null || err === undefined) return String(err)
 
   // Cause chains can be cyclic (err.cause === err), and a deep one adds noise
@@ -75,8 +125,10 @@ export function describeError(err: unknown, depth = 0): string {
       cause?: unknown
     }
 
-    if (typeof source.message === 'string' && source.message !== '') {
-      parts.push(source.message)
+    if (quotesItsValue(source.code)) {
+      parts.push('the database refused a value')
+    } else if (typeof source.message === 'string' && source.message !== '') {
+      parts.push(withoutQueryParams(source.message))
     } else if (typeof source.name === 'string' && source.name !== '') {
       parts.push(source.name)
     }

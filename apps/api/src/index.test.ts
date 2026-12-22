@@ -200,17 +200,20 @@ describe('response hardening', () => {
   const original = {
     secret: process.env['API_SHARED_SECRET'],
     tokenSecret: process.env['AUTH_TOKEN_SECRET'],
+    userId: process.env['DEFAULT_USER_ID'],
   }
 
   beforeAll(() => {
     process.env['API_SHARED_SECRET'] = 'test-secret'
     process.env['AUTH_TOKEN_SECRET'] = 'test-token-secret'
+    process.env['DEFAULT_USER_ID'] = '00000000-0000-4000-8000-000000000001'
   })
 
   afterAll(() => {
     for (const [key, value] of [
       ['API_SHARED_SECRET', original.secret],
       ['AUTH_TOKEN_SECRET', original.tokenSecret],
+      ['DEFAULT_USER_ID', original.userId],
     ] as const) {
       if (value === undefined) delete process.env[key]
       else process.env[key] = value
@@ -237,6 +240,23 @@ describe('response hardening', () => {
     })
     expect(res.status).toBe(400)
     expect(await res.json()).toEqual({ data: null, error: 'Invalid request body', status: 400 })
+  })
+
+  it('answers a path that does not decode with 400, not a 500', async () => {
+    const res = await fetch(`${base}/api/v1/locations/%E0%A4%A`, { headers: { Authorization: 'Bearer test-secret' } })
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ data: null, error: 'Invalid request', status: 400 })
+  })
+
+  it('refuses a NUL character in a body, a path or a query with 400', async () => {
+    const auth = { Authorization: 'Bearer test-secret' }
+    const statuses = [
+      await post('/api/v1/auth/login', { username: 'tim\0', passphrase: 'x' }),
+      await post('/api/v1/feedback', { kind: 'app', message: 'a\0b' }, auth),
+      await fetch(`${base}/api/v1/locations/a%00b`, { headers: auth }),
+      await fetch(`${base}/api/v1/geocode?q=a%00b`, { headers: auth }),
+    ].map((r) => r.status)
+    expect(statuses).toEqual([400, 400, 400, 400])
   })
 
   it('refuses an oversized body with 413 before any handler runs', async () => {

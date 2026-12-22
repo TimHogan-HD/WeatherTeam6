@@ -1,3 +1,4 @@
+import { describeError } from '../lib/http.js'
 import { logger } from '../lib/logger.js'
 import { db, pool } from './index.js'
 import { users, locations } from './schema.js'
@@ -76,6 +77,6 @@ async function seed(): Promise<void> {
 }
 
 seed().catch((err: unknown) => {
-  logger.error({ err }, 'Seed failed')
+  logger.error({ err: describeError(err) }, 'Seed failed')
   process.exit(1)
 })

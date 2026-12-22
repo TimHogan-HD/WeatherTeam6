@@ -7,6 +7,16 @@ import { isWallKey, wallKeyOf, type ApiResponse, type Wall, type CreateWallInput
 
 export const wallsRouter = Router()
 
+/**
+ * Both columns are integers, so a decimal reached Postgres as a 500, and any
+ * integer at all was stored. The aspect is a compass bearing. The angle is
+ * degrees past vertical: negative for a slab, 90 for a roof
+ * (`climbing-terminology-research.md` §4.3).
+ */
+function isIntegerBetween(value: unknown, min: number, max: number): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max
+}
+
 type WallRow = typeof walls.$inferSelect
 
 function mapWall(row: WallRow): Wall {
@@ -56,9 +66,9 @@ wallsRouter.post('/walls', async (req: Request, res: Response) => {
   if (
     !locationId || !isUuid(locationId) ||
     typeof name !== 'string' || name.trim() === '' || name.trim().length > MAX_NAME_LENGTH ||
-    typeof aspectDeg !== 'number' || !Number.isFinite(aspectDeg) ||
+    !isIntegerBetween(aspectDeg, 0, 359) ||
     (aspectSource !== 'terrain' && aspectSource !== 'manual') ||
-    typeof angleDeg !== 'number' || !Number.isFinite(angleDeg) ||
+    !isIntegerBetween(angleDeg, -90, 90) ||
     !['slab', 'vertical', 'steep', 'roof'].includes(angleBand as string) ||
     (routeCount !== undefined && routeCount !== null &&
       (typeof routeCount !== 'number' || !Number.isInteger(routeCount) || routeCount < 0 || routeCount > 100_000))

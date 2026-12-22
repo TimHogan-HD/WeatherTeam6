@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { weatherEnsembleHours, weatherRunHours, weatherRuns } from '../../db/schema.js'
+import { describeError } from '../http.js'
 import { logger } from '../logger.js'
 import {
   DETERMINISTIC_MODELS,
@@ -293,7 +294,7 @@ async function storedOrNull<T>(pointKey: string, load: () => Promise<T | null>):
     return await load()
   } catch (err) {
     logger.warn(
-      { pointKey, err: err instanceof Error ? err.message : String(err) },
+      { pointKey, err: describeError(err) },
       '[latestRuns] could not read stored runs — fetching live',
     )
     return null
@@ -338,7 +339,7 @@ export async function getDeterministicRuns(
       await storeDeterministicRun(pointKey, result, rain)
     } catch (err) {
       logger.warn(
-        { pointKey, err: err instanceof Error ? err.message : String(err) },
+        { pointKey, err: describeError(err) },
         '[latestRuns] could not persist a deterministic run — rendering it anyway',
       )
     }
@@ -482,7 +483,7 @@ export async function getEnsembleRuns(
     await storeEnsembleRun(pointKey, run)
   } catch (err) {
     logger.warn(
-      { pointKey, err: err instanceof Error ? err.message : String(err) },
+      { pointKey, err: describeError(err) },
       '[latestRuns] could not persist an ensemble run — rendering it anyway',
     )
   }
@@ -623,7 +624,7 @@ export async function getEnsembleDaily(point: ForecastLocation, now: Date = new 
     await storeEnsembleRun(pointKey, run)
   } catch (err) {
     logger.warn(
-      { pointKey, err: err instanceof Error ? err.message : String(err) },
+      { pointKey, err: describeError(err) },
       '[latestRuns] could not persist an ensemble run — using it anyway',
     )
   }
