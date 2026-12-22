@@ -216,8 +216,8 @@ drops one is a regression:
    `SCORE_MODEL_FACTS.condensationClearMarginC` (2 °C, printed 3.6°F). The slim header on Rock
    is now that same margin now, `rock above dew`, with Dryness under the name; it was air
    minus dew point, which would sit over a chart drawing something else. (Since #713 the
-   Rock tab is the Crag tab and its figure is air above dew again, the Condensation chart's
-   own series; since #728 it has no line under the name, because the Rock card under it
+   Rock tab is the Crag tab and its figure was air above dew again, the Condensation chart's
+   own series, until 2026-12-22, when the hour's score replaced it; since #728 it has no line under the name, because the Rock card under it
    says the Dryness. Since #730, the WT6 UI Fix Crag tab, the Drying card, the Condensation
    chart and `RockReadings.tsx` are gone; the Crag tab carries no air, dew or drying
    figures.) The Overview's
