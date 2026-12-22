@@ -2,7 +2,7 @@ import { and, eq, notInArray } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { locations, weatherAlerts } from '../../db/schema.js'
 import { logger } from '../logger.js'
-import { fetchNwsAlerts } from '../weather/nwsAlerts.js'
+import { fetchNwsAlerts, type NwsAlert } from '../weather/nwsAlerts.js'
 
 /**
  * Fetch active NWS alerts for every saved location, upsert into weather_alerts,
@@ -55,6 +55,7 @@ export async function runAlertsCheck(): Promise<void> {
   const settled = await Promise.allSettled(
     allLocations.map(async (loc) => {
       const errors: Error[] = []
+      const askedAt = new Date()
       const alerts = await fetchNwsAlerts(parseFloat(loc.lat), parseFloat(loc.lon))
 
       if (alerts === null) {
@@ -62,71 +63,7 @@ export async function runAlertsCheck(): Promise<void> {
         return errors
       }
 
-      // Upsert each active alert individually, tolerating insert-level errors so
-      // the pruning DELETE always runs with the full NWS-returned active set.
-      const activeIds = alerts.map((a) => a.nws_alert_id)
-      for (const alert of alerts) {
-        try {
-          await db
-            .insert(weatherAlerts)
-            .values({
-              location_id: loc.id,
-              nws_alert_id: alert.nws_alert_id,
-              event: alert.event,
-              severity: alert.severity,
-              certainty: alert.certainty,
-              headline: alert.headline,
-              description: alert.description,
-              instruction: alert.instruction,
-              effective: alert.effective ? new Date(alert.effective) : null,
-              expires: alert.expires ? new Date(alert.expires) : null,
-              ends: alert.ends ? new Date(alert.ends) : null,
-            })
-            .onConflictDoUpdate({
-              target: [weatherAlerts.location_id, weatherAlerts.nws_alert_id],
-              set: {
-                event: alert.event,
-                severity: alert.severity,
-                certainty: alert.certainty,
-                headline: alert.headline,
-                description: alert.description,
-                instruction: alert.instruction,
-                effective: alert.effective ? new Date(alert.effective) : null,
-                expires: alert.expires ? new Date(alert.expires) : null,
-                ends: alert.ends ? new Date(alert.ends) : null,
-              },
-            })
-        } catch (insertErr) {
-          const e = insertErr instanceof Error ? insertErr : new Error(String(insertErr))
-          logger.warn(
-            { locationId: loc.id, nws_alert_id: alert.nws_alert_id, err: e.message },
-            '[checkAlerts] alert upsert failed',
-          )
-          errors.push(e)
-        }
-      }
-
-      // Prune rows no longer in the NWS active set, using the full set returned
-      // by NWS (not just the successfully upserted subset) so we don't retain
-      // alerts that NWS has since cancelled.
-      if (activeIds.length > 0) {
-        await db
-          .delete(weatherAlerts)
-          .where(
-            and(
-              eq(weatherAlerts.location_id, loc.id),
-              notInArray(weatherAlerts.nws_alert_id, activeIds),
-            ),
-          )
-      } else {
-        await db.delete(weatherAlerts).where(eq(weatherAlerts.location_id, loc.id))
-      }
-
-      // Stamped only when every warning NWS gave is stored: a failed upsert
-      // leaves the old stamp to age, never one that vouches for a missing row.
-      if (errors.length === 0) {
-        await db.update(locations).set({ alerts_checked_at: new Date() }).where(eq(locations.id, loc.id))
-      }
+      errors.push(...(await storeAlerts(loc.id, alerts, askedAt)))
 
       logger.info({ locationId: loc.id, alertCount: alerts.length }, '[checkAlerts] location processed')
       return errors
@@ -156,4 +93,102 @@ export async function runAlertsCheck(): Promise<void> {
   }
 
   logger.info('[checkAlerts] run completed')
+}
+
+/**
+ * Make one location's stored warnings match one NWS answer, in one transaction.
+ * Returns the warnings that failed to store.
+ *
+ * **The answer to the later question wins, whichever arrives last.** Two runs
+ * can overlap, and a slow answer from the older one used to erase a warning the
+ * newer one had just stored, stamped as freshly checked. So `alerts_checked_at`
+ * is when NWS was asked, not when the answer was written, and an answer older
+ * than the stamp is dropped. Exported for `check:overlaps`.
+ */
+export async function storeAlerts(locationId: string, alerts: NwsAlert[], askedAt: Date): Promise<Error[]> {
+  return db.transaction(async (tx) => {
+    const errors: Error[] = []
+    const [place] = await tx
+      .select({ checkedAt: locations.alerts_checked_at })
+      .from(locations)
+      .where(eq(locations.id, locationId))
+      .for('no key update')
+    // Deleted since the run read its locations: nothing to store against.
+    if (place === undefined) return errors
+    if (place.checkedAt !== null && place.checkedAt > askedAt) {
+      logger.info({ locationId }, '[checkAlerts] a later check already stored, dropping this one')
+      return errors
+    }
+
+    // Upsert each active alert individually, tolerating insert-level errors so
+    // the pruning DELETE always runs with the full NWS-returned active set.
+    const activeIds = alerts.map((a) => a.nws_alert_id)
+    for (const alert of alerts) {
+      try {
+        // A savepoint each: one that fails would otherwise abort the transaction,
+        // and with it every other warning for the place.
+        await tx.transaction((one) =>
+          one
+            .insert(weatherAlerts)
+            .values({
+              location_id: locationId,
+              nws_alert_id: alert.nws_alert_id,
+              event: alert.event,
+              severity: alert.severity,
+              certainty: alert.certainty,
+              headline: alert.headline,
+              description: alert.description,
+              instruction: alert.instruction,
+              effective: alert.effective ? new Date(alert.effective) : null,
+              expires: alert.expires ? new Date(alert.expires) : null,
+              ends: alert.ends ? new Date(alert.ends) : null,
+            })
+            .onConflictDoUpdate({
+              target: [weatherAlerts.location_id, weatherAlerts.nws_alert_id],
+              set: {
+                event: alert.event,
+                severity: alert.severity,
+                certainty: alert.certainty,
+                headline: alert.headline,
+                description: alert.description,
+                instruction: alert.instruction,
+                effective: alert.effective ? new Date(alert.effective) : null,
+                expires: alert.expires ? new Date(alert.expires) : null,
+                ends: alert.ends ? new Date(alert.ends) : null,
+              },
+            })
+        )
+      } catch (insertErr) {
+        const e = insertErr instanceof Error ? insertErr : new Error(String(insertErr))
+        logger.warn(
+          { locationId, nws_alert_id: alert.nws_alert_id, err: e.message },
+          '[checkAlerts] alert upsert failed',
+        )
+        errors.push(e)
+      }
+    }
+
+    // Prune rows no longer in the NWS active set, using the full set returned
+    // by NWS (not just the successfully upserted subset) so we don't retain
+    // alerts that NWS has since cancelled.
+    if (activeIds.length > 0) {
+      await tx
+        .delete(weatherAlerts)
+        .where(
+          and(
+            eq(weatherAlerts.location_id, locationId),
+            notInArray(weatherAlerts.nws_alert_id, activeIds),
+          ),
+        )
+    } else {
+      await tx.delete(weatherAlerts).where(eq(weatherAlerts.location_id, locationId))
+    }
+
+    // Stamped only when every warning NWS gave is stored: a failed upsert
+    // leaves the old stamp to age, never one that vouches for a missing row.
+    if (errors.length === 0) {
+      await tx.update(locations).set({ alerts_checked_at: askedAt }).where(eq(locations.id, locationId))
+    }
+    return errors
+  })
 }
