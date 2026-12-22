@@ -3,10 +3,11 @@ import { and, eq } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { locations } from '../db/schema.js'
 import { MAX_NAME_LENGTH, isUuid, sendServerError, routeParam } from '../lib/http.js'
+import { ownedLocation } from '../lib/owned.js'
 import { insertGeneralLocation } from '../lib/locations/createLocation.js'
 import { deleteLocationCascade } from '../lib/locations/deleteLocation.js'
 import { parseLocationUpdate, planLocationUpdate } from '../lib/locations/updateLocation.js'
-import { isRockType, parseNumeric, ROCK_TYPES, wallAngleFromCliffAngle } from '@weatherteam6/types'
+import { isRockType, MAX_LOCATIONS_PER_USER, parseNumeric, ROCK_TYPES, wallAngleFromCliffAngle } from '@weatherteam6/types'
 import type { ApiResponse, Location, CreateLocationInput } from '@weatherteam6/types'
 
 export const locationsRouter = Router()
@@ -136,11 +137,6 @@ function mapLocation(row: LocationRow): Location {
     aspect: row.aspect,
     cliff_angle: parseNumeric(row.cliff_angle),
     wall_angle_deg: wallAngleFromCliffAngle(parseNumeric(row.cliff_angle)),
-    asos_station: row.asos_station,
-    asos_network: row.asos_network,
-    nws_office: row.nws_office,
-    nws_grid_x: row.nws_grid_x,
-    nws_grid_y: row.nws_grid_y,
     timezone: row.timezone,
     alerts_checked_at: row.alerts_checked_at?.toISOString() ?? null,
     created_at: row.created_at.toISOString(),
@@ -183,6 +179,12 @@ locationsRouter.post('/locations', async (req: Request, res: Response) => {
         is_climbing_location: parsed.is_climbing_location,
         rock_type: parsed.rock_type,
       })
+      if (row === null) {
+        const error = `This account already has ${MAX_LOCATIONS_PER_USER} places, the most it can hold`
+        const response: ApiResponse<null> = { data: null, error, status: 409 }
+        res.status(409).json(response)
+        return
+      }
       const response: ApiResponse<Location> = { data: mapLocation(row), error: null, status: 201 }
       res.status(201).json(response)
     } catch (err) {
@@ -241,13 +243,6 @@ locationsRouter.delete('/locations/:id', async (req: Request, res: Response) => 
  * a write racing it reaches the same lock rather than undoing it.
  */
 locationsRouter.patch('/locations/:id', async (req: Request, res: Response) => {
-  const id = routeParam(req, 'id')
-  if (!id || !isUuid(id)) {
-    const response: ApiResponse<null> = { data: null, error: 'Location not found', status: 404 }
-    res.status(404).json(response)
-    return
-  }
-
   const parsed = parseLocationUpdate(req.body)
   if ('error' in parsed) {
     const response: ApiResponse<null> = { data: null, error: parsed.error, status: 400 }
@@ -256,17 +251,8 @@ locationsRouter.patch('/locations/:id', async (req: Request, res: Response) => {
   }
 
   try {
-    const rows = await db
-      .select()
-      .from(locations)
-      .where(and(eq(locations.id, id), eq(locations.user_id, req.userId)))
-      .limit(1)
-    const row = rows[0]
-    if (!row) {
-      const response: ApiResponse<null> = { data: null, error: 'Location not found', status: 404 }
-      res.status(404).json(response)
-      return
-    }
+    const row = await ownedLocation(req, res, 'id')
+    if (row === null) return
 
     const plan = planLocationUpdate(
       {
@@ -287,7 +273,7 @@ locationsRouter.patch('/locations/:id', async (req: Request, res: Response) => {
     const updated = await db
       .update(locations)
       .set({ ...plan.columns, updated_at: new Date() })
-      .where(and(eq(locations.id, id), eq(locations.user_id, req.userId)))
+      .where(and(eq(locations.id, row.id), eq(locations.user_id, req.userId)))
       .returning()
     const saved = updated[0]
     if (!saved) {
@@ -305,25 +291,9 @@ locationsRouter.patch('/locations/:id', async (req: Request, res: Response) => {
 })
 
 locationsRouter.get('/locations/:id', async (req: Request, res: Response) => {
-  const id = routeParam(req, 'id')
-  if (!id || !isUuid(id)) {
-    const response: ApiResponse<null> = { data: null, error: 'Location not found', status: 404 }
-    res.status(404).json(response)
-    return
-  }
-
   try {
-    const rows = await db
-      .select()
-      .from(locations)
-      .where(and(eq(locations.id, id), eq(locations.user_id, req.userId)))
-      .limit(1)
-    const row = rows[0]
-    if (!row) {
-      const response: ApiResponse<null> = { data: null, error: 'Location not found', status: 404 }
-      res.status(404).json(response)
-      return
-    }
+    const row = await ownedLocation(req, res, 'id')
+    if (row === null) return
     const response: ApiResponse<Location> = { data: mapLocation(row), error: null, status: 200 }
     res.status(200).json(response)
   } catch (err) {

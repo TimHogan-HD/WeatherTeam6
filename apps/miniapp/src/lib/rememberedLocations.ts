@@ -10,7 +10,7 @@ import type { Location } from '@weatherteam6/types'
  * refetches straight away, and a crag screen seeded from the list cache
  * (`useLocation`) never sees a remembered row.
  *
- * Forgotten whenever the token goes (`App.tsx`), for the same reason the query
+ * Forgotten whenever the token changes (`sessionCache.ts`), for the same reason the query
  * cache is cleared there: a second person signing in on the same device must
  * not see the first one's crags. Storage can throw or come back empty, as in
  * `authToken.ts`; either way the list simply loads as it did before.

@@ -2,6 +2,7 @@ import { useRef, type CSSProperties } from 'react'
 import { colorsV2, radius, spacing } from '@weatherteam6/design/tokens'
 import { typeV2 } from '../theme/tokens.css.js'
 import { TEXT_EDGE, bareButton, row, stack } from '../theme/styles.js'
+import { rovingTab } from '../lib/rovingTabs.js'
 import { ChevronLeftIcon } from './Icons.js'
 import { FeedbackButton } from './FeedbackButton.js'
 import { SelectionIndicator, useSelectedRect } from './SelectionIndicator.js'
@@ -140,6 +141,7 @@ export function BackLink({ onBack, label }: { onBack: () => void; label: string 
 function TabRow<T extends string>({ tabs }: { tabs: NonNullable<DetailHeaderProps<T>['tabs']> }) {
   const rowRef = useRef<HTMLDivElement>(null)
   const rect = useSelectedRect(rowRef, '[aria-selected="true"]', tabs.active)
+  const values = tabs.options.map((o) => o.value)
   return (
     <div
       ref={rowRef}
@@ -162,6 +164,7 @@ function TabRow<T extends string>({ tabs }: { tabs: NonNullable<DetailHeaderProp
             role="tab"
             aria-selected={selected}
             {...(selected ? { 'aria-controls': tabs.panelId } : {})}
+            {...rovingTab(values, option.value, tabs.active, tabs.onChange)}
             onClick={() => tabs.onChange(option.value)}
             style={{
               ...bareButton,

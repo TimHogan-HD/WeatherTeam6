@@ -3,7 +3,7 @@
  * half the test suite cannot reach.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:conditions
  *
  * Why a script rather than a test: vitest mocks `fetch` and never opens a
@@ -61,7 +61,8 @@
 // Runtime imports are deferred into run(): `../db/index.js` throws at import
 // time when DATABASE_URL is unset, which would pre-empt the friendly message.
 
-import { knownScoreLimits, type ReadingField, type ReadingsSummary } from '@weatherteam6/types'
+import { requireCheckDatabase } from './checkDatabase.js'
+import { knownScoreLimits, placeClockOf, wallHourAt, type ReadingField, type ReadingsSummary } from '@weatherteam6/types'
 // Type-only, so it is erased at compile time and does not pull `db` in at
 // import time — the reason every other import here is deferred into run().
 
@@ -104,12 +105,7 @@ function printableStrings(summary: ReadingsSummary): string[] {
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error('DATABASE_URL is not set. Set it in your shell, not in a .env file:')
-    console.error('  $env:DATABASE_URL = "<Neon pooled connection string>"')
-    process.exitCode = 1
-    return
-  }
+  await requireCheckDatabase()
 
   const { db } = await import('../db/index.js')
   const { locations, weatherAlerts } = await import('../db/schema.js')
@@ -180,7 +176,7 @@ async function run(): Promise<void> {
               lon: parseNumericRequired(location.lon),
               elevation_m: parseNumeric(location.elevation_m),
             },
-            { allModels: false, now, scoring },
+            { now, scoring },
           ).catch((err: unknown) => {
             // The route catches here too — a failed hourly run must not cost
             // the reader the weather. The difference is that the route renders
@@ -208,7 +204,7 @@ async function run(): Promise<void> {
         ? NOT_A_CRAG_READINGS
         : series === null
           ? READINGS_UNAVAILABLE
-          : toConditionsReadings(series, localDateString(now, series.utc_offset_seconds), now)
+          : toConditionsReadings(series, localDateString(now, placeClockOf(series)), now)
 
     return { readings, series, activeAlerts }
   }
@@ -230,7 +226,7 @@ async function run(): Promise<void> {
   info('unavailable_reason', readings.unavailable_reason ?? '(none)')
   info('utc_offset_seconds', String(readings.utc_offset_seconds))
   info('checked_at', readings.checked_at ?? '(none)')
-  info('sky_today', series === null ? '(no series)' : (skyToday(series, localDateString(new Date(), series.utc_offset_seconds)) ?? '(none)'))
+  info('sky_today', series === null ? '(no series)' : (skyToday(series, localDateString(new Date(), placeClockOf(series))) ?? '(none)'))
 
   check(
     'the gather produced readings rather than a named absence',
@@ -334,7 +330,7 @@ async function run(): Promise<void> {
   const summary = summarizeReadings({
     reading: readings.now,
     window,
-    utcOffsetSeconds: readings.utc_offset_seconds,
+    utcOffsetSeconds: placeClockOf(readings),
     unavailableReason: readings.unavailable_reason,
   })
 
@@ -392,22 +388,20 @@ async function run(): Promise<void> {
   // offset and then formatted on UTC would pass the first alone.
   if (series !== null) {
     check(
-      'the readings carry the run\'s own offset, not one borrowed from elsewhere',
-      readings.utc_offset_seconds === series.utc_offset_seconds,
+      'the readings carry the run\'s own clock, not one borrowed from elsewhere',
+      readings.utc_offset_seconds === series.utc_offset_seconds && readings.time_zone === series.time_zone,
       `readings ${String(readings.utc_offset_seconds)} vs run ${String(series.utc_offset_seconds)}`,
     )
   }
   if (window !== null) {
-    const localHour = new Date(
-      Date.parse(window.from) + readings.utc_offset_seconds * 1000,
-    ).getUTCHours()
+    const localHour = wallHourAt(Date.parse(window.from), placeClockOf(readings))
     info('window starts at, local', `${String(localHour)}:00`)
 
     check(
       'the window field is rendered against the readings\' own offset',
       summary.window !== null &&
-        summary.window.value === windowValue(window, readings.utc_offset_seconds),
-      `field "${summary.window?.value ?? '(none)'}" vs offset render "${windowValue(window, readings.utc_offset_seconds)}"`,
+        summary.window.value === windowValue(window, placeClockOf(readings)),
+      `field "${summary.window?.value ?? '(none)'}" vs offset render "${windowValue(window, placeClockOf(readings))}"`,
     )
 
     // Asserted on `formatLocalHour` rather than on the window's *value*, and
@@ -419,9 +413,9 @@ async function run(): Promise<void> {
     if (readings.utc_offset_seconds !== 0) {
       check(
         'an instant on that clock is not the UTC one (#33)',
-        formatLocalHour(window.from, readings.utc_offset_seconds) !==
+        formatLocalHour(window.from, placeClockOf(readings)) !==
           formatLocalHour(window.from, 0),
-        `local ${formatLocalHour(window.from, readings.utc_offset_seconds) ?? '(unparseable)'} vs UTC ${formatLocalHour(window.from, 0) ?? '(unparseable)'}`,
+        `local ${formatLocalHour(window.from, placeClockOf(readings)) ?? '(unparseable)'} vs UTC ${formatLocalHour(window.from, 0) ?? '(unparseable)'}`,
       )
     } else {
       info('clock check', 'skipped — this location really is on UTC')
@@ -443,7 +437,7 @@ async function run(): Promise<void> {
     const placeSummary = summarizeReadings({
       reading: placeGather.readings.now,
       window: placeGather.readings.today?.window ?? null,
-      utcOffsetSeconds: placeGather.readings.utc_offset_seconds,
+      utcOffsetSeconds: placeClockOf(placeGather.readings),
       unavailableReason: placeGather.readings.unavailable_reason,
     })
     check(

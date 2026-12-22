@@ -26,7 +26,8 @@ and most accurately, and the top and bottom edges least accurately. So:
   its targets should stay generous.
 - **A destructive action confirms the removal or offers an undo** (Vercel guidelines).
   `Remove location` already does: it sits beside `Check this forecast` and `Edit crag`, and
-  asks for a second tap (`Tap again to remove`, `LocationDetail.tsx`).
+  asks for a second tap (`Tap again to remove`). A new one uses `hooks/useSecondTap.ts`,
+  which ignores a double tap and stops asking after a few seconds.
 
 ## 2. Feel
 
@@ -102,7 +103,7 @@ misses most problems in inline styles. A clean result here says little.
 ## 5. Candidates on the current screens
 
 Built on 2026-10-01, from the owner's picks: tabular figures, taller location tabs, the
-sliding tab underline and day-chip fill, the growing Measurements panel, the calmer pill,
+sliding tab underline and day-chip fill, the growing Measurements panel (since removed), the calmer pill,
 the press shrink, pull-to-refresh with the scores' freshness, and a changed score rolling.
 Still open, to show as variants (§6):
 

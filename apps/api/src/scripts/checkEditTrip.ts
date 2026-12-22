@@ -2,7 +2,7 @@
  * Acceptance check for `PATCH /trips/:tripId`.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:edit-trip
  *
  * Why a script: the edit is one transaction across `trips`, `trip_locations`
@@ -19,6 +19,7 @@
  * `checkDeleteTrip.ts`.
  */
 
+import { requireCheckDatabase } from './checkDatabase.js'
 import type { ApiResponse, Location, Trip } from '@weatherteam6/types'
 
 const PORT = 3097
@@ -73,10 +74,7 @@ async function call<T>(
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error('\nMissing DATABASE_URL — the Neon pooled connection string.\n')
-    process.exit(2)
-  }
+  await requireCheckDatabase()
   process.env['API_SHARED_SECRET'] = SECRET
   process.env['AUTH_TOKEN_SECRET'] = TOKEN_SECRET
   process.env['LOG_LEVEL'] ??= 'warn'
@@ -104,6 +102,7 @@ async function run(): Promise<void> {
   const cragIds: string[] = []
   let tripId: string | null = null
   let secondTripId: string | null = null
+  let longTripId: string | null = null
   let otherUserId: string | null = null
   let otherCragId: string | null = null
 
@@ -229,6 +228,34 @@ async function run(): Promise<void> {
     console.log('\nRefusals')
     const backwards = await call<null>('PATCH', `/trips/${tripId}`, { endDate: '2026-10-01' })
     check('an end before the saved start is 400', backwards.status === 400, `got ${backwards.status}`)
+
+    // 60 days, both ends counted: 8 October to 6 December.
+    const long = (endDate: string) =>
+      call<Trip>('POST', '/trips', { name: `${NAME_PREFIX} long`, startDate: '2026-10-08', endDate, cragIds: [a] })
+    const tooLong = await long('2026-12-07')
+    check('creating a 61 day trip is 400', tooLong.status === 400, `got ${tooLong.status}`)
+    const atLimit = await long('2026-12-06')
+    longTripId = atLimit.payload.data?.id ?? null
+    check('a 60 day trip is saved', atLimit.status === 201, `got ${atLimit.status}`)
+    const grown = await call<null>('PATCH', `/trips/${longTripId}`, { endDate: '2026-12-07' })
+    check('moving one end past 60 days is 400', grown.status === 400, `got ${grown.status}`)
+
+    // One saved before the limit existed: 100 days.
+    await db.update(trips).set({ end_date: '2027-01-15' }).where(eq(trips.id, longTripId ?? STRANGER_ID))
+    const edit = (body: unknown) => call<Trip>('PATCH', `/trips/${longTripId}`, body)
+    const edits = [
+      await edit({ name: `${NAME_PREFIX} long renamed` }),
+      await edit({ startDate: '2026-10-09', endDate: '2027-01-16' }),
+      await edit({ endDate: '2027-01-10' }),
+    ]
+    check(
+      'a longer trip saved before the limit can be renamed, moved and shortened',
+      edits.every((r) => r.status === 200),
+      edits.map((r) => r.status).join(', '),
+    )
+    const lengthened = await edit({ endDate: '2027-01-11' })
+    check('but not lengthened', lengthened.status === 400, `got ${lengthened.status}`)
+
     const empty = await call<null>('PATCH', `/trips/${tripId}`, { cragIds: [] })
     check('an empty crag list is 400', empty.status === 400, `got ${empty.status}`)
     const unknown = await call<null>('PATCH', `/trips/${tripId}`, { notes: 'x' })
@@ -275,6 +302,10 @@ async function run(): Promise<void> {
       if (secondTripId !== null) {
         const res = await call<null>('DELETE', `/trips/${secondTripId}`)
         if (res.status !== 200) console.log(`  COULD NOT DELETE the second trip: ${res.status}`)
+      }
+      if (longTripId !== null) {
+        const res = await call<null>('DELETE', `/trips/${longTripId}`)
+        if (res.status !== 200) console.log(`  COULD NOT DELETE the long trip: ${res.status}`)
       }
       for (const id of cragIds) await deleteLocationCascade(id, process.env['DEFAULT_USER_ID'] ?? '')
       if (otherCragId !== null && otherUserId !== null) await deleteLocationCascade(otherCragId, otherUserId)

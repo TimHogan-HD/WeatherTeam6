@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm run bundle",
+  "buildCommand": "npm run migrations:applied && npm run bundle",
   "outputDirectory": "public",
   "git": { "deploymentEnabled": { "*": false, "**": false, "main": true, "production": true } },
   "ignoreCommand": "[ -n \"$VERCEL_GIT_PREVIOUS_SHA\" ] && git diff --quiet \"$VERCEL_GIT_PREVIOUS_SHA\" HEAD -- . ../../packages ../../package.json ../../package-lock.json || exit 1",

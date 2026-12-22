@@ -1,4 +1,4 @@
-import { solarPosition } from '@weatherteam6/types'
+import { solarPosition, zoneOffsetAt } from '@weatherteam6/types'
 
 /**
  * Sunrise and sunset for the Crag tab's sun dial (WT6 UI Fix mockup, owner
@@ -39,27 +39,6 @@ export function daylightOn(ymd: string, lat: number, lon: number, utcOffsetSecon
     prev = now
   }
   return riseMin === null || setMin === null ? null : { riseMin, setMin }
-}
-
-/** Seconds to add to `t` for the wall clock in `timeZone`; null for a zone Intl does not know. */
-function zoneOffsetAt(t: number, timeZone: string): number | null {
-  try {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: 'numeric',
-      second: 'numeric',
-      hourCycle: 'h23',
-    }).formatToParts(t)
-    const n = (type: string) => Number(parts.find((p) => p.type === type)?.value)
-    const wall = Date.UTC(n('year'), n('month') - 1, n('day'), n('hour'), n('minute'), n('second'))
-    return Number.isFinite(wall) ? Math.round((wall - Math.floor(t / 1000) * 1000) / 1000) : null
-  } catch {
-    return null
-  }
 }
 
 /**

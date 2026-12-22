@@ -74,6 +74,24 @@ const cases = [
   ['redirect into .env', PRE, bash('echo "SECRET=1" > .env'), BLOCK, '.env.example'],
   ['append into .env', PRE, bash('echo "SECRET=1" >> .env'), BLOCK],
   ['tee into .env', PRE, bash('echo x | tee .env'), BLOCK],
+  ['tee -a into .env', PRE, bash('echo x | tee -a .env'), BLOCK],
+  ['redirect into a .env in another directory', PRE, bash('echo x > apps/api/.env'), BLOCK],
+  ['redirect into a quoted .env path', PRE, bash('echo x > "$PWD/.env"'), BLOCK],
+  ['redirect into a partly quoted .env path', PRE, bash('echo x > "$PWD"/apps/api/.env'), BLOCK],
+  ['redirect into .env.local', PRE, bash('echo x > .env.local'), BLOCK],
+  ['copy the example to .env', PRE, bash('cp .env.example .env'), BLOCK],
+  ['copy to .env before another command', PRE, bash('cp .env.example apps/api/.env && npm run dev'), BLOCK],
+  ['copy to .env, errors hidden', PRE, bash('cp .env.example .env 2>/dev/null || true'), BLOCK],
+  ['copy to .env, output merged', PRE, bash('cp .env.example .env 2>&1'), BLOCK],
+  ['copy to .env, then a comment', PRE, bash('cp .env.example apps/api/.env # local'), BLOCK],
+  ['copy to .env, then a comment with an apostrophe', PRE, bash("cp .env.example .env # the owner's copy"), BLOCK],
+  ['copy to .env after a first-line comment', PRE, bash("# the owner's example\ncp .env.example .env && echo 'done'"), BLOCK],
+  ['copy to .env from a quoted path with &', PRE, bash('cp "R&D/env.sample" apps/api/.env'), BLOCK],
+  ['copy to .env in the background', PRE, bash('cp .env.example .env & npm run dev'), BLOCK],
+  ['touch .env', PRE, bash('touch apps/api/.env'), BLOCK],
+  ['Write to .env.local', PRE, write('/repo/apps/miniapp/.env.local'), BLOCK],
+  ['drizzle-kit@latest push', PRE, bash('npx drizzle-kit@latest push'), BLOCK],
+  ['drizzle-kit push behind a flag', PRE, bash('npx drizzle-kit --config drizzle.config.ts push'), BLOCK],
   ['Write to .env', PRE, write('c:/Users/Tim/code/weatherteam6/.env'), BLOCK, '.env.example'],
   ['Edit .env (posix path)', PRE, edit('/repo/.env'), BLOCK],
   ['Write a migration .sql', PRE, write('apps/api/drizzle/0003_add_col.sql'), BLOCK, 'db:generate'],
@@ -85,6 +103,12 @@ const cases = [
   ['PS DROP TABLE', PRE, ps('psql -c "DROP TABLE users"'), BLOCK, 'DROP'],
   ['PS Set-Content .env', PRE, ps('Set-Content .env "SECRET=1"'), BLOCK, '.env.example'],
   ['PS redirect into .env', PRE, ps('"SECRET=1" > .env'), BLOCK],
+  ['PS Set-Content into another directory', PRE, ps('Set-Content -Path apps\\api\\.env -Value "SECRET=1"'), BLOCK],
+  ['PS Set-Content .env.local', PRE, ps('Set-Content .env.local "SECRET=1"'), BLOCK],
+  ['PS Copy-Item to .env', PRE, ps('Copy-Item .env.example .env'), BLOCK],
+  ['PS Copy-Item -Destination .env', PRE, ps('Copy-Item -Path .env.example -Destination apps/api/.env -Force'), BLOCK],
+  ['PS Copy-Item to .env, errors hidden', PRE, ps('Copy-Item .env.example .env 2>$null'), BLOCK],
+  ['PS drizzle-kit@latest push', PRE, ps('npx drizzle-kit@latest push'), BLOCK],
   ['PS drizzle-kit push', PRE, ps('npx drizzle-kit push'), BLOCK],
 
   // ---- must allow (regression guards against over-blocking) -------------
@@ -96,6 +120,12 @@ const cases = [
   ['rm -f without -r', PRE, bash('rm -f ./tmp.txt'), ALLOW],
   ['separate rm -r and rm -f', PRE, bash('rm -r a && rm -f b'), ALLOW],
   ['Write to .env.example', PRE, write('.env.example'), ALLOW],
+  ['redirect into a nested .env.example', PRE, bash('echo "KEY=" >> apps/api/.env.example'), ALLOW],
+  ['copying .env.example elsewhere, errors hidden', PRE, bash('cp .env.example /tmp/keys.txt 2>/dev/null &'), ALLOW],
+  ['reading .env.example into another file', PRE, bash('cp .env.example /tmp/keys.txt'), ALLOW],
+  ['a command that only names .env', PRE, bash('ls -la .env; git check-ignore .env'), ALLOW],
+  ['a file whose name only contains .env', PRE, bash('echo x > src/env.ts && cat .envrc > /tmp/x'), ALLOW],
+  ['drizzle-kit generate, then git push', PRE, bash('npx drizzle-kit@latest generate && git push'), ALLOW],
   ['redirect into .env.example', PRE, bash('echo "KEY=" > .env.example'), ALLOW],
   ['Write a normal file', PRE, write('apps/api/src/lib/http.ts'), ALLOW],
   ['Write schema.ts', PRE, write('apps/api/src/db/schema.ts'), ALLOW],
@@ -254,8 +284,11 @@ const gateCases = [
       ['scope: a force-push past the reviewed commit is full', scope({ isAncestor: () => false }), { ...FULL, since: null }],
       ['scope: ready_for_review is full', scope({ action: 'ready_for_review' }), { ...FULL, since: null }],
       ['scope: a Dependabot PR is a light full review', scope({ comments: [], author: 'dependabot[bot]' }), { ...LIGHT, since: null }],
-      ['scope: a docs-only PR is a light full review', scope({ comments: [], changedFiles: ['CLAUDE.md', 'docs/images/a.png'] }), { ...LIGHT, since: null }],
-      ['scope: one code file keeps Opus', scope({ comments: [], changedFiles: ['CLAUDE.md', 'apps/api/src/app.ts'] }), { ...FULL, since: null }],
+      ['scope: a docs-only PR is a light full review', scope({ comments: [], changedFiles: ['README.md', 'docs/images/a.png'] }), { ...LIGHT, since: null }],
+      ['scope: a change to CLAUDE.md keeps Opus', scope({ comments: [], changedFiles: ['CLAUDE.md'] }), { ...FULL, since: null }],
+      ['scope: a change to a rule file keeps Opus', scope({ comments: [], changedFiles: ['README.md', '.claude/rules/scoring.md'] }), { ...FULL, since: null }],
+      ['scope: a change to a nested CLAUDE.md keeps Opus', scope({ comments: [], changedFiles: ['apps/api/CLAUDE.md'] }), { ...FULL, since: null }],
+      ['scope: one code file keeps Opus', scope({ comments: [], changedFiles: ['README.md', 'apps/api/src/app.ts'] }), { ...FULL, since: null }],
       ['scope: an unreadable diff keeps Opus', scope({ comments: [], changedFiles: [] }), { ...FULL, since: null }],
       ['scope: unknown files keep Opus', scope({ comments: [], changedFiles: null }), { ...FULL, since: null }],
       ['scope: a Dependabot push after a review is still incremental', scope({ author: 'dependabot[bot]' }), { ...INCREMENTAL, since: OLD }],
@@ -428,7 +461,7 @@ for (const [name, actual, expected] of gateCases) {
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync, readFileSync, readdirSync, utimesSync } from 'node:fs'
 
 /** How many settings.json-coverage assertions ran; set by the meta block below. */
-let metaCoverageCount = 0
+let metaCoverageCount
 import { tmpdir } from 'node:os'
 
 function g(cwd, ...args) {
@@ -481,7 +514,7 @@ const inDir = (payload, cwd) => ({ ...payload, cwd })
 const gitScenarios = [
   [
     'Stop: clean and synced on main allows the turn to end',
-    (w) => {},
+    () => {},
     STOP,
     {},
     ALLOW,
@@ -705,7 +738,7 @@ const gitScenarios = [
   ],
   [
     'PreToolUse: git commit on the default branch is blocked',
-    (w) => {},
+    () => {},
     PRE,
     bash('git commit -m "x"'),
     BLOCK,
@@ -721,7 +754,7 @@ const gitScenarios = [
   ],
   [
     'PreToolUse: git commit --amend on the default branch is still blocked',
-    (w) => {},
+    () => {},
     PRE,
     bash('git commit --amend --no-edit'),
     BLOCK,
@@ -789,7 +822,7 @@ const gitScenarios = [
   // ---- PowerShell commits are checked too ----------------------------------
   [
     'PreToolUse: a PowerShell commit on the default branch is blocked',
-    (w) => {},
+    () => {},
     PRE,
     powershell('git commit -m "x"'),
     BLOCK,
@@ -965,7 +998,52 @@ const sessionScenarios = [
   ],
 ]
 
-for (const [name, setup, assertion, extra] of sessionScenarios) {
+/**
+ * A `gh` that answers the two Actions endpoints a session could ask: the CI
+ * workflow's last run on main is red, and a newer run of another workflow is
+ * green. Everything else fails, as `gh` does with no network. POSIX only:
+ * Node on Windows will not run a shell script by name.
+ */
+function fakeGh(ciRun, newestRun) {
+  const dir = mkdtempSync(join(tmpdir(), 'wt6-gh-'))
+  const reply = (run) => JSON.stringify({ workflow_runs: [run] })
+  writeFileSync(
+    join(dir, 'gh'),
+    `#!/bin/sh\ncase "$*" in\n  *actions/workflows/ci.yml/runs*) echo '${reply(ciRun)}' ;;\n` +
+      `  *actions/runs*) echo '${reply(newestRun)}' ;;\n  *) exit 1 ;;\nesac\n`,
+    { mode: 0o755 },
+  )
+  return dir
+}
+const ghRun = (conclusion, title) => ({ status: 'completed', conclusion, display_title: title, html_url: 'https://x/1' })
+
+if (process.platform !== 'win32') {
+  sessionScenarios.push(
+    [
+      'SessionStart: a red ci on main shows even under a newer green run of another workflow',
+      (w) => withClaudeDir(w),
+      (out) => {
+        const ctx = JSON.parse(out).hookSpecificOutput.additionalContext
+        return ctx.includes('CI on main is FAILURE') && ctx.includes('the broken one') ? null : 'did not report the red ci run'
+      },
+      {},
+      () => fakeGh(ghRun('failure', 'the broken one'), ghRun('success', 'nightly')),
+    ],
+    [
+      'SessionStart: a green ci on main is not blamed for another workflow failing',
+      (w) => withClaudeDir(w),
+      (out) => {
+        const ctx = JSON.parse(out).hookSpecificOutput.additionalContext
+        return ctx.includes('CI on main: green') ? null : 'did not report ci as green'
+      },
+      {},
+      () => fakeGh(ghRun('success', 'fine'), ghRun('failure', 'nightly')),
+    ],
+  )
+}
+
+for (const [name, setup, assertion, extra, makeGh] of sessionScenarios) {
+  const ghDir = makeGh ? makeGh() : null
   const { root, work } = makeRepo()
   try {
     setup(work)
@@ -973,6 +1051,7 @@ for (const [name, setup, assertion, extra] of sessionScenarios) {
       cwd: work,
       input: JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', ...extra }),
       encoding: 'utf8',
+      ...(ghDir === null ? {} : { env: { ...process.env, PATH: `${ghDir}:${process.env.PATH}` } }),
     })
     let problem = null
     if (r.status !== ALLOW) problem = 'exited ' + r.status + ', must always exit 0'
@@ -993,6 +1072,7 @@ for (const [name, setup, assertion, extra] of sessionScenarios) {
       console.log('          ' + problem)
     }
   } finally {
+    if (ghDir !== null) rmSync(ghDir, { recursive: true, force: true })
     rmSync(root, { recursive: true, force: true })
   }
 }

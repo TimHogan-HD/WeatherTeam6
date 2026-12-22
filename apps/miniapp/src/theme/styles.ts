@@ -1,21 +1,18 @@
 import type { CSSProperties } from 'react'
 import { colors, colorsV2, components, radius, spacing } from '@weatherteam6/design/tokens'
-import { boxStyle, textStyle, typeV2, withOpacity } from './tokens.css.js'
+import { boxStyle, typeV2, withOpacity } from './tokens.css.js'
 import { glassCard } from './glass.js'
 
 /**
  * The `components` entries this app actually uses, converted per-entry.
  *
  * §0a says to audit `components` entry by entry rather than converting the
- * whole object, because several entries mix text and box properties. This is
- * that audit: every entry below was checked against `boxStyle`'s or
- * `textStyle`'s key set, and the converters throw rather than silently drop an
- * unmapped property, so a new token property surfaces here as an error.
+ * whole object, because an entry may mix text and box properties. This is that
+ * audit: `boxStyle` throws rather than silently drop an unmapped property, so a
+ * new token property surfaces here as an error.
  */
 
 export const card: CSSProperties = boxStyle(components.card)
-export const btnPrimary: CSSProperties = boxStyle(components.btnPrimary)
-export const btnPrimaryText: CSSProperties = textStyle(components.btnPrimaryText)
 
 /**
  * The alert surface. The palette has `goodTint`, `fairTint` and `sunTint` but
@@ -80,7 +77,7 @@ export const fieldV2: CSSProperties = {
   boxSizing: 'border-box',
   padding: `${spacing.cellPad}px ${spacing.listGapLg}px`,
   backgroundColor: colorsV2.surface,
-  ...hairline(colorsV2.line),
+  ...hairline(colorsV2.fieldLine),
   borderRadius: `${radius.chipMd}px`,
   colorScheme: 'dark',
 }
@@ -133,6 +130,19 @@ export function toneColors(tone: ToneName, surface: 'pill' | 'badge') {
     label: withOpacity(ink, 0.75),
     value: ink,
   }
+}
+
+/** Off screen but read aloud: a line, a heading or a status only a screen reader needs. */
+export const visuallyHidden: CSSProperties = {
+  position: 'absolute',
+  width: '1px',
+  height: '1px',
+  margin: '-1px',
+  padding: 0,
+  overflow: 'hidden',
+  clipPath: 'inset(50%)',
+  whiteSpace: 'nowrap',
+  border: 0,
 }
 
 /** Vertical rhythm helpers. Values come from `spacing`; nothing here invents one. */

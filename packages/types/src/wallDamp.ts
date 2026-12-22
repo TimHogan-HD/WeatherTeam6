@@ -12,6 +12,7 @@
  * where someone asked for it, and why each check from Report there is evidence.
  */
 import { CLIMB_HOURS_DEFAULT, type ClimbHours } from './preferences.js'
+import { wallTimeAt, type UtcOffset } from './placeClock.js'
 import { SCORE_MODEL_FACTS } from './readingsCopy.js'
 import { cToFDelta } from './units.js'
 
@@ -98,11 +99,10 @@ export type DampDay = {
 
 type MarginHour = { valid_at: string; shade_margin_c?: number | null }
 
-/** The crag's local date and clock hour of an instant, from the readings' own offset. */
-function localOf(validAt: string, utcOffsetSeconds: number): { date: string; hour: number } | null {
-  const t = Date.parse(validAt)
-  if (!Number.isFinite(t)) return null
-  const local = new Date(t + utcOffsetSeconds * 1000)
+/** The crag's local date and clock hour of an instant, from the readings' own clock. */
+function localOf(validAt: string, utcOffsetSeconds: UtcOffset): { date: string; hour: number } | null {
+  const local = wallTimeAt(Date.parse(validAt), utcOffsetSeconds)
+  if (local === null) return null
   return { date: local.toISOString().slice(0, 10), hour: local.getUTCHours() }
 }
 
@@ -119,7 +119,7 @@ function localOf(validAt: string, utcOffsetSeconds: number): { date: string; hou
 export function dampDay(
   hours: readonly MarginHour[],
   localDate: string,
-  utcOffsetSeconds: number,
+  utcOffsetSeconds: UtcOffset,
   climb: ClimbHours = CLIMB_HOURS_DEFAULT,
 ): DampDay {
   const byHour = new Map<number, MarginHour>()

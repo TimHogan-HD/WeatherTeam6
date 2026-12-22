@@ -62,21 +62,14 @@
 import type {
   ConditionsWindow,
   HourlyReading,
-  HourlySample,
   ReadingsUnavailableReason,
   RockLevel,
   RockReading,
   ScoreLimit,
 } from './hourly.js';
 import { clock12 } from './clock.js';
-import { modelName, openMeteoModels } from './conditionsCopy.js';
-import {
-  EM_DASH,
-  cToFDelta,
-  formatPrecipIn,
-  formatTempF,
-  formatWindMph,
-} from './units.js';
+import { wallHourAt, type UtcOffset } from './placeClock.js';
+import { modelName } from './conditionsCopy.js';
 
 /** How far from `now` an hour may be and still be called the current conditions. */
 export const CURRENT_HOUR_TOLERANCE_MS = 90 * 60_000;
@@ -143,12 +136,17 @@ export type ReadingField = {
 
 /** The rock reading's name. A property, like *Humidity* — not the subject, *Rock*. */
 export const DRYNESS_LABEL = 'Dryness';
+/** Said wherever the drying table's hours print, on screen and read aloud: they are nobody's measurement (UX-05). */
+export const DRYING_HOURS_CAVEAT = 'Climbers’ rules of thumb: nobody has measured them.';
 /** The derived number's name. Third and last, by the phase's design. */
 export const SCORE_LABEL = 'Score';
 /** The day's window. Not a reading of *now*, which is why it is not in `readingFields`. */
 export const WINDOW_LABEL = 'Good hours';
-/** What is holding the score down (issue #218). Shown with the score and never without it. */
-export const HELD_BACK_LABEL = 'Score breakdown';
+/**
+ * The Today tab's card on what is holding the score down (issue #218), the score
+ * after it: `Why it is 58`. How the score works names the card by the same words.
+ */
+export const WHY_TITLE = 'Why it is';
 
 export const SCORE_LIMIT_LABELS: Record<ScoreLimit, string> = {
   wet_rock: 'Wet rock',
@@ -196,6 +194,14 @@ export const SCORE_MODEL_FACTS = {
   /** An hour with rain or snow falling scores at most this: one under the Good line (owner, 2026-12-16). Rain from `fallingRainInPerHour` scores 0. */
   fallingMaxScore: 59,
 } as const;
+
+/**
+ * The local hour from which today has no score, on the default climbing hours:
+ * the last `dayRunHours`-hour run loses its first hour then. An hour is the one
+ * that starts at its time, so a last climbing hour of 6 PM runs to 7.
+ * `hourlyReadings.test.ts` holds it to the minute.
+ */
+export const TODAY_SCORE_ENDS_HOUR = SCORE_MODEL_FACTS.dayLastHour - SCORE_MODEL_FACTS.dayRunHours + 2;
 
 /** The reader's temperature range in °F, or null while it is not known. */
 export type RangeF = { low: number; high: number } | null;
@@ -284,12 +290,11 @@ export function fieldLine(field: ReadingField): string {
  * offset degrades to UTC rather than producing an `Invalid Date`, matching
  * `localDateString`.
  */
-export function formatLocalHour(validAt: string, utcOffsetSeconds: number): string | null {
+export function formatLocalHour(validAt: string, utcOffsetSeconds: UtcOffset): string | null {
   const t = Date.parse(validAt);
   if (!Number.isFinite(t)) return null;
-  const offset = Number.isFinite(utcOffsetSeconds) ? utcOffsetSeconds : 0;
-  const local = new Date(t + offset * 1000);
-  return clock12(local.getUTCHours(), 'compact');
+  const hour = wallHourAt(t, utcOffsetSeconds) ?? new Date(t).getUTCHours();
+  return clock12(hour, 'compact');
 }
 
 /**
@@ -317,7 +322,7 @@ const FULL_DAY_HOURS = 24;
  */
 export function windowValue(
   window: ConditionsWindow | null,
-  utcOffsetSeconds: number,
+  utcOffsetSeconds: UtcOffset,
 ): string {
   if (window === null) return 'None';
   if (window.hours >= FULL_DAY_HOURS) return 'All day';
@@ -380,7 +385,7 @@ export type ReadingsSummaryInput = {
   /** The day's best contiguous run, for the window field. */
   window: ConditionsWindow | null;
   /** The location's own offset, for the window's clock times. */
-  utcOffsetSeconds: number;
+  utcOffsetSeconds: UtcOffset;
   /** Set when there are no readings at all; `reading` and `window` are then null. */
   unavailableReason: ReadingsUnavailableReason | null;
   /**
@@ -412,8 +417,7 @@ export type ReadingsSummary = {
   /** The bare score, for a surface that draws rather than writes it. */
   score: number | null;
   /**
-   * What is holding the score down, from `heldBackFields`, set under
-   * `HELD_BACK_LABEL`. `null` with the score, and when the API did not send
+   * What is holding the score down, from `heldBackFields`. `null` with the score, and when the API did not send
    * the order.
    */
   heldBack: ReadingField[] | null;
@@ -497,116 +501,6 @@ export function summarizeReadings(input: ReadingsSummaryInput): ReadingsSummary 
   };
 }
 
-/* ───────────────────────────────────────────────────────────────────────────
- * The measurements disclosure
- * ──────────────────────────────────────────────────────────────────────────*/
-
-/**
- * **What the gauges above were read off, behind a control the reader opens.**
- *
- * Two jobs, and the second is the one that made it worth building:
- *
- * - **It makes a reading checkable.** A bare grade is an estimate with no
- *   working shown; `Temperature 72°F · Humidity 41% · Dew point 47°F` is the
- *   weather a climber can check against their own skin and their own morning.
- *   A reader who disagrees with the gauge can now see *why* it says what it
- *   says, which is the only correction loop this app has until the feedback
- *   button (#143).
- * - **It is where the caveats live.** `UNRECORDED_ASPECT_NOTE` is a
- *   fragment by the owner's 2026-09-21 decision —
- *   the gauges are terse and a paragraph under them reads as a report. The
- *   explanation did not stop being owed to the reader; it moved here, where
- *   opening the panel is the reader asking for it.
- *
- * ## The rule this panel exists to obey
- *
- * **A figure is named with the model that produced it, and the two halves are
- * not necessarily the same model.** The air columns come from
- * `HourlySeries.model`, chosen by measured coverage; the rock figures come from
- * `HourlyReadings.model`, which is always `THERMAL_MODEL` because irradiance is
- * never pooled (issue #155). They agree at most points and must not be assumed
- * to — attributing one model's numbers to another is `defect-patterns.md` §3,
- * and this is the one surface that prints both at once. `sharedSource` is how a
- * panel says it once when they do agree without ever claiming they must.
- *
- * ## What may not appear here
- *
- * **No 0-1 factor, ever.** The friction reading's last step is a guess nobody
- * has measured, and the quarantine is that words and ordering reach a screen
- * while magnitudes do not (`sweatBalance.ts`). Everything below is either a
- * weather field from a forecast model or a derived quantity with a named bias —
- * `t_surface_c` and `condensation_margin_c` are explicitly renderable for that
- * reason, and `HourlyConditions.diagnostics` is explicitly not.
- */
-
-/** The control that opens the disclosure. */
-export const MEASUREMENTS_LABEL = 'Measurements';
-
-/** The air around the crag — a forecast model's own weather columns. */
-export const AIR_GROUP_LABEL = 'Air';
-/** The wall — derived quantities, and the group note says they are derived. */
-export const ROCK_GROUP_LABEL = 'Rock';
-
-export const GUSTS_LABEL = 'Gusts';
-/**
- * **"Past hour", not "this hour", and the wording is the storage convention.**
- * Precipitation is stamped at the end of the hour it fell in, so the sample
- * covering now describes the hour *before* its timestamp — the same rule that
- * decides which slot a rain bar is drawn in. "Rain now" would move every
- * shower an hour later in the reader's head.
- */
-export const RAIN_PAST_HOUR_LABEL = 'Rain (last hour)';
-export const ROCK_TEMPERATURE_LABEL = 'Rock temperature';
-export const DEW_POINT_MARGIN_LABEL = 'Rock vs dew point';
-
-/**
- * What says the friction reading is an estimate — once, in the disclosure, not under every gauge.
- *
- * It names the inputs — which is what the fragment used to say and no longer
- * does — and then says plainly where the estimate stops being physics. That
- * last sentence is the quarantine in the reader's own words: everything up to
- * skin wettedness is standard physics with published values, and the step from
- * there to grip is a judgement no study supports.
- */
-export const FRICTION_MECHANISM = 'Friction is an estimate based on air temperature and dew point.';
-
-/**
- * The mechanism behind `UNRECORDED_ASPECT_NOTE`.
- *
- * **Deliberately not an upper bound**, for the same reason the fragment is not:
- * those hours use unscaled horizontal irradiance, which reads a vertical wall
- * hot under a high sun — but a sun-facing wall under a low winter sun can
- * exceed horizontal. "Usually reads warm" is what the data supports; "at most
- * this warm" is not.
- */
-export const UNRECORDED_ASPECT_MECHANISM =
-  'Wall direction not set, so sunny hours may read warm.';
-
-/**
- * What the rock group is.
- *
- * **Required wherever a rock temperature is printed.** It is the most
- * instrument-looking figure on the panel and nothing measures it: no thermometer
- * is on any wall, and the number is a sol-air temperature computed from the
- * forecast. Printing `126°F` beside `Temperature 84°F` without this line invites
- * a reader to treat the first as an observation.
- */
-export const ROCK_TEMPERATURE_MECHANISM = 'Rock temperature is calculated from sun, air and wind.';
-
-/**
- * Where the drying clock's rain came from.
- *
- * **Required wherever a dryness reading shows**, because the rain behind it is
- * not the rock figures' model: it is the median of several (issue
- * #209), and the rain chart beside it draws the ensemble. Without this line a
- * reader who sees rain on the chart and `Dryness: Dry` above it has no way to
- * learn the two read different forecasts.
- */
-export function dryingRainMechanism(models: readonly string[]): string {
-  const names = [...new Set(models.map(modelName))];
-  return `Rain: ${nameList(names)}.`;
-}
-
 /** `GFS, ECMWF and ICON`. */
 function nameList(names: readonly string[]): string {
   return names.length === 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
@@ -622,177 +516,4 @@ export function recentPrecipSource(models: readonly string[] | undefined, radar?
   if (models === undefined || models.length === 0) return null;
   const names = [...new Set(models.map(modelName))];
   return `From ${nameList(names)} forecasts${radar === true ? ', checked against NOAA radar' : ''}.`;
-}
-
-/**
- * One model, named the way the sources footer names a set of them.
- *
- * `null` in, `null` out: a response that did not say which model answered is
- * left unattributed rather than given a plausible name.
- */
-export function modelSourceLabel(model: string | null): string | null {
-  return model === null ? null : openMeteoModels([model]);
-}
-
-/**
- * How far the wall sits from its dew point, in the direction that decides
- * whether it is condensing.
- *
- * **The conversion is `cToFDelta`, not `cToF`.** This is an interval, and
- * `formatTempF` would add the scale's 32 — putting a comfortable `36°F above`
- * on a wall two degrees from wet.
- *
- * A margin that rounds to zero reads `at the dew point` rather than `0°F below`,
- * which looks like a rendering fault. Within half a degree of the line, which
- * way it falls is below the resolution of a modelled figure.
- */
-export function dewPointMarginValue(marginC: number | null): string | null {
-  if (marginC === null) return null;
-  const f = Math.round(cToFDelta(marginC));
-  if (f === 0) return 'same';
-  return f > 0 ? `${f}°F warmer` : `${Math.abs(f)}°F colder`;
-}
-
-/** The weather fields the disclosure reads. A `HourlySample` satisfies it. */
-export type MeasuredHour = Pick<
-  HourlySample,
-  'temp_c' | 'dewpoint_c' | 'humidity_pct' | 'wind_kmh' | 'wind_gust_kmh' | 'precip_mm'
->;
-
-/** One set of figures and the one source that produced all of them. */
-export type MeasurementGroup = {
-  /** What this group measures — `Air`, `Rock`. */
-  label: string;
-  /** Display-ready attribution, or `null` when the response did not name one. */
-  source: string | null;
-  fields: ReadingField[];
-};
-
-export type MeasurementsInput = {
-  /** The weather run's hour covering now. `null` when the run does not reach it. */
-  hour: MeasuredHour | null;
-  /** `HourlySeries.model` — the model `hour`'s columns came from. */
-  weatherModel: string | null;
-  /** The v2 reading for the same moment, for the derived quantities. */
-  reading: HourlyReading | null;
-  /** `ConditionsReadings.model` — **not necessarily** `weatherModel`. */
-  readingModel: string | null;
-  /** `ConditionsReadings.rain_models` — the drying clock's rain. Null when unnamed. */
-  rainModels: readonly string[] | null;
-};
-
-export type Measurements = {
-  /** Ordered: air first, because it is what the reader can check against. */
-  groups: MeasurementGroup[];
-  /**
-   * The one source behind every group, when they share one — so a panel prints
-   * it once instead of repeating a model name against each half.
-   *
-   * **`null` whenever they differ or one is unnamed**, and then each group
-   * carries its own. That is the whole of the attribution rule: agreement is
-   * derived from the response, never assumed.
-   */
-  sharedSource: string | null;
-  /** The mechanism behind each caveat the gauges above are carrying. Sentences. */
-  notes: string[];
-};
-
-/** The gust, only when there is one worth naming. */
-function gustValue(hour: MeasuredHour): string | null {
-  const { wind_gust_kmh: gust, wind_kmh: wind } = hour;
-  // A gust at or below the sustained wind is not a gust, and printing
-  // `Gusts 9 mph` beside `9 mph` reads as a fault rather than as calm air.
-  if (gust === null || wind === null || gust <= wind) return null;
-  return formatWindMph(gust);
-}
-
-type Entry = { label: string; value: string; present: boolean };
-
-/**
- * A group, or `null` when **nothing in it was measured**.
- *
- * The two halves of that rule are deliberate and they disagree with each other
- * on purpose. A group with *something* in it keeps its em dashes: these are
- * measurements, and a gap between two real figures is information — it says the
- * model answered for this hour and had nothing for that field. A group with
- * *nothing* in it is a row of dashes measuring nothing, which reads as a broken
- * panel; it is omitted, exactly as the readings row is when neither reading
- * could be taken.
- */
-function measuredGroup(
-  label: string,
-  source: string | null,
-  entries: readonly Entry[],
-): MeasurementGroup | null {
-  if (!entries.some((e) => e.present)) return null;
-  return { label, source, fields: entries.map((e) => ({ label: e.label, value: e.value })) };
-}
-
-/**
- * Everything the disclosure shows, assembled in one place so the panel is a
- * renderer rather than a second copy of these rules.
- *
- * Pure, and outside the component, because the Mini App's tests run in `node`
- * with no DOM: the branch that omits an unmeasured group, the one that decides
- * whether the two models can be named once, and the sign of the dew-point
- * margin are all reachable here and none of them would be through a click.
- */
-export function measurements(input: MeasurementsInput): Measurements {
-  const { hour, weatherModel, reading, readingModel, rainModels } = input;
-
-  const groups: MeasurementGroup[] = [];
-
-  // Only what the card above does not already print: its temperature, wind,
-  // humidity and dew point are this same hour of this same run.
-  if (hour !== null) {
-    const gust = gustValue(hour);
-    const air = measuredGroup(AIR_GROUP_LABEL, modelSourceLabel(weatherModel), [
-      ...(gust === null ? [] : [{ label: GUSTS_LABEL, value: gust, present: true }]),
-      {
-        label: RAIN_PAST_HOUR_LABEL,
-        value: formatPrecipIn(hour.precip_mm),
-        present: hour.precip_mm !== null,
-      },
-    ]);
-    if (air !== null) groups.push(air);
-  }
-
-  if (reading !== null) {
-    const margin = dewPointMarginValue(reading.condensation_margin_c);
-    const rock = measuredGroup(ROCK_GROUP_LABEL, modelSourceLabel(readingModel), [
-      // One rock temperature. `rock_sun_shade` rides on the response and
-      // renders nowhere: its warmest and coolest of eight walls belong only on
-      // a crag the owner has confirmed, and not on Overview (owner, 2026-10-05).
-      {
-        label: ROCK_TEMPERATURE_LABEL,
-        value: formatTempF(reading.t_surface_c),
-        present: reading.t_surface_c !== null,
-      },
-      {
-        label: DEW_POINT_MARGIN_LABEL,
-        value: margin ?? EM_DASH,
-        present: margin !== null,
-      },
-    ]);
-    if (rock !== null) groups.push(rock);
-  }
-
-  const first = groups[0]?.source ?? null;
-  const sharedSource =
-    first !== null && groups.every((g) => g.source === first) ? first : null;
-
-  // One sentence per caveat the gauges are actually carrying — the same
-  // conditions `summarizeReadings` uses for the fragments, so the panel cannot
-  // explain a caveat that is not on screen or leave one unexplained.
-  const notes: string[] = [];
-  if (reading?.rock != null && rainModels !== null && rainModels.length > 0) {
-    notes.push(dryingRainMechanism(rainModels));
-  }
-  if (reading?.friction != null) notes.push(FRICTION_MECHANISM);
-  if (reading?.rock?.qualified === false || reading?.friction?.qualified === false) {
-    notes.push(UNRECORDED_ASPECT_MECHANISM);
-  }
-  if (reading?.t_surface_c != null) notes.push(ROCK_TEMPERATURE_MECHANISM);
-
-  return { groups, sharedSource, notes };
 }

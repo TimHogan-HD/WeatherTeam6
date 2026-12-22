@@ -1,12 +1,10 @@
 import type {
   HourlyDay,
-  HourlyModel,
-  HourlyModelSample,
   HourlySample,
   HourlyReadings,
   HourlySeries,
 } from '@weatherteam6/types'
-import { precipKindOf } from '@weatherteam6/types'
+import { placeClock, precipKindOf, type UtcOffset } from '@weatherteam6/types'
 import { localDateString } from '../weather/openMeteo.js'
 import { THERMAL_MODEL, buildHourlyReadings, type RainRateNow } from './hourlyReadings.js'
 import { buildSkySeries } from './skySeries.js'
@@ -140,17 +138,13 @@ export function hrrrThrough(models: readonly ModelRun[]): Date | null {
  * The local calendar dates the window covers: the location's today, then the next
  * `WINDOW_DAYS - 1`.
  *
- * Derived by walking UTC days forward from the local midnight of today rather than by
- * string arithmetic on `YYYY-MM-DD`, so month and year rollover come from `Date` instead
- * of from hand-written modulo.
+ * Steps the calendar date itself, in UTC where every day is 24 hours. Stepping the
+ * instant would skip or repeat a date near midnight in a week the clocks change.
  */
-export function windowDates(now: Date, utcOffsetSeconds: number, days = WINDOW_DAYS): string[] {
-  const out: string[] = []
+export function windowDates(now: Date, utcOffsetSeconds: UtcOffset, days = WINDOW_DAYS): string[] {
+  const today = Date.parse(`${localDateString(now, utcOffsetSeconds)}T00:00:00Z`)
   const DAY_MS = 24 * 60 * 60 * 1000
-  for (let i = 0; i < days; i++) {
-    out.push(localDateString(new Date(now.getTime() + i * DAY_MS), utcOffsetSeconds))
-  }
-  return out
+  return Array.from({ length: days }, (_, i) => new Date(today + i * DAY_MS).toISOString().slice(0, 10))
 }
 
 /**
@@ -224,21 +218,6 @@ function toSample(
   }
 }
 
-function toModelSample(validAt: Date, det: RunHour | undefined): HourlyModelSample {
-  return {
-    valid_at: validAt.toISOString(),
-    temp_c: det?.temp_c ?? null,
-    dewpoint_c: det?.dewpoint_c ?? null,
-    humidity_pct: det?.humidity_pct ?? null,
-    precip_mm: det?.precip_mm ?? null,
-    wind_kmh: det?.wind_kmh ?? null,
-    wind_gust_kmh: det?.wind_gust_kmh ?? null,
-    wind_dir_deg: det?.wind_dir_deg ?? null,
-    cloud_pct: det?.cloud_pct ?? null,
-    pressure_hpa: det?.pressure_hpa ?? null,
-  }
-}
-
 /**
  * What a location that is not a crag gets. A frozen constant rather than a
  * literal at the call site, so the three fields cannot drift apart from the
@@ -258,8 +237,6 @@ export type BuildInput = {
   point: { lat: number; lon: number }
   deterministic: DeterministicRuns
   ensemble: EnsembleRuns
-  /** Whether to include every model that answered. `?models=all`. */
-  allModels: boolean
   now: Date
   /** NOAA radar rain at the crag for the drying clock (`loadRadarRain`); absent or null reads the models alone. */
   radarRain?: ReadonlyMap<number, number | null> | null
@@ -286,19 +263,17 @@ export type BuildInput = {
  * this is reachable from the test suite.
  */
 export function buildHourlySeries(input: BuildInput): HourlySeries {
-  const { locationId, deterministic, ensemble, allModels, now } = input
+  const { locationId, deterministic, ensemble, now } = input
 
-  // Bucket by the deterministic batch's offset when there *is* one, and fall back to the
+  // Bucket by the deterministic batch's clock when there *is* one, and fall back to the
   // ensemble's only when no model was stored at all.
   //
   // Keyed on `models.length`, not on the offset being truthy: `loadStoredDeterministic`
   // returns 0 for "no rows", and 0 is also the real offset of every location on UTC —
   // Iceland, Ghana, Britain in winter. A `||` here would silently take the ensemble's
   // offset for those, which is the same class of defect as a null rendering as a value.
-  const offset =
-    deterministic.models.length > 0
-      ? deterministic.utc_offset_seconds
-      : ensemble.utc_offset_seconds
+  const { utc_offset_seconds, time_zone } = deterministic.models.length > 0 ? deterministic : ensemble
+  const offset = placeClock(utc_offset_seconds, time_zone)
 
   const chosen = selectModelByCoverage(deterministic.models)
   const dates = windowDates(now, offset)
@@ -371,7 +346,8 @@ export function buildHourlySeries(input: BuildInput): HourlySeries {
 
   const series: HourlySeries = {
     location_id: locationId,
-    utc_offset_seconds: offset,
+    utc_offset_seconds,
+    time_zone,
     fetched_at: olderFetch(deterministic.fetched_at, ensemble.fetched_at)?.toISOString() ?? null,
     checked_at: olderFetch(deterministic.checked_at, ensemble.checked_at)?.toISOString() ?? null,
     model: chosen?.model ?? null,
@@ -387,29 +363,6 @@ export function buildHourlySeries(input: BuildInput): HourlySeries {
       lat: input.point.lat,
       lon: input.point.lon,
     }),
-  }
-
-  if (allModels) {
-    series.models = deterministic.models.map((m): HourlyModel => {
-      const byInstant = new Map<number, RunHour>()
-      for (const h of m.hours) byInstant.set(h.valid_at.getTime(), h)
-
-      let withData = 0
-      const modelHours = instants.map((t) => {
-        const h = byInstant.get(t)
-        if (h !== undefined && hourHasModelData(h)) withData++
-        return toModelSample(new Date(t), h)
-      })
-
-      return {
-        model: m.model,
-        probability_is_shared: m.probability_is_shared,
-        hours_with_data: withData,
-        fetched_at: m.fetched_at.toISOString(),
-        checked_at: m.checked_at.toISOString(),
-        hours: modelHours,
-      }
-    })
   }
 
   return series

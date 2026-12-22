@@ -5,8 +5,10 @@ import {
   summarizeReadings,
   type ConditionsWindow,
   type HourlyReading,
+  type HourlySample,
   type HourlySeries,
   type SkyCondition,
+  placeClockOf,
 } from '@weatherteam6/types'
 import { HOUR_MS } from '../components/charts/hourlySeries.js'
 import { dryHours } from './hourlyDay.js'
@@ -28,8 +30,9 @@ export type HourRow = {
   /** The hour's start, epoch ms: the stamp the instantaneous figures carry. */
   ms: number
   validAt: string
-  /** Ensemble median and its p10–p90, °F. */
+  /** The air the score reads (`hourAir`), °F: the figure Today prints for the hour. */
   tempF: number | null
+  /** Ensemble p10 and p90, °F: the likely range beside it, which the air can sit outside. */
   lowF: number | null
   highF: number | null
   /** The deterministic model's (`HourlySeries.model`). */
@@ -39,12 +42,12 @@ export type HourRow = {
   chancePct: number | null
   /** Ensemble mean for the hour, inches. */
   rainIn: number | null
-  /** Ensemble median, mph. */
+  /** The wind the score reads (`hourAir`), mph. */
   windMph: number | null
   /** Ensemble p10 and p90, mph: the wind chart's likely range. */
   windLowMph: number | null
   windHighMph: number | null
-  /** The deterministic gust, never below the median it sits over (`gustSeries`), mph. */
+  /** The same model's gust, never below the wind it sits over, mph. */
   gustMph: number | null
   /** Where the wind blows from, degrees. Deterministic. */
   windFromDeg: number | null
@@ -97,6 +100,19 @@ export function scaleTop(max: number, floor: number, steps: readonly number[]): 
   return steps.find((s) => s >= max) ?? Math.ceil(max)
 }
 
+/**
+ * **The one air and one wind any screen prints for an hour: the single model's
+ * the score is computed from** (`HourlySeries.model`; decision 6 of the
+ * 2026-12-22 audit). Hourly printed the ensemble's median until then, so one
+ * hour read two temperatures on two tabs, and neither tab's note said why.
+ *
+ * Never filled from the median where the model has no figure: that is a gap, as
+ * it is for the score.
+ */
+export function hourAir(h: Pick<HourlySample, 'temp_c' | 'wind_kmh'>): { tempF: number | null; windMph: number | null } {
+  return { tempF: round(f(h.temp_c)), windMph: round(mph(h.wind_kmh)) }
+}
+
 export function hourRows(
   series: HourlySeries,
   localDate: string,
@@ -129,7 +145,7 @@ export function hourRows(
     return summarizeReadings({
       reading,
       window: null,
-      utcOffsetSeconds: series.utc_offset_seconds,
+      utcOffsetSeconds: placeClockOf(series),
       unavailableReason: series.readings?.unavailable_reason ?? null,
     }).score
   }
@@ -142,24 +158,24 @@ export function hourRows(
     .map(({ h, ms }) => {
       const end = byMs.get(ms + HOUR_MS)
       const sun = sunByMs.get(ms + HOUR_MS)
-      const wind = mph(h.wind_kmh_p50)
-      const gustRaw = mph(h.wind_gust_kmh)
-      const gust = gustRaw === null || wind === null ? gustRaw : Math.max(gustRaw, wind)
+      const air = hourAir(h)
+      const gustRaw = round(mph(h.wind_gust_kmh))
+      const gust = gustRaw === null || air.windMph === null ? gustRaw : Math.max(gustRaw, air.windMph)
       const rainMm = end?.precip_mm_mean ?? null
       return {
         ms,
         validAt: h.valid_at,
-        tempF: round(f(h.temp_c_p50)),
+        tempF: air.tempF,
         lowF: round(f(h.temp_c_p10)),
         highF: round(f(h.temp_c_p90)),
         humidityPct: round(h.humidity_pct),
         dewF: round(f(h.dewpoint_c)),
         chancePct: round(end?.precip_chance_pct ?? null),
         rainIn: rainMm === null ? null : mmToIn(rainMm),
-        windMph: round(wind),
+        windMph: air.windMph,
         windLowMph: round(mph(h.wind_kmh_p10)),
         windHighMph: round(mph(h.wind_kmh_p90)),
-        gustMph: round(gust),
+        gustMph: gust,
         windFromDeg: h.wind_dir_deg ?? null,
         // Night is `daylight: false`, said as a word; no minutes figure stands in for it.
         sunMin: sun === undefined || !sun.daylight ? null : round(sun.sun_min),
@@ -174,8 +190,9 @@ export function hourRows(
   const ends = rows.map((r) => byMs.get(r.ms + HOUR_MS))
   const dry = ends.every((e) => e !== undefined) && dryHours(ends.filter((e) => e !== undefined))
 
-  const lows = rows.map((r) => r.lowF ?? r.tempF).filter((v): v is number => v !== null)
-  const highs = rows.map((r) => r.highF ?? r.tempF).filter((v): v is number => v !== null)
+  // The air can sit outside the ensemble's range, so the scale spans both.
+  const lows = rows.flatMap((r) => [r.lowF, r.tempF]).filter((v): v is number => v !== null)
+  const highs = rows.flatMap((r) => [r.highF, r.tempF]).filter((v): v is number => v !== null)
   const maxRain = Math.max(0, ...rows.map((r) => r.rainIn ?? 0))
   const maxWind = Math.max(0, ...rows.map((r) => r.gustMph ?? r.windMph ?? 0))
 
@@ -187,7 +204,7 @@ export function hourRows(
     const summary = summarizeReadings({
       reading: day?.best ?? null,
       window: day?.window ?? null,
-      utcOffsetSeconds: series.utc_offset_seconds,
+      utcOffsetSeconds: placeClockOf(series),
       unavailableReason: series.readings?.unavailable_reason ?? null,
     })
     const w = day?.window ?? null

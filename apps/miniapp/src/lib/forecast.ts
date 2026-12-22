@@ -1,5 +1,5 @@
 import type { ForecastSnapshot, WeatherAlert } from '@weatherteam6/types'
-import { clock12, hour12, isSevereAlert, meridiem } from '@weatherteam6/types'
+import { clock12, hour12, isSevereAlert, meridiem, type UtcOffset, wallTimeAt } from '@weatherteam6/types'
 
 /**
  * The row for today, or `null` when the feed starts at tomorrow.
@@ -64,22 +64,10 @@ function parseIsoDate(isoDate: string): Date | null {
   return new Date(Date.UTC(year, month - 1, day))
 }
 
-/** `Tue Aug 25`, formatted in UTC to match the bucket the date came from. */
-export function formatForecastDate(isoDate: string): string {
-  const date = parseIsoDate(isoDate)
-  if (date === null) return isoDate
-  return date.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  })
-}
-
 /**
  * `Tue` — the chart's x-axis tick, where the full date would not fit.
  *
- * Same UTC reading as `formatForecastDate`: `local_date` is the *location's*
+ * Read as UTC: `local_date` is the *location's*
  * calendar day, already decided by the server, and re-reading it in the
  * viewer's timezone is how a date shifts by one (issue #33).
  */
@@ -87,6 +75,16 @@ export function formatWeekday(isoDate: string): string {
   const date = parseIsoDate(isoDate)
   if (date === null) return isoDate
   return date.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })
+}
+
+/**
+ * Whether the warnings on screen have to be called unknown: the last check
+ * failed and none is held. A warning already held stays up, dated by the
+ * screen's `DataAge` line, but an **empty** list from before a failed check is
+ * never read as no warnings (defect class 2).
+ */
+export function alertsFailed(query: { data: readonly WeatherAlert[] | undefined; isError: boolean }): boolean {
+  return query.isError && (query.data === undefined || query.data.length === 0)
 }
 
 /**
@@ -132,23 +130,20 @@ const DAY_MS = 24 * 60 * 60 * 1000
  */
 export function alertUntil(
   ends: string | null | undefined,
-  utcOffsetSeconds: number | null,
+  utcOffsetSeconds: UtcOffset | null,
   now: number,
 ): string | null {
-  if (ends == null || utcOffsetSeconds === null || !Number.isFinite(utcOffsetSeconds) || !Number.isFinite(now)) {
-    return null
-  }
+  if (ends == null || utcOffsetSeconds === null) return null
   const at = Date.parse(ends)
-  if (!Number.isFinite(at)) return null
-
-  const shift = utcOffsetSeconds * 1000
-  const local = new Date(at + shift)
+  const local = wallTimeAt(at, utcOffsetSeconds)
+  const localNow = wallTimeAt(now, utcOffsetSeconds)
+  if (local === null || localNow === null) return null
   const h = local.getUTCHours()
   const m = local.getUTCMinutes()
   const time = m === 0 ? clock12(h, 'upper') : `${hour12(h)}:${String(m).padStart(2, '0')}${meridiem(h, 'upper')}`
 
-  const dayOf = (t: number): number => Math.floor((t + shift) / DAY_MS)
-  const daysAhead = dayOf(at) - dayOf(now)
+  const dayOf = (wall: Date): number => Math.floor(wall.getTime() / DAY_MS)
+  const daysAhead = dayOf(local) - dayOf(localNow)
   const day =
     daysAhead === 0
       ? ''

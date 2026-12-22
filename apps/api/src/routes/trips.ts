@@ -14,12 +14,14 @@ import {
 } from '../db/schema.js'
 import { MAX_NAME_LENGTH, describeError, isIsoDate, isUuid, sendServerError, routeParam } from '../lib/http.js'
 import { logger } from '../lib/logger.js'
+import { ownedTrip } from '../lib/owned.js'
 import { fetchOutlook, type Outlook } from '../lib/weather/ensembleOutlook.js'
 import { summarizeTripOutlook } from '../lib/trips/tripOutlook.js'
 import {
   localDateAt,
   tripDateList,
   tripDayLookBacks,
+  trendPointSpans,
   tripDayTrends,
   withCheckIns,
   withGaugeDays,
@@ -31,7 +33,7 @@ import { nearestGauge } from '../lib/weather/asosGauge.js'
 import { nearestVolunteerGauges, shiftDate } from '../lib/weather/cocorahsGauge.js'
 import { MAX_TRIP_LOCATIONS, parseTripPatch, updateTrip } from '../lib/trips/updateTrip.js'
 import { climbHourColumns, isTripClimbHours, tripClimbHours } from '../lib/trips/tripClimbHours.js'
-import { parseNumeric, parseNumericRequired } from '@weatherteam6/types'
+import { TRIP_TOO_LONG, parseNumeric, parseNumericRequired, tripTooLong } from '@weatherteam6/types'
 import type { ApiResponse, Trip, TripLocation, CreateTripInput, TripOutlook, TripSummary, TripTrend } from '@weatherteam6/types'
 
 export const tripsRouter = Router()
@@ -119,6 +121,12 @@ tripsRouter.post('/trips', async (req: Request, res: Response) => {
     return
   }
 
+  if (tripTooLong({ startDate, endDate })) {
+    const response: ApiResponse<null> = { data: null, error: TRIP_TOO_LONG, status: 400 }
+    res.status(400).json(response)
+    return
+  }
+
   // Despite the name these are location ids, and every one must be the
   // caller's own. Without this check a trip could hold another user's
   // location, and GET /trips/:tripId/forecast would then compute and return
@@ -131,6 +139,10 @@ tripsRouter.post('/trips', async (req: Request, res: Response) => {
         .select({ id: locations.id })
         .from(locations)
         .where(and(inArray(locations.id, locationIds), eq(locations.user_id, req.userId)))
+        // Held to the commit, so a crag deleted meanwhile is a 404 here, not a
+        // foreign-key 500 on the insert below. In id order, as `updateTrip` does.
+        .orderBy(asc(locations.id))
+        .for('key share')
       if (owned.length !== locationIds.length) return null
 
       const tripRows = await tx
@@ -173,25 +185,10 @@ tripsRouter.post('/trips', async (req: Request, res: Response) => {
 })
 
 tripsRouter.get('/trips/:tripId', async (req: Request, res: Response) => {
-  const tripId = routeParam(req, 'tripId')
-  if (!tripId || !isUuid(tripId)) {
-    const response: ApiResponse<null> = { data: null, error: 'Trip not found', status: 404 }
-    res.status(404).json(response)
-    return
-  }
-
   try {
-    const rows = await db
-      .select()
-      .from(trips)
-      .where(and(eq(trips.id, tripId), eq(trips.user_id, req.userId)))
-
-    const tripRow = rows[0]
-    if (!tripRow) {
-      const response: ApiResponse<null> = { data: null, error: 'Trip not found', status: 404 }
-      res.status(404).json(response)
-      return
-    }
+    const tripRow = await ownedTrip(req, res)
+    if (tripRow === null) return
+    const tripId = tripRow.id
 
     const locRows = await db
       .select()
@@ -235,6 +232,8 @@ tripsRouter.patch('/trips/:tripId', async (req: Request, res: Response) => {
     const [status, error] =
       result.status === 'bad_dates'
         ? [400, 'The trip ends before it starts']
+        : result.status === 'too_long'
+        ? [400, TRIP_TOO_LONG]
         : result.status === 'location_not_found'
           ? [404, 'Location not found']
           : [404, 'Trip not found']
@@ -268,6 +267,9 @@ tripsRouter.delete('/trips/:tripId', async (req: Request, res: Response) => {
         .from(trips)
         .where(and(eq(trips.id, tripId), eq(trips.user_id, req.userId)))
         .limit(1)
+        // Locked first: a row the recorder or another edit is adding to the
+        // trip then lands before the deletes, which clear it, or finds no trip.
+        .for('update')
 
       if (!owned[0]) return []
 
@@ -294,26 +296,10 @@ tripsRouter.delete('/trips/:tripId', async (req: Request, res: Response) => {
 })
 
 tripsRouter.get('/trips/:tripId/forecast', async (req: Request, res: Response) => {
-  const tripId = routeParam(req, 'tripId')
-  if (!tripId || !isUuid(tripId)) {
-    const response: ApiResponse<null> = { data: null, error: 'Trip not found', status: 404 }
-    res.status(404).json(response)
-    return
-  }
-
   try {
-    // Verify trip belongs to the requesting user
-    const tripRows = await db
-      .select({ id: trips.id, start_date: trips.start_date, end_date: trips.end_date })
-      .from(trips)
-      .where(and(eq(trips.id, tripId), eq(trips.user_id, req.userId)))
-
-    const tripRow = tripRows[0]
-    if (!tripRow) {
-      const response: ApiResponse<null> = { data: null, error: 'Trip not found', status: 404 }
-      res.status(404).json(response)
-      return
-    }
+    const tripRow = await ownedTrip(req, res)
+    if (tripRow === null) return
+    const tripId = tripRow.id
 
     const locRows = await db
       .select()
@@ -384,24 +370,10 @@ tripsRouter.get('/trips/:tripId/forecast', async (req: Request, res: Response) =
 })
 
 tripsRouter.get('/trips/:tripId/trend', async (req: Request, res: Response) => {
-  const tripId = routeParam(req, 'tripId')
-  if (!tripId || !isUuid(tripId)) {
-    const response: ApiResponse<null> = { data: null, error: 'Trip not found', status: 404 }
-    res.status(404).json(response)
-    return
-  }
-
   try {
-    const tripRows = await db
-      .select({ start_date: trips.start_date, end_date: trips.end_date })
-      .from(trips)
-      .where(and(eq(trips.id, tripId), eq(trips.user_id, req.userId)))
-    const tripRow = tripRows[0]
-    if (!tripRow) {
-      const response: ApiResponse<null> = { data: null, error: 'Trip not found', status: 404 }
-      res.status(404).json(response)
-      return
-    }
+    const tripRow = await ownedTrip(req, res)
+    if (tripRow === null) return
+    const tripId = tripRow.id
 
     // The trip's locations that are still the caller's own, as the forecast route reads them.
     const owned = await db
@@ -440,21 +412,25 @@ tripsRouter.get('/trips/:tripId/trend', async (req: Request, res: Response) => {
 
     const dates = tripDateList(tripRow.start_date, tripRow.end_date)
 
-    const data: TripTrend[] = locationIds.map((locationId) => ({
-      locationId,
-      points: points
-        .filter((p) => p.location_id === locationId)
-        .map((p) => ({
-          recorded_at: p.recorded_at.toISOString(),
-          mean_mm: p.mean_mm,
-          p10_mm: p.p10_mm,
-          p90_mm: p.p90_mm,
-          days_covered: p.days_covered,
-          trip_days: p.trip_days,
-          high_c_max: p.high_c_max,
-        })),
-      days: tripDayTrends({ dates, records: dayRecords.filter((r) => r.location_id === locationId) }),
-    }))
+    const data: TripTrend[] = locationIds.map((locationId) => {
+      const records = dayRecords.filter((r) => r.location_id === locationId)
+      return {
+        locationId,
+        points: points
+          .filter((p) => p.location_id === locationId)
+          .map((p) => ({
+            recorded_at: p.recorded_at.toISOString(),
+            mean_mm: p.mean_mm,
+            p10_mm: p.p10_mm,
+            p90_mm: p.p90_mm,
+            days_covered: p.days_covered,
+            trip_days: p.trip_days,
+            high_c_max: p.high_c_max,
+            ...trendPointSpans(p, records),
+          })),
+        days: tripDayTrends({ dates, records }),
+      }
+    })
 
     const response: ApiResponse<TripTrend[]> = { data, error: null, status: 200 }
     res.status(200).json(response)
@@ -464,24 +440,10 @@ tripsRouter.get('/trips/:tripId/trend', async (req: Request, res: Response) => {
 })
 
 tripsRouter.get('/trips/:tripId/summary', async (req: Request, res: Response) => {
-  const tripId = routeParam(req, 'tripId')
-  if (!tripId || !isUuid(tripId)) {
-    const response: ApiResponse<null> = { data: null, error: 'Trip not found', status: 404 }
-    res.status(404).json(response)
-    return
-  }
-
   try {
-    const tripRows = await db
-      .select({ start_date: trips.start_date, end_date: trips.end_date })
-      .from(trips)
-      .where(and(eq(trips.id, tripId), eq(trips.user_id, req.userId)))
-    const tripRow = tripRows[0]
-    if (!tripRow) {
-      const response: ApiResponse<null> = { data: null, error: 'Trip not found', status: 404 }
-      res.status(404).json(response)
-      return
-    }
+    const tripRow = await ownedTrip(req, res)
+    if (tripRow === null) return
+    const tripId = tripRow.id
 
     // The trip's locations that are still the caller's own, as the forecast route reads them.
     const owned = await db

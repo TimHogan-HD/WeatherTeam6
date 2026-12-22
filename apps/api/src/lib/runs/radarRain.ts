@@ -1,10 +1,12 @@
 import { and, eq, gte, inArray, lt, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { locations, radarRainHours } from '../../db/schema.js'
+import { batchReads } from '../batchReads.js'
 import { describeError } from '../http.js'
 import { logger } from '../logger.js'
 import { fetchQpeHour, inMrmsGrid, publishedQpeHours } from '../weather/mrmsQpe.js'
 import type { LatLon } from '../weather/mrmsGrib.js'
+import { FETCH_BUDGET_MS, MIN_ATTEMPT_MS } from '../weather/openMeteo.js'
 import { TRAILING_DAYS } from './deterministicFetch.js'
 import { radarKeyFor } from './pointKey.js'
 
@@ -31,7 +33,7 @@ export type RadarCollectResult = {
   hoursStored: number
   /** Hours whose file was listed but could not be fetched or read; the next run retries them. */
   hoursFailed: string[]
-  /** Hours still missing after this run (published but over `RADAR_FILES_PER_RUN`). */
+  /** Hours published but not asked for: over `RADAR_FILES_PER_RUN`, or left when the run's time was spent. */
   hoursRemaining: number
   /** True when S3's listing failed, so nothing was fetched. Never read as "nothing published". */
   listingFailed: boolean
@@ -50,8 +52,13 @@ export type RadarCollectResult = {
  * Idempotent: rows upsert on `(cell_key, valid_at)`, so an overlapping or
  * retried run rewrites the same values. The prune runs after the writes and
  * is caught on its own, so it can never cost a run its rows.
+ *
+ * The listing and every batch share one `FETCH_BUDGET_MS`, because they run in
+ * turn inside the function's 60 s. A batch with no time left is not started;
+ * its hours are counted in `hoursRemaining` and the next run fetches them.
  */
 export async function collectRadarRain(now: Date = new Date()): Promise<RadarCollectResult> {
+  const deadline = Date.now() + FETCH_BUDGET_MS
   const saved = await db
     .select({ lat: locations.lat, lon: locations.lon })
     .from(locations)
@@ -84,7 +91,7 @@ export async function collectRadarRain(now: Date = new Date()): Promise<RadarCol
     const cellsAt = new Map<number, number>()
     for (const r of stored) cellsAt.set(r.valid_at.getTime(), (cellsAt.get(r.valid_at.getTime()) ?? 0) + 1)
 
-    const published = await publishedQpeHours(from, to)
+    const published = await publishedQpeHours(from, to, deadline)
     if (published === null) {
       result.listingFailed = true
     } else {
@@ -93,9 +100,13 @@ export async function collectRadarRain(now: Date = new Date()): Promise<RadarCol
       result.hoursRemaining = missing.length - batch.length
 
       for (let i = 0; i < batch.length; i += CONCURRENCY) {
+        if (deadline - Date.now() < MIN_ATTEMPT_MS) {
+          result.hoursRemaining += batch.length - i
+          break
+        }
         const settled = await Promise.allSettled(
           batch.slice(i, i + CONCURRENCY).map(async (t) => {
-            const values = await fetchQpeHour(new Date(t), points)
+            const values = await fetchQpeHour(new Date(t), points, deadline)
             if (values === null) throw new Error('unreadable')
             await db
               .insert(radarRainHours)
@@ -133,6 +144,19 @@ export async function collectRadarRain(now: Date = new Date()): Promise<RadarCol
   return result
 }
 
+const storedRadarHours = batchReads(async (cellKeys, at) => {
+  const rows = await db
+    .select({ cell_key: radarRainHours.cell_key, valid_at: radarRainHours.valid_at, precip_mm: radarRainHours.precip_mm })
+    .from(radarRainHours)
+    .where(and(inArray(radarRainHours.cell_key, cellKeys), gte(radarRainHours.valid_at, new Date(at))))
+  const byCell = new Map<string, Map<number, number | null>>()
+  for (const r of rows) {
+    const cell = byCell.get(r.cell_key) ?? new Map<number, number | null>()
+    byCell.set(r.cell_key, cell.set(r.valid_at.getTime(), r.precip_mm))
+  }
+  return byCell
+})
+
 /**
  * The stored radar rain at a place, keyed by the hour's end in epoch ms, or
  * **null when the place is outside the grid or the read failed**. Either way
@@ -142,16 +166,8 @@ export async function collectRadarRain(now: Date = new Date()): Promise<RadarCol
 export async function loadRadarRain(p: LatLon, now: Date = new Date()): Promise<ReadonlyMap<number, number | null> | null> {
   if (!Number.isFinite(p.lat) || !Number.isFinite(p.lon) || !inMrmsGrid(p)) return null
   try {
-    const rows = await db
-      .select({ valid_at: radarRainHours.valid_at, precip_mm: radarRainHours.precip_mm })
-      .from(radarRainHours)
-      .where(
-        and(
-          eq(radarRainHours.cell_key, radarKeyFor(p)),
-          gte(radarRainHours.valid_at, new Date(now.getTime() - RADAR_RETENTION_MS)),
-        ),
-      )
-    return new Map(rows.map((r) => [r.valid_at.getTime(), r.precip_mm]))
+    // A cell with no rows is an empty map, not null: the read worked and nothing is stored.
+    return (await storedRadarHours(radarKeyFor(p), now.getTime() - RADAR_RETENTION_MS)) ?? new Map()
   } catch (err) {
     logger.warn({ err: describeError(err) }, '[radarRain] read failed; models only')
     return null

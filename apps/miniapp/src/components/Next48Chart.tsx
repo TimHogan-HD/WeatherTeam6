@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { colorsV2 } from '@weatherteam6/design/tokens'
-import { EM_DASH, formatPrecipIn, mmToIn, spanPrecipNoun, type HourlySample } from '@weatherteam6/types'
+import { EM_DASH, formatPrecipIn, mmToIn, spanPrecipNoun, type HourlySample, type UtcOffset, wallDateAt, localMidnight } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
 import { formatLocalHour } from '../lib/format.js'
 import { HOUR_MS, next48Figures } from '../lib/next48.js'
@@ -8,8 +8,9 @@ import { weekdayOf } from '../lib/precipHistory.js'
 import { bleed } from './charts/DayCharts.js'
 import { barPath } from './charts/DayStrip.js'
 import { chartColorsV2 } from './charts/chartStyle.js'
-import { LABEL_FONT, Label, LiquidFrame, ScaleFigure, runsOf, scale, timeAxis } from './charts/liquid.js'
+import { LABEL_FONT, LABEL_SIZE, Label, LiquidFrame, ScaleFigure, runsOf, scale, timeAxis } from './charts/liquid.js'
 import { WIDEST } from './Steady.js'
+import { useLabelUnits } from '../hooks/useLabelUnits.js'
 
 /**
  * The Precip tab's next 48 hours (WT6 UI Fix mockup, owner 2026-12-06,
@@ -39,7 +40,8 @@ const H = 200 + HEAD
 const CHANCE_TOP = 20 + HEAD
 const CHANCE_BASE = 104 + HEAD
 const RAIN_BASE = 176 + HEAD
-/** Narrower than this, a day's pill is drawn without its name. */
+/** A day name's size in its pill, and the pill too narrow to hold one at that size. */
+const DAY_NAME = 12
 const DAY_NAME_MIN_W = 28
 const RAIN_H = 44
 
@@ -67,10 +69,11 @@ export function Next48Chart({
 }: {
   /** The next 48 hours, from `hoursAhead`. */
   hours: readonly HourlySample[]
-  utcOffsetSeconds: number
+  utcOffsetSeconds: UtcOffset
   nowMs: number
 }) {
   const [readMs, setReadMs] = useState<number | null>(null)
+  const units = useLabelUnits()
   const pts = hours
     .map((h) => ({ h, t: Date.parse(h.valid_at) }))
     .filter((p) => Number.isFinite(p.t))
@@ -81,13 +84,14 @@ export function Next48Chart({
   }
 
   const figures = next48Figures(hours)
-  const local = (ms: number) => new Date(ms + utcOffsetSeconds * 1000).toISOString().slice(0, 10)
+  const dayName = units(DAY_NAME)
+  const local = (ms: number) => wallDateAt(ms, utcOffsetSeconds) ?? ''
   /** `Mon 3 PM`: the hour a stamp ends, named by its start. */
   const hourName = (stampMs: number) => `${weekdayOf(local(stampMs - HOUR_MS))} ${formatLocalHour(stampMs - HOUR_MS, utcOffsetSeconds) ?? ''}`.trim()
 
   const wettest = figures.wettestMm ?? 0
   const topMm = Math.max(HOUR_FLOOR_MM, wettest)
-  const axis = timeAxis(first.t - HOUR_MS, last.t, { left: 0, right: 4 })
+  const axis = timeAxis(first.t - HOUR_MS, last.t, { left: 0, right: 4 }, units(LABEL_SIZE))
   const yC = scale(0, 100, CHANCE_BASE, CHANCE_TOP)
   const yR = scale(0, topMm, RAIN_BASE, RAIN_BASE - RAIN_H)
   // An hour is read by its start, as Hourly's rows are (`snap="floor"`): the line
@@ -111,10 +115,15 @@ export function Next48Chart({
 
   // The local days the window touches, split at each midnight it crosses.
   // Counted on the clock, not found among the hours, so a missing hour cannot hide one.
-  const DAY_MS = 24 * HOUR_MS
-  const offMs = utcOffsetSeconds * 1000
   const midnights: number[] = []
-  for (let m = Math.floor((axis.fromMs + offMs) / DAY_MS + 1) * DAY_MS - offMs; m < axis.toMs; m += DAY_MS) midnights.push(m)
+  const firstDay = Date.parse(`${local(axis.fromMs)}T00:00:00Z`)
+  for (let day = 1; ; day++) {
+    // Dates are stepped, not hours: a clock-change day is 23 or 25 hours long.
+    const date = new Date(firstDay + day * 24 * HOUR_MS)
+    const at = Number.isFinite(date.getTime()) ? localMidnight(date.toISOString().slice(0, 10), utcOffsetSeconds) : null
+    if (at === null || at >= axis.toMs) break
+    midnights.push(at)
+  }
   const bounds = [axis.fromMs, ...midnights, axis.toMs]
   const days = bounds.slice(0, -1).map((a, i) => ({ a, b: bounds[i + 1] ?? a, name: weekdayOf(local(a)) }))
 
@@ -158,8 +167,8 @@ export function Next48Chart({
             return (
               <g key={d.a}>
                 <rect x={x0} y={0} width={Math.max(0, x1 - x0)} height={DAY_ROW} rx={DAY_ROW / 2} fill={colorsV2.raised} />
-                {x1 - x0 < DAY_NAME_MIN_W ? null : (
-                  <text x={x0 + 8} y={13} fontFamily={LABEL_FONT} fontSize={12} fontWeight={700} fill={colorsV2.txt1}>
+                {x1 - x0 < (DAY_NAME_MIN_W * dayName) / DAY_NAME ? null : (
+                  <text x={x0 + 8} y={DAY_ROW / 2 + dayName / 3} fontFamily={LABEL_FONT} fontSize={dayName} fontWeight={700} fill={colorsV2.txt1}>
                     {d.name}
                   </text>
                 )}

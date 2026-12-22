@@ -6,9 +6,9 @@ import type { ConditionsReadings, RockLevel } from './hourly.js'
 import type { ClimbHours } from './preferences.js'
 import type { SkyDaySummary } from './sky.js'
 
-export * from './scoreComponents.js'
 export * from './units.js'
 export * from './clock.js'
+export * from './placeClock.js'
 export * from './conditionsCopy.js'
 export * from './geocodeCopy.js'
 export * from './hourly.js'
@@ -25,6 +25,7 @@ export * from './sun.js'
 export * from './wallSunShade.js'
 export * from './wallDamp.js'
 export * from './account.js'
+export * from './limits.js'
 export * from './readingsCopy.js'
 export * from './dayStrip.js'
 export * from './wallAngle.js'
@@ -169,11 +170,6 @@ export type Location = {
    * field is unknown, not vertical.
    */
   wall_angle_deg?: number | null
-  asos_station: string | null
-  asos_network: string | null
-  nws_office: string | null
-  nws_grid_x: number | null
-  nws_grid_y: number | null
   timezone: string | null
   /**
    * When NWS warnings were last checked for this place; null when never. Optional
@@ -382,6 +378,8 @@ export type TripOutlook =
   | {
       locationId: string
       utc_offset_seconds: number
+      /** `HourlySeries.time_zone`, with the same rule. */
+      time_zone?: string | null
       trip_days: number
       days: OutlookDay[]
       /** Null when no trip day is inside the horizon or no member reached them all. */
@@ -415,6 +413,23 @@ export type TripTrendPoint = {
   days_covered: number | null
   trip_days: number
   high_c_max: number | null
+  /**
+   * The trip days `mean_mm` totals. **Two totals compare only over the same
+   * days**: `days_covered` alone cannot say so, because a trip entering the
+   * forecast range and one about to end both cover one day, and not the same
+   * one. Null when not known, absent from an older API; either way the point is
+   * compared with nothing.
+   */
+  rain_span?: TripDaySpan | null
+  /** The trip days `high_c_max` is the warmest of, under the same rule. */
+  high_span?: TripDaySpan | null
+}
+
+/** Which trip days a figure covered: the first, the last, and how many. */
+export type TripDaySpan = {
+  first: string
+  last: string
+  days: number
 }
 
 /** What one recording said about one trip day's weather: a `trip_day_records` row, weather only. */

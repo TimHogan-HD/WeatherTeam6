@@ -1,4 +1,4 @@
-import { riverChangeFt, riverState, type RiverGaugeReading, type RiverState } from '@weatherteam6/types'
+import { riverChangeFt, riverState, type RiverGaugeReading, type RiverState, type UtcOffset, wallTimeAt } from '@weatherteam6/types'
 
 /**
  * Words for a river gauge reading (`RIVER_GAUGES`). A label and a value, never
@@ -11,20 +11,20 @@ export function formatFt(ft: number | null): string {
 }
 
 /**
- * An instant on the crag's clock, from the forecast's UTC offset (most saved
+ * An instant on the crag's clock, from the forecast's own clock (most saved
  * rows have no `timezone`); the reader's own clock when the offset is not in
  * yet. Null if unreadable.
  */
-function formatAt(at: string, utcOffsetSeconds: number | null, opts: Intl.DateTimeFormatOptions): string | null {
+function formatAt(at: string, utcOffsetSeconds: UtcOffset | null, opts: Intl.DateTimeFormatOptions): string | null {
   const ms = Date.parse(at)
   if (!Number.isFinite(ms)) return null
   return utcOffsetSeconds === null
     ? new Intl.DateTimeFormat('en-US', opts).format(ms)
-    : new Intl.DateTimeFormat('en-US', { ...opts, timeZone: 'UTC' }).format(ms + utcOffsetSeconds * 1000)
+    : (wallTimeAt(ms, utcOffsetSeconds)?.toLocaleString('en-US', { ...opts, timeZone: 'UTC' }) ?? null)
 }
 
 /** `1:00 PM` on the crag's clock. */
-export function readingClock(at: string, utcOffsetSeconds: number | null): string | null {
+export function readingClock(at: string, utcOffsetSeconds: UtcOffset | null): string | null {
   return formatAt(at, utcOffsetSeconds, { hour: 'numeric', minute: '2-digit' })
 }
 
@@ -90,7 +90,7 @@ export function spotLine(reading: Pick<RiverGaugeReading, 'boulder' | 'reachable
 }
 
 /** `Nov 11, 2:00 PM` on the crag's clock, for a reading too old to stand for now. */
-export function readingWhen(at: string, utcOffsetSeconds: number | null): string | null {
+export function readingWhen(at: string, utcOffsetSeconds: UtcOffset | null): string | null {
   return formatAt(at, utcOffsetSeconds, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 }
 
@@ -107,7 +107,7 @@ export function overviewShows(state: RiverState): boolean {
 export function overviewLine(
   reading: RiverGaugeReading,
   nowMs: number,
-  utcOffsetSeconds: number | null = null,
+  utcOffsetSeconds: UtcOffset | null = null,
 ): { label: string; value: string } {
   const state = riverState(reading, nowMs)
   const label = reading.spot
@@ -125,6 +125,6 @@ export function overviewLine(
   }
 }
 
-function readingDay(at: string, utcOffsetSeconds: number | null): string {
+function readingDay(at: string, utcOffsetSeconds: UtcOffset | null): string {
   return formatAt(at, utcOffsetSeconds, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) ?? 'an unknown time'
 }

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { POSITION_ACCURACY_MAX_M, TICK_NOTE_MAX } from '@weatherteam6/types'
 import { parsePositionInput, parseTickInput } from './parseLogbook.js'
 import { areaExists, routeExists } from '../guidebook/guidebook.js'
-import { MN_GUIDEBOOK } from '../guidebook/guidebookMn.js'
+import { mnGuidebook } from '../guidebook/guidebookMn.js'
 
 // 22:00 UTC, so "tomorrow in UTC" is a different day from "today in UTC".
 const NOW = Date.parse('2026-09-29T22:00:00.000Z')
@@ -81,7 +81,7 @@ describe('parsePositionInput', () => {
 })
 
 describe('snapshot lookups', () => {
-  const area = MN_GUIDEBOOK.find((a) => a.routes.length > 0)
+  const area = mnGuidebook().find((a) => a.routes.length > 0)
 
   it('know an area and a route from the snapshot, and refuse ids it does not hold', () => {
     expect(area).toBeDefined()

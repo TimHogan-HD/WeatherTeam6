@@ -5,8 +5,8 @@ paths:
   - "apps/api/src/lib/preferences/**"
   - "apps/api/src/lib/weather/rainMedian.ts"
   - "apps/api/src/routes/{hourly,conditions,preferences}.ts"
-  - "packages/types/src/{conditionsCopy,dryingWindow,feedback,hourly,knownCrags,preferences,rainNowCopy,readingsCopy,recentPrecip,rockGuide,scoreComponents,sun,sunWallsData,units,wallSunShade}*"
-  - "apps/miniapp/src/components/{DailyList,DryingClock,LocationCard,OverviewTab,Precip,Rock,ScoreExplainer,Settings,WallsCard,WallPage,WallSunShade}*"
+  - "packages/types/src/{conditionsCopy,dryingWindow,feedback,hourly,knownCrags,preferences,rainNowCopy,readingsCopy,recentPrecip,rockGuide,sun,sunWallsData,units,wallSunShade}*"
+  - "apps/miniapp/src/components/{DailyList,DryingComet,LocationCard,OverviewTab,Precip,Rock,ScoreExplainer,Settings,WallsCard,WallPage,WallSunShade}*"
   - "apps/miniapp/src/components/{charts,trips}/**"
   - "apps/miniapp/src/components/guidebook/parts*"
   - "apps/miniapp/src/lib/{feedback,mapPins,overview,precipHistory,preferencesForm,rockReadings,scoreBreakdown,slimHeader,sunOnWall,trips,cragWalls,wallLine}*"
@@ -30,7 +30,8 @@ How Crag A scores, and what may feed it.
   10/19 while Crag A read 100): the beam only, gated by the lidar skyline, zero on a
   tree-shaded wall, lagged like `T_surface`, null when the sun was not measured. A day's score is the worst hour of its best 3-hour run inside the
   reader's climbing hours, 08:00 to 18:00 local by default (`dayRepresentative`, `CLIMB_HOURS_DEFAULT`). **Today counts only hours not yet over**
-  (`buildHourlyReadings`'s `now`); after 18:00 today has no score. The port has diverged
+  (`buildHourlyReadings`'s `now`); under three hours left inside the climbing hours today has no score,
+  so from 17:00 on the defaults (`TODAY_SCORE_ENDS_HOUR`; the rule kept, the words corrected, audit decision 8, 2026-12-22). The port has diverged
   from `.claude/docs/crag-a-reference/model.ts` on purpose since 2026-11-02 in seven ways
   (per-wall condensation, since 2026-11-27 unscored; a drying floor, additive rain, no exponent on dryness;
   since 2026-12-12 a freeze lock on that floor; since 2026-12-16 all snow counted as water and falling rain or snow capped at 59; its README
@@ -84,18 +85,18 @@ How Crag A scores, and what may feed it.
   unmeasured guess, kept and quarantined (owner decision 2026-09-21). **Words and ordering
   reach a screen; 0-1 factors do not** — never "friction 0.29". **Friction is not a word on
   screen either** (owner, 2026-10-05): it graded an unvalidated estimate and read `Great` on
-  wet rock. It stays in the score, its penalties reach the reader only through Score
-  breakdown, and no surface prints a cause phrase outside it, but for Daily's words on a
+  wet rock. It stays in the score, its penalties reach the reader only through the
+  *Why it is N* card, and no surface prints a cause phrase outside it, but for Daily's words on a
   day under 60 (owner, 2026-12-15, `lib/dayReason.ts`: the day's scored hour's
   `held_back_by`, its most limiting cause as a word or two, never a size). `FrictionReading` still
   travels on the response (trip records; `condensing` is published but no surface says it);
   and the app says it is an estimate **once** — on How the score works (the Crag tab's
-  Condensation card carried `FRICTION_MECHANISM` too, until it left on 2026-12-06),
+  Condensation card said it too, until it left on 2026-12-06),
   never under every gauge (owner, 2026-10-02). Factors live under `HourlyConditions.diagnostics`;
   `hourlyConditions.test.ts` fails if one is promoted to the top level. `t_surface_c` and
   `condensation_margin_c` stay renderable. The same fence holds for Crag A's penalties:
   they stay in `diagnostics.penalties`, and only their order reaches a response, as
-  `held_back_by` from `heldBackBy` (`cragModel.ts`, #218); Score breakdown's display rules
+  `held_back_by` from `heldBackBy` (`cragModel.ts`, #218); the *Why it is N* card's display rules
   are in `readings.md`.
 - **The drying clock's rain is the median of the four global models' six-hour means**
   (`lib/weather/rainMedian.ts`, #209, #324), not `THERMAL_MODEL`'s own — GFS alone called wet
@@ -213,7 +214,6 @@ How Crag A scores, and what may feed it.
   history) or no measured sun withholds the hour, as it did when condensation was a factor.
 - **Every factor ramp reaches its floor at its own band edge — no factor may step** (#148). A
   new factor or band gets a test that walks its input in tenths past both edges.
-  `TEMP_BAND_C` no longer feeds any score; it only colours the client's temperature chart.
 - **Every degradation path must withhold, never inflate** (#21, #32, #34). Any change to the
   score starts from *"what does this say when the inputs are missing"*, never from
   re-weighting (`scoring-findings.md` §6c).

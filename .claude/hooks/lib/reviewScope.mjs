@@ -13,24 +13,44 @@
 
 import { REVIEW_HEADING } from './reviewGate.mjs'
 
-export const FULL = { mode: 'full', model: 'claude-opus-5-6', maxTurns: 40 }
-export const INCREMENTAL = { mode: 'incremental', model: 'claude-sonnet-5-6', maxTurns: 20 }
+/**
+ * `maxTurns` is read twice, in two units. The CLI stops a run at that many
+ * rounds; the action then fails a finished run whose reported turns exceed it,
+ * and that count goes up with every tool call, several to a round. No run
+ * measured passed 15 rounds, so the second reading is the one that bites: it
+ * turns a finished, already paid for review red, and the re-run is paid again.
+ *
+ * Measured 2026-12-22 on the 49 reviews since the reviewers moved to the 5.6
+ * models, which make more calls per round: full reviews reported up to 70 turns
+ * and incremental ones up to 29, against limits of 40 and 20. Five went over:
+ * two had found nothing blocking and failed only for this, and on the other
+ * three the turn error hid the findings. The most a light review reported was
+ * 11. Raising a limit does not make a review longer; before raising one again,
+ * read the reported turns in the failed run's log.
+ */
+export const FULL = { mode: 'full', model: 'claude-opus-5-6', maxTurns: 80 }
+export const INCREMENTAL = { mode: 'incremental', model: 'claude-sonnet-5-6', maxTurns: 40 }
 /**
  * A full review that does not need Opus (2026-11-10): a Dependabot bump, or a
- * diff that changes no code — only Markdown and images. Of 40 runs measured
+ * diff that changes no code or rules — only other Markdown and images. Of 40 runs measured
  * that week, Dependabot full reviews averaged $0.30 on Opus for a lockfile and
  * a version string. Any code file in the diff, or a diff that cannot be read,
  * keeps the Opus review.
  */
 export const LIGHT = { mode: 'full', model: 'claude-sonnet-5-6', maxTurns: 20 }
 
+/**
+ * Markdown that sessions and the reviewer itself act on is not prose: a changed
+ * rule changes what every later review accepts, so it keeps the Opus review.
+ */
+const RULES = /(^|\/)(CLAUDE|AGENTS)\.md$|(^|\/)\.claude\//i
 const NO_CODE = /\.(md|png|jpe?g|gif|webp|svg)$/i
 
 /** True when the PR needs no Opus pass: a Dependabot PR, or no code in the diff. */
 export function isLightReview({ author, changedFiles }) {
   if (/^dependabot\[bot\]$/i.test(String(author ?? ''))) return true
   if (!Array.isArray(changedFiles) || changedFiles.length === 0) return false
-  return changedFiles.every((f) => NO_CODE.test(String(f)))
+  return changedFiles.every((f) => NO_CODE.test(String(f)) && !RULES.test(String(f)))
 }
 
 /**

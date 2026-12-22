@@ -3,7 +3,7 @@
  * cannot reach.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:hourly
  *
  * Why a script rather than a test: vitest mocks `fetch` and never opens a connection, so
@@ -38,6 +38,8 @@
  * is the result.
  */
 
+import { requireCheckDatabase } from './checkDatabase.js'
+
 // Runtime imports are deferred into run(): `../db/index.js` throws at import time when
 // DATABASE_URL is unset, which would pre-empt the explanation below with a stack trace.
 
@@ -59,12 +61,7 @@ function info(label: string, value: string): void {
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error('DATABASE_URL is not set. Set it in your shell, not in a .env file:')
-    console.error('  $env:DATABASE_URL = "<Neon pooled connection string>"')
-    process.exitCode = 1
-    return
-  }
+  await requireCheckDatabase()
 
   const { db } = await import('../db/index.js')
   const { locations } = await import('../db/schema.js')
@@ -194,10 +191,11 @@ async function run(): Promise<void> {
     models: [],
     unavailable_models: [],
     utc_offset_seconds: 0,
+    time_zone: null,
     fetched_at: null,
     checked_at: null,
   }
-  const ens = ensemble ?? { hours: [], utc_offset_seconds: 0, fetched_at: null, checked_at: null }
+  const ens = ensemble ?? { hours: [], utc_offset_seconds: 0, time_zone: null, fetched_at: null, checked_at: null }
 
   // ── did the deterministic half of collect-runs actually store anything? ───────
   //
@@ -257,7 +255,6 @@ async function run(): Promise<void> {
     point: { lat: Number(picked.lat), lon: Number(picked.lon) },
     deterministic: det,
     ensemble: ens,
-    allModels: false,
     now,
     // The picked location is whichever has the newest stored batch, and the
     // point of this script is the round trip rather than the rock type, so it
@@ -318,27 +315,7 @@ async function run(): Promise<void> {
     console.log(`    unavailable: ${det.unavailable_models.join(', ')}`)
   }
 
-  const allSeries = buildHourlySeries({
-    locationId: picked.id,
-    point: { lat: Number(picked.lat), lon: Number(picked.lon) },
-    deterministic: det,
-    ensemble: ens,
-    allModels: true,
-    now,
-    scoring: { rockType: 'unknown', lat: Number(picked.lat), lon: Number(picked.lon), cliffAngleDeg: 45, wall: null, walls: [] },
-  })
-  const oneByte = Buffer.byteLength(JSON.stringify(series), 'utf8')
-  const allByte = Buffer.byteLength(JSON.stringify(allSeries), 'utf8')
-  console.log('\n  Payload:')
-  console.log(`    default        ${(oneByte / 1024).toFixed(1)} KB`)
-  console.log(`    ?models=all    ${(allByte / 1024).toFixed(1)} KB`)
-
-  check(
-    '?models=all includes every model that answered',
-    (allSeries.models?.length ?? 0) === det.models.length,
-    `got ${allSeries.models?.length ?? 0}, expected ${det.models.length}`,
-  )
-  check('the default response omits models[]', series.models === undefined)
+  console.log(`\n  Payload: ${(Buffer.byteLength(JSON.stringify(series), 'utf8') / 1024).toFixed(1)} KB`)
 
   // ── the v2 readings, against whatever the cron actually stored ───────────────
   //

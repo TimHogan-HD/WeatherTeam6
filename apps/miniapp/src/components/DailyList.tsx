@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { colorsV2 } from '@weatherteam6/design/tokens'
-import { EM_DASH, dayStrip, spanPrecipNoun, stripHours, sunDayHours, type ClimbHours, type ForecastSnapshot, type HourlySample, type HourlySeries, type SkyDay } from '@weatherteam6/types'
+import { EM_DASH, dayStrip, spanPrecipNoun, stripHours, sunDayHours, type ClimbHours, type ForecastSnapshot, type HourlySample, type HourlySeries, type SkyDay, type UtcOffset } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton, sectionV2 } from '../theme/styles.js'
 import { formatTempDeg } from '../lib/format.js'
@@ -28,7 +28,7 @@ import { dayLowReason, type DayReasonTone } from '../lib/dayReason.js'
  */
 
 /** The hour now on the crag's clock, when it is a scored hour of the strip; otherwise none is lit. */
-function litHour(marks: ReturnType<typeof dayStrip>, utcOffsetSeconds: number): number | null {
+function litHour(marks: ReturnType<typeof dayStrip>, utcOffsetSeconds: UtcOffset): number | null {
   const h = localHour(Date.now(), utcOffsetSeconds)
   return markScore(marks, h) === null ? null : h
 }

@@ -2,12 +2,12 @@
  * What is actually in `weather_runs` and what it is costing.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:runs-storage
  *
  * **Read-only. Deletes nothing, writes nothing, fetches nothing upstream.**
  *
- * Written on 2026-09-10, when production reached Neon's 512 MB project cap and
+ * Written on 2026-09-10, when production reached Neon's project cap (512 MB then, 1 GB now) and
  * every write began failing with `could not extend file`. Two questions were
  * unanswerable from outside the database and both matter before touching
  * retention again:
@@ -36,10 +36,16 @@
  * output is the result.
  */
 
+import { requireCheckDatabase } from './checkDatabase.js'
+
 // Runtime imports are deferred into run(): `../db/index.js` throws at import time
 // when DATABASE_URL is unset, which would pre-empt the explanation with a stack trace.
 
 type Row = Record<string, unknown>
+
+/** Neon's free-tier project cap. The printed figure and both warnings read it. */
+const CAP_MB = 1024
+const NEAR_CAP_MB = CAP_MB * 0.9
 
 function str(v: unknown): string {
   return v === null || v === undefined ? '—' : String(v)
@@ -59,12 +65,7 @@ function ago(v: unknown): string {
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error('DATABASE_URL is not set. Set it in your shell, not in a .env file:')
-    console.error('  $env:DATABASE_URL = "<Neon pooled connection string>"')
-    process.exitCode = 1
-    return
-  }
+  await requireCheckDatabase()
 
   const { db } = await import('../db/index.js')
   const { sql } = await import('drizzle-orm')
@@ -79,8 +80,8 @@ async function run(): Promise<void> {
   `)
   const sizeRow = (dbSize.rows[0] ?? {}) as Row
   const totalMb = num(sizeRow['bytes']) / 1_048_576
-  console.log(`  Database total: ${str(sizeRow['pretty'])}  (Neon free tier caps a project at 512 MB)`)
-  if (totalMb > 460) console.log('  ** At or near the cap — writes will be rejected. **')
+  console.log(`  Database total: ${str(sizeRow['pretty'])}  (Neon free tier caps a project at ${CAP_MB} MB)`)
+  if (totalMb > NEAR_CAP_MB) console.log('  ** At or near the cap — writes are rejected once it is reached. **')
   console.log('')
 
   // ── per-table, including indexes and TOAST ───────────────────────────────────
@@ -189,7 +190,7 @@ async function run(): Promise<void> {
     console.log('    VACUUM (ANALYZE) weather_runs, weather_run_hours, weather_ensemble_hours;')
     console.log('')
     console.log('  Autovacuum will get there on its own, but it is throttled.')
-  } else if (totalMb > 460) {
+  } else if (totalMb > NEAR_CAP_MB) {
     console.log('  ** Near the cap with little dead space — pruning will not help. **')
     console.log('  Either fewer stored hours per run, or a larger plan.')
   }

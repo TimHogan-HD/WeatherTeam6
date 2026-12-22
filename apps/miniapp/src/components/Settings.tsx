@@ -15,9 +15,10 @@ import {
   stepRange,
   type SettingsDraft,
 } from '../lib/preferencesForm.js'
+import { saveFailedLine } from '../lib/saveFailed.js'
 import { ClimbHoursSteppers, Stepper } from './Stepper.js'
 import { detailTabs } from './DetailView.js'
-import { InlineError, Skeleton } from './States.js'
+import { ActionError, InlineError, Skeleton } from './States.js'
 
 /**
  * The Profile screen's settings (scoring Phase 5, owner decision 2026-10-01):
@@ -28,7 +29,7 @@ import { InlineError, Skeleton } from './States.js'
 export function Settings() {
   const prefs = usePreferences()
   if (prefs.isPending) return <Skeleton height={spacing.sectionGap * 16} />
-  if (prefs.isError) {
+  if (prefs.isLoadingError) {
     return <InlineError message="Couldn't load your settings." onRetry={() => void prefs.refetch()} />
   }
   return <SettingsForm saved={prefs.data} />
@@ -92,7 +93,7 @@ function SettingsForm({ saved }: { saved: Preferences }) {
         <p style={{ ...typeV2.note, color: colorsV2.txtMuted }}>Places that aren’t crags always open on Overview.</p>
       </Card>
 
-      {update.isError ? <InlineError message="Couldn’t save. Check your connection and try again." /> : null}
+      {update.isError ? <ActionError message={saveFailedLine('Couldn’t save.', update.error)} /> : null}
       {done && changes === null ? (
         <p role="status" style={{ ...typeV2.body, color: colorsV2.goodInk, paddingInline: `${spacing.textInset}px` }}>
           Saved.

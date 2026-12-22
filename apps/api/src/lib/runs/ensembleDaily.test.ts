@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DailyForecast } from '../weather/openMeteo.js'
+import { pointKeyForPlace } from './pointKey.js'
 
 /**
  * `getEnsembleDaily` — the forecast's daily figures, read from the run
@@ -12,10 +13,9 @@ let storedRows: unknown[] | Error = []
 const chain = {
   from: () => chain,
   where: () => chain,
-  orderBy: () => chain,
-  limit: () => (storedRows instanceof Error ? Promise.reject(storedRows) : Promise.resolve(storedRows)),
+  orderBy: () => (storedRows instanceof Error ? Promise.reject(storedRows) : Promise.resolve(storedRows)),
 }
-vi.mock('../../db/index.js', () => ({ db: { select: () => chain }, pool: {} }))
+vi.mock('../../db/index.js', () => ({ db: { selectDistinctOn: () => chain }, pool: {} }))
 
 const fetchEnsembleRun = vi.fn()
 vi.mock('../weather/openMeteo.js', async (importOriginal) => ({
@@ -26,9 +26,10 @@ vi.mock('../weather/openMeteo.js', async (importOriginal) => ({
 const storeEnsembleRun = vi.fn()
 vi.mock('./storeRun.js', () => ({ ENSEMBLE_RUN_MODEL: 'ensemble', storeDeterministicRun: vi.fn(), storeEnsembleRun }))
 
-const { getEnsembleDaily, parseStoredDaily } = await import('./latestRuns.js')
+const { getEnsembleDaily, getStoredRewet, parseStoredDaily } = await import('./latestRuns.js')
 
 const POINT = { lat: 45.3955, lon: -92.6616, elevation_m: 250 }
+const POINT_KEY = pointKeyForPlace(POINT)
 const OFFSET = -18000 // CDT
 // 07:00 local on 2026-09-29.
 const NOW = new Date('2026-09-29T12:00:00Z')
@@ -50,6 +51,7 @@ function day(date: string, overrides: Partial<Record<keyof DailyForecast, unknow
   }
 }
 const storedRow = (days: unknown[], checkedMinutesAgo = 10) => ({
+  point_key: POINT_KEY,
   daily: { days, model_sources: ['gfs_seamless', 'icon_seamless'] },
   offset: OFFSET,
   checked_at: minutesAgo(checkedMinutesAgo).toISOString(),
@@ -129,6 +131,26 @@ describe('getEnsembleDaily', () => {
     storeEnsembleRun.mockRejectedValue(new Error('connection terminated'))
     const daily = await getEnsembleDaily(POINT, NOW)
     expect(daily.days[0]?.temp_c_max).toBe(99)
+  })
+})
+
+describe('getStoredRewet', () => {
+  const rewet = [{ local_date: '2026-09-29', members_rewet: 3, member_count: 143 }]
+  const withRewet = (first: string) => {
+    const row = storedRow([day(first)])
+    return { ...row, daily: { ...row.daily, rewet } }
+  }
+
+  it('reads the stored run, one fetched before local midnight included', async () => {
+    storedRows = [withRewet('2026-09-28')]
+    await expect(getStoredRewet(POINT, NOW)).resolves.toEqual(rewet)
+  })
+
+  it('is null, and fetches nothing, when no run is stored or the run carries none', async () => {
+    await expect(getStoredRewet(POINT, NOW)).resolves.toBeNull()
+    storedRows = [storedRow([day('2026-09-29')])]
+    await expect(getStoredRewet(POINT, NOW)).resolves.toBeNull()
+    expect(fetchEnsembleRun).not.toHaveBeenCalled()
   })
 })
 

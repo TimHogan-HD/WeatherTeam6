@@ -1,5 +1,6 @@
 import {
   DETERMINISTIC_MODELS,
+  GLOBAL_DETERMINISTIC_MODELS,
   fetchDeterministicHourly,
   type DeterministicResult,
   type ForecastLocation,
@@ -59,7 +60,7 @@ export const TRAILING_DAYS = 7
  * Only `THERMAL_MODEL` feeds `T_surface` and `T_mass`, so only its past hours
  * are ever read. Asking for `past_days` across all six looked simpler and was
  * measured at **+71% on `weather_run_hours`**, the largest table in a database
- * already at 239 MB of Neon's 512 MB cap — the same table whose growth took
+ * then at 239 MB of Neon's 512 MB cap (1 GB since) — the same table whose growth took
  * production down with `could not extend file` in September. Splitting the
  * request costs one extra HTTP call per location and brings it to +12%.
  */
@@ -69,6 +70,23 @@ export const FORECAST_ONLY_MODELS = DETERMINISTIC_MODELS.filter((m) => m !== THE
 export type FetchedRuns = {
   result: DeterministicResult
   rain: RainMedian | null
+  /** Global models that were asked for and came back with no hours (`missingModels`). */
+  missing: readonly string[]
+}
+
+/**
+ * The global models asked for that the answer has no hours for.
+ *
+ * **A failure, never a coverage gap:** these four cover the whole globe, so one
+ * that is absent was lost to an error, a 200 with no usable body, or a failed
+ * re-ask, none of which throw from `fetchDeterministicHourly`. HRRR and NBM
+ * stop at the US border and are absent there on every request, so they are not
+ * named.
+ */
+export function missingModels(asked: readonly string[], result: Pick<DeterministicResult, 'models'>): string[] {
+  const answered = new Set(result.models.filter((m) => m.hours.length > 0).map((m) => m.model))
+  const global: readonly string[] = GLOBAL_DETERMINISTIC_MODELS
+  return asked.filter((m) => global.includes(m) && !answered.has(m))
 }
 
 /**
@@ -113,7 +131,7 @@ export async function fetchThermalRun(point: ForecastLocation): Promise<FetchedR
   if (snowDepthUnanswered(thermal)) {
     logger.warn({ model: THERMAL_MODEL }, '[deterministicFetch] snow_depth unanswered: the score\'s snow factor reads no snow')
   }
-  return { result: withoutShareFlag(thermal), rain: rainMedian(result) }
+  return { result: withoutShareFlag(thermal), rain: rainMedian(result), missing: missingModels(RAIN_MODELS, result) }
 }
 
 /** The forecast-only models asked for, with no history. */
@@ -122,5 +140,5 @@ export async function fetchForecastOnlyRuns(
   models: readonly string[] = FORECAST_ONLY_MODELS,
 ): Promise<FetchedRuns> {
   const result = await fetchDeterministicHourly(point, models, FORECAST_DAYS)
-  return { result: withoutShareFlag(result), rain: null }
+  return { result: withoutShareFlag(result), rain: null, missing: missingModels(models, result) }
 }

@@ -25,8 +25,8 @@ Version: v1 · Date: 2026-06-11 · Client-agnostic.
 All visual values come from `packages/design/src/tokens.ts`. **Never hardcode a colour, font
 size, spacing value, or border radius anywhere in the codebase.**
 
-In the web client this is not a direct import for every token: `colors`, `uvScale`, `units`,
-`spacing` and `radius` come straight from `@weatherteam6/design/tokens`, while `type`,
+In the web client this is not a direct import for every token: `colors`, `spacing`
+and `radius` come straight from `@weatherteam6/design/tokens`, while `type`,
 `shadow` and `layout` are React Native shaped and must come through
 `apps/miniapp/src/theme/tokens.css.ts`. The adapter **derives** every value from an import
 and never restates a literal. See the `miniapp-patterns` skill.
@@ -36,22 +36,26 @@ and never restates a literal. See the `miniapp-patterns` skill.
 - **The floor is a measured ratio: 4.5:1 for text under 24 px (18.5 px bold), on the surface
   it is drawn on** (WCAG 1.4.3). An opacity gives a different ratio on every surface:
   `txt5` (38%) measured 2.76–3.70:1 on the Rock tab, now Crag (#648). `apps/miniapp/src/theme/contrast.test.ts`
-  checks every `colorsV2` text colour on every surface; a new text or surface token goes in
-  its lists. The opacity minimums below are the older form of this rule and still hold.
+  checks every `colorsV2` text colour on every surface, and `fieldLine`, the border of every
+  form field, at the 3:1 a control's edge needs (WCAG 1.4.11); a new text or surface token
+  goes in its lists. The opacity minimums below are the older form of this rule and still hold.
 - Labels (`txt4`): min opacity 0.50
 - Body copy (`txt3`): min opacity 0.62
 - Stat values (`txt2`): min opacity 0.82
 - Lime (`good`) is reserved for numbers, accents, primary actions — never for body copy on a dark background.
   Since 2026-11-23 (#644, owner's pick) the chrome is off lime too: Feedback is muted text and
   the list's Add is a raised pill, so lime on the Conditions screen means a score
-- **The smallest text is 12 px** (#644): every `typeV2` token, axis ticks included. A chart's SVG
-  labels are `LABEL_SIZE` (11) viewBox units (`charts/liquid.tsx`), which draw at 12 px or more
-  on a screen 425 px wide or wider. Headings are sentence case; no `typeV2` token is tracked caps
+- **The smallest text is 12 px** (#644): every `typeV2` token, the bottom bar and axis ticks
+  included. A chart that scales with the screen sizes its SVG labels through `useLabelUnits`,
+  given its viewBox width, so they draw at 12 px at any width; `check:ui` measures every
+  screen's text as drawn, and the chart screens again at 360 px (`narrowText`).
+- **The smallest tap target is 24 px** (WCAG 2.5.8), 44 px for a control on its own line;
+  `check:ui` measures every screen. Headings are sentence case; no `typeV2` token is tracked caps
 - On lime fills: text colour must be `colors.onGood` (`#0d1117`)
 
 The conditions colours are **semantic, not decorative**: `good` lime, `fair` amber and
-`poor` red carry meaning, and they are not available for data marks. Data ramps are named
-scales in `packages/design` — `tempScale`, `windScale`, `chanceScale`, `uvScale`.
+`poor` red carry meaning, and they are not available for data marks. A data ramp is a
+named scale in `packages/design`.
 
 ## Layout constants
 
@@ -79,11 +83,11 @@ Mockups draw a phone frame **390 px** wide (CLAUDE.md § Rules); the owner's pho
 Two rules the client added that belong here now:
 
 - **A reading is a label and a value, never a sentence.** `Dryness: Dry`,
-  `Score: 100`. (No `Friction` word since 2026-10-05; its causes are in Score breakdown.) A fluent sentence claims a confidence an estimate has not earned.
+  `Score: 100`. (No `Friction` word since 2026-10-05; its causes are in Why it is N.) A fluent sentence claims a confidence an estimate has not earned.
 - **Write like a weather app** (owner, 2026-10-02). Standard weather words over coined
-  labels ("Last rain", not "Last real rain"; "Range", not "8 in 10 runs"; "Score breakdown",
-  not "Held back by"). A caveat is said **once** — in the Measurements disclosure and on How
-  the score works — not repeated on every card ("estimated, not measured", "not a gauge").
+  labels ("Last rain", not "Last real rain"; "Range", not "8 in 10 runs"; "Why it is 58",
+  not "Held back by"). A caveat is said **once**, on How the score works,
+  not repeated on every card ("estimated, not measured", "not a gauge").
   A rule is defined once, where it is explained, never re-explained inline ("each hour under
   0.02 in, so they don't count"). Error and empty states are one short sentence, no em-dash
   aside. The rock guide is exempt: its prose was reviewed rock by rock.
@@ -101,10 +105,15 @@ the model dots (U1) on 2026-11-23, and C was carried to every screen on 2026-11-
 `background-variants.html` holds the background options; the owner picked G, tonal steps
 on a flat `#121416`, on 2026-11-24 (`colorsV2` in `packages/design`).
 
-`docs/handoffs/design-mockups/weatherteam6-hybrid.html` — the layout of every screen (owner,
-2026-10-19); its glass cards, tracked caps, sub-12 px labels and lime Feedback pill are
+`docs/handoffs/design-mockups/combined.html` — the WT6 UI Fix mockup (owner, 2026-12-06), the
+layout behind the list, Overview, Daily, Precip and Crag tabs. `miniapp-design-v1.md` says where
+each screen has moved since.
+
+`docs/handoffs/design-mockups/weatherteam6-hybrid.html` — the layout before it (owner,
+2026-10-19), still the reference for what `combined.html` does not draw; its glass
+cards, tracked caps, sub-12 px labels and lime Feedback pill are
 superseded by variant C in `look-variants-644.html`, as is every mockup drawn before
-2026-11-23. Open both directly in a browser; `miniapp-hybrid-transition-v1.md` says what it
+2026-11-23. Open them directly in a browser; `miniapp-hybrid-transition-v1.md` says what it
 covers and where the app departs from it. **Open the mockup itself, not a prose summary of
 it** — one phase was built twice for reading a description instead of opening the file.
 
@@ -140,7 +149,7 @@ only tool. What still holds:
   Construct's `tab-bar` spring (2026-12-10, which replaced the sliding pill); the press,
   which dims at once so a tap shows before a slow screen arrives and shrinks to 97% over
   160 ms; the location tabs' underline and the Hourly day strip's underline sliding to the
-  choice; Measurements growing open; a score that a new run changes rolling to its new
+  choice; a score that a new run changes rolling to its new
   value with "was 64" beside it; pull-to-refresh on the list and a location's forecast tabs, which says how fresh the
   scores are; the smooth scroll-to-top on the lit tab; `FadeIn` on a card's late weather —
   are the current motion, not exceptions and not fixed. Any of them can be proposed

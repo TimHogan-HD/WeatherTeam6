@@ -15,7 +15,9 @@ in `.claude/docs/session-archive.md`; grep there for the reasoning behind one de
 **Who wins where:**
 
 - **Look and layout:** `miniapp-hybrid-transition-v1.md` and its mockup
-  (`docs/handoffs/design-mockups/weatherteam6-hybrid.html`) win for the items they list.
+  (`docs/handoffs/design-mockups/weatherteam6-hybrid.html`) win for the items they list,
+  except where a section below cites the later WT6 UI Fix mockup
+  (`docs/handoffs/design-mockups/combined.html`, owner, 2026-12-06).
 - **What a reading may say:** `.claude/rules/readings.md`. This file points there rather
   than restating it.
 - **Each screen's layout:** the header comment of the component named for it. Read it
@@ -32,12 +34,12 @@ it can be used on the web as it is.
 
 | Export | On the web | Why |
 | --- | --- | --- |
-| `colors`, `colorsV2`, `uvScale`, `units`, `spacing`, `radius`, `bottomNav` | Directly | Plain strings and numbers |
+| `colors`, `colorsV2`, `spacing`, `radius`, `bottomNav` | Directly | Plain strings and numbers |
 | `fonts` | Through `src/theme/fonts.ts` | `'BarlowCondensed'` is an `expo-font` name; the CSS family is `"Barlow Condensed"`. The raw value matches nothing and falls back to the system font without an error |
 | `type` | Through `src/theme/tokens.css.ts` | Unitless `fontSize`, string `fontWeight`, `letterSpacing` in points |
 | `shadow` | Through `src/theme/tokens.css.ts` | RN shadow props have no CSS meaning; re-expressed as `box-shadow` |
 | `layout` | Through `src/theme/tokens.css.ts` | `flex: 1`, `paddingHorizontal` are RN-only |
-| `components` | Per entry, with `boxStyle` / `textStyle` | Entries mix text and box properties |
+| `components` | Per entry, with `boxStyle` | An entry may mix text and box properties |
 
 **The adapter derives and never restates a literal.** Deriving is not redefining, which is
 what keeps it inside the token-source rule. `src/theme/cssVars.ts` renders the tokens as a
@@ -88,8 +90,11 @@ route list is `App.tsx`; `vercel.json` rewrites every path to `index.html`.
   its dot. Where a pin's name and score would overlap another chip or dot, it shows its score
   alone, then its dot alone, and the name returns as the map zooms in. The higher score keeps
   its name first (`lib/pinLabels.ts`). The pin's button reads its name and score aloud at every level.
+- **A layer whose pictures fail says so** (WEB-05, 2026-12-22): "Radar didn’t load", or "Radar: part missing",
+  takes the place of the frame’s time, and the colour key goes with an empty layer. A blank map read as no rain.
 - **Everything but `/login` and `/join` is inside `RequireAuth`.** It redirects on the
-  token being gone, never on a status it saw; `api.ts` is the one place a 401 clears it.
+  token being gone, never on a status it saw; `api.ts` is the one place a 401 clears it,
+  and only while the token refused is still the one signed in.
 - **Back is per route** (`src/lib/backTarget.ts`, a pure function overloaded per route, so
   a new action is a type error rather than a control that does nothing). A blanket "go to
   `/`" is wrong: the save form and browse steps are state inside `/add`, not navigations.
@@ -120,6 +125,9 @@ route list is `App.tsx`; `vercel.json` rewrites every path to `index.html`.
   same bar, within thumb reach. Back brings the sections back.
 - **Tasks you finish and leave** — `/add`, `/feedback`, a location's editor, the trip
   forms — have no bar and carry their own back control.
+- **A new screen says where it is**: focus moves to its heading (`ScreenArrival.tsx`) and the
+  browser tab takes its name (`usePageTitle`; a crag's adds its tab). Tab strips move by
+  arrow key and hold one Tab stop (`lib/rovingTabs.ts`).
 - **After a save, replace history**: a new location opens `/location/:id` with `/`
   beneath it; a new trip opens the trip with `/trips` beneath it.
 
@@ -158,7 +166,8 @@ does not carry.
 - Radar's "Raining" pill closes a row's text when NOAA radar sees rain there (#313).
 - **Remembered cards**: on the same day, the weather each card last showed draws while the
   live answers load, and the header says how old (`lib/rememberedCards.ts`).
-- The Add affordance is in the header. Pull to refresh prints the **oldest** `checked_at`
+- The Add affordance is in the header, with a Refresh button beside it, since a pull needs a
+  finger; a crag's forecast tabs end with the same beside their age (`RefreshButton.tsx`). Pull to refresh prints the **oldest** `checked_at`
   across the cards.
 
 ### A location (`/location/:id`)
@@ -174,8 +183,8 @@ does not carry.
   location, not one view of it.
 - The large Overview score shrinks into a slim sticky header off the Overview, and the header
   follows the tab: the best day on Daily, the hour being read on Hourly, today's chance of
-  rain on Precip, the air's spread over its dew point on Crag (#436: never the rock's
-  modelled margin, which prints nowhere as a figure).
+  rain on Precip, the score of the hour it is on Crag, named by that hour (audit decision 9,
+  2026-12-22; before it, the air's spread over its dew point, a figure no score uses).
 - **The reader orders each tab's cards** on this device (`CardStack.tsx`; rules in
   `readings.md`).
 
@@ -246,7 +255,7 @@ thirds of the scale, a soft column behind the hour read; owner, 2026-12-12: each
 owner 2026-12-10, its tile minutes); the score bar carries a faint tick between hours of one
 run (owner, 2026-12-10: so it does not read as one pastel stick); one slider covers the bar and
 lanes (drag, or arrows/Home/End), and the slim header follows the hour read. "At <hour>"
-then gives that hour's tiles: Rock (a city: Cloud), Air with its likely range against the
+then gives that hour's tiles: Rock (a city: Cloud), Air (the score's own, as Today prints it) with the models' likely range against the
 reader's, Humidity with dew point, Wind with gusts and direction, Rain, Sun. A gap is a dash
 or a dashed lane, never zero. Night hours outside the span are not drawn (Precip has the next
 48 hours). `readings.md` and `weather.md` hold which series a figure may come from and which
@@ -386,16 +395,19 @@ render as they do for a crag. `readings.md` covers the server side.
 
 | State | Treatment |
 | --- | --- |
-| **Loading** | Skeleton cards at the real final size (`States.tsx`). No spinner, never a blocking full-screen loader. A remembered card or the cached shell may draw first (§3, `README.md` § Installing it) |
+| **Loading** | Skeleton cards at the real final size (`States.tsx`). Profile and a trip draw all their cards in one go, 4 s at most after the first (`useDrawTogether`), so nothing moves under a thumb. Loading and a failed load are said once by the page's one live region (`LiveStatus.tsx`); a failed save is an alert. No spinner, never a blocking full-screen loader. A remembered card or the cached shell may draw first (§3, `README.md` § Installing it) |
 | **Empty** | *"No locations yet."* with **Add a location** routing to `/add` |
 | **Error** | Inline in the card or section that failed, never a whole-screen takeover: *"Couldn't load conditions. Tap to retry."* Never an HTTP status or a raw error string. The list still renders locations whose conditions failed |
-| **Stale** | React Query serves cached data with an age line (`Updated 12 min ago`, `lib/format.ts`). A refetch failure never blanks the screen |
+| **Stale** | A failed refresh never takes loaded data off the screen: it stays, and one line at the top of the screen dates it, *"Couldn't update. From 2 h ago. Tap to retry."* (`DataAge.tsx`, owner decision 5 of the December audit, 2026-12-22). The age is the oldest part that failed, and one tap retries them all. So a screen asks `isLoadingError` (failed with nothing held), never `isError`, before it replaces a section. The one exception is an empty warnings list, which a failed check turns to unknown (`alertsFailed`) |
+| **Offline** | *"Offline. From 2 h ago"*, and a part never loaded says it couldn't load rather than holding its skeleton. Everything is asked for again when the network is back |
+| **Held past its hour or day** | Never "now" or "today" about an earlier one (owner decision 4, same date). A score whose hour has passed is headed *"Earlier score"* and names its hour, with the weekday once that was an earlier day (`Score at Mon 7pm`); the rock beside it becomes a gap, and the wall line and *Why it is N* go. After midnight at the crag, the held days are read from the new today (`lib/asOf.ts`) |
 | **Partial** | Each section fails on its own; siblings render normally |
 | **No reading** | The readings' own `unavailableLine`, else *"No conditions for today yet."* The weather still shows. An absent `readings` field (an older API mid-deploy) renders nothing (`readings.md`) |
 
-React Query defaults (`lib/queryClient.ts`): `staleTime` 5 min, `gcTime` 30 min, `retry: 1`,
-no `refetchOnWindowFocus` — a read costs upstream fetches, and refetching on every return
-to the tab is how rate limiting is found.
+React Query defaults (`lib/queryClient.ts`): `staleTime` 15 min and never past the clock hour,
+`gcTime` 30 min, `retry: 1`, no `refetchOnWindowFocus` — a read costs upstream fetches, and
+refetching on every return to the tab is how rate limiting is found. Coming back to the app
+does refetch what was fetched in an earlier clock hour or failed last time (`lib/refresh.ts`).
 
 ---
 
@@ -432,7 +444,7 @@ rules are in `readings.md`.
 
 Two notes are required. **Friction is an estimate**: How the score works says it once, in
 its own words; never under every gauge. **Where a modelled rock
-temperature prints, it says it is modelled** (`ROCK_TEMPERATURE_MECHANISM`). No AI-written
+temperature prints, it says it is modelled** (none prints now). No AI-written
 commentary.
 
 ---
@@ -519,6 +531,8 @@ is a property of a saved location, not a precondition for saving one.
      (`BrowseAreas.tsx`, `GET /climbing-areas/:state[/:areaId]`). Levels are state inside
      `/add`; Back steps up one.
    - A long-press on the map arrives here as `?lat=&lon=`.
+   - Naming a place any other way (typing a search, browsing, coordinates) drops a location
+     still being read or named, so a late answer never replaces the place picked.
 2. **Save** (`SaveBar.tsx`): the name, editable, pre-filled; a **Climbing area** toggle,
    default **off**; behind it a **rock type** picker grouped by family, defaulting to *not
    sure*; Save. Save opens the location's own screen (§2). There is no preview: it could
@@ -596,8 +610,12 @@ crags as a grid. The data rules are `trips.md`; this is the screen.
     left), a hollow and a filled dot for the high (°F, right), and the change under the day.
     *Whole trip*: the trip total per recording as bars with range whiskers, the warmest high
     as a line, x the recording time ("Forecast made on →"), with change chips. Before any
-    recording: "Trend starts after the next forecast update."
-  - "Edit trip"; "Delete trip", then "Tap again to delete" (no `confirm()`).
+    recording: "Trend starts after the next forecast update.", or, for a trip the forecast has
+    not reached, "Trend starts once the forecast opens 15 Oct."
+  - "Edit trip"; "Delete trip", then "Tap again to delete" (no `confirm()`). "Remove location"
+    on a crag works the same way (`useSecondTap`): a tap within 0.6 s of the first is the
+    same double tap and does nothing, and after 5 s, or on leaving the tab or crag, it asks
+    from the start.
 - **With several crags**, the Conditions list's form (`TripCrags`): a picker of the trip's
   days (a dot on a day some crag scores 60 or more), then a row per crag for the picked day,
   best first, each with its hour strip and the same line as a one-crag row; a crag whose

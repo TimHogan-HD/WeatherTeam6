@@ -5,7 +5,7 @@ import type {
   HourlyReading,
   Location,
 } from '@weatherteam6/types'
-import { cardSummary, readingTone, scoreTone, sortLocations } from './locationList.js'
+import { cardSummary, scoreTone, sortLocations } from './locationList.js'
 
 const reading = (over: Partial<HourlyReading> = {}): HourlyReading => ({
   valid_at: '2026-09-28T18:00:00Z',
@@ -47,27 +47,6 @@ describe('cardSummary', () => {
     const s = cardSummary(conditions(reading()))
     expect(s?.score).toBe(91)
     expect(s?.readings.map((f) => f.value)).toEqual(['Dry'])
-  })
-})
-
-describe('readingTone', () => {
-  const s = cardSummary(conditions(reading({ rock: { level: 'drying', qualified: true } })))
-  const [dryness] = s?.readings ?? []
-
-  it('takes each tone from the level the word was made from', () => {
-    const r = reading({ rock: { level: 'drying', qualified: true } })
-    expect(dryness && readingTone(dryness, r)).toBe('fair')
-  })
-
-  it('maps every rung, and gives friction no tone — it is not a word on screen', () => {
-    const tone = (rock: 'wet' | 'drying' | 'dry') => readingTone({ label: 'Dryness', value: '' }, reading({ rock: { level: rock, qualified: true } }))
-    expect([tone('wet'), tone('drying'), tone('dry')]).toEqual(['poor', 'fair', 'good'])
-    expect(readingTone({ label: 'Friction', value: 'Great' }, reading())).toBeNull()
-  })
-
-  it('gives a field it does not recognise no tone rather than a borrowed one', () => {
-    expect(readingTone({ label: 'Score', value: '91' }, reading())).toBeNull()
-    expect(readingTone({ label: 'Dryness', value: 'Dry' }, null)).toBeNull()
   })
 })
 

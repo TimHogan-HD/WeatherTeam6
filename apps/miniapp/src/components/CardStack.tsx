@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { colorsV2, spacing } from '@weatherteam6/design/tokens'
 import { typeV2 } from '../theme/tokens.css.js'
-import { bareButton, brandButton, sectionV2, quietButton, row, stack } from '../theme/styles.js'
+import { bareButton, brandButton, sectionV2, quietButton, row, stack, visuallyHidden } from '../theme/styles.js'
 import { arrange, moveCard, saveOrder, savedOrder, type CardMove, type CardTab } from '../lib/cardOrder.js'
 import { ArrowDownIcon, ArrowUpIcon } from './Icons.js'
 import { Sect } from './charts/liquid.js'
@@ -139,7 +139,7 @@ function RearrangePanel({
           </li>
         ))}
       </ol>
-      <p aria-live="polite" style={screenReaderOnly}>
+      <p aria-live="polite" style={visuallyHidden}>
         {announced}
       </p>
       <div style={{ ...row(spacing.listGapSm), justifyContent: 'flex-end' }}>
@@ -213,16 +213,4 @@ const openStyle: CSSProperties = {
   color: colorsV2.brandInk,
   textAlign: 'center',
   minHeight: '44px',
-}
-
-const screenReaderOnly: CSSProperties = {
-  position: 'absolute',
-  width: '1px',
-  height: '1px',
-  margin: '-1px',
-  padding: 0,
-  overflow: 'hidden',
-  clipPath: 'inset(50%)',
-  whiteSpace: 'nowrap',
-  border: 0,
 }

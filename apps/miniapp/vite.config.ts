@@ -121,6 +121,19 @@ export default defineConfig({
     // The minifier strips the notices MIT and BSD require copies to carry, so
     // every bundled dependency's licence is published beside the app instead.
     license: { fileName: 'third-party-licenses.md' },
+    // The libraries change far less often than the app, so they keep their own
+    // files: a release then downloads only what it changed, not the ~580 KB
+    // gzipped of React and MapLibre again. `npm run check:web-chunks` holds it.
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'maplibre', test: /node_modules[\\/]maplibre-/ },
+            { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/ },
+          ],
+        },
+      },
+    },
   },
   // MapLibre starts its worker as a module worker (`MapScreen.tsx`).
   worker: {

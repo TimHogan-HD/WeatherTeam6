@@ -1,6 +1,6 @@
 import { renderInRouter } from '../test/renderInRouter.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { FRICTION_MECHANISM, type ScoreLimit } from '@weatherteam6/types'
+import { type ScoreLimit } from '@weatherteam6/types'
 import type {
   Conditions,
   ForecastSnapshot,
@@ -109,11 +109,6 @@ const redRock: Location = {
   rock_type: 'sandstone',
   aspect: null,
   cliff_angle: null,
-  asos_station: null,
-  asos_network: null,
-  nws_office: null,
-  nws_grid_x: null,
-  nws_grid_y: null,
   timezone: null,
   created_at: `${TODAY}T00:00:00.000Z`,
   updated_at: null,
@@ -212,7 +207,7 @@ function overview(over: Over = {}): string {
 
 /** One glass card, from its title to the next one's. */
 function card(html: string, title: string): string {
-  const from = html.indexOf(`<span>${title}</span>`)
+  const from = html.indexOf(`>${title}</h2>`)
   if (from < 0) throw new Error(`no ${title} card`)
   const next = html.indexOf('<h2', from)
   return html.slice(from, next < 0 ? undefined : next)
@@ -373,11 +368,9 @@ describe('DetailView — the Overview hero', () => {
 describe('DetailView — the Today sections', () => {
   it('is the hero, then Your window today, Best part of the day and Before you go (owner, 2026-12-09)', () => {
     const html = overview()
-    const titles = [...html.matchAll(/<h2[^>]*><span>([^<]+)<\/span>/g)].map((m) => m[1])
+    const titles = [...html.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map((m) => m[1])
     expect(titles).toEqual(['Your window today', 'Best part of the day', 'Before you go'])
     expect(html).not.toMatch(/>Next days<|>Right now<|>Today</)
-    // Friction's estimate note lives on How the score works, on Profile.
-    expect(html).not.toContain(FRICTION_MECHANISM)
     expect(visible(html)).not.toMatch(/Rock vs dew point|drying table/)
     // 48.2 °C is 119 °F; a modelled rock temperature must not print.
     expect(visible(html)).not.toContain('119°')
@@ -449,6 +442,13 @@ describe('DetailView — Why it is N', () => {
     // 22:00Z is 3pm at Red Rock.
     expect(text).toContain('Eases ≈ 3pm, when the dew point drops to 28°F')
     expect(text).not.toMatch(/\d+ (pts|points)/)
+  })
+
+  it('is gone once the score’s hour is past, so no ease behind the reader is a forecast', () => {
+    vi.setSystemTime(NOW + 4 * HOUR_MS)
+    const text = visible(overview(held()))
+    expect(text).toContain('Earlier score')
+    expect(text).not.toMatch(/Why it is|Eases/)
   })
 
   it('omits an eases the run does not reach', () => {
@@ -689,7 +689,7 @@ describe('DetailView — a non-climbing location', () => {
     const html = overview({ isClimbingLocation: false, location: { ...redRock, is_climbing_location: false, rock_type: null } })
     const text = visible(html)
     expect(html).not.toContain('>58<')
-    expect(text).not.toMatch(/Dryness|Score breakdown|drying|How the score works/)
+    expect(text).not.toMatch(/Dryness|Why it is|drying|How the score works/)
     // The hour's air takes the figure, with the day's high and low beside it.
     expect(text).toContain('Air now')
     expect(text).toContain('High 103° · Low 79°')
@@ -716,7 +716,7 @@ describe('DetailView — partial and missing data', () => {
 
   it('shows the seven days alone without hourly data', () => {
     const html = renderInRouter(<DetailView isClimbingLocation={false} forecast={ok([day(TODAY)])} />)
-    expect(html).toMatch(/<span>Seven days</)
+    expect(html).toMatch(/<h2[^>]*>Seven days</)
     expect(html).not.toContain('data-hero')
   })
 })

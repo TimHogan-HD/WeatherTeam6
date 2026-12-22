@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
- * Covers `runAlertsCheck`'s orchestration only — the fan-out, the error
- * aggregation, and the `null`-means-unavailable branch. The Drizzle calls are
+ * Covers `runAlertsCheck`'s orchestration only — the fan-out, the failure
+ * reporting, and the `null`-means-unavailable branch. The Drizzle calls are
  * stubbed, so nothing here says anything about the SQL; that is what
  * `check:*` scripts are for.
  *
@@ -19,19 +19,28 @@ const fetchNwsAlerts = vi.fn()
 
 // Chainable stubs shaped like the Drizzle builder calls this module makes:
 //   await db.select({...}).from(t)
-//   await db.insert(t).values(v).onConflictDoUpdate(s)
-//   await db.delete(t).where(w)
-//   await db.update(t).set(v).where(w)
+// and, inside `storeAlerts`' transaction:
+//   await tx.select({...}).from(t).where(w).for(strength)
+//   await one.insert(t).values(v).onConflictDoUpdate(s)   (a savepoint each)
+//   await tx.delete(t).where(w)
+//   await tx.update(t).set(v).where(w)
 const selectFrom = vi.fn()
 const upsert = vi.fn((_set: unknown) => Promise.resolve(undefined))
 const deleteWhere = vi.fn((_where: unknown) => Promise.resolve(undefined))
 const updateWhere = vi.fn((_where: unknown) => Promise.resolve(undefined))
-const db = {
-  select: () => ({ from: selectFrom }),
+const updateSet = vi.fn((_values: { alerts_checked_at: Date }) => ({ where: updateWhere }))
+const lockedPlace = vi.fn<() => Promise<{ checkedAt: Date | null }[]>>()
+type Tx = Record<'select' | 'insert' | 'delete' | 'update', unknown> & {
+  transaction: (work: (tx: Tx) => Promise<unknown>) => Promise<unknown>
+}
+const tx: Tx = {
+  select: () => ({ from: () => ({ where: () => ({ for: lockedPlace }) }) }),
   insert: () => ({ values: () => ({ onConflictDoUpdate: upsert }) }),
   delete: () => ({ where: deleteWhere }),
-  update: () => ({ set: () => ({ where: updateWhere }) }),
+  update: () => ({ set: updateSet }),
+  transaction: (work) => work(tx),
 }
+const db = { select: () => ({ from: selectFrom }), transaction: tx.transaction }
 
 vi.mock('../../db/index.js', () => ({ db, pool: {} }))
 vi.mock('../weather/nwsAlerts.js', () => ({ fetchNwsAlerts }))
@@ -47,6 +56,7 @@ const LOCATIONS = [
 beforeEach(() => {
   vi.clearAllMocks()
   selectFrom.mockResolvedValue(LOCATIONS)
+  lockedPlace.mockResolvedValue([{ checkedAt: null }])
 })
 
 afterEach(() => {
@@ -62,7 +72,7 @@ describe('runAlertsCheck', () => {
 
   it('returns early when there are no locations', async () => {
     selectFrom.mockResolvedValue([])
-    await runAlertsCheck()
+    await expect(runAlertsCheck()).resolves.toEqual({ locations: 0, checked: 0, unavailable: [], failed: [] })
     expect(fetchNwsAlerts).not.toHaveBeenCalled()
   })
 
@@ -92,26 +102,32 @@ describe('runAlertsCheck', () => {
       .mockRejectedValueOnce(new Error('NWS exploded'))
       .mockResolvedValue([])
 
-    await expect(runAlertsCheck()).rejects.toThrow(/NWS exploded/)
+    await expect(runAlertsCheck()).resolves.toEqual({ locations: 3, checked: 2, unavailable: [], failed: ['loc-a'] })
     // The rejection is reported, but every location was still attempted —
     // that is what Promise.allSettled buys over Promise.all.
     expect(fetchNwsAlerts).toHaveBeenCalledTimes(3)
   })
 
-  it('aggregates every failure into one thrown error', async () => {
+  it('names every location that failed', async () => {
     fetchNwsAlerts
       .mockRejectedValueOnce(new Error('first failed'))
       .mockRejectedValueOnce(new Error('second failed'))
       .mockResolvedValue([])
 
-    await expect(runAlertsCheck()).rejects.toThrow(/2 error\(s\)/)
+    await expect(runAlertsCheck()).resolves.toMatchObject({ checked: 1, failed: ['loc-a', 'loc-b'] })
   })
 
-  it('treats a null NWS result as unavailable, not as an error', async () => {
+  it('counts a null NWS result as unavailable, apart from a failure to store', async () => {
     // `null` means the fetch could not be trusted — distinct from `[]`, which
-    // means NWS confirmed no active alerts and triggers the pruning delete.
+    // means NWS confirmed no active alerts and triggers the pruning delete. An
+    // NWS that answered nobody read as a clean run until 2026-12-22 (W3-04).
     fetchNwsAlerts.mockResolvedValue(null)
-    await expect(runAlertsCheck()).resolves.toBeUndefined()
+    await expect(runAlertsCheck()).resolves.toEqual({
+      locations: 3,
+      checked: 0,
+      unavailable: ['loc-a', 'loc-b', 'loc-c'],
+      failed: [],
+    })
   })
 
   // The three below are the assertions the comment above was already making in
@@ -176,6 +192,28 @@ describe('runAlertsCheck', () => {
     expect(updateWhere).toHaveBeenCalledTimes(LOCATIONS.length)
   })
 
+  it('stamps when NWS was asked, not when its answer was stored', async () => {
+    // Two overlapping runs are ordered by this stamp (`storeAlerts`), so a slow
+    // answer must not carry a later time than a quicker answer to a later question.
+    let answeredAt = 0
+    fetchNwsAlerts.mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      answeredAt = Date.now()
+      return []
+    })
+    await runAlertsCheck()
+    const stamp = updateSet.mock.calls[0]?.[0].alerts_checked_at
+    expect(stamp?.getTime()).toBeLessThan(answeredAt - 10)
+  })
+
+  it('drops an answer older than the one already stored', async () => {
+    lockedPlace.mockResolvedValue([{ checkedAt: new Date(Date.now() + 60_000) }])
+    fetchNwsAlerts.mockResolvedValue([])
+    await runAlertsCheck()
+    expect(deleteWhere).not.toHaveBeenCalled()
+    expect(updateWhere).not.toHaveBeenCalled()
+  })
+
   it('does not stamp a location whose fetch was unavailable', async () => {
     fetchNwsAlerts.mockResolvedValueOnce(null).mockResolvedValue([])
     await runAlertsCheck()
@@ -198,7 +236,7 @@ describe('runAlertsCheck', () => {
       },
     ])
     upsert.mockRejectedValueOnce(new Error('disk full'))
-    await expect(runAlertsCheck()).rejects.toThrow(/disk full/)
+    await expect(runAlertsCheck()).resolves.toMatchObject({ checked: 2, failed: ['loc-a'] })
     expect(updateWhere).toHaveBeenCalledTimes(LOCATIONS.length - 1)
   })
 })

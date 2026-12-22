@@ -10,10 +10,11 @@ Read this before any weather fetch work. Every source has gotchas that will wast
 - ~~**31-member GFS** is the primary ensemble. ECMWF and ICON add spread context.~~ **Corrected 2026-08-26.** All four models are pooled unweighted: **143 members live** (GFS 30, ECMWF 50, ICON 39, GEM 20, plus one control each). Until that date the parser filtered every array to GFS, so the other three contributed nothing while being named as sources.
 - **p10/p50/p90** must be computed from raw member arrays — the API does not return percentiles directly
 - **A daily high is not `Math.max` over the payload.** That returns the hottest hour of the hottest member — 102 °F against a 143-member median of 99 °F on real data. Take each member's own daily extreme, then the median across members (`ensembleMedian`).
-- **Defaults to `timezone=GMT` when the param is omitted.** Every call sets `timezone=auto`, so buckets are the location's own calendar days and the response carries `utc_offset_seconds` (issue #33). Requesting UTC — or relying on the default — made "today" roll over in the late afternoon anywhere in the Americas.
+- **Defaults to `timezone=GMT` when the param is omitted.** Every call sets `timezone=auto`, so stamps are in the location's own time and the response carries `utc_offset_seconds` (issue #33) and `timezone`, the IANA zone. **The one offset, today's, stamps every hour, also past a clock change** (measured 2026-12-22): a stamp less that offset is the right instant, but its hour and date are an hour off there. Read them through the zone (`wallStamps`, `placeClock`). Requesting UTC — or relying on the default — made "today" roll over in the late afternoon anywhere in the Americas.
 - **Without `forecast_days` the hourly response stops at 7 days** (168 hours, measured 2026-10-02). The stored run omits it, so nothing stored reaches past day 7.
 - **The 16-day trip outlook is a separate daily call** (`lib/weather/ensembleOutlook.ts`, 2026-10-02): `daily=temperature_2m_max,temperature_2m_min,precipitation_sum&forecast_days=16`, same four models, same member-key suffixes and control-run naming as hourly. Members fall with distance as models run out: 143 for days 0–6, 103 from day 7 (ICON gone), 52 by day 15 (GFS and GEM only), measured at Red Wing. A model that only partly reaches a day returns null for it. Read live by `GET /trips/:tripId/forecast` and `/api/cron/record-trips`, never stored as hours.
 - **Free tier:** 10,000 calls/day. ~~Do not poll per-user on demand — use the background job.~~ **There is no background job** — forecasts are computed live per request (`liveForecast.ts`). Since scoring Phase 5b only `GET /forecast/:id` runs `computeLiveForecast`; `GET /conditions/:id` reads the stored hourly runs, so one detail view is one ensemble call at most.
+- **Requests at once:** about five per address and per host; the next is answered 429 "Too many concurrent requests" at once, with no wait given. Open-Meteo's docs do not state it: the sources are its maintainer ([#1650](https://github.com/open-meteo/open-meteo/issues/1650)) and another project's measurement ([bluebird #784](https://github.com/zimmertr/bluebird/pull/784)). `fetchWithRetry` holds every Open-Meteo host to `OPEN_METEO_SLOTS` (4) per process (`lib/weather/requestSlots.ts`), so a new call goes through it, never a bare `fetch`. The `/data/.../meta.json` dataset files are exempt. The minute, hour and day limits are separate 429s that name themselves.
 - **Rate limit:** No hard limit stated, but batch locations into a single call using `&latitude=x,y&longitude=a,b`
 
 ## Open-Meteo Forecast (Deterministic)
@@ -98,8 +99,8 @@ built: `https://air-quality-api.open-meteo.com/v1/air-quality`, variables `us_aq
 US AQI 0-50 Good, 51-100 Moderate, 101-150 Unhealthy for Sensitive Groups.
 
 ## IEM ASOS (Current Observations)
-**Not called** (checked 2026-11-03): `fetchCurrentObs` in `lib/weather/iemAsos.ts` has no
-caller. The notes below stand for whoever revives it.
+**Not called.** The client (`lib/weather/iemAsos.ts`, never used) was deleted on 2026-12-22;
+git history has it. The notes below stand for whoever revives it.
 - **Endpoint:** `https://mesonet.agron.iastate.edu/json/current.py?station={ID}&network={NETWORK}`
 - **Staleness check:** Reject obs older than 90 minutes. Field: `utc_valid`
 - **Station IDs matter:** Use `KMSN` not `MSN`. Always K-prefix for US ASOS.
@@ -146,7 +147,7 @@ No longer called (deleted 2026-10-01 and 2026-11-03). A source line naming it is
 
 ## NOAA USCRN (station rain and soil, #589 part 2, 2026-11-12)
 - **Files:** `https://www.ncei.noaa.gov/pub/data/uscrn/products/hourly02/{YEAR}/CRNH0203-{YEAR}-{file}.txt` (space-separated, one per station per year; `P_CALC` mm is field 13) and `.../soil/soilanom01/CRNSSM0101-{file}.csv` (5 and 20 cm volumetric water, its percentile for the date, and soil temperature; about 20 MB, posted ~3 h behind). Times are UTC at the end of the hour; `-9999`/`-99` and blank cells are missing, never 0. Keyless. `lib/weather/uscrn.ts`.
-- **Only the tail is read:** a `Range: bytes=-N` request sized for the span plus slack, and anything but a 206 is refused and its body cancelled, because a server that ignores the range would send the whole file. The first line of a tail is cut and dropped. A span across Jan 1 reads the previous year's hourly file too. 15 s budget (`USCRN_BUDGET_MS`).
+- **Only the tail is read:** a `Range: bytes=-N` request sized for the span plus slack, and anything but a 206 is refused and its body cancelled, because a server that ignores the range would send the whole file. The first line of a tail is cut and dropped. A span across Jan 1 reads the previous year's hourly file too, and there a 404 on the new year's file (NCEI creates it some time after New Year) counts as no hours yet, not as a failed read: the days it leaves short are withheld. 15 s budget (`USCRN_BUDGET_MS`).
 - **Which stations:** `SOIL_STATIONS` in `packages/types/src/soilStations.ts`, keyed by known crag (Robinson Park: Sandstone 6 W, WBAN 54932, 10 km west, open field). Display only, never the score.
 - **Read by:** `GET /soil/:locationId` (soil plus daily rain for the chart) and `GET /rain-gauges/:locationId` (the NOAA grid row), live, while the Precip tab is open; the client keeps each an hour.
 

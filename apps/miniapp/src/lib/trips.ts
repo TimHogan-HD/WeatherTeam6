@@ -10,6 +10,7 @@ import {
   type ReadingsSummary,
   type Trip,
   type TripDayForecast,
+  type TripDaySpan,
   type TripDayTrend,
   type TripOutlook,
   type TripTrendPoint,
@@ -274,38 +275,56 @@ export function trendMarks(points: readonly TripTrendPoint[]): TrendMark[] {
   return marks.sort((a, b) => a.ms - b.ms)
 }
 
+type TrendFigure = {
+  value: (p: TripTrendPoint) => number | null
+  span: (p: TripTrendPoint) => TripDaySpan | null
+}
+
+const RAIN_FIGURE: TrendFigure = { value: (p) => p.mean_mm, span: (p) => p.rain_span ?? null }
+const HIGH_FIGURE: TrendFigure = { value: (p) => p.high_c_max, span: (p) => p.high_span ?? null }
+
 /**
- * How a figure moved, from the oldest recording to the newest **that covered
- * the same days**. A total over two days set against one over three is not a
- * change in the forecast, so a comparison across coverage is withheld.
+ * A figure in the newest recording and in the oldest **that covered the same
+ * days**. The same number of days is not enough: a three-day trip's first
+ * recording covers only its first day and its last only its last day, and the
+ * difference between two days is not a change in the forecast. Null when there
+ * is no such pair, or the API does not say which days a point covered.
  */
-function change(points: readonly TripTrendPoint[], pick: (p: TripTrendPoint) => number | null): number | null {
-  const last = points[points.length - 1]
-  if (last === undefined) return null
-  const lastValue = pick(last)
-  if (lastValue === null) return null
-  const first = points.find(
-    (p) => p !== last && p.days_covered === last.days_covered && p.trip_days === last.trip_days && pick(p) !== null,
-  )
-  if (first === undefined) return null
-  const firstValue = pick(first)
-  return firstValue === null ? null : lastValue - firstValue
+function compared(points: readonly TripTrendPoint[], figure: TrendFigure): { first: number; last: number } | null {
+  const newest = points[points.length - 1]
+  if (newest === undefined) return null
+  const last = figure.value(newest)
+  const span = figure.span(newest)
+  if (last === null || span === null) return null
+  for (const p of points.slice(0, -1)) {
+    const first = figure.value(p)
+    const s = figure.span(p)
+    if (first !== null && s !== null && s.first === span.first && s.last === span.last && s.days === span.days) {
+      return { first, last }
+    }
+  }
+  return null
+}
+
+/** The trip's rain total, first against newest over the same days (`compared`). */
+export function rainCompared(points: readonly TripTrendPoint[]): { first: number; last: number } | null {
+  return compared(points, RAIN_FIGURE)
 }
 
 /** `Rain: down 0.16 in`, `Rain: no change`; `null` with nothing comparable. */
 export function rainChangeChip(points: readonly TripTrendPoint[]): string | null {
-  const mm = change(points, (p) => p.mean_mm)
-  if (mm === null) return null
-  const inches = mmToIn(mm)
+  const rain = rainCompared(points)
+  if (rain === null) return null
+  const inches = mmToIn(rain.last - rain.first)
   if (Math.abs(inches) < 0.005) return 'Rain: no change'
   return `Rain: ${inches > 0 ? 'up' : 'down'} ${Math.abs(inches).toFixed(2)} in`
 }
 
 /** `High: up 5°`, `High: no change`; `null` with nothing comparable. */
 export function highChangeChip(points: readonly TripTrendPoint[]): string | null {
-  const c = change(points, (p) => p.high_c_max)
-  if (c === null) return null
-  const f = Math.round(cToFDelta(c))
+  const high = compared(points, HIGH_FIGURE)
+  if (high === null) return null
+  const f = Math.round(cToFDelta(high.last - high.first))
   if (f === 0) return 'High: no change'
   return `High: ${f > 0 ? 'up' : 'down'} ${Math.abs(f)}°`
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sunDayHours, sunStrength, sunWindowLabel, SUN_DIFFER_MIN, SUN_STRONG_MIN_WM2, SUN_WEAK_BELOW_WM2 } from './sky.js'
+import { sunDayHours, sunStrength, SUN_DIFFER_MIN, SUN_STRONG_MIN_WM2, SUN_WEAK_BELOW_WM2 } from './sky.js'
 
 describe('sunStrength', () => {
   it('splits at 700 and 300 W/m², inclusive at strong and exclusive at weak', () => {
@@ -14,16 +14,6 @@ describe('sunStrength', () => {
     expect(sunStrength(null)).toBeNull()
     expect(sunStrength(Number.NaN)).toBeNull()
     expect(sunStrength(-5)).toBeNull()
-  })
-})
-
-describe('sunWindowLabel', () => {
-  it('names each end, and the half of the day once when they share it', () => {
-    expect(sunWindowLabel({ start_hour: 8, end_hour: 16 })).toBe('8a–4p')
-    expect(sunWindowLabel({ start_hour: 8, end_hour: 9 })).toBe('8–9a')
-    expect(sunWindowLabel({ start_hour: 14, end_hour: 16 })).toBe('2–4p')
-    expect(sunWindowLabel({ start_hour: 11, end_hour: 12 })).toBe('11a–12p')
-    expect(sunWindowLabel({ start_hour: 12, end_hour: 13 })).toBe('12–1p')
   })
 })
 

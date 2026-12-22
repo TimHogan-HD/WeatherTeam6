@@ -1,6 +1,6 @@
-import { eq, gte, sql } from 'drizzle-orm'
-import { parseNumeric, parseNumericRequired } from '@weatherteam6/types'
-import type { ClimbHours, HourlySeries, PastReadingsDay, ReadingsDay } from '@weatherteam6/types'
+import { and, asc, eq, gte, inArray, sql } from 'drizzle-orm'
+import { placeClockOf, parseNumeric, parseNumericRequired } from '@weatherteam6/types'
+import type { ClimbHours, HourlySeries, PastReadingsDay, ReadingsDay, UtcOffset } from '@weatherteam6/types'
 import { db } from '../../db/index.js'
 import {
   locations,
@@ -15,15 +15,15 @@ import {
 import { describeError } from '../http.js'
 import { logger } from '../logger.js'
 import { readerScoringFor } from '../preferences/preferences.js'
-import { getHourlySeries } from '../runs/fetchHourlySeries.js'
-import { getEnsembleDaily } from '../runs/latestRuns.js'
+import { getScoredSeries } from '../runs/fetchHourlySeries.js'
+import { getStoredRewet } from '../runs/latestRuns.js'
 import { scoringLocationFor } from '../runs/scoringLocation.js'
 import { fetchGaugeDays, nearestGauge } from '../weather/asosGauge.js'
 import { fetchVolunteerReports, nearestVolunteerGauges } from '../weather/cocorahsGauge.js'
 import { fetchOutlook } from '../weather/ensembleOutlook.js'
 import { localDateString } from '../weather/openMeteo.js'
 import { recordingHour, tripDayRows, type TripDayRow } from './tripDayRows.js'
-import { tripRainRows, type DatedTrip } from './tripRainRows.js'
+import { tripRainRows, type DatedTrip, type TripRainRow } from './tripRainRows.js'
 import { OUTCOME_DAYS, tripOutcomeRows, type TripOutcomeRow } from './tripOutcomeRows.js'
 import { climbHoursNeeded, daysUnderTripHours, tripClimbHours, type HoursTrip } from './tripClimbHours.js'
 
@@ -67,6 +67,13 @@ type LocationRow = {
 type RecordedTrip = DatedTrip & HoursTrip
 
 /**
+ * When the gauge reads must stop, from the start of the run. They come last,
+ * after sources that may take `FETCH_BUDGET_MS` (45 s), so they get what is
+ * left of the function's 60 s and never a budget of their own.
+ */
+export const GAUGES_DONE_BY_MS = 52_000
+
+/**
  * Record what the forecast says about every upcoming trip day, per location.
  *
  * Beside the day rows, one `trip_rain_records` point per trip at the location:
@@ -83,6 +90,7 @@ type RecordedTrip = DatedTrip & HoursTrip
  * nulls that read as "no rain" or "no score".
  */
 export async function recordTripDays(now: Date = new Date()): Promise<RecordTripsResult> {
+  const gaugeDeadline = Date.now() + GAUGES_DONE_BY_MS
   // A day of slack under UTC's date: the exact cut is each location's own today,
   // applied in `tripDayRows` and `tripOutcomeRows` once a source has said what that is.
   const cutoff = new Date(now.getTime() - (OUTCOME_DAYS + 1) * 86_400_000).toISOString().slice(0, 10)
@@ -119,7 +127,7 @@ export async function recordTripDays(now: Date = new Date()): Promise<RecordTrip
   const entries = [...byLocation.values()]
 
   const settled = await Promise.allSettled(
-    entries.map(({ location, trips: dated }) => recordLocation(location, dated, now)),
+    entries.map(({ location, trips: dated }) => recordLocation(location, dated, now, gaugeDeadline)),
   )
 
   const result: RecordTripsResult = {
@@ -164,31 +172,28 @@ async function readTripReadings(
   point: { lat: number; lon: number; elevation_m: number | null },
   dated: RecordedTrip[],
   now: Date,
-): Promise<{ days: ReadingsDay[]; pastDays: PastReadingsDay[]; utcOffsetSeconds: number; fetchedAt: Date | null }> {
+): Promise<{ days: ReadingsDay[]; pastDays: PastReadingsDay[]; utcOffsetSeconds: UtcOffset; fetchedAt: Date | null }> {
   const reader = await readerScoringFor(location.user_id)
-  const read: { hours: ClimbHours; series: HourlySeries }[] = []
+  const read: { hours: ClimbHours; series: HourlySeries; fetchedAt: Date | null }[] = []
   // In turn rather than together: a location with no stored run fetches and
   // stores one on the first call, so the rest score that same run.
   for (const hours of climbHoursNeeded(dated, reader.climbHours)) {
-    const series = await getHourlySeries(
+    const { series, readingsFetchedAt } = await getScoredSeries(
       { id: location.id, ...point },
       // No walls: a trip records the crag's score only.
-      { allModels: true, now, scoring: scoringLocationFor({ ...location, known_crag: null }, { ...reader, climbHours: hours }) },
+      { now, scoring: scoringLocationFor({ ...location, known_crag: null }, { ...reader, climbHours: hours }) },
     )
     if (series.readings.unavailable_reason !== null) {
       throw new Error(`readings unavailable: ${series.readings.unavailable_reason}`)
     }
-    read.push({ hours, series })
+    read.push({ hours, series, fetchedAt: readingsFetchedAt })
   }
 
-  const fetchedAts = new Set(
-    read.map(({ series }) => series.models?.find((m) => m.model === series.readings.model)?.fetched_at ?? null),
-  )
+  const runs = new Set(read.map(({ fetchedAt }) => fetchedAt?.getTime() ?? null))
   const [first] = read
   if (first === undefined) throw new Error('no climbing hours to read')
   // One `scored_run_fetched_at` names every row, so every score must come from that run.
-  if (fetchedAts.size > 1) throw new Error('the climbing-hours series scored different runs')
-  const [fetchedAt] = fetchedAts
+  if (runs.size > 1) throw new Error('the climbing-hours series scored different runs')
 
   return {
     days: daysUnderTripHours(
@@ -201,8 +206,8 @@ async function readTripReadings(
       dated,
       reader.climbHours,
     ),
-    utcOffsetSeconds: first.series.utc_offset_seconds,
-    fetchedAt: fetchedAt ? new Date(fetchedAt) : null,
+    utcOffsetSeconds: placeClockOf(first.series),
+    fetchedAt: first.fetchedAt,
   }
 }
 
@@ -210,6 +215,7 @@ async function recordLocation(
   location: LocationRow,
   dated: RecordedTrip[],
   now: Date,
+  gaugeDeadline: number,
 ): Promise<{ days: number; trend: number; outcomes: number; gauges: number; volunteers: number }> {
   const point = {
     lat: parseNumericRequired(location.lat),
@@ -228,20 +234,17 @@ async function recordLocation(
   ])
 
   // The stricter rain chance, from the ensemble run `collect-runs` stores
-  // (days 0-6), so it costs no request of its own when that run is fresh.
-  // Shown on no screen, so a failure costs only its own columns, and it is read
-  // after the sources above so it is never in their way. Only when a trip day
-  // falls inside the days it reaches (a day of slack, as above).
+  // (days 0-6). **Read from storage only:** it is shown on no screen, and a
+  // live fetch here once held the write below for up to 45 s and could lose the
+  // whole record (DB-01). A gap costs only its own columns. Only when a trip
+  // day falls inside the days it reaches (a day of slack, as above).
   const weekOut = new Date(now.getTime() + 7 * 86_400_000).toISOString().slice(0, 10)
   const rewet =
     outlook !== null && ahead.some((t) => t.start <= weekOut)
-      ? await getEnsembleDaily(point, now).then(
-          (daily) => daily.rewet ?? null,
-          (err: unknown) => {
-            logger.warn({ locationId: location.id, err: describeError(err) }, '[recordTripDays] rewet chance failed')
-            return null
-          },
-        )
+      ? await getStoredRewet(point, now).catch((err: unknown) => {
+          logger.warn({ locationId: location.id, err: describeError(err) }, '[recordTripDays] rewet chance failed')
+          return null
+        })
       : null
 
   const values: TripDayRow[] =
@@ -271,13 +274,80 @@ async function recordLocation(
     return { days: 0, trend: 0, outcomes: 0, gauges: 0, volunteers: 0 }
   }
 
-  // One transaction, so a failed second write cannot leave this hour's day
-  // records beside last hour's trend point.
-  await db.transaction(async (tx) => {
-    if (values.length > 0) {
+  const written = await writeTripRecords(location.id, { days: values, trend, outcomes }, ahead)
+  if (written === null) return { days: 0, trend: 0, outcomes: 0, gauges: 0, volunteers: 0 }
+
+  // After the transaction and outside it, like the rewet chance: a gauge is a
+  // second, independent observation, so its failure costs only its own rows.
+  const lookedBack = outcomes.map((o) => o.local_date)
+  const [gauges, volunteers] =
+    outcomes.length === 0
+      ? [0, 0]
+      : await Promise.all([
+          recordGauge(location.id, point, lookedBack, now, gaugeDeadline),
+          recordVolunteerGauges(location.id, point, lookedBack, now, gaugeDeadline),
+        ])
+  return { days: values.length, trend: written.trend, outcomes: outcomes.length, gauges, volunteers }
+}
+
+/**
+ * Write one location's rows for one firing, in one transaction, so a failed
+ * second write cannot leave this hour's day records beside last hour's trend
+ * point.
+ *
+ * **The trips were read before the weather, seconds ago, and can have changed.**
+ * `recordedFor` is what they were then: a trend point is written only if its
+ * trip still has those dates and this location, or the total would put days back
+ * that the edit had cleared, and a deleted trip's foreign key would lose the
+ * whole location. The day records and outcomes are per location, so they stand.
+ *
+ * Null when the location itself is gone: there is nothing to record.
+ * Exported for `check:overlaps`.
+ */
+export async function writeTripRecords(
+  locationId: string,
+  { days, trend, outcomes }: { days: TripDayRow[]; trend: TripRainRow[]; outcomes: TripOutcomeRow[] },
+  recordedFor: readonly DatedTrip[],
+): Promise<{ trend: number } | null> {
+  return db.transaction(async (tx) => {
+    // Trips, then the location: the order `updateTrip` locks them in.
+    const tripIds = trend.map((t) => t.trip_id)
+    const held =
+      tripIds.length === 0
+        ? []
+        : await tx
+            .select({ id: trips.id, start: trips.start_date, end: trips.end_date })
+            .from(trips)
+            .where(inArray(trips.id, tripIds))
+            .orderBy(asc(trips.id))
+            .for('share')
+    const place = await tx.select({ id: locations.id }).from(locations).where(eq(locations.id, locationId)).for('key share')
+    if (place.length === 0) return null
+    // A statement of its own, after the lock: joined to the read above it would
+    // still see the crags from before an edit that read had waited for.
+    const members =
+      held.length === 0
+        ? []
+        : await tx
+            .select({ trip_id: tripLocations.trip_id })
+            .from(tripLocations)
+            .where(and(eq(tripLocations.location_id, locationId), inArray(tripLocations.trip_id, tripIds)))
+    const current = trend.filter((point) => {
+      const then = recordedFor.find((t) => t.id === point.trip_id)
+      const now = held.find((t) => t.id === point.trip_id)
+      return (
+        then !== undefined &&
+        now !== undefined &&
+        now.start === then.start &&
+        now.end === then.end &&
+        members.some((m) => m.trip_id === point.trip_id)
+      )
+    })
+
+    if (days.length > 0) {
       await tx
         .insert(tripDayRecords)
-        .values(values)
+        .values(days)
         .onConflictDoUpdate({
           target: [tripDayRecords.location_id, tripDayRecords.local_date, tripDayRecords.recorded_at],
           set: {
@@ -296,10 +366,10 @@ async function recordLocation(
           },
         })
     }
-    if (trend.length > 0) {
+    if (current.length > 0) {
       await tx
         .insert(tripRainRecords)
-        .values(trend)
+        .values(current)
         .onConflictDoUpdate({
           target: [tripRainRecords.trip_id, tripRainRecords.location_id, tripRainRecords.recorded_at],
           set: {
@@ -314,18 +384,8 @@ async function recordLocation(
         })
     }
     if (outcomes.length > 0) await writeOutcomes(tx, outcomes)
+    return { trend: current.length }
   })
-  // After the transaction and outside it, like the rewet chance: a gauge is a
-  // second, independent observation, so its failure costs only its own rows.
-  const lookedBack = outcomes.map((o) => o.local_date)
-  const [gauges, volunteers] =
-    outcomes.length === 0
-      ? [0, 0]
-      : await Promise.all([
-          recordGauge(location.id, point, lookedBack, now),
-          recordVolunteerGauges(location.id, point, lookedBack, now),
-        ])
-  return { days: values.length, trend: trend.length, outcomes: outcomes.length, gauges, volunteers }
 }
 
 /**
@@ -340,10 +400,11 @@ async function recordVolunteerGauges(
   point: { lat: number; lon: number },
   dates: string[],
   now: Date,
+  deadline: number,
 ): Promise<number> {
   const candidates = nearestVolunteerGauges(point.lat, point.lon)
   if (candidates.length === 0) return 0
-  const settled = await Promise.allSettled(candidates.map((g) => fetchVolunteerReports(g.station, dates)))
+  const settled = await Promise.allSettled(candidates.map((g) => fetchVolunteerReports(g.station, dates, deadline)))
   const reports = settled.flatMap((s, i) => {
     if (s.status === 'fulfilled') return s.value
     logger.warn(
@@ -369,14 +430,20 @@ async function recordVolunteerGauges(
  * Upsert volunteer reports. A volunteer can correct a report, so a later read
  * replaces the stored one. A report later withdrawn keeps its row: the
  * recorder only ever writes reports it read. Exported for `check:record-trips`.
+ *
+ * **Written in one order for every crag.** Two nearby crags share gauges and
+ * rank them differently, and two upserts over the same rows in opposite orders
+ * can deadlock.
  */
 export async function writeVolunteerReports(
   executor: Pick<typeof db, 'insert'>,
   rows: (typeof tripDayVolunteerGauges.$inferInsert)[],
 ): Promise<void> {
+  const key = (r: (typeof rows)[number]) => `${r.station}|${r.report_date}`
+  const ordered = [...rows].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0))
   await executor
     .insert(tripDayVolunteerGauges)
-    .values(rows)
+    .values(ordered)
     .onConflictDoUpdate({
       target: [tripDayVolunteerGauges.station, tripDayVolunteerGauges.report_date],
       set: {
@@ -398,11 +465,12 @@ async function recordGauge(
   point: { lat: number; lon: number },
   dates: string[],
   now: Date,
+  deadline: number,
 ): Promise<number> {
   const gauge = nearestGauge(point.lat, point.lon)
   if (gauge === null) return 0
   try {
-    const days = await fetchGaugeDays(gauge, dates)
+    const days = await fetchGaugeDays(gauge, dates, deadline)
     if (days.length === 0) return 0
     await writeGaugeDays(
       db,

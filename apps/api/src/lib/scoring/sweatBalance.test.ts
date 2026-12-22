@@ -7,7 +7,6 @@ import {
   SKIN_TEMP_C,
   UNCOMPENSABLE_WETTEDNESS,
   bodyConvectiveCoefficient,
-  dryFractionFrictionFactor,
   operativeTemperatureC,
   skinWettedness,
   sweatFrictionFactor,
@@ -188,31 +187,16 @@ describe('skinWettedness', () => {
   })
 })
 
-describe('the two sweat maps', () => {
+describe('the sweat map', () => {
   it('exp(-w) never reaches zero, which is what keeps the score continuous', () => {
     expect(sweatFrictionFactor(0)).toBe(1)
     expect(sweatFrictionFactor(1)).toBeCloseTo(Math.exp(-1), 10)
     expect(sweatFrictionFactor(UNCOMPENSABLE_WETTEDNESS)).toBeGreaterThan(0)
   })
 
-  it('1 - w reaches exactly zero, and that is the difference between them', () => {
-    expect(dryFractionFrictionFactor(0)).toBe(1)
-    expect(dryFractionFrictionFactor(0.25)).toBeCloseTo(0.75, 10)
-    expect(dryFractionFrictionFactor(1)).toBe(0)
-    expect(dryFractionFrictionFactor(2)).toBe(0)
-  })
-
-  it('agree to first order where ordinary climbing days sit', () => {
-    for (const w of [0.02, 0.05, 0.1]) {
-      expect(Math.abs(sweatFrictionFactor(w)! - dryFractionFrictionFactor(w)!)).toBeLessThan(0.006)
-    }
-  })
-
-  it('both withhold rather than returning a plausible factor for a null reading', () => {
+  it('withholds rather than returning a plausible factor for a null reading', () => {
     expect(sweatFrictionFactor(null)).toBeNull()
-    expect(dryFractionFrictionFactor(null)).toBeNull()
     expect(sweatFrictionFactor(NaN)).toBeNull()
-    expect(dryFractionFrictionFactor(NaN)).toBeNull()
   })
 })
 

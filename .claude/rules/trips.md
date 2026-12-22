@@ -32,7 +32,7 @@ Trip outlooks, recorded trends, editing, and the ended-trip summary.
   recorded_at)`, with `recorded_at` the cron firing's hour. Two trips to one crag share a
   record, a trip's dates can change without losing it, and a rerun inside the hour
   replaces its row. `POST /api/cron/record-trips` (`recordTripDays`) writes from the
-  location's local today to the horizon; scores come from `getHourlySeries` under the
+  location's local today to the horizon; scores come from `getScoredSeries` under the
   location owner's range, with `scored_run_fetched_at` naming the stored run, and a
   non-crag records weather only. **A location writes nothing unless every source it needs
   answered**: nulls over a good hour would read as "no rain". The one exception is
@@ -59,6 +59,9 @@ Trip outlooks, recorded trends, editing, and the ended-trip summary.
   `TripTrend`, so a client reads its absence as an older API and withholds the view. **A
   first figure is drawn only beside a latest one** (`dayTrendMarks`), and one recording is
   one figure, never "no change".
+- **A trip is at most `MAX_TRIP_DAYS` (60) days**, both ends counted (`tripTooLong`,
+  `packages/types/src/limits.ts`, shared by the form and both routes). One already longer can be
+  renamed, moved or shortened, never lengthened.
 - **Editing a trip keeps its trend honest** (`PATCH /trips/:tripId`, `lib/trips/updateTrip.ts`,
   `check:edit-trip`). A change of either date deletes every `trip_rain_records` point for the
   trip, because each totalled other days; a removed crag takes only its own points. A rename
@@ -101,11 +104,11 @@ Trip outlooks, recorded trends, editing, and the ended-trip summary.
   back's do; change the wording there, once.
 - **An ended trip's "How was it?" is a `feedback` row like any other** (2026-11-03;
   `checkInState`, `checkInPath`), with no trip id: the analysis joins it to the trip's
-  records on crag and local date (`localDateAt`). The form attaches no app reading for a
-  past day (`feedbackSnapshotFor`), and an earlier day's start time is blank, never a
-  guessed hour saved as an observation (`firstStopTime`). `checked_in` counts the caller's
-  checks resolved or not. Never offered for a city: the form lists crags only and would
-  fall back to another.
+  records on crag and local date (`localDateAt`). The form attaches no app reading
+  from before yesterday (`spanReading`), and an earlier day's start time is blank, never a
+  guessed hour saved as an observation (`firstStopTime`; `stopsOnDay` when the day changes).
+  `checked_in` counts the caller's checks resolved or not. Never offered for a city: the form
+  lists crags only and would fall back to another.
 - **`compare:trip-lead` reads what trips stored** (`apps/api`, read-only; its header says
   what it compares). Change a tile or a claim about lead time only on its gauge rows
   (airport or volunteer), with their `n` beside the number.

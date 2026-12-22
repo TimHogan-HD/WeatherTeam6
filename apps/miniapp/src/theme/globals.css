@@ -52,6 +52,10 @@ html {
      the last: the ground's own darkest colour, never the browser's white. */
   background-color: var(--wt6-v2-bg);
   -webkit-text-size-adjust: 100%;
+  /* The bars laid over the page's edges: a control reached by keyboard or
+     switch is scrolled clear of them, never focused underneath. */
+  scroll-padding-top: var(--slim-header-h, 0px);
+  scroll-padding-bottom: calc(var(--wt6-space-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
 }
 
 /* The ground is flat `colorsV2.bg` (owner's tonal-steps pick, 2026-11-24, which
@@ -354,7 +358,7 @@ textarea {
   transform: scale(var(--wt6-press-scale));
 }
 
-/* The Overview's Score breakdown (`OverviewTab.tsx`), the Trips list's
+/* The Overview's Why it is N card (`OverviewTab.tsx`), the Trips list's
    Past trips (`Trips.tsx`) and an alert's details (`Alerts.tsx`, #482): no
    native marker, a chevron that turns down when it opens. */
 .wt6-why > summary,
@@ -480,6 +484,11 @@ textarea {
 :focus-visible {
   outline: 2px solid var(--wt6-color-good);
   outline-offset: 2px;
+}
+
+/* A screen's heading, focused on arrival (`ScreenArrival`) to be read out: not a control. */
+h1[tabindex='-1']:focus {
+  outline: none;
 }
 
 /* A chart a finger focused (`markTapped`): the read line already shows the hour picked. */

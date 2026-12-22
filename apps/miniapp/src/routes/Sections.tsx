@@ -4,12 +4,20 @@ import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton, headerBand, navClearance, quietButton, row, stack } from '../theme/styles.js'
 import { clearToken } from '../lib/authToken.js'
 import { FeedbackButton } from '../components/FeedbackButton.js'
+import { OfflineLine } from '../components/DataAge.js'
 import { Settings } from '../components/Settings.js'
 import { InviteCard } from '../components/InviteCard.js'
 import { EveryonesFeedbackCard } from '../components/EveryonesFeedbackCard.js'
 import { ThermometerCard } from '../components/ThermometerCard.js'
 import { ScoreExplainer } from '../components/ScoreExplainer.js'
+import { Skeleton } from '../components/States.js'
+import { usePageTitle } from '../hooks/usePageTitle.js'
 import { usePreferences } from '../hooks/usePreferences.js'
+import { useAccount, useInvites } from '../hooks/useAccount.js'
+import { useAllFeedback } from '../hooks/useFeedback.js'
+import { useSensors } from '../hooks/useSensors.js'
+import { useDrawTogether } from '../hooks/useDrawTogether.js'
+import { triedOnce } from '../lib/firstTry.js'
 import { draftFromPreferences } from '../lib/preferencesForm.js'
 import { useNavigate } from '../hooks/useNavigate.js'
 import type { WelcomeState } from './Welcome.js'
@@ -19,6 +27,7 @@ import type { WelcomeState } from './Welcome.js'
  * the four sections read as one app.
  */
 export function SectionScreen({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  usePageTitle(title)
   return (
     <main style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
       <header style={{ ...headerBand, ...row(spacing.cellPad), justifyContent: 'space-between', alignItems: 'center' }}>
@@ -26,6 +35,7 @@ export function SectionScreen({ title, action, children }: { title: string; acti
         {action}
       </header>
       <div style={{ ...stack(spacing.listGapLg), padding: `0 ${spacing.sectionGap}px`, paddingBottom: navClearance }}>
+        <OfflineLine />
         {children}
       </div>
     </main>
@@ -60,6 +70,26 @@ export function ScreenFailed({ title }: { title: string }) {
 }
 
 /**
+ * Whether every card on Profile can be drawn at once. The owner's three sit
+ * between the settings and Sign out and each asks its own question, so drawn as
+ * they answered, each pushed the buttons under it down.
+ */
+function useProfileDrawn(settingsTried: boolean): boolean {
+  const account = useAccount()
+  const may = account.data
+  const feedback = useAllFeedback(may?.can_read_all_feedback === true)
+  const sensors = useSensors(may?.can_read_sensors === true)
+  const invites = useInvites(may?.can_invite === true)
+  return useDrawTogether(
+    settingsTried &&
+      triedOnce(account) &&
+      (may?.can_read_all_feedback !== true || triedOnce(feedback)) &&
+      (may?.can_read_sensors !== true || triedOnce(sensors)) &&
+      (may?.can_invite !== true || triedOnce(invites)),
+  )
+}
+
+/**
  * `/profile` — the account's things: Feedback in the corner, as on every
  * signed-in screen, the reader's settings, and Sign out.
  *
@@ -72,23 +102,31 @@ export function ScreenFailed({ title }: { title: string }) {
  * take the same path.
  */
 export function Profile() {
-  const prefs = usePreferences().data
+  const preferences = usePreferences()
+  const prefs = preferences.data
   const range = prefs === undefined ? null : draftFromPreferences(prefs)
   const navigate = useNavigate()
   const welcome: WelcomeState = { from: 'profile' }
+  const drawn = useProfileDrawn(triedOnce(preferences))
   return (
     <SectionScreen title="Profile" action={<FeedbackButton />}>
-      <Settings />
-      <EveryonesFeedbackCard />
-      <ThermometerCard />
-      <InviteCard />
-      <ScoreExplainer rangeF={range === null ? null : { low: range.lowF, high: range.highF }} />
-      <button type="button" style={{ ...quietButton, alignSelf: 'flex-start', minHeight: '44px' }} onClick={() => navigate('/welcome', { state: welcome })}>
-        Run setup again
-      </button>
-      <button type="button" style={{ ...quietButton, alignSelf: 'flex-start', minHeight: '44px' }} onClick={clearToken}>
-        Sign out
-      </button>
+      {drawn ? (
+        <>
+          <Settings />
+          <EveryonesFeedbackCard />
+          <ThermometerCard />
+          <InviteCard />
+          <ScoreExplainer rangeF={range === null ? null : { low: range.lowF, high: range.highF }} />
+          <button type="button" style={{ ...quietButton, alignSelf: 'flex-start', minHeight: '44px' }} onClick={() => navigate('/welcome', { state: welcome })}>
+            Run setup again
+          </button>
+          <button type="button" style={{ ...quietButton, alignSelf: 'flex-start', minHeight: '44px' }} onClick={clearToken}>
+            Sign out
+          </button>
+        </>
+      ) : (
+        <Skeleton height={spacing.sectionGap * 24} />
+      )}
     </SectionScreen>
   )
 }

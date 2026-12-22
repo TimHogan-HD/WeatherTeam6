@@ -14,9 +14,7 @@ import {
   frictionFactor,
   frictionLevel,
   dryingAngleFactor,
-  frictionLevelsAtLeast,
   rockLevel,
-  rockLevelsAtLeast,
   wetnessFactor,
   type HourConditionsInput,
   type HourlyConditions,
@@ -514,11 +512,6 @@ describe('bestWindow', () => {
 
   it('returns null when nothing clears', () => {
     expect(bestWindow([at(7, 'poor', 20), at(8, 'poor', 20)])).toBeNull()
-  })
-
-  it('exposes the level orderings a caller builds minimums from', () => {
-    expect(rockLevelsAtLeast('drying')).toEqual(['drying', 'dry'])
-    expect(frictionLevelsAtLeast('good')).toEqual(['good', 'great'])
   })
 })
 

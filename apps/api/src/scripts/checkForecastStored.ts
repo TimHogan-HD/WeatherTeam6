@@ -2,7 +2,8 @@
  * Acceptance check: the forecast read from a stored ensemble run is the
  * forecast a live fetch returns, figure for figure.
  *
- * Usage, from `apps/api` (DATABASE_URL set in the shell, no `.env`):
+ * Usage, from `apps/api`:
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:forecast-stored
  *
  * Why it exists: `computeLiveForecast` used to fetch the ensemble on every
@@ -22,6 +23,8 @@
  * console rather than the logger: an operator CLI, and its output is the result.
  */
 
+import { requireCheckDatabase } from './checkDatabase.js'
+
 /** Taylors Falls, at an elevation no saved location has, so the point key is this script's alone. */
 const POINT = { lat: 45.3955, lon: -92.6616, elevation_m: 7777 }
 
@@ -39,15 +42,13 @@ function check(label: string, ok: boolean, detail = ''): void {
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error('\nMissing DATABASE_URL — the Neon pooled connection string, set in the shell.\n')
-    process.exit(2)
-  }
+  await requireCheckDatabase()
 
   const { isDeepStrictEqual } = await import('node:util')
   const { eq, count } = await import('drizzle-orm')
   const { db, pool } = await import('../db/index.js')
   const { weatherRuns } = await import('../db/schema.js')
+  const { placeClockOf } = await import('@weatherteam6/types')
   const { fetchEnsembleRun, localDateString } = await import('../lib/weather/openMeteo.js')
   const { storeEnsembleRun, deleteRunsForPoint } = await import('../lib/runs/storeRun.js')
   const { getEnsembleDaily } = await import('../lib/runs/latestRuns.js')
@@ -81,6 +82,11 @@ async function run(): Promise<void> {
     )
     check('the same models are named', isDeepStrictEqual(stored.model_sources, live.daily.model_sources))
     check('the same offset, so the same "today"', stored.utc_offset_seconds === live.daily.utc_offset_seconds)
+    check(
+      'Open-Meteo named the zone, and it came back from storage',
+      live.daily.time_zone !== null && stored.time_zone === live.daily.time_zone,
+      `${String(live.daily.time_zone)} stored as ${String(stored.time_zone)}`,
+    )
 
     const forecast = await computeLiveForecast(
       {
@@ -92,7 +98,7 @@ async function run(): Promise<void> {
       now,
     )
     check('the calculation on top did not fetch the ensemble either', (await runsAtPoint()) === 1)
-    const today = localDateString(now, live.daily.utc_offset_seconds)
+    const today = localDateString(now, placeClockOf(live.daily))
     check('its today is the location’s today', forecast.todayStr === today, `${forecast.todayStr} vs ${today}`)
     const byDate = new Map(live.daily.days.map((d) => [d.date, d]))
     const carried = forecast.snapshots.every((s) => {

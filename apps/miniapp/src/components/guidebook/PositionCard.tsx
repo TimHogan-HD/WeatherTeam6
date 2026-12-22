@@ -6,7 +6,7 @@ import { bareButton, brandButton, row, stack, wellV2 } from '../../theme/styles.
 import { formatAccuracyFt, formatInstantDate, mapsHref } from '../../lib/logbook.js'
 import { useRecordPosition } from '../../hooks/useLogbook.js'
 import { useCurrentPosition, type Fix } from '../../hooks/useCurrentPosition.js'
-import { InlineError } from '../States.js'
+import { ActionError } from '../States.js'
 import { GuideCard } from './parts.js'
 
 export const pillButton: CSSProperties = {
@@ -123,7 +123,7 @@ export function PositionCard({ wall }: { wall: GuidebookWall }) {
           <span role="status" style={{ ...typeV2.note, color: colorsV2.txt1 }}>
             Accuracy {formatAccuracyFt(reading.fix.accuracy_m)} · updates it for everyone
           </span>
-          {record.isError ? <InlineError message="Couldn't save the position." /> : null}
+          {record.isError ? <ActionError message="Couldn't save the position." /> : null}
           <div style={row(spacing.listGap)}>
             <PrimaryButton disabled={record.isPending} onClick={() => save(reading.fix)}>
               {record.isPending ? 'Saving…' : 'Save'}

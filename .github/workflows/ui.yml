@@ -8,7 +8,7 @@ name: UI check
 # This workflow is the rest:
 # - nightly, replayed: the tape's dates move a day each night, so this notices a
 #   screen that breaks on the calendar alone. A failure opens or updates one
-#   issue, which the SessionStart hook lists.
+#   issue, which the SessionStart hook lists, and the next green night closes it.
 # - by hand: replayed by default; `live` calls the real upstreams, and a run on a
 #   branch with the tape deleted records a new one (the check-ui-tape artifact).
 #
@@ -37,9 +37,8 @@ jobs:
   check-ui:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    permissions:
-      contents: read
-      issues: write
+    outputs:
+      upstream: ${{ steps.detail.outputs.upstream }}
     services:
       postgres:
         image: postgres:16
@@ -53,7 +52,7 @@ jobs:
       # The driver asks this proxy for `address=postgres:5432`; the regex keeps
       # it from dialling anything else.
       wsproxy:
-        image: ghcr.io/neondatabase/wsproxy:latest
+        image: ghcr.io/neondatabase/wsproxy@sha256:7f2e2149aa6a57ba382a140102fba44f5053f3e44389ccc18adcecf896054efb # latest on 2026-12-22
         env:
           ALLOW_ADDR_REGEX: "^postgres:5432$"
           LOG_CONN_INFO: "false"
@@ -120,21 +119,41 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
-      - name: Open or update the nightly failure issue
-        if: failure() && github.event_name == 'schedule'
+      # check:ui writes this when an upstream timed out, failed or answered 5xx; a
+      # FAIL line in the log names the ones during its own step.
+      - name: Pass on the upstream failures
+        id: detail
+        if: failure()
+        run: |
+          upstream="$RUNNER_TEMP/ui-check/upstream-failures.txt"
+          if [ -f "$upstream" ]; then echo "upstream=$(tr '\n' ' ' < "$upstream")" >> "$GITHUB_OUTPUT"; fi
+
+  # A job of its own: one that hits its time limit is cancelled with every step in
+  # it, so a step in the job above never reported that night (audit T1-05, TST-10).
+  issue:
+    needs: check-ui
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Open, update or close the nightly failure issue
         env:
           GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.check-ui.result }}
+          TITLE: Nightly UI check failed
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          title="Nightly UI check failed"
-          existing=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
-          body="The nightly \`check:ui\` (replayed from the tape, no live upstream) failed: $RUN_URL. The screenshots are in the run's ui-check-replay artifact. A replay reads only our code and the tape, so a FAIL is ours: a step the app outgrew, or a screen that breaks as the tape's dates move. \"every upstream call was on the tape\" means the app asks upstream something new: delete the tape on a branch and dispatch this workflow there to record one (the check-ui-tape artifact) to commit."
-          # check:ui writes this when an upstream timed out, failed or answered 5xx; a FAIL
-          # line in the log names the ones during its own step.
-          upstream="$RUNNER_TEMP/ui-check/upstream-failures.txt"
-          if [ -f "$upstream" ]; then body="$body"$'\n\n'"$(cat "$upstream")"; fi
-          if [ -n "$existing" ]; then
-            gh issue comment "$existing" --body "$body"
-          else
-            gh issue create --title "$title" --body "$body"
-          fi
+          DETAIL: ${{ needs.check-ui.outputs.upstream }}
+          BODY: >-
+            This is `check:ui` replayed from the tape, with no live upstream. The screenshots are in the
+            run's ui-check-replay artifact. A replay reads only our code and the tape, so a FAIL is ours:
+            a step the app outgrew, or a screen that breaks as the tape's dates move. "every upstream call
+            was on the tape" means the app asks upstream something new: delete the tape on a branch and
+            dispatch this workflow there to record one (the check-ui-tape artifact) to commit. "every
+            outside request the browser made was answered" means the browser asks for something
+            `browserTape.ts` has no answer for.
+        run: node .github/scripts/run-issue.mjs

@@ -40,6 +40,10 @@ export type CollectResult = {
    * was the ensemble. A collection missing half its models is not a success, and
    * a summary that cannot say so is defect class 2: a failure state that reads
    * as one.
+   *
+   * A global model missing from an answer that did not throw counts too
+   * (`missingModels`): a 200 with an error object or an empty block stored
+   * nothing and read as clean until 2026-12-22.
    */
   deterministicFailed: string[]
   ensembleFailed: string[]
@@ -133,7 +137,7 @@ export type CollectSnapshot = CollectResult & {
 }
 
 export type Collection = {
-  /** Settles with the whole collection, as `collectWeatherRuns` returns it. */
+  /** Settles with the whole collection. */
   done: Promise<CollectResult>
   /** The counts so far, safe to call at any moment. */
   snapshot: () => CollectSnapshot
@@ -175,11 +179,10 @@ async function newestFetches(pointKeys: string[]): Promise<Map<string, Map<strin
 
 /**
  * Collect and persist the runs that changed upstream, for every distinct place
- * a location is saved at.
- *
- * Invoked by `POST /api/cron/collect-runs` on an external schedule
- * (cron-job.org). There is no queue in this project and nothing can run on an
- * in-process timer — the API is one serverless function.
+ * a location is saved at, returning the collection while it runs so a caller
+ * with a deadline shorter than it can report how far it got (`POST
+ * /api/cron/collect-runs`, which cron-job.org abandons at 30 s). Each point is
+ * counted into the result the moment it settles, not after the last one.
  *
  * **Only models whose upstream published since our copy are fetched.** The
  * metadata Open-Meteo publishes per dataset is read once for the whole
@@ -198,16 +201,6 @@ async function newestFetches(pointKeys: string[]): Promise<Map<string, Map<strin
  * hours upsert on their primary key, so a retried or overlapping schedule leaves
  * one row per hour rather than duplicates. A confirmation only moves
  * `checked_at` forward.
- */
-export function collectWeatherRuns(now: Date = new Date()): Promise<CollectResult> {
-  return startCollection(now).done
-}
-
-/**
- * Start a collection and return it while it runs, so a caller with a deadline
- * shorter than the collection can report how far it got (`POST
- * /api/cron/collect-runs`, which cron-job.org abandons at 30 s). Each point is
- * counted into the result the moment it settles, not after the last one.
  */
 export function startCollection(now: Date = new Date()): Collection {
   const result: CollectResult = {
@@ -366,6 +359,9 @@ async function runCollection(
     let runsStored = 0
     let hoursStored = 0
     let deterministicOk = true
+    let ensembleOk = true
+    // One entry per request made: true when it failed and stored nothing.
+    const cameToNothing: boolean[] = []
 
     for (const [label, run] of [
       ['thermal', thermalRun],
@@ -373,6 +369,7 @@ async function runCollection(
     ] as const) {
       if (run.status === 'rejected') {
         deterministicOk = false
+        cameToNothing.push(true)
         logger.warn(
           { pointKey: point_key, request: label, err: describeError(run.reason) },
           '[collectRuns] deterministic fetch failed',
@@ -383,6 +380,15 @@ async function runCollection(
       const storedRuns = await storeDeterministicRun(point_key, run.value.result, run.value.rain)
       runsStored += storedRuns.length
       hoursStored += storedRuns.reduce((acc, s) => acc + s.hours, 0)
+      const { missing } = run.value
+      cameToNothing.push(storedRuns.length === 0 && missing.length > 0)
+      if (missing.length > 0) {
+        deterministicOk = false
+        logger.warn(
+          { pointKey: point_key, request: label, missing: missing.join(',') },
+          '[collectRuns] models missing from a deterministic answer',
+        )
+      }
       if (run.value.result.unavailable_models.length > 0) {
         logger.debug(
           { pointKey: point_key, unavailable: run.value.result.unavailable_models.join(',') },
@@ -394,12 +400,18 @@ async function runCollection(
     if (ensemble.status === 'fulfilled') {
       if (ensemble.value !== null) {
         const storedRun = await storeEnsembleRun(point_key, ensemble.value)
+        cameToNothing.push(storedRun === null)
         if (storedRun) {
           runsStored += 1
           hoursStored += storedRun.hours
+        } else {
+          ensembleOk = false
+          logger.warn({ pointKey: point_key }, '[collectRuns] ensemble run was not stored')
         }
       }
     } else {
+      ensembleOk = false
+      cameToNothing.push(true)
       logger.warn(
         { pointKey: point_key, err: describeError(ensemble.reason) },
         '[collectRuns] ensemble fetch failed',
@@ -409,13 +421,10 @@ async function runCollection(
     // Stamped as of the metadata read: at that moment nothing newer existed.
     const runsConfirmed = await confirmRuns(point_key, plan.confirm, now)
 
-    // Every attempted fetch failing is a failure of the point, not a quiet
+    // Every request coming to nothing is a failure of the point, not a quiet
     // zero. A point with nothing to fetch attempted nothing and is fine.
     // Returned, not thrown, so its fetches and 429s are still counted.
-    const attempted = [thermalRun, otherRuns, ensemble].filter(
-      (r) => r.status === 'rejected' || r.value !== null,
-    )
-    const allFailed = attempted.length > 0 && attempted.every((r) => r.status === 'rejected')
+    const allFailed = cameToNothing.length > 0 && cameToNothing.every(Boolean)
 
     const fetches = noFetches()
     const rateLimited = noFetches()
@@ -434,7 +443,7 @@ async function runCollection(
       hoursStored,
       runsConfirmed,
       deterministicOk,
-      ensembleOk: ensemble.status === 'fulfilled',
+      ensembleOk,
       allFailed,
       fetches,
       rateLimited,

@@ -2,6 +2,7 @@ import type { HourlySeries } from './hourly.js';
 import { MEASURABLE_PRECIP_MM } from './recentPrecip.js';
 import { summarizeReadings } from './readingsCopy.js';
 import { CLIMB_HOURS_DEFAULT, type ClimbHours } from './preferences.js';
+import { placeClockOf, wallHourAt } from './placeClock.js';
 
 /**
  * A day's hours as one strip of marks (WT6 UI Fix mockup, owner 2026-12-06):
@@ -73,7 +74,7 @@ export type StripPrecipMode = 'replace' | 'overlay';
 export type DayStrip = { local_date: string; marks: StripMark[] };
 
 export function dayStrip(
-  series: Pick<HourlySeries, 'hours' | 'readings' | 'sky' | 'utc_offset_seconds'>,
+  series: Pick<HourlySeries, 'hours' | 'readings' | 'sky' | 'utc_offset_seconds' | 'time_zone'>,
   localDate: string,
   hours: StripHours = stripHours(),
   precip: StripPrecipMode = 'replace',
@@ -89,10 +90,12 @@ export function dayStrip(
     if (Number.isFinite(ms)) readingByMs.set(ms, r);
   }
   // The day's own rows, by local hour: a stamp's hour on the location's clock.
+  const clock = placeClockOf(series);
   const startByHour = new Map<number, number>();
   for (const [ms, h] of byMs) {
     if (h.local_date !== localDate) continue;
-    startByHour.set(new Date(ms + series.utc_offset_seconds * 1000).getUTCHours(), ms);
+    const hour = wallHourAt(ms, clock);
+    if (hour !== null) startByHour.set(hour, ms);
   }
 
   const out: StripMark[] = [];
@@ -107,7 +110,7 @@ export function dayStrip(
     const score = summarizeReadings({
       reading: readingByMs.get(ms) ?? null,
       window: null,
-      utcOffsetSeconds: series.utc_offset_seconds,
+      utcOffsetSeconds: clock,
       unavailableReason: series.readings.unavailable_reason,
     }).score;
     const wet = rainMm !== null && rainMm >= MEASURABLE_PRECIP_MM;
@@ -129,7 +132,7 @@ export function dayStrip(
  * `/hourly` fetch #598 removed.
  */
 export function dayStrips(
-  series: Pick<HourlySeries, 'hours' | 'readings' | 'sky' | 'utc_offset_seconds'>,
+  series: Pick<HourlySeries, 'hours' | 'readings' | 'sky' | 'utc_offset_seconds' | 'time_zone'>,
   hours: StripHours = stripHours(),
 ): DayStrip[] {
   return series.readings.days.map((d) => ({ local_date: d.local_date, marks: dayStrip(series, d.local_date, hours) }));

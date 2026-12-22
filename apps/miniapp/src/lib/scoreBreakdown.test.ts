@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { HourlyReading, HourlySample, ScoreLimit } from '@weatherteam6/types'
-import { breakdownCount, breakdownRows, easesAt } from './scoreBreakdown.js'
+import { breakdownRows, easesAt } from './scoreBreakdown.js'
 
 const T0 = Date.parse('2026-10-29T18:00:00.000Z')
 const HOUR = 3_600_000
@@ -95,12 +95,5 @@ describe('breakdownRows', () => {
   it('omits the eases without the server’s local date for that hour', () => {
     const rows = breakdownRows({ ...base, hours: [sample(0)], limits: ['heat'], now: reading(0, ['heat']) })
     expect(rows[0]?.eases).toBeNull()
-  })
-})
-
-describe('breakdownCount', () => {
-  it('agrees with its number', () => {
-    expect(breakdownCount(1)).toBe('1 thing costs points')
-    expect(breakdownCount(3)).toBe('3 things cost points')
   })
 })

@@ -13,9 +13,12 @@ import {
   type RainSplit,
   type ReadingsDay,
   type ConditionsWindow,
+  type UtcOffset,
+  placeClockOf,
+  wallHourAt,
 } from '@weatherteam6/types'
 import { formatLocalHourShort } from './format.js'
-import { formatSince, type PrecipSummary } from './precipHistory.js'
+import { fallingAtEnd, formatSince, type PrecipSummary } from './precipHistory.js'
 
 /**
  * The Overview tab's logic, apart from its markup: which hours the Today chart
@@ -26,7 +29,7 @@ import { formatSince, type PrecipSummary } from './precipHistory.js'
  * **Every date here is one the server decided.** Today is the forecast row the
  * server flagged `is_today`, and an hour belongs to a day by its server-derived
  * `local_date`. The only thing computed on this side is an hour's clock label,
- * from the location's own `utc_offset_seconds` — never the viewer's (#33).
+ * from the location's own clock (`placeClockOf`) — never the viewer's (#33).
  */
 
 /**
@@ -63,10 +66,8 @@ export type ChartHour = {
 }
 
 /** The location-clock hour of a UTC instant, or `null` when either input cannot be read. */
-function localHour(validAt: string, utcOffsetSeconds: number): number | null {
-  const t = Date.parse(validAt)
-  if (!Number.isFinite(t) || !Number.isFinite(utcOffsetSeconds)) return null
-  return new Date(t + utcOffsetSeconds * 1000).getUTCHours()
+function localHour(validAt: string, utcOffsetSeconds: UtcOffset): number | null {
+  return wallHourAt(Date.parse(validAt), utcOffsetSeconds)
 }
 
 export type ChartWindow = {
@@ -103,7 +104,7 @@ export function chartWindow(
   for (const h of series.hours) {
     const ms = Date.parse(h.valid_at)
     if (!Number.isFinite(ms) || ms < fromMs || ms > toMs) continue
-    const hour = localHour(h.valid_at, series.utc_offset_seconds)
+    const hour = localHour(h.valid_at, placeClockOf(series))
     if (hour === null) continue
     const reading = byInstant.get(h.valid_at) ?? null
     const summary =
@@ -112,7 +113,7 @@ export function chartWindow(
         : summarizeReadings({
             reading,
             window: null,
-            utcOffsetSeconds: series.utc_offset_seconds,
+            utcOffsetSeconds: placeClockOf(series),
             unavailableReason: null,
           })
     out.push({
@@ -234,7 +235,7 @@ export function nextDays(
  */
 export type DayReadings = {
   days: readonly ReadingsDay[]
-  utcOffsetSeconds: number
+  utcOffsetSeconds: UtcOffset
 }
 
 /**
@@ -262,7 +263,7 @@ function dayReading(
 }
 
 /** `windowValue`'s rules on the short clock: `None`, `All day`, one hour, or `from–to`. */
-export function shortSpan(window: ConditionsWindow | null, utcOffsetSeconds: number): string {
+export function shortSpan(window: ConditionsWindow | null, utcOffsetSeconds: UtcOffset): string {
   if (window === null) return 'None'
   if (window.hours >= 24) return 'All day'
   const from = formatLocalHourShort(Date.parse(window.from), utcOffsetSeconds)
@@ -367,8 +368,7 @@ export const RAIN_DUE_HOURS = 3
  * when none is likely, and when no hour ahead carries a chance: unknown is not
  * dry, but it is not rain due either, so nothing is said.
  */
-export function rainDueText(hours: readonly HourlySample[], now: number, utcOffsetSeconds: number): string | null {
-  if (!Number.isFinite(utcOffsetSeconds)) return null
+export function rainDueText(hours: readonly HourlySample[], now: number, utcOffsetSeconds: UtcOffset): string | null {
   const until = now + RAIN_DUE_HOURS * 3_600_000
   const due = hours.find((h) => {
     const t = Date.parse(h.valid_at)
@@ -377,7 +377,8 @@ export function rainDueText(hours: readonly HourlySample[], now: number, utcOffs
   if (due === undefined) return null
   const start = Date.parse(due.valid_at) - 3_600_000
   if (start <= now) return 'Rain due now'
-  return `Rain due ${clock12(new Date(start + utcOffsetSeconds * 1000).getUTCHours(), 'compact')}`
+  const hour = wallHourAt(start, utcOffsetSeconds)
+  return hour === null ? null : `Rain due ${clock12(hour, 'compact')}`
 }
 
 /** `Today`, or `Sat`, for a `YYYY-MM-DD` in the location's calendar. */
@@ -417,7 +418,7 @@ export function lastRainText(summary: PrecipSummary, windowDays: number): string
   if (endingLocal === null) return null
   if (lastWet === null || hoursSinceWet === null) return `None in ${windowDays} days`
   // Rain in the window's newest hour is still falling, as the Precip tab reads it.
-  if (lastWet.valid_at_local === endingLocal) return 'Now'
+  if (fallingAtEnd(summary)) return 'Now'
   return `${formatSince(hoursSinceWet)} ago`
 }
 
@@ -460,7 +461,7 @@ export function hourCovering<T extends { startMs: number }>(cols: readonly T[], 
  * and absent rather than guessed (defect class 3): the air model `/hourly`
  * chose for the hour covering `now` (over the US `gfs_seamless` is HRRR for
  * its first days, #473), and the drying clock's rain models by name, since
- * Dryness rests on them (`dryingRainMechanism`'s rule). Radar is named only
+ * Dryness rests on them. Radar is named only
  * when the response says it decided an hour (`rain_radar`, 2026-11-02).
  * The one implementation for a crag's source line and a city's Right now.
  */

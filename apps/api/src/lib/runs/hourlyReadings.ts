@@ -32,6 +32,8 @@
  * `computeLiveForecast`.
  */
 import {
+  wallHourAt,
+  type UtcOffset,
   CLIMB_HOURS_DEFAULT,
   MEASURABLE_PRECIP_MM,
   RAIN_SPLIT_MIN_SCORE,
@@ -101,7 +103,7 @@ export type BuildReadingsInput = {
   deterministic: DeterministicRuns
   /** The local dates the published series covers, in order. */
   dates: readonly string[]
-  utcOffsetSeconds: number
+  utcOffsetSeconds: UtcOffset
   rockType: RockType
   /**
    * The location itself — Crag A places its eight walls here. There is no
@@ -223,6 +225,16 @@ export function liveRainMm(rainNow: RainRateNow | null, nowMs: number): number |
 }
 
 /**
+ * What falls in an hour for Crag A's cap: snow alone or a mix lands snow on the
+ * face; anything else measurable, unknown included, reads as rain (`readings.md`).
+ * Null under `MEASURABLE_PRECIP_MM` of the hour's water after radar's check.
+ */
+function fallingOf(kind: PrecipKind | null, precipMm: number | null): FallingKind | null {
+  if (precipMm === null || !(precipMm >= MEASURABLE_PRECIP_MM)) return null
+  return kind === 'snow' || kind === 'mix' ? 'snow' : 'rain'
+}
+
+/**
  * **The drying clock's rain is the global models' median** whenever the
  * run carries one (`lib/weather/rainMedian.ts`, issue #209). An hour the median
  * could not be formed for is a gap, and the clock withholds from it. A run
@@ -250,16 +262,6 @@ export function liveRainMm(rainNow: RainRateNow | null, nowMs: number): number |
  * hour, colder snow only caps it. Radar's rate reads snow as its
  * water too, so the split is taken after the rate goes in.
  */
-/**
- * What falls in an hour for Crag A's cap: snow alone or a mix lands snow on the
- * face; anything else measurable, unknown included, reads as rain (`readings.md`).
- * Null under `MEASURABLE_PRECIP_MM` of the hour's water after radar's check.
- */
-function fallingOf(kind: PrecipKind | null, precipMm: number | null): FallingKind | null {
-  if (precipMm === null || !(precipMm >= MEASURABLE_PRECIP_MM)) return null
-  return kind === 'snow' || kind === 'mix' ? 'snow' : 'rain'
-}
-
 export function toWeatherHours(
   model: ModelRun,
   radar: ReadonlyMap<number, number | null> | null,
@@ -363,7 +365,7 @@ function yesterdayHours(past: ReturnType<typeof pastHours>, firstDate: string | 
 function pastDays(
   past: ReturnType<typeof pastHours>,
   weather: readonly WeatherHour[],
-  utcOffsetSeconds: number,
+  utcOffsetSeconds: UtcOffset,
   climbHours: ClimbHours,
 ): PastReadingsDay[] {
   // A past day's rain is its rain, as the screen names it; the snow in it is not called rain.
@@ -374,7 +376,7 @@ function pastDays(
   const days: PastReadingsDay[] = []
   for (const [local_date, hours] of byDate) {
     const localHour = (p: (typeof hours)[number]): number =>
-      new Date(Date.parse(p.hour.valid_at) + utcOffsetSeconds * 1000).getUTCHours()
+      wallHourAt(Date.parse(p.hour.valid_at), utcOffsetSeconds) ?? NaN
     // Whole: midnight to 23:00 with every hour between, whatever a clock change makes of the count.
     const first = hours[0]
     const last = hours[hours.length - 1]

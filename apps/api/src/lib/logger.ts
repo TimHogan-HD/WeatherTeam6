@@ -1,4 +1,5 @@
 import pino from 'pino';
+import { describeError } from './describeError.js';
 
 const envLevel = process.env.LOG_LEVEL;
 const level =
@@ -10,6 +11,9 @@ const level =
 
 export const logger = pino({
   level,
+  // The last line of defence, not the rule: a call site still logs through
+  // describeError. This catches one that passes the error, or its message, as is.
+  serializers: { err: describeError },
   redact: {
     paths: [
       'req.headers.authorization',

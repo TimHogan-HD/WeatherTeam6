@@ -29,6 +29,9 @@
  * it does not create a second row, and raises `token_version`, which signs that
  * user out on every device (see `lib/auth/token.ts`).
  *
+ * A new username must match `USERNAME_PATTERN`, as on the join screen. One
+ * stored before that was enforced can still be named here, to reset it.
+ *
  * console rather than the logger is deliberate — this is an operator-facing CLI,
  * same as `checkAddLocationApi.ts`, and its output is the result.
  */
@@ -36,7 +39,7 @@
 import { randomBytes } from 'node:crypto'
 import { createInterface } from 'node:readline'
 import { PassThrough } from 'node:stream'
-import { passphraseProblem } from '@weatherteam6/types'
+import { isValidUsername, passphraseProblem } from '@weatherteam6/types'
 
 // Runtime imports are deferred into run(): `../db/index.js` throws at import
 // time when DATABASE_URL is unset, which would pre-empt the explanation below
@@ -132,6 +135,14 @@ async function resolvePassphrase(generate: boolean): Promise<{ value: string; sh
   return { value: first, shown: false }
 }
 
+function refuseUsername(username: string): never {
+  console.error(
+    `\n"${username}" cannot be a username: use 2-32 lowercase letters, digits, dots, dashes or underscores.` +
+      '\nNothing was written.\n',
+  )
+  process.exit(2)
+}
+
 async function run(): Promise<void> {
   if (!process.env['DATABASE_URL']) {
     console.error(
@@ -189,6 +200,8 @@ async function run(): Promise<void> {
         process.exit(2)
       }
 
+      if (row.username !== username && !isValidUsername(username)) refuseUsername(username)
+
       // `username` is unique. Catching the collision here gives a sentence
       // instead of a driver error, and leaves the row untouched either way.
       const clash = await db
@@ -235,6 +248,7 @@ async function run(): Promise<void> {
       console.log(`\nReset the passphrase for "${username}" (${found.id}).`)
       console.log('Every session that user had is now signed out (token_version raised).')
     } else {
+      if (!isValidUsername(username)) refuseUsername(username)
       const inserted = await db
         .insert(users)
         .values({ username, password_hash, ...(args.name === null ? {} : { name: args.name }) })
@@ -256,7 +270,9 @@ async function run(): Promise<void> {
   }
 }
 
-run().catch((err: unknown) => {
-  console.error(err)
+run().catch(async (err: unknown) => {
+  // Never the error itself: a failed insert's message carries the password hash.
+  const { describeError } = await import('../lib/http.js')
+  console.error(describeError(err))
   process.exit(1)
 })

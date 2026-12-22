@@ -103,6 +103,7 @@ async function winterSeries(
     models: [...models.values()],
     unavailable_models: RAIN_MODELS.filter((m) => !models.has(m)),
     utc_offset_seconds: 0,
+    time_zone: null,
     model_elevation_m: null,
     fetched_at: fetchedAt,
   }

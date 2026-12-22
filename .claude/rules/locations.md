@@ -44,7 +44,9 @@ Saved places, known crags, rock types, the guidebook snapshot and the logbook.
 - **`insertGeneralLocation` (`lib/locations/createLocation.ts`) is the one write behind
   `POST /locations`.** `is_climbing_location` is always explicit, never inferred
   (`miniapp-design-v1.md` §12). The `/add` subtitle is `placeSubtitle`
-  (`packages/types/geocodeCopy.ts`), one implementation (#82).
+  (`packages/types/src/geocodeCopy.ts`), one implementation (#82).
+  **An account holds at most `MAX_LOCATIONS_PER_USER` (100)**, counted under a lock on the
+  user's row; past it a save is a 409, and everything already saved keeps working.
 - **The guidebook is a committed OpenBeta snapshot, never a runtime call**
   (`lib/guidebook/guidebookMn.ts`, `npm run guidebook:pull`), linked by `guidebookFor` on every
   request — nothing stored on `locations`. **Every other crag within reach lists its walls
@@ -55,8 +57,8 @@ Saved places, known crags, rock types, the guidebook snapshot and the logbook.
   score. **One exception, the damp word** (owner, 2026-11-29, #713): a wall's page, and its row
   once watched, prints `DAMP_WORD` from the shaded margin (`wallDamp.ts`, below).
   Walls are listed A–Z and never placed by OpenBeta's coordinates, which are wrong on the
-  ground (owner, 2026-09-29). Grade colours (`gradeScale`/`gradeBoulder`, including status
-  hues, owner decision 2026-09-29) are for grade marks only, always beside the printed grade.
+  ground (owner, 2026-09-29). Grade colours
+  (owner decision 2026-09-29; no screen draws one now) are for grade marks only, always beside the printed grade.
   **No filters, and no route lists** (owner, 2026-11-29, #713: "not a Mountain Project-like
   thing"). **The Crag tab counts the crag's routes and draws them by grade band** since the
   WT6 UI Fix mockup (owner, 2026-12-06: "Crag page is good and should be in live app";

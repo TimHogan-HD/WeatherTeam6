@@ -8,11 +8,12 @@ import {
   type HourlySample,
   type RangeF,
   type ScoreLimit,
+  type UtcOffset,
 } from '@weatherteam6/types'
 import { shortDay } from './overview.js'
 
 /**
- * The Overview's Score breakdown, one row per cause (owner, 2026-10-29): what
+ * The Overview's Why it is N card, one row per cause (owner, 2026-10-29): what
  * it is, today's figure, the rule it broke, what that means for a climber, and
  * when it eases.
  *
@@ -54,7 +55,7 @@ export type BreakdownInput = {
    */
   sameModel: boolean
   rangeF: RangeF
-  utcOffsetSeconds: number
+  utcOffsetSeconds: UtcOffset
   todayDate: string | null
 }
 
@@ -143,9 +144,4 @@ export function breakdownRows(input: BreakdownInput): BreakdownRow[] {
 
     return { limit, label, figure: figureNow, rule: rule(limit, input.rangeF), meaning: MEANING[limit], eases }
   })
-}
-
-/** `2 things cost points`, `1 thing costs points`. */
-export function breakdownCount(n: number): string {
-  return n === 1 ? '1 thing costs points' : `${n} things cost points`
 }

@@ -558,7 +558,7 @@ export function BeforeYouGo({
             ? rainEnd === lastHour
               ? `Still falling at ${tick(rainEnd)}`
               : `Until ≈ ${tick(rainEnd + 1)}`
-            : [chance === null ? null : `${formatHumidity(chance)} chance now`, nextRainText].filter((s) => s !== null).join(' · ') || null
+            : [chance === null ? null : `${formatHumidity(chance)} chance ${nowHour === null ? `at ${tick(fromHour)}` : 'now'}`, nextRainText].filter((s) => s !== null).join(' · ') || null
         }
       />
     </div>

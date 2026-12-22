@@ -20,6 +20,7 @@ function day(local_date: string, temp_c_max: number | null): OutlookDay {
 
 const OUTLOOK: Outlook = {
   utc_offset_seconds: -18000,
+  time_zone: null,
   dates: DATES,
   member_precip: [
     [1, 2, 3],

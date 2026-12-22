@@ -203,6 +203,7 @@ export function recentPrecipMedian(fetched: RecentPrecipByModel): RecentPrecip {
   return {
     hours,
     utc_offset_seconds: fetched.utc_offset_seconds,
+    time_zone: fetched.time_zone,
     from_date: fetched.from_date,
     models: hours.length > 0 ? answered.map((m) => m.model) : [],
   }

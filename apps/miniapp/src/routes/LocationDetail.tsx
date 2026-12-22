@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useLocation as useRouterLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useNavigate } from '../hooks/useNavigate.js'
 import { colors, motion, spacing } from '@weatherteam6/design/tokens'
@@ -12,10 +12,11 @@ import { recentOf, swipeDirection, swipeOf, switcherOptions, switchState } from 
 import type { CragChoice } from '../components/CragBar.js'
 import { usePreferences } from '../hooks/usePreferences.js'
 import { draftFromPreferences } from '../lib/preferencesForm.js'
-import { detailTabOf, effectiveClimbHours } from '@weatherteam6/types'
+import { detailTabOf, effectiveClimbHours, placeClockOf, placeClockOrNull } from '@weatherteam6/types'
 import { useAlerts, useConditions, useForecast, useRainGauges, useRainNow, useRiverGauges, useSoil, useVisits } from '../hooks/useWeather.js'
 import { useHourly } from '../hooks/useHourly.js'
 import { useNow } from '../hooks/useNow.js'
+import { useSecondTap } from '../hooks/useSecondTap.js'
 import { useRecentPrecip } from '../hooks/useRecentPrecip.js'
 import { useWalls } from '../hooks/useWalls.js'
 import { useGuidebook } from '../hooks/useGuidebook.js'
@@ -25,11 +26,18 @@ import { DetailHeader } from '../components/DetailHeader.js'
 import { DetailView, detailTabs, type DetailTab } from '../components/DetailView.js'
 import { dayIsDrawable, firstDrawableDay } from '../components/charts/hourlySeries.js'
 import { defaultReadHour } from '../lib/hourlyDay.js'
-import { InlineError, Skeleton } from '../components/States.js'
+import { ActionError, InlineError, Skeleton } from '../components/States.js'
 import { PullToRefresh } from '../components/PullToRefresh.js'
+import { RefreshRow } from '../components/RefreshButton.js'
+import { useDrawTogether } from '../hooks/useDrawTogether.js'
+import { triedOnce } from '../lib/firstTry.js'
+import { usePageTitle } from '../hooks/usePageTitle.js'
+import { DataAge } from '../components/DataAge.js'
 import { Dock } from '../components/Dock.js'
+import { Steady } from '../components/Steady.js'
 import { SlimHeader } from '../components/SlimHeader.js'
-import { findToday } from '../lib/forecast.js'
+import { alertsFailed, findToday } from '../lib/forecast.js'
+import { conditionsAsOf, forecastAsOf, hourlyAsOf, localToday } from '../lib/asOf.js'
 import { flipSource, flyFrom, type FlipRect } from '../lib/flip.js'
 import { slimFigure } from '../lib/slimHeader.js'
 import { useEdgeSwipeBack } from '../hooks/useEdgeSwipeBack.js'
@@ -100,7 +108,14 @@ export function LocationDetail() {
   // only kept while the window still covers it** — the window rolls forward as
   // runs are collected, and holding a day that dropped out leaves both charts
   // saying "no hourly forecast for this day".
-  const days = hourly.data?.days ?? []
+  //
+  // What the screen reads, from the crag's current day: an answer held past
+  // midnight there never calls yesterday today (`lib/asOf.ts`).
+  const hourlyData = useMemo(() => hourlyAsOf(hourly.data, now), [hourly.data, now])
+  const conditionsData = useMemo(() => conditionsAsOf(conditions.data, now), [conditions.data, now])
+  const today = localToday(now, placeClockOrNull(hourlyData ?? conditionsData?.readings))
+  const forecastData = useMemo(() => forecastAsOf(forecast.data, today), [forecast.data, today])
+  const days = hourlyData?.days ?? []
   const stillDrawable =
     selectedDate !== null && days.some((d) => d.local_date === selectedDate && dayIsDrawable(d))
   const openDate = stillDrawable ? selectedDate : firstDrawableDay(days)
@@ -114,7 +129,7 @@ export function LocationDetail() {
       ? null
       : scrub !== null && scrub.date === openDate
         ? scrub.ms
-        : defaultReadHour(hourly.data.hours, openDate, hourly.data.utc_offset_seconds, now)
+        : defaultReadHour(hourly.data.hours, openDate, placeClockOf(hourly.data), now)
   const onRead = useCallback(
     (ms: number) => {
       if (openDate !== null) setScrub({ date: openDate, ms })
@@ -126,6 +141,8 @@ export function LocationDetail() {
   // loaded must not point at one.
   const options = location.data === undefined ? null : detailTabs(location.data.is_climbing_location)
   const activeTab = options === null || options.some((o) => o.value === tab) ? tab : 'overview'
+  const tabName = options?.find((o) => o.value === activeTab)?.label
+  usePageTitle(location.data === undefined ? null : [location.data.name, tabName].filter((p) => p !== undefined).join(' · '))
   const tabSettled = openingTabSettled({
     locationLoaded: location.data !== undefined,
     tabChosen: inGuide || picked !== null || searchParams.get('tab') !== null,
@@ -206,16 +223,34 @@ export function LocationDetail() {
   )
 
   const remove = useDeleteLocation()
-  // Armed for one crag: the switcher keeps this screen mounted, and a remove armed on one
-  // place must not carry to the next, where a single tap would delete it.
-  const [armedFor, setArmedFor] = useState<string | null>(null)
-  const confirmingDelete = armedFor !== null && armedFor === id
   const removingHere = remove.variables === id
+  // The crag on screen when the delete answers, which the switcher may have
+  // changed since it was sent: only the removed crag's own screen has to close.
+  const openId = useRef(id)
+  useLayoutEffect(() => {
+    openId.current = id
+  }, [id])
 
   const onDelete = useCallback(() => {
     if (id === undefined) return
-    remove.mutate(id, { onSuccess: () => void navigate('/', { replace: true }) })
+    remove.mutate(id, {
+      onSuccess: () => {
+        if (openId.current === id) void navigate('/', { replace: true })
+      },
+    })
   }, [id, remove, navigate])
+  const removeTap = useSecondTap(`${id ?? ''}/${activeTab}`, onDelete)
+
+  // What sits under the tab waits for the tab: drawn first, Remove slid down the screen as each card above it arrived.
+  const belowReady = useDrawTogether(
+    triedOnce(location) &&
+      triedOnce(hourly) &&
+      triedOnce(alerts) &&
+      (location.data?.is_climbing_location === true ? triedOnce(conditions) : triedOnce(forecast)) &&
+      (activeTab !== 'daily' || triedOnce(forecast)) &&
+      (activeTab !== 'precip' || (triedOnce(recentPrecip) && triedOnce(rainGauges))) &&
+      (activeTab !== 'crag' || triedOnce(guidebook)),
+  )
 
   // When the runs behind the readings and charts were last confirmed current —
   // the stalest of them, never this client's own fetch time.
@@ -223,7 +258,7 @@ export function LocationDetail() {
 
   const content = location.isPending ? (
     <Skeleton height={200} />
-  ) : location.isError ? (
+  ) : location.isLoadingError ? (
     <InlineError message="Couldn't load this location." onRetry={() => void location.refetch()} />
   ) : (
     <>
@@ -231,24 +266,24 @@ export function LocationDetail() {
         isClimbingLocation={location.data.is_climbing_location}
         rangeF={range === null ? null : { low: range.lowF, high: range.highF }}
         forecast={{
-          data: forecast.data,
+          data: forecastData,
           isPending: forecast.isPending,
-          isError: forecast.isError,
+          isError: forecast.isLoadingError,
           refetch: () => void forecast.refetch(),
         }}
-        alerts={{ data: alerts.data, isError: alerts.isError }}
-        river={{ data: river.data, isError: river.isError }}
+        alerts={{ data: alerts.data, isError: alertsFailed(alerts) }}
+        river={{ data: river.data, isError: river.isLoadingError }}
         conditions={{
-          data: conditions.data,
+          data: conditionsData,
           isPending: conditions.isPending,
-          isError: conditions.isError,
+          isError: conditions.isLoadingError,
           refetch: () => void conditions.refetch(),
           failureCount: conditions.failureCount,
         }}
         hourly={{
-          data: hourly.data,
+          data: hourlyData,
           isPending: hourly.isPending,
-          isError: hourly.isError,
+          isError: hourly.isLoadingError,
           refetch: () => void hourly.refetch(),
           tabs: {
             active: activeTab,
@@ -263,15 +298,15 @@ export function LocationDetail() {
         recentPrecip={{
           data: recentPrecip.data,
           isPending: recentPrecip.isPending,
-          isError: recentPrecip.isError,
+          isError: recentPrecip.isLoadingError,
           refetch: () => void recentPrecip.refetch(),
         }}
-        visits={{ data: visits.data, isError: visits.isError }}
-        soil={{ data: soil.data, isPending: soil.isPending, isError: soil.isError, refetch: () => void soil.refetch() }}
+        visits={{ data: visits.data, isError: visits.isLoadingError }}
+        soil={{ data: soil.data, isPending: soil.isPending, isError: soil.isLoadingError, refetch: () => void soil.refetch() }}
         rainGauges={{
           data: rainGauges.data,
           isPending: rainGauges.isPending,
-          isError: rainGauges.isError,
+          isError: rainGauges.isLoadingError,
           refetch: () => void rainGauges.refetch(),
         }}
         rainNow={rainNow.data}
@@ -279,12 +314,12 @@ export function LocationDetail() {
         location={location.data}
         crag={{
           locationId: id ?? '',
-          guidebook: { data: guidebook.data, isPending: guidebook.isPending, isError: guidebook.isError },
-          watched: watches.isError ? null : watches.data,
+          guidebook: { data: guidebook.data, isPending: guidebook.isPending, isError: guidebook.isLoadingError },
+          watched: watches.isLoadingError ? null : watches.data,
           feedback: {
             data: feedback.data,
             isPending: feedback.isPending,
-            isError: feedback.isError,
+            isError: feedback.isLoadingError,
             refetch: () => void feedback.refetch(),
           },
           day: wallDay,
@@ -300,6 +335,9 @@ export function LocationDetail() {
         {...(prefs === undefined ? {} : { climbHours: effectiveClimbHours(prefs) })}
       />
 
+      {/* Outside the tab's panel: the panel's cards pour in by their order in it. */}
+      {belowReady && FORECAST_TABS.has(activeTab) ? <RefreshRow age={age} /> : null}
+
       {/*
         Unsave. A save flow without one is a trap — a mistyped search result
         would be permanent. "Edit crag" changes the rock type, not the place.
@@ -309,9 +347,9 @@ export function LocationDetail() {
         over the whole screen for a one-word decision.
       */}
       {/* The crag's own actions belong to the crag, not to one of its walls. */}
-      {inGuide ? null : (
+      {inGuide || !belowReady ? null : (
         <>
-          {remove.isError && removingHere ? <InlineError message="Couldn't remove this location." /> : null}
+          {remove.isError && removingHere ? <ActionError message="Couldn't remove this location." /> : null}
           {/* One row: stacked, the two text buttons and their tap padding were a band of empty space. */}
           <div style={{ ...row(spacing.cellPad), justifyContent: 'center', flexWrap: 'wrap' }}>
             {location.data.is_climbing_location && id !== undefined ? (
@@ -352,10 +390,13 @@ export function LocationDetail() {
                 width: 'auto',
                 padding: `${spacing.cellPad}px ${spacing.sectionGap}px`,
               }}
-              onClick={confirmingDelete ? onDelete : () => setArmedFor(id ?? null)}
+              onClick={removeTap.tap}
               disabled={remove.isPending}
             >
-              {remove.isPending && removingHere ? 'Removing…' : confirmingDelete ? 'Tap again to remove' : 'Remove location'}
+              {/* It goes back by itself after a few seconds, so it holds its width: nothing beside it moves. */}
+              <Steady widest="Tap again to remove">
+                {remove.isPending && removingHere ? 'Removing…' : removeTap.armed ? 'Tap again to remove' : 'Remove location'}
+              </Steady>
             </button>
           </div>
         </>
@@ -382,21 +423,21 @@ export function LocationDetail() {
           tab={activeTab}
           figure={slimFigure(activeTab, {
             isClimbingLocation: location.data.is_climbing_location,
-            forecast: forecast.data,
-            todayDate: findToday(forecast.data)?.forecast_date ?? null,
+            forecast: forecastData,
+            todayDate: findToday(forecastData)?.forecast_date ?? null,
             // The same day readings the Daily rows score from.
             readings:
               location.data.is_climbing_location && hourly.data !== undefined
                 ? {
                     days: hourly.data.readings?.days ?? [],
-                    utcOffsetSeconds: hourly.data.utc_offset_seconds,
+                    utcOffsetSeconds: placeClockOf(hourly.data),
                   }
                 : null,
             hours: hourly.data?.hours ?? [],
             selectedDate: openDate,
             readMs,
             hourReadings: location.data.is_climbing_location ? (hourly.data?.readings?.hours ?? []) : [],
-            utcOffsetSeconds: hourly.data?.utc_offset_seconds ?? null,
+            utcOffsetSeconds: placeClockOrNull(hourly.data),
             nowMs: now,
           })}
           back={{ label: backLabel, onBack: goBack }}
@@ -419,6 +460,7 @@ export function LocationDetail() {
           } as CSSProperties
         }
       >
+        <DataAge />
         {content}
       </div>
       </PullToRefresh>

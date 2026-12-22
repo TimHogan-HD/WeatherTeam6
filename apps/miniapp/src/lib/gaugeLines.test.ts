@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { placeClock } from '@weatherteam6/types'
 import type { RainGaugeDay, RainGaugeReadings } from '@weatherteam6/types'
 import { compareGauges, missingLabel, modelDays, verdictHeadline } from './gaugeLines.js'
 import { rainTabWord, sideNote } from './gaugeGrid.js'
@@ -196,10 +197,20 @@ describe('modelDays', () => {
       // A missing hour in the middle makes the day partial, not drier.
       ...Array.from({ length: 24 }, (_, i) => hour('2026-11-11', i, 1)).filter((_, i) => i !== 12),
     ]
-    const m = modelDays(hours)
+    const m = modelDays(hours, -6 * 3600)
     expect(m.get('2026-11-09')).toEqual({ kind: 'partial' })
     expect(m.get('2026-11-10')).toEqual({ kind: 'value', mm: 2.5 })
     expect(m.get('2026-11-11')).toEqual({ kind: 'partial' })
     expect(m.get('2026-11-12')).toBeUndefined()
+  })
+  it('totals a day the clocks change on from the 23 or 25 hours it has', () => {
+    const chicago = placeClock(-6 * 3600, 'America/Chicago')
+    const all = (date: string) => Array.from({ length: 24 }, (_, i) => hour(date, i, 1))
+    const spring = all('2027-03-14').filter((_, i) => i !== 2)
+    expect(modelDays(spring, chicago).get('2027-03-14')).toEqual({ kind: 'value', mm: 23 })
+    expect(modelDays(spring.slice(1), chicago).get('2027-03-14')).toEqual({ kind: 'partial' })
+    const autumn = [...all('2026-11-01'), hour('2026-11-01', 1, 1)]
+    expect(modelDays(autumn, chicago).get('2026-11-01')).toEqual({ kind: 'value', mm: 25 })
+    expect(modelDays(autumn.slice(1), chicago).get('2026-11-01')).toEqual({ kind: 'partial' })
   })
 })

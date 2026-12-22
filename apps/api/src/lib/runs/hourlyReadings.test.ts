@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
+import { TODAY_SCORE_ENDS_HOUR } from '@weatherteam6/types'
 import {
   DEFAULT_WINDOW_MIN_SCORE,
   THERMAL_MODEL,
@@ -73,6 +74,7 @@ function deterministic(models: ModelRun[]): DeterministicRuns {
     models,
     unavailable_models: [],
     utc_offset_seconds: OFFSET,
+    time_zone: null,
     fetched_at: NOW,
     checked_at: NOW,
   }
@@ -540,6 +542,14 @@ describe('the day window', () => {
     expect(today.best!.rock!.level).not.toBe('dry')
     // The past hours are still published for the charts.
     expect(out.hours.some((h) => h.valid_at === '2026-09-21T09:00:00.000Z')).toBe(true)
+  })
+
+  it('takes today’s score away at the hour the explainer names, to the minute (S2-04)', () => {
+    const endsMs = Date.parse('2026-09-21T00:00:00Z') + TODAY_SCORE_ENDS_HOUR * 3_600_000 - OFFSET * 1000
+    const todayAt = (ms: number) =>
+      buildHourlyReadings(input({ now: new Date(ms) })).days.find((d) => d.local_date === '2026-09-21')
+    expect(todayAt(endsMs - 60_000)?.best?.score).toEqual(expect.any(Number))
+    expect(todayAt(endsMs)?.best ?? null).toBeNull()
   })
 })
 

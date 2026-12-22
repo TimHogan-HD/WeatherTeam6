@@ -2,9 +2,10 @@
 // The DOM types are for the callbacks `page.evaluate` runs inside the browser.
 
 /**
- * Drive the web app in a real browser, end to end, against the real database.
+ * Drive the web app in a real browser, end to end, against a real Postgres.
  *
- * Usage, from `apps/api` (DATABASE_URL set in the shell, no `.env`):
+ * Usage, from `apps/api`, against a local database (`npm run db:local` prints what
+ * to set; production is refused, `checkDatabase.ts`):
  *   npm run check:ui                 # screenshots to a temp directory
  *   npm run check:ui -- --out <dir>  # or to a directory you name
  *   npm run check:ui -- --tabs-only  # only the crag screen's five tabs
@@ -20,7 +21,8 @@
  * new one against an EMPTY database and commit it: delete the tape on the branch
  * and dispatch the workflow there (the `check-ui-tape` artifact), or run
  * `--record` against a fresh local Postgres behind wsproxy, as `ci.yml` sets one
- * up. Never record against Neon: a run skips the calls stored runs answer, and
+ * up. The browser's own map requests are answered by `browserTape.ts`, so a
+ * replayed run needs no network but IEM's MRMS radar, fetched by the API. Never record against Neon: a run skips the calls stored runs answer, and
  * the tape then misses them.
  *
  * Why this exists: UI work here was verified by rebuilding the same local
@@ -55,7 +57,9 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ApiResponse, ListResponse, Location, RainNow } from '@weatherteam6/types'
-import type { Page } from 'playwright'
+import type { BrowserContextOptions, Page, Route } from 'playwright'
+import { BLANK_PNG, browserAnswer, isOutside, RADAR_TILES } from './browserTape.js'
+import { requireCheckDatabase } from './checkDatabase.js'
 import type { Tape } from './upstreamTape.js'
 
 const API_PORT = 3096
@@ -63,10 +67,6 @@ const WEB_PORT = 5173
 const API = `http://localhost:${API_PORT}`
 const WEB = `http://localhost:${WEB_PORT}`
 const VIEWPORT = { width: 480, height: 1000 }
-/** A transparent 1×1 PNG, the answer to a radar tile a replayed run cannot fetch. */
-const BLANK_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
-/** IEM's radar tiles; the group is the frame's layer name, which carries its time. */
-const RADAR_TILES = /mesonet\.agron\.iastate\.edu\/cache\/tile\.py\/1\.0\.0\/([^/]+)\//
 /** How long `screen()` lets a full-page capture run: three times the slowest seen on CI (26 s). */
 const SCREENSHOT_TIMEOUT_MS = 90_000
 /** A `screen()` slower than this logs where its time went. */
@@ -91,6 +91,17 @@ const PASSPHRASE = `local-ui-check-${STAMP}`
 const JOIN_USERNAME = `zz-ui-join-${STAMP}`
 /** A test user this old is from a run that stopped before its cleanup. */
 const STALE_HOURS = 2
+
+/** Past `SAME_GESTURE_MS` (`apps/miniapp/src/lib/secondTap.ts`), so the next tap counts as a second one. */
+const SAME_GESTURE_WAIT_MS = 800
+/** The smallest text any screen may draw, labels inside a scaled chart included (audit UX-07, decision 12). */
+const SMALLEST_TEXT_PX = 12
+/** A small phone, where a chart shrinks with its card and its labels must not. */
+const NARROW_PX = 360
+/** The smallest a control may be to tap: WCAG 2.2's target size (audit UX-15). */
+const SMALLEST_TARGET_PX = 24
+/** The most a screen may move while it loads: the web-vitals line for "good" (audit UX-12). */
+const LARGEST_SHIFT = 0.1
 
 /** Taylors Falls: a known crag (locked rock type) with guidebook coverage, so every tab renders. */
 const CRAG = { name: `ZZ UI check — Taylors Falls ${STAMP}`, lat: 45.3955, lon: -92.6616 }
@@ -191,14 +202,68 @@ async function api<T>(method: string, path: string, token: string, body?: unknow
   return { status: res.status, payload }
 }
 
-async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error(
-      '\nMissing DATABASE_URL — the Neon pooled connection string, set in the shell.' +
-        "\nOn this machine: $env:DATABASE_URL = [Environment]::GetEnvironmentVariable('DATABASE_URL','User')\n",
-    )
-    process.exit(2)
+/**
+ * Runs in the page: what it draws under `textPx` as seen (a chart's scale applied),
+ * and the controls under `targetPx`. A box inside a label is tapped by its label.
+ */
+function readable({ textPx, targetPx }: { textPx: number; targetPx: number }): { small: string[]; tight: string[] } {
+  const small = new Set<string>()
+  const texts = document.createTreeWalker(document.getElementById('root') ?? document.body, NodeFilter.SHOW_TEXT)
+  while (texts.nextNode()) {
+    const el = texts.currentNode.parentElement
+    const said = texts.currentNode.textContent?.trim() ?? ''
+    if (el === null || said === '' || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue
+    const box = el.getBoundingClientRect()
+    if (box.width < 2 || box.height < 2) continue
+    const scale = el instanceof SVGGraphicsElement ? el.getScreenCTM() : null
+    const px = parseFloat(getComputedStyle(el).fontSize) * (scale === null ? 1 : Math.hypot(scale.a, scale.b))
+    // A chart's scale rounds: 11.95 is a 12.
+    if (px < textPx - 0.05) small.add(`${px.toFixed(1)} "${said.slice(0, 20)}"`)
   }
+  const tight: string[] = []
+  for (const el of document.querySelectorAll('a[href], button, [role="button"], [role="tab"], select, input')) {
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const box = (el.closest('label') ?? el).getBoundingClientRect()
+    if (box.width < 2 || box.height < 2) continue
+    if (box.width < targetPx - 0.5 || box.height < targetPx - 0.5) {
+      const name = el.getAttribute('aria-label') ?? el.textContent ?? ''
+      tight.push(`"${name.trim().slice(0, 24)}" ${Math.round(box.width)}x${Math.round(box.height)}`)
+    }
+  }
+  return { small: [...small].slice(0, 8), tight: tight.slice(0, 8) }
+}
+
+/**
+ * Opens a page and adds up how far it moved while loading. The better of two
+ * loads: a starved runner can hold one answer past the screen's own wait.
+ */
+async function layoutShift(page: Page, url: string): Promise<number> {
+  let best = Infinity
+  for (let load = 0; load < 2 && best >= LARGEST_SHIFT; load += 1) {
+    // Through a blank page, so the second load of one address is a load.
+    await page.goto('about:blank')
+    await page.goto(url)
+    await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => undefined)
+    await page.waitForTimeout(500)
+    const moved = await page.evaluate(
+      () =>
+        new Promise<number>((done) => {
+          let sum = 0
+          new PerformanceObserver((list) => {
+            for (const entry of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) {
+              if (!entry.hadRecentInput) sum += entry.value
+            }
+          }).observe({ type: 'layout-shift', buffered: true })
+          setTimeout(() => done(sum), 300)
+        }),
+    )
+    best = Math.min(best, moved)
+  }
+  return best
+}
+
+async function run(): Promise<void> {
+  await requireCheckDatabase()
 
   // Throwaway secrets for this process only; the real ones are never read.
   process.env['API_SHARED_SECRET'] = `local-ui-check-shared-${STAMP}`
@@ -244,8 +309,7 @@ async function run(): Promise<void> {
     return res
   }
 
-  const { useLocalPostgresProxy } = await import('./localPostgres.js')
-  if (await useLocalPostgresProxy()) console.log(`Database: local Postgres through ${process.env['CHECK_UI_WS_PROXY']}`)
+  if (process.env['CHECK_UI_WS_PROXY']) console.log(`Database: local Postgres through ${process.env['CHECK_UI_WS_PROXY']}`)
 
   const { createApp } = await import('../index.js')
   const { db, pool } = await import('../db/index.js')
@@ -329,7 +393,41 @@ async function run(): Promise<void> {
   let secondLocationId: string | null = null
   const tripIds: string[] = []
   // The Map tab draws with WebGL, which headless Chromium has only in software.
-  const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] })
+  // A replayed run's browser can reach nothing but this machine, so a request that
+  // slips past `newContext`'s route fails here instead of quietly going live.
+  const browser = await chromium.launch({
+    args: [
+      '--enable-unsafe-swiftshader',
+      '--use-angle=swiftshader',
+      ...(REPLAY ? ['--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1'] : []),
+    ],
+  })
+
+  /** Outside requests a replayed run's browser made that `browserTape.ts` has no answer for. */
+  const browserMisses = new Set<string>()
+
+  /**
+   * Every context comes from here: the owner's phone, and on a replayed run no
+   * outside host. Until 2026-12-22 only IEM's radar tiles were answered (a replay
+   * moves frames' times to today, and IEM answers a frame it does not have yet with
+   * a 503, #777); the basemap and terrain were live. A live run fetches everything.
+   */
+  async function newContext(options: BrowserContextOptions = {}) {
+    const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2, ...options })
+    if (REPLAY) {
+      await context.route(
+        (url) => isOutside(url.href),
+        (route) => {
+          const url = route.request().url()
+          const answer = browserAnswer(url)
+          if (answer !== null) return route.fulfill({ ...answer, headers: { 'access-control-allow-origin': '*' } })
+          browserMisses.add(url)
+          return route.abort()
+        },
+      )
+    }
+    return context
+  }
 
   try {
     // A server already on :5173 would answer the probe below with its own
@@ -355,17 +453,7 @@ async function run(): Promise<void> {
     userId = inserted[0]?.id ?? null
     if (userId === null) throw new Error('could not create the throwaway user')
 
-    const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2 })
-    // A replayed run moves radar frames' times to today, frames IEM may not have yet: a
-    // tape recorded at 00:30 UTC replays that morning as tomorrow's 00:30, and IEM 503s
-    // it. So every IEM tile is answered blank from the first screen, on every page of the
-    // context; the bar's Map screen opens radar long before step 3m (#777). A live run
-    // fetches them.
-    if (REPLAY) {
-      await context.route(RADAR_TILES, (route) =>
-        route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from(BLANK_PNG, 'base64') }),
-      )
-    }
+    const context = await newContext()
     const page = await context.newPage()
 
     // Collected per screen, then reset.
@@ -408,8 +496,26 @@ async function run(): Promise<void> {
       }))
       if (overflow > 0) problems.push(`scrolls sideways by ${overflow}px`)
       if (text < minText) problems.push(`only ${text} characters of text`)
+      const { small, tight } = await page.evaluate(readable, { textPx: SMALLEST_TEXT_PX, targetPx: SMALLEST_TARGET_PX })
+      if (small.length > 0) problems.push(`text under ${SMALLEST_TEXT_PX}px: ${small.join(', ')}`)
+      if (tight.length > 0) problems.push(`tap targets under ${SMALLEST_TARGET_PX}px: ${tight.join(', ')}`)
       check(`${name}  →  ${file}`, problems.length === 0, problems.join('; '))
       problems = []
+    }
+
+    /**
+     * The same screen's text on a 360 px phone, for the screens with charts: an
+     * SVG shrinks with its card, so a label can clear the floor at 480 px and
+     * miss it on a smaller phone. Call it before that screen's `screen()`.
+     */
+    async function narrowText(): Promise<void> {
+      await page.setViewportSize({ width: NARROW_PX, height: VIEWPORT.height })
+      await page.waitForTimeout(400)
+      const { small } = await page.evaluate(readable, { textPx: SMALLEST_TEXT_PX, targetPx: 0 })
+      if (small.length > 0) problems.push(`text under ${SMALLEST_TEXT_PX}px on a ${NARROW_PX}px screen: ${small.join(', ')}`)
+      await page.screenshot({ path: join(dir, `${String(passed + failed).padStart(2, '0')}-narrow.png`), fullPage: true, timeout: SCREENSHOT_TIMEOUT_MS }).catch(() => undefined)
+      await page.setViewportSize(VIEWPORT)
+      await page.waitForTimeout(400)
     }
 
     // 1. Sign in through the real login screen.
@@ -576,6 +682,7 @@ async function run(): Promise<void> {
             .catch(() => false)
           check('the Precip tab shows the rain gauges card', card)
         }
+        await narrowText()
         await screen(`tab-${label.trim().toLowerCase()}`)
         if (label.trim() === 'Crag') {
           // Sun and shade only where the owner confirmed them (#415): not Taylors Falls,
@@ -646,6 +753,7 @@ async function run(): Promise<void> {
         const text = (await panel.innerText().catch(() => '')).replace(/\s+/g, ' ')
         check('the Ground tab names Wisconet Prairie du Sac', /Wisconet Prairie du Sac/.test(text), text.slice(-160))
         check('the Ground tab never says "for the date" at a Wisconet station', !/for the date/.test(text), text.slice(0, 160))
+        await narrowText()
         await screen('tab-precip-ground-wisconet')
       } finally {
         await api<null>('DELETE', `/locations/${id}`, auth)
@@ -701,6 +809,7 @@ async function run(): Promise<void> {
         const riverWord = (names[1] ?? '').replace(/^river\s*/i, '')
         // A reading draws its chart; only a request that failed or a USGS gap has none.
         check('the River tab draws the 15-day chart when USGS answered', chart || /No reading/.test(riverWord), riverWord)
+        await narrowText()
         await screen('tab-precip-river')
         await strip.getByRole('tab', { name: /^ground/i }).click()
         const soilChart = await page
@@ -711,6 +820,7 @@ async function run(): Promise<void> {
         const groundWord = (names[2] ?? '').replace(/^ground\s*/i, '')
         // A reading draws its chart; only a failed request or a station gap has none.
         check('the Ground tab draws the 15-day chart when NCEI answered', soilChart || /No reading/.test(groundWord), groundWord)
+        await narrowText()
         await screen('tab-precip-ground')
         await page.getByRole('tab', { name: 'Crag', exact: true }).click()
         await page.waitForTimeout(1_000)
@@ -811,7 +921,7 @@ async function run(): Promise<void> {
     // read from the animations the browser actually ran rather than a frame.
     // In contexts of its own, so the crag it opens is not already cached for 2a.
     async function signedIn(options: { reducedMotion?: 'reduce' } = {}) {
-      const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2, ...options })
+      const context = await newContext(options)
       const tab = await context.newPage()
       await tab.goto(`${WEB}/login`)
       await tab.getByLabel('Username').fill(USERNAME)
@@ -943,21 +1053,26 @@ async function run(): Promise<void> {
 
     const bar = page.getByRole('navigation', { name: 'Main', includeHidden: true })
 
-    // 2a. Opening a crag from its card. Pressing starts the crag screen's
-    // fetches before the finger lifts, and the screen draws from the list's
-    // copy of the location instead of asking for it again. Read on the recent
-    // rain, which only the crag screen asks for.
     // The list's copy is trusted only until the clock hour turns (`freshForMs`,
     // #598), so a crag opened just past the hour rightly asks again: main's run
     // at 13:00:05 on 2026-12-17 failed this way. Near the hour, wait it out and
-    // reload so the list's copy belongs to the hour the step runs in.
-    const toNextHour = 3_600_000 - (Date.now() % 3_600_000)
-    if (toNextHour < 120_000) {
+    // reload so the list's copy belongs to the hour the step runs in. Called on
+    // the list, before each step that reads what the list remembers.
+    async function clearOfTheHour(): Promise<void> {
+      const toNextHour = 3_600_000 - (Date.now() % 3_600_000)
+      if (toNextHour >= 120_000) return
+      console.log(`  (the hour turns in ${Math.ceil(toNextHour / 1_000)} s: waiting it out)`)
       await page.waitForTimeout(toNextHour + 1_000)
       await page.reload()
       await page.locator('[role="button"]').first().waitFor({ timeout: 30_000 })
       await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => undefined)
     }
+
+    // 2a. Opening a crag from its card. Pressing starts the crag screen's
+    // fetches before the finger lifts, and the screen draws from the list's
+    // copy of the location instead of asking for it again. Read on the recent
+    // rain, which only the crag screen asks for.
+    await clearOfTheHour()
     const requested: string[] = []
     const onRequest = (req: { url(): string }) => {
       if (req.url().startsWith(API)) requested.push(new URL(req.url()).pathname)
@@ -979,7 +1094,7 @@ async function run(): Promise<void> {
     check('the crag screen reuses the list’s copy of the location', refetched.length === 0, `fetched ${refetched.length}×`)
 
     // 2b. A tapped card opens its crag at once, even when the crag screen's
-    // own fetches are slow (its recent rain held back 3 s here). A brief wait for data was tried and
+    // own fetches are slow (its recent rain held back 8 s here). A brief wait for data was tried and
     // removed: the owner found the tap laggy (2026-10-01). Tapped once the
     // list has its weather: a tap while every card was still fetching
     // measured the list's own load (368–1048 ms under software rendering).
@@ -990,18 +1105,40 @@ async function run(): Promise<void> {
     await splash.waitFor({ state: 'detached', timeout: 10_000 }).catch(() => undefined)
     await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => undefined)
     const slowCragFetch = `${API}/api/v1/recent-precip/**`
+    let cragHeld = false
+    let cragReleased = false
     await page.route(slowCragFetch, async (route) => {
-      await new Promise((r) => setTimeout(r, 3_000))
+      cragHeld = true
+      await new Promise((r) => setTimeout(r, 8_000))
+      cragReleased = true
       await route.continue().catch(() => undefined)
     })
-    const tapped = Date.now()
+    // "At once" is read as order, not as a time budget: the budget was 250 ms, and
+    // a tap measures 57–107 ms on CI but passed 250 on a starved runner. A timer
+    // set as the click begins fires once its handlers have run; by then the app has
+    // either started the screen change (`useNavigate` stamps `data-page`, or the
+    // address has moved) or put it off, however briefly.
+    await page.evaluate(() => {
+      document.addEventListener(
+        'click',
+        () =>
+          window.setTimeout(() => {
+            const started = 'page' in document.documentElement.dataset || location.pathname.startsWith('/location/')
+            document.body.dataset['tapStarted'] = String(started)
+          }, 0),
+        { capture: true, once: true },
+      )
+    })
     await firstCard.click()
-    await page.waitForURL(/\/location\//, { timeout: 2_500 }).catch(() => undefined)
-    const openedAfter = Date.now() - tapped
+    const cragOpened = await page
+      .waitForURL(/\/location\//, { timeout: 7_000 })
+      .then(() => !cragReleased)
+      .catch(() => false)
+    const tapStarted = await page.evaluate(() => document.body.dataset['tapStarted'])
     check(
       'a tapped card opens its crag at once, without waiting on a slow crag',
-      /\/location\//.test(page.url()) && openedAfter < 250,
-      `opened after ${openedAfter} ms`,
+      cragOpened && cragHeld && tapStarted === 'true',
+      `opened while the crag's rain was held: ${cragOpened}; rain asked for: ${cragHeld}; started by the tap itself: ${tapStarted}`,
     )
     await page.unroute(slowCragFetch)
 
@@ -1064,6 +1201,8 @@ async function run(): Promise<void> {
     // failed on a slow CI runner that was still loading vite's modules
     // (2026-10-26).
     await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => undefined)
+    // The memory is dropped at the hour too, and 2a's wait can be minutes behind.
+    await clearOfTheHour()
     const rememberedSaved = await page.evaluate(() => localStorage.getItem('wt6.cards') !== null)
     check('the list remembers its cards’ weather on this device', rememberedSaved)
     const slowWeather = /\/api\/v1\/((forecast|conditions|alerts)\/|list$)/
@@ -1200,6 +1339,38 @@ async function run(): Promise<void> {
       .getByRole('tab', { name: 'Daily' })
       .evaluate((el) => el.getBoundingClientRect().height)
     check('a location tab is at least 40px tall to tap', tabTall >= 40, `${tabTall}px`)
+    // UX-09: the arrow keys move along the tabs, and only the chosen one is a Tab stop.
+    await page.getByRole('tab', { name: 'Daily' }).focus()
+    await page.keyboard.press('ArrowRight')
+    const arrowed = await page.getByRole('tablist').evaluate((list) => ({
+      focused: document.activeElement?.textContent?.trim() ?? '',
+      chosen: list.querySelector('[aria-selected="true"]')?.textContent?.trim() ?? '',
+      stops: Array.from(list.querySelectorAll<HTMLElement>('[role="tab"]')).filter((t) => t.tabIndex === 0).length,
+      panel: document.getElementById(list.querySelector('[aria-selected="true"]')?.getAttribute('aria-controls') ?? '')?.getAttribute('role') ?? null,
+    }))
+    check(
+      'an arrow key moves to the next tab, which alone takes Tab and names its panel',
+      arrowed.focused === 'Hourly' && arrowed.chosen === 'Hourly' && arrowed.stops === 1 && arrowed.panel === 'tabpanel',
+      JSON.stringify(arrowed),
+    )
+    // UX-15: a refresh that needs no pull, and UX-03: the app's live region is always there.
+    const refreshAsked = page
+      .waitForRequest((r) => r.method() === 'GET' && r.url().includes('/api/v1/forecast/'), { timeout: 10_000 })
+      .then(() => true, () => false)
+    await page.getByRole('button', { name: 'Refresh' }).click()
+    check('Refresh under a crag asks for the forecast again', await refreshAsked)
+    await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => undefined)
+    check('the page has one live region for loading and errors', (await page.locator('[data-loading-status][role="status"]').count()) === 1)
+    // UX-11: a new screen takes focus to its heading and names the browser tab.
+    await page.getByRole('button', { name: 'Back to Conditions' }).click()
+    await page.waitForURL(`${WEB}/`, { timeout: 10_000 }).catch(() => undefined)
+    const headingFocused = await page
+      .waitForFunction(() => document.activeElement?.tagName === 'H1' && document.activeElement.textContent === 'Conditions', undefined, { timeout: 10_000 })
+      .then(() => true, () => false)
+    check('a new screen puts focus on its heading and its name in the title', headingFocused && (await page.title()).startsWith('Conditions'), await page.title())
+    // UX-12: Profile draws in one go.
+    const profileShift = await layoutShift(page, `${WEB}/profile`)
+    check(`Profile moves less than ${LARGEST_SHIFT} while it loads`, profileShift < LARGEST_SHIFT, profileShift.toFixed(3))
     // How the score works lives on Profile only, reached by its anchor.
     await page.goto(`${WEB}/profile#score`)
     const explainer = page.getByRole('heading', { name: 'How the score works' })
@@ -1210,6 +1381,7 @@ async function run(): Promise<void> {
       /\/profile#score$/.test(page.url()) && top !== null && top >= 0 && top < 400,
       `${page.url()} top=${top}`,
     )
+    await narrowText()
     await screen('score-explainer')
     await page.goto(`${WEB}/location/${locationId}`)
 
@@ -1297,8 +1469,8 @@ async function run(): Promise<void> {
     // It runs on the dev server, so the production CSP is not applied here.
     // Radar is on when the tab opens: the timeline names the frame's time, and
     // the tiles asked for are that frame's, so both are watched from before the
-    // page loads. A replayed run answers every IEM tile blank (where the context
-    // is made); a live run fetches them.
+    // page loads. A replayed run answers every IEM tile blank (`newContext`); a
+    // live run fetches them.
     const radarTiles = RADAR_TILES
     const radarStamps = new Set<string>()
     const radarFailures: string[] = []
@@ -1398,8 +1570,30 @@ async function run(): Promise<void> {
       `layers ${[...radarStamps].join(',') || 'none'}, expected ${rainLayer ?? 'none'}; ${radarFailures[0] ?? 'no failures'}`,
     )
     await screen('map-rain24', 5)
-    await pickLayer('Off')
+
+    // WEB-05: radar whose tiles fail draws the empty map a dry day draws, so it says so and
+    // takes its colour key away. A blank tile beside it (every step above) says nothing.
     page.off('response', watchRadar)
+    await page.route(RADAR_TILES, (route) => route.abort())
+    await pickLayer('Radar')
+    const saysFailed = await page
+      .getByRole('slider', { name: 'Radar time' })
+      .and(page.locator('[aria-valuetext*="pictures didn’t load"]'))
+      .waitFor({ timeout: 20_000 })
+      .then(() => true)
+      .catch(() => false)
+    check(
+      'radar whose tiles fail says it didn’t load, with no colour key over the empty map',
+      saysFailed &&
+        (await page.getByText('Radar didn’t load').filter({ visible: true }).count()) > 0 &&
+        (await page.getByRole('button', { name: /^Colour key/ }).count()) === 0,
+      (await page.getByRole('slider', { name: 'Radar time' }).getAttribute('aria-valuetext').catch(() => null)) ?? 'no slider',
+    )
+    // The tiles refused here are the step's own; anything else it logged still counts.
+    problems = problems.filter((p) => !/^console error: .*(ERR_FAILED|AJAXError|Failed to fetch)/.test(p))
+    await screen('map-radar-failed', 5)
+    await page.unroute(RADAR_TILES)
+    await pickLayer('Off')
     const radarOff = await page
       .getByRole('button', { name: /^Colour key/ })
       .waitFor({ state: 'detached', timeout: 5_000 })
@@ -1505,7 +1699,7 @@ async function run(): Promise<void> {
     const link = (await linkBox.innerText()).trim()
     check('the invite link points at this app’s /join', link.startsWith(`${WEB}/join#`), link)
 
-    const joinContext = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2 })
+    const joinContext = await newContext()
     const joinPage = await joinContext.newPage()
     const joinProblems: string[] = []
     joinPage.on('pageerror', (err) => joinProblems.push(`page error: ${err.message}`))
@@ -1664,6 +1858,23 @@ async function run(): Promise<void> {
     if (routeOptions > 2) await routeSelect.selectOption({ index: 1 })
     const routeChip = await page.getByRole('button', { name: /^Remove (?!wall)/ }).count()
     check('a picked route shows as a removable chip', routeChip === 1, `${routeChip} chips`)
+    // Moving the check to an earlier day drops the time the form filled in, never one that was typed (WEB-07).
+    const dayField = page.getByLabel('Day', { exact: true })
+    const fromField = page.getByLabel('Wall 1 from')
+    const today = await dayField.inputValue()
+    const filled = await fromField.inputValue()
+    await dayField.fill(isoDayFromNow(-2))
+    const onEarlierDay = await fromField.inputValue()
+    await fromField.fill('09:30')
+    await dayField.fill(isoDayFromNow(-3))
+    const typedKept = await fromField.inputValue()
+    check(
+      'a check moved to an earlier day asks for its start time, and keeps a typed one',
+      filled !== '' && onEarlierDay === '' && typedKept === '09:30',
+      `today ${filled}; earlier ${onEarlierDay || 'blank'}; typed ${typedKept}`,
+    )
+    await dayField.fill(today)
+    await fromField.fill(filled)
     // Each wall has its own rock; what kept the sun off is asked only once the sun was short of full.
     await page.getByRole('group', { name: 'Rock at wall 1' }).getByRole('button', { name: 'Wet', exact: true }).click()
     const shaded = page.getByRole('group', { name: 'What shaded wall 1' })
@@ -1792,9 +2003,11 @@ async function run(): Promise<void> {
       check('it names the two forecasts it compares', (await trendCard.getByText(/^Each trip day: the first forecast \(/).count()) === 1)
       check('and draws both for every day', (await trendCard.locator('[data-mark="first-rain"]').count()) === 3 && (await trendCard.locator('[data-mark="last-rain"]').count()) === 3)
       await trendCard.scrollIntoViewIfNeeded()
+      await narrowText()
       await screen('trip-trend-by-day')
       await trendCard.getByRole('button', { name: 'Whole trip' }).click()
       check('Whole trip shows the totals, with what its dates mean', (await trendCard.getByText('Forecast made on →').count()) === 1)
+      await narrowText()
       await screen('trip-trend-whole')
     }
 
@@ -1809,7 +2022,8 @@ async function run(): Promise<void> {
       check('POST /trips creates a two-crag trip', multi.status === 201 && multiId !== null, `got ${multi.status}`)
       if (multiId !== null) {
         tripIds.push(multiId)
-        await page.goto(`${WEB}/trips/${multiId}`)
+        const tripShift = await layoutShift(page, `${WEB}/trips/${multiId}`)
+        check(`a trip moves less than ${LARGEST_SHIFT} while it loads`, tripShift < LARGEST_SHIFT, tripShift.toFixed(3))
         // Your crags since #756: one row per crag for the picked day, named by the crag first.
         const byDay = page.getByRole('region', { name: 'Crags by day' })
         await byDay.waitFor({ timeout: 60_000 })
@@ -1904,7 +2118,12 @@ async function run(): Promise<void> {
           renamed,
         `at ${page.url()} with ${JSON.stringify(edited.payload.data)}`,
       )
-      await page.getByRole('button', { name: 'Delete trip' }).click()
+      // A double tap is one gesture: it arms the button and deletes nothing.
+      await page.getByRole('button', { name: 'Delete trip' }).dblclick()
+      const tripArmed = await page.getByRole('button', { name: 'Tap again to delete' }).isVisible()
+      await page.waitForTimeout(SAME_GESTURE_WAIT_MS)
+      const kept = await api<null>('GET', `/trips/${oneCragTripId}`, token)
+      check('a double tap on Delete trip only asks for a second tap', tripArmed && kept.status === 200, `armed ${tripArmed}; the trip answered ${kept.status}`)
       await page.getByRole('button', { name: 'Tap again to delete' }).click()
       await page.waitForURL((u) => u.pathname === '/trips', { timeout: 15_000 }).catch(() => undefined)
       const gone = await api<null>('GET', `/trips/${oneCragTripId}`, token)
@@ -1920,9 +2139,53 @@ async function run(): Promise<void> {
       if (del.status === 200) tripIds.splice(tripIds.indexOf(id), 1)
     }
     if (secondLocationId !== null) {
-      const del = await api<null>('DELETE', `/locations/${secondLocationId}`, token)
-      check('the second crag, with its trip records, deletes cleanly', del.status === 200, `got ${del.status}`)
-      if (del.status === 200) secondLocationId = null
+      // Removed through the screen. A double tap only arms it, a change of tab
+      // or a few seconds disarm it, and a delete that answers after the reader
+      // has switched crags leaves them on the crag they switched to.
+      const removedId = secondLocationId
+      const deletes: string[] = []
+      const onDelete = (r: { method(): string; url(): string }) => {
+        if (r.method() === 'DELETE') deletes.push(r.url())
+      }
+      page.on('request', onDelete)
+      await page.goto(`${WEB}/location/${removedId}?tab=daily`)
+      const removeButton = page.getByRole('button', { name: 'Remove location' })
+      const armedButton = page.getByRole('button', { name: 'Tap again to remove' })
+      await removeButton.waitFor({ timeout: 30_000 })
+      await removeButton.dblclick()
+      const cragArmed = await armedButton.isVisible()
+      await page.waitForTimeout(SAME_GESTURE_WAIT_MS)
+      check('a double tap on Remove location only asks for a second tap', cragArmed && deletes.length === 0, `armed ${cragArmed}; ${deletes.length} deletes sent`)
+      await screen('crag-remove-armed', 5)
+      await removeButton.waitFor({ timeout: 10_000 }).catch(() => undefined)
+      check('left alone, it stops asking', (await removeButton.count()) === 1 && (await armedButton.count()) === 0)
+      await removeButton.click()
+      await armedButton.waitFor({ timeout: 5_000 })
+      await page.getByRole('tab', { name: 'Hourly' }).click()
+      await removeButton.waitFor({ timeout: 2_000 }).catch(() => undefined)
+      check('a change of tab disarms it', (await removeButton.count()) === 1)
+
+      let release: () => void = () => undefined
+      const held = new Promise<void>((r) => (release = r))
+      const removal = `${API}/api/v1/locations/${removedId}`
+      await page.route(removal, async (route) => {
+        if (route.request().method() === 'DELETE') await held
+        await route.continue()
+      })
+      await removeButton.click()
+      await page.waitForTimeout(SAME_GESTURE_WAIT_MS)
+      const answered = page.waitForResponse((r) => r.url() === removal && r.request().method() === 'DELETE', { timeout: 30_000 }).catch(() => null)
+      await armedButton.click()
+      await page.getByRole('group', { name: 'Saved places' }).getByRole('button', { name: CRAG.name }).click()
+      await page.waitForURL((u) => u.pathname === `/location/${locationId}`, { timeout: 10_000 }).catch(() => undefined)
+      release()
+      const status = (await answered)?.status() ?? null
+      check('the second crag, with its trip records, deletes cleanly', status === 200, `got ${status}`)
+      if (status === 200) secondLocationId = null
+      await page.waitForTimeout(1_000)
+      check('and leaves the reader on the crag they switched to meanwhile', new URL(page.url()).pathname === `/location/${locationId}`, page.url())
+      await page.unroute(removal)
+      page.off('request', onDelete)
     }
 
     // 3b. The location editor (scoring Phase 4b). The crag is a known crag, so
@@ -2003,6 +2266,40 @@ async function run(): Promise<void> {
     check('with no weather preview on it', noPreview)
     await screen('add-location-crag', 5)
     await page.getByRole('button', { name: 'Back', exact: true }).click()
+
+    // 4b′. A lookup that answers after another place was named must not replace it:
+    // Save would store the fix's coordinates under a place the reader never chose.
+    let releaseName: () => void = () => undefined
+    const nameHeld = new Promise<void>((r) => (releaseName = r))
+    const reverseUrl = /\/geocode\/reverse/
+    await page.route(reverseUrl, async (route) => {
+      await nameHeld
+      await route.continue()
+    })
+    const finding = page.getByText('Finding the place…')
+    await page.getByRole('button', { name: 'Use my current location' }).click()
+    await finding.waitFor({ timeout: 20_000 })
+    // One letter: enough to start a search, too short to ask upstream for one.
+    await page.getByLabel('Search for a place').fill('T')
+    await finding.waitFor({ state: 'detached', timeout: 5_000 }).catch(() => undefined)
+    check('typing a search drops a location still being named', (await finding.count()) === 0)
+    await page.getByLabel('Search for a place').fill('')
+    await page.getByRole('button', { name: 'Enter coordinates instead' }).click()
+    await page.getByLabel('Name').fill('Picked by hand')
+    await page.getByLabel('Latitude').fill('45.1')
+    await page.getByLabel('Longitude').fill('-93.1')
+    await page.getByRole('button', { name: 'Use my current location' }).click()
+    await finding.waitFor({ timeout: 20_000 })
+    await page.getByRole('button', { name: 'Next' }).click()
+    const named = page.waitForResponse(reverseUrl, { timeout: 20_000 }).catch(() => null)
+    releaseName()
+    const lateStatus = (await named)?.status() ?? null
+    await page.waitForTimeout(500)
+    const keptTitle = await page.getByRole('heading', { level: 1 }).innerText()
+    check('a late answer leaves the place picked meanwhile alone', keptTitle === 'Picked by hand' && lateStatus === 200, `title "${keptTitle}"; the lookup answered ${lateStatus}`)
+    await page.unroute(reverseUrl)
+    await page.getByRole('button', { name: 'Back', exact: true }).click()
+    await page.getByRole('button', { name: 'Search by name instead' }).click()
 
     // 4c. Anywhere else, named by OpenStreetMap: a point in Edina, MN. Saving
     // lands on the new location's own screen.
@@ -2122,7 +2419,7 @@ async function run(): Promise<void> {
       // rolls to its new value. A touch context, with every /conditions answer
       // after the first rewritten to score 42, and /list's, which carries the
       // list's conditions (#606).
-      const touch = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2, hasTouch: true })
+      const touch = await newContext({ hasTouch: true })
       await touch.addInitScript((t) => localStorage.setItem('wt6.session.token', t), session)
       const tp = await touch.newPage()
       let rescore = false
@@ -2176,7 +2473,7 @@ async function run(): Promise<void> {
       for (let y = 320; y <= 560; y += 20) {
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(y) })
       }
-      const pulled = await tp.locator('main [aria-live="polite"]').innerText()
+      const pulled = await tp.locator('main > [aria-live="polite"]').innerText()
       const moves = await tp.evaluate(() => (window as unknown as { __moves: string[] }).__moves)
       const pullShot = join(dir, `${String(passed + failed).padStart(2, '0')}-list-pulled.png`)
       await tp.screenshot({ path: pullShot })
@@ -2265,7 +2562,7 @@ async function run(): Promise<void> {
       // with every /conditions request answered 500. The hero holds its skeleton
       // through the retries, then must offer a retry — never sit as an empty
       // gap. The 500s are the scenario, so they are not counted as problems here.
-      const failing = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2 })
+      const failing = await newContext()
       await failing.addInitScript((t) => localStorage.setItem('wt6.session.token', t), session)
       const fp = await failing.newPage()
       await failing.route('**/api/v1/conditions/**', (route) =>
@@ -2286,6 +2583,120 @@ async function run(): Promise<void> {
       await fp.screenshot({ path: errorShot, fullPage: true })
       check(`a failing /conditions offers a retry  →  ${errorShot}`, gaveUp)
       await failing.close()
+
+      // 6. What was loaded stays, dated (audit WEB-01 to WEB-04, 2026-12-22). The
+      // page's clock is moved, never the server's, and every refresh meanwhile is
+      // answered 500, so nothing new is asked upstream.
+      const heldTrip = await api<{ id: string }>('POST', '/trips', session, {
+        name: `${PREFIX} held`,
+        startDate: isoDayFromNow(1),
+        endDate: isoDayFromNow(2),
+        cragIds: locationId === null ? [] : [locationId],
+      })
+      const heldTripId = heldTrip.payload.data?.id ?? null
+      check('POST /trips creates the trip to edit', heldTrip.status === 201 && heldTripId !== null, `got ${heldTrip.status}`)
+      const heldCtx = await newContext()
+      await heldCtx.addInitScript((t) => localStorage.setItem('wt6.session.token', t), session)
+      await heldCtx.route(RADAR_TILES, (route) =>
+        route.fulfill({ status: 200, contentType: 'image/png', body: BLANK_PNG }),
+      )
+      const everyCall = `${API}/api/v1/**`
+      const refuse = (route: Route) =>
+        route.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          headers: { 'access-control-allow-origin': '*' },
+          body: JSON.stringify({ data: null, error: 'forced by check:ui', status: 500 }),
+        })
+      const hp = await heldCtx.newPage()
+      await hp.clock.install()
+      // The phone locks, time passes, the app comes back.
+      const comeBack = async (after: string) => {
+        await hp.clock.fastForward(after)
+        await hp.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+      }
+      const heldLine = hp.locator('[data-data-age="failed"]')
+      const heldText = async (age: RegExp) => {
+        await heldLine.filter({ hasText: age }).filter({ hasText: 'Tap to retry' }).waitFor({ timeout: 30_000 }).catch(() => undefined)
+        return (await heldLine.innerText({ timeout: 1_000 }).catch(() => '(no line)')).trim()
+      }
+      const heldShot = async (name: string) => {
+        const path = join(dir, `${String(passed + failed).padStart(2, '0')}-${name}.png`)
+        await hp.screenshot({ path, fullPage: true })
+        return path
+      }
+      const hero = hp.locator('[data-hero]')
+      const heroScore = hero.getByText(/^Score at /)
+
+      const conditionsBack = hp.waitForResponse((res) => res.request().method() === 'GET' && res.url().includes(`/conditions/${locationId}`) && res.ok(), { timeout: 60_000 })
+      await hp.goto(`${WEB}/location/${locationId}?tab=overview`)
+      const scoredAt = Date.parse(
+        ((await (await conditionsBack).json()) as { data: { readings: { now: { valid_at: string } } } }).data.readings.now.valid_at,
+      )
+      // The score names its weekday once the crag's day is no longer the scored hour's, so
+      // what to expect depends on when this runs. The hour is the API's own: it reads the
+      // nearest one, which late in the evening is already tomorrow's.
+      const cragDay = (ms: number) => new Date(ms).toLocaleDateString('en-US', { timeZone: 'America/Chicago', weekday: 'short' })
+      const scoreHead = async () => {
+        const day = cragDay(scoredAt)
+        const today = cragDay(await hp.evaluate(() => Date.now()))
+        return new RegExp(`Score at ${day === today ? '' : `${day} `}\\d+[ap]m`)
+      }
+      await heroScore.waitFor({ timeout: 60_000 })
+      await hp.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => undefined)
+      check('a fresh crag says nothing about its age', (await hp.locator('[data-data-age]').count()) === 0)
+      await heldCtx.route(everyCall, refuse)
+      await comeBack('02:00:00')
+      const twoHours = await heldText(/2 h ago/)
+      const earlier = await hero.innerText()
+      check(
+        `a failed refresh keeps the score and says how old it is  →  ${await heldShot('held-2h')}`,
+        /^Couldn’t update\. From 2 h ago\. Tap to retry\.$/.test(twoHours) && (await scoreHead()).test(earlier) && !/Couldn't load conditions/.test(earlier),
+        `${twoHours} | ${earlier.replace(/\s+/g, ' ')}`,
+      )
+      check('a score two hours old is not headlined as now', !/Climbable now/.test(earlier), earlier.replace(/\s+/g, ' '))
+
+      await comeBack('22:00:00')
+      const nextDay = await heldText(/(1 d|2[34] h) ago/)
+      const hours = await hero.innerText()
+      check(
+        `the next day, yesterday’s score carries its day  →  ${await heldShot('held-next-day')}`,
+        (await scoreHead()).test(hours) && !/Climbable now/.test(hours),
+        `${nextDay} | ${hours.replace(/\s+/g, ' ')}`,
+      )
+
+      await heldCtx.unroute(everyCall, refuse)
+      await heldLine.click()
+      const cleared = await heldLine.waitFor({ state: 'detached', timeout: 60_000 }).then(() => true, () => false)
+      check('one tap refreshes every part and the line goes', cleared)
+
+      if (heldTripId !== null) {
+        await hp.goto(`${WEB}/trips/${heldTripId}/edit`)
+        const nameField = hp.getByRole('textbox').first()
+        await nameField.fill('Kept through a failure')
+        await hp.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => undefined)
+        await heldCtx.route(everyCall, refuse)
+        const refused = hp.waitForResponse((r) => r.url().startsWith(API) && r.status() === 500, { timeout: 20_000 }).then(() => true, () => false)
+        await comeBack('02:00:00')
+        const asked = await refused
+        // Past the retries, where the form used to be replaced by an error.
+        await hp.waitForTimeout(8_000)
+        const kept = await nameField.inputValue({ timeout: 1_000 }).catch(() => '(the form is gone)')
+        check('an unsaved trip edit survives a failed refresh', asked && kept === 'Kept through a failure', asked ? kept : 'no refresh was asked for')
+        await heldCtx.unroute(everyCall, refuse)
+      }
+
+      await hp.goto(`${WEB}/`)
+      const heldCard = hp.getByRole('button', { name: new RegExp(CRAG.name) }).first()
+      await heldCard.waitFor({ timeout: 60_000 }).catch(() => undefined)
+      await hp.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => undefined)
+      await heldCtx.setOffline(true)
+      const offLine = hp.locator('[data-data-age="offline"]')
+      const saysOffline = await offLine.waitFor({ timeout: 10_000 }).then(() => true, () => false)
+      check(`losing the network says Offline and keeps the list  →  ${await heldShot('offline-list')}`, saysOffline && (await heldCard.isVisible()))
+      await heldCtx.setOffline(false)
+      check('and the line goes when it is back', await offLine.waitFor({ state: 'detached', timeout: 10_000 }).then(() => true, () => false))
+      await heldCtx.close()
     }
   } finally {
     finishing = true
@@ -2315,6 +2726,14 @@ async function run(): Promise<void> {
         'every upstream call was on the tape',
         missed.length === 0,
         `${missed.length} missing, re-record with --record: ${missed.slice(0, 5).join('  ')}`,
+      )
+    }
+    if (REPLAY) {
+      const outside = [...browserMisses]
+      check(
+        'every outside request the browser made was answered from the fixtures',
+        outside.length === 0,
+        `${outside.length} have no answer in browserTape.ts: ${outside.slice(0, 5).join('  ')}`,
       )
     }
     if (leftover.length > 0) {

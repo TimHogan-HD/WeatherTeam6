@@ -88,7 +88,7 @@
  * 43-65% of the time (quartzite 27%). The owner set the start to 70
  * (2026-11-03).
  */
-import type { RockType } from '@weatherteam6/types'
+import { placeClockOf, type RockType } from '@weatherteam6/types'
 import { dayRepresentative, evaluateCragA, rockLevelA } from '../lib/scoring/cragModel.js'
 import type { WeatherHour } from '../lib/scoring/hourlyConditions.js'
 import { GLOBAL_DETERMINISTIC_MODELS, fetchDeterministicHourly, localTimeToUtc } from '../lib/weather/openMeteo.js'
@@ -221,7 +221,7 @@ async function run(): Promise<void> {
         })
         const out = new Map<string, Day>()
         for (const [date, day] of byDate) {
-          const rep = dayRepresentative(day, det.utc_offset_seconds)
+          const rep = dayRepresentative(day, placeClockOf(det))
           if (rep?.score == null) continue
           out.set(date, { score: rep.score, dry: rockLevelA(rep.diagnostics.wetness_factor, rock) === 'dry' })
         }

@@ -3,7 +3,7 @@
  * with confirmed sun and shade, scored by Wall A on the real stored run.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:walls
  *
  * Why a script: the unit tests run Wall A on a hand-built day. This runs it on
@@ -14,6 +14,8 @@
  * **Read-only**, like `check:hourly`: it reads the newest stored run of any age
  * and never fetches upstream.
  */
+
+import { requireCheckDatabase } from './checkDatabase.js'
 
 // Runtime imports are deferred into run(): `../db/index.js` throws at import time when
 // DATABASE_URL is unset.
@@ -36,12 +38,7 @@ function info(label: string, value: string): void {
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error('DATABASE_URL is not set. Set it in your shell, not in a .env file:')
-    console.error('  $env:DATABASE_URL = "<Neon pooled connection string>"')
-    process.exitCode = 1
-    return
-  }
+  await requireCheckDatabase()
 
   const { db } = await import('../db/index.js')
   const { locations } = await import('../db/schema.js')
@@ -89,7 +86,7 @@ async function run(): Promise<void> {
     process.exitCode = 1
     return
   }
-  const ensemble = ens ?? { hours: [], utc_offset_seconds: 0, fetched_at: null, checked_at: null }
+  const ensemble = ens ?? { hours: [], utc_offset_seconds: 0, time_zone: null, fetched_at: null, checked_at: null }
   const now = new Date()
   const build = (knownCrag: string | null) => {
     const scoring = scoringLocationFor({ ...loc, known_crag: knownCrag })
@@ -99,7 +96,6 @@ async function run(): Promise<void> {
       point: { lat: Number(loc.lat), lon: Number(loc.lon) },
       deterministic: det,
       ensemble,
-      allModels: false,
       now,
       scoring,
     })

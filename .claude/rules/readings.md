@@ -16,7 +16,7 @@ What a reading may say, where it comes from, and what the client may assume of t
   sliced by one rule** — `toConditionsReadings` (`lib/runs/conditionsReadings.ts`, shared with
   `check:conditions`) and `readingNow` (`packages/types`, shared with the client) — so one
   crag never shows two numbers on two screens. `ConditionsReadings` carries its own
-  `utc_offset_seconds` (#33), and `checked_at` (the series' own, null in both sentinels),
+  `utc_offset_seconds` and `time_zone` (#33; read with `placeClockOf`, `weather.md`), and `checked_at` (the series' own, null in both sentinels),
   which the list's pull-to-refresh prints as the **oldest** across cards. Since 2026-12-06 it also carries
   the week, `days` and `strips` (`dayStrips`, `packages/types/src/dayStrip.ts`: Daily's rule), for
   the list's day picker; both optional, absent read as null.
@@ -98,8 +98,8 @@ What a reading may say, where it comes from, and what the client may assume of t
 - **The friction note is said once, on How the score works** ("Grip is an estimate"). It
   sat on the Crag tab's Condensation card from 2026-10-29 until that card left (owner,
   2026-12-06: the Crag tab carries no air, dew or drying figures).
-  **No modelled rock temperature prints** (owner, 2026-10-19), so `ROCK_TEMPERATURE_MECHANISM`
-  stays required only wherever one does print. The drying line (`DryingComet.tsx`, the Precip tab; a ring,
+  **No modelled rock temperature prints** (owner, 2026-10-19); one that ever does must say
+  it is modelled. The drying line (`DryingComet.tsx`, the Precip tab; a ring,
   `DryingClock.tsx`, until 2026-12-06) draws the hours since real rain against
   `MIN_HOURS`/`MAX_HOURS` and says so, display only, never the score's own drying. The Crag tab no longer repeats it (owner, 2026-12-06).
 - **`HourlyReading.rock_sun_shade` is the warmest and coolest of Crag A's eight compass
@@ -146,9 +146,10 @@ What a reading may say, where it comes from, and what the client may assume of t
   slider uses `spanPrecipLabel` over the whole day, so it never changes in place. Still saying rain: a city's
   Last/Next rain, Trips' rain over the trip, and Daily's strips (near-freezing ticks).
 - **A figure printed beside a chart is the series the chart draws.** Hourly's hero and tiles print
-  the ensemble medians (`temp_c_p50`, `wind_kmh_p50`; gusts as `max(wind_gust_kmh, p50)`,
-  through `hourRows`), so Hourly's lanes (drawn from the same rows) and a city's figure in its slim header use
-  those too. On
+  the air and wind the score reads (`temp_c`, `wind_kmh`, through `hourAir`; gusts never under the wind), as
+  Today does, so Hourly's lanes (drawn from the same rows) and a city's figure in its slim header use
+  those too, and the ensemble's p10 to p90 stands beside the air as its likely range (audit decision 6,
+  2026-12-22: Today said 41° and Hourly 47° for one hour). A missing `temp_c` is a gap, never the median. On
   2026-10-20 the header printed deterministic `temp_c` (47°) over a chart reading 50°.
   Before adding a figure near a chart, grep which field the chart plots.
 - **An axis is checked on the screenshot, not the test.** `niceTicks` (`lib/chartTicks.ts`)

@@ -1,3 +1,4 @@
+import { isCurrentHour } from './asOf.js'
 import {
   FALLING_NOW,
   PRECIP_NOUN,
@@ -17,6 +18,9 @@ import {
   type RockLevel,
   type StripHours,
   type SunHour,
+  type UtcOffset,
+  placeClockOf,
+  wallHourAt,
 } from '@weatherteam6/types'
 
 /**
@@ -55,7 +59,7 @@ export type TodayHour = {
   sun: SunHour | null
 }
 
-type Series = Pick<HourlySeries, 'hours' | 'utc_offset_seconds'> & {
+type Series = Pick<HourlySeries, 'hours' | 'utc_offset_seconds' | 'time_zone'> & {
   readings?: HourlySeries['readings'] | undefined
   sky?: HourlySeries['sky'] | undefined
 }
@@ -77,10 +81,12 @@ export function todayHours(series: Series, localDate: string, span: StripHours):
     const ms = Date.parse(s.valid_at)
     if (Number.isFinite(ms)) sunByMs.set(ms, s)
   }
+  const clock = placeClockOf(series)
   const startByHour = new Map<number, number>()
   for (const [ms, h] of byMs) {
     if (h.local_date !== localDate) continue
-    startByHour.set(new Date(ms + series.utc_offset_seconds * 1000).getUTCHours(), ms)
+    const hour = wallHourAt(ms, clock)
+    if (hour !== null) startByHour.set(hour, ms)
   }
 
   const out: TodayHour[] = []
@@ -98,7 +104,7 @@ export function todayHours(series: Series, localDate: string, span: StripHours):
         : summarizeReadings({
             reading,
             window: null,
-            utcOffsetSeconds: series.utc_offset_seconds,
+            utcOffsetSeconds: clock,
             unavailableReason: series.readings.unavailable_reason,
           }).score
     out.push({
@@ -282,13 +288,13 @@ export function todayVerdict(input: {
   rainingNow: boolean
   /** What is falling now by the models, for the head's word: snow is not rain (owner, 2026-12-12). Unknown says Raining. */
   fallingKind?: PrecipKind | null
-  utcOffsetSeconds: number
+  utcOffsetSeconds: UtcOffset
 }): Verdict {
   const { utcOffsetSeconds } = input
   const window = liveWindow(input.window, input.nowMs)
   const at = (iso: string): string | null => {
-    const t = Date.parse(iso)
-    return Number.isFinite(t) ? clock12(new Date(t + utcOffsetSeconds * 1000).getUTCHours(), 'upper') : null
+    const hour = wallHourAt(Date.parse(iso), utcOffsetSeconds)
+    return hour === null ? null : clock12(hour, 'upper')
   }
   const hours = window === null ? null : `${window.hours} ${window.hours === 1 ? 'hour' : 'hours'}`
   const from = window === null ? null : at(window.from)
@@ -306,6 +312,9 @@ export function todayVerdict(input: {
     input.score !== null &&
     input.score >= SCORE_MODEL_FACTS.goodHoursMinScore
 
+  // An answer held past its hour never headlines now.
+  const current = input.reading === null || isCurrentHour(input.reading.valid_at, input.nowMs)
+
   if (input.score === null) {
     // With no reading now, a missing window may be a missing input: say nothing, never "none left".
     return { head: 'No score now', line: span === null ? null : `Good ${span}, ${hours}.` }
@@ -313,7 +322,7 @@ export function todayVerdict(input: {
   // Rain is checked before the window (2026-12-12): radar's rain is live and the
   // window is the server's last answer, so "Climbable now" under a Raining pill
   // was the one screen saying both at once.
-  if (inside && !input.rainingNow) return { head: 'Climbable now', line: span === null ? null : `Good ${span}, ${hours}.` }
+  if (inside && !input.rainingNow && current) return { head: 'Climbable now', line: span === null ? null : `Good ${span}, ${hours}.` }
   const later =
     window === null
       ? 'No good hours left today.'
@@ -323,6 +332,9 @@ export function todayVerdict(input: {
           ? `Good ${span}, ${hours}.`
           : `Good from ${from}, ${hours}.`
   if (input.rainingNow) return { head: FALLING_NOW[input.fallingKind ?? 'rain'], line: later }
+  // The score is an earlier hour's: its cause is not said of now, and a day
+  // the held answer has no window for is a gap, never "none left".
+  if (!current) return { head: 'Earlier score', line: input.window === null ? null : later }
   const top = knownScoreLimits(input.reading?.held_back_by ?? [])[0]
   const cause =
     top === undefined

@@ -22,7 +22,7 @@ before writing a screen; if a decision is not written there, it is not settled.
 | `src/theme/cssVars.ts` | Renders the tokens as `:root` custom properties. Served through the `virtual:wt6-tokens.css` module built in `vite.config.ts`, so the block lands in the bundled stylesheet rather than being injected after first paint. |
 | `src/theme/globals.css` | Gradient surface, `env(safe-area-inset-*)` padding, `100dvh`. The insets are only non-zero because `index.html` sets `viewport-fit=cover`. |
 | `src/theme/webManifest.ts` | The PWA manifest, built from the tokens. Emitted by a plugin in `vite.config.ts`, not committed as JSON. |
-| `src/routes/` | The four routes: `Login`, `LocationList`, `LocationDetail`, `AddLocation`. |
+| `src/routes/` | One file per screen. `src/App.tsx` maps paths to them. |
 | `src/components/` | `DetailView` is the saved location's screen; `/add` has no weather preview, only a save form (`SaveBar`). |
 | `src/hooks/` | Every API call. Components never call `fetch`. |
 | `src/lib/api.ts` | The only place that calls `fetch`. Attaches `Authorization: Session <token>` and clears the token on a 401. |
@@ -59,12 +59,11 @@ through instead of silently diverging. Deriving is not redefining, and that is w
 keeps this inside the architecture rule.
 
 Concretely: do not import `type`, `shadow` or `layout` from `@weatherteam6/design/tokens`
-in a component. Import them from `src/theme/tokens.css.js`. `colors`, `spacing`,
-`radius`, `uvScale` and `units` are plain data and are imported directly.
+in a component. Import them from `src/theme/tokens.css.js`. `colors`, `spacing`
+and `radius` are plain data and are imported directly.
 
-`components` is deliberately **not** pre-converted: some entries mix text and box
-properties, so §0a's "audit per-entry" applies. Use the exported `boxStyle` /
-`textStyle` helpers on the entries you need.
+`components` is deliberately **not** pre-converted: each entry
+is audited as it is used (§0a). `card` is the only one left; convert it with `boxStyle`.
 
 ## Deployment
 
@@ -165,7 +164,9 @@ The client-side routes are listed in `App.tsx`: `/login`, `/`, `/location/:id` a
 editor and wall pages, `/add`, `/feedback`, and the bottom bar's sections.
 
 **`/map` is its own chunk** (`React.lazy` in `App.tsx`), with MapLibre's worker beside it,
-so the list's bundle does not carry MapLibre. Its tiles, glyphs, sprites and terrain load
+so the list's bundle does not carry MapLibre. MapLibre and React each have a file of their
+own (`vite.config.ts`), so a release that changes only the app leaves them on the phone;
+`npm run check:web-chunks` (root) holds that. The map's tiles, glyphs, sprites and terrain load
 straight from `tiles.openfreemap.org` and `s3.amazonaws.com`, and its radar tiles from
 `mesonet.agron.iastate.edu`, the one exception to proxying external calls
 (`.claude/rules/architecture.md`); `vercel.json`'s CSP names those three hosts and `blob:`

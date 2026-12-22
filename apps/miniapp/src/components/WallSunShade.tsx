@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { colorsV2 } from '@weatherteam6/design/tokens'
-import { EM_DASH, formatLocalHour, type SunShadeGroup, type WallReadings } from '@weatherteam6/types'
+import { EM_DASH, formatLocalHour, type SunShadeGroup, type WallReadings, type UtcOffset } from '@weatherteam6/types'
 import { typeV2, withOpacity } from '../theme/tokens.css.js'
 import { bareButton } from '../theme/styles.js'
 import { pinWall, pinnedWall, sunHoursText, wallLine, wallOptions, type WallOption } from '../lib/wallLine.js'
@@ -60,7 +60,7 @@ export function WallLineRow({
   locationId: string
   /** The hour the hero prints. */
   validAt: string
-  utcOffsetSeconds: number
+  utcOffsetSeconds: UtcOffset
   todayDate: string | null
 }) {
   const [pinned, setPinned] = useState<string | null>(() => pinnedWall(locationId))

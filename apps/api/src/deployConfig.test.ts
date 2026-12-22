@@ -1,8 +1,8 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { repoRoot } from './testing/repoRoot.js'
 
 /**
  * Vercel's Hobby plan allows 100 deployments a day across both projects, and
@@ -21,26 +21,12 @@ import { describe, expect, it } from 'vitest'
 const APPS = ['api', 'miniapp'] as const
 
 type VercelJson = {
+  buildCommand?: string
   regions?: string[]
   git?: { deploymentEnabled?: Record<string, boolean> }
   ignoreCommand?: string
   rewrites?: { source: string; destination: string; has?: { type: string; value: string }[] }[]
   headers?: { source: string; headers: { key: string; value: string }[] }[]
-}
-
-/**
- * The repo root, found by walking up rather than by a fixed `../..`: Stryker
- * runs this file from a sandbox copy under `apps/api/node_modules/.stryker-tmp/`,
- * where a fixed relative path lands inside the sandbox (#377).
- */
-function repoRoot(): string {
-  let dir = dirname(fileURLToPath(import.meta.url))
-  while (!existsSync(join(dir, 'apps', 'miniapp', 'vercel.json'))) {
-    const parent = dirname(dir)
-    if (parent === dir) throw new Error('no ancestor of this test holds apps/miniapp/vercel.json')
-    dir = parent
-  }
-  return dir
 }
 
 function config(app: (typeof APPS)[number]): VercelJson {
@@ -115,6 +101,17 @@ describe('the Vercel deployment budget', () => {
 })
 
 /**
+ * Code must not go live ahead of its database (owner decision 14, 2026-12-22). A
+ * build Vercel fails leaves the last good deployment serving, so the check has to
+ * come first and stop the rest.
+ */
+describe('the API is not built for a database that lacks its migrations', () => {
+  it('checks the migrations before it bundles', () => {
+    expect(config('api').buildCommand).toBe('npm run migrations:applied && npm run bundle')
+  })
+})
+
+/**
  * Neon is in AWS us-east-2 (Ohio), and Vercel's default function region is
  * iad1 (us-east-1). A `/conditions` call makes several queries one after
  * another, each paying the cross-region round trip, so the API runs in cle1,
@@ -154,6 +151,22 @@ describe('the web app reaches the API at its own address', () => {
 })
 
 /**
+ * A script the deployment does not have is answered with the app's page, as a
+ * 200 (checked live 2026-12-22): the catch-all rewrite takes it. A long cache on
+ * `/assets/` would let a phone keep that page under the script's name, and a
+ * rollback that brings the script back would then fail on that phone until the
+ * cache ran out. So the hashed files keep Vercel's default, which asks again
+ * and gets an empty 304. The service worker already serves an open from the device.
+ */
+describe('the web app’s hashed files', () => {
+  it('are given no cache lifetime while a missing one is answered with the page', () => {
+    const { headers = [], rewrites = [] } = config('miniapp')
+    expect(rewrites.at(-1)?.source).toBe('/(.*)')
+    expect(headers.flatMap((h) => h.headers).filter((h) => h.key.toLowerCase() === 'cache-control')).toEqual([])
+  })
+})
+
+/**
  * The Map tab loads public, keyless map and radar tiles straight from the
  * client — the one exception to proxying external calls (architecture.md). The
  * CSP opens exactly the three tile hosts, and `blob:` for MapLibre's and
@@ -180,7 +193,8 @@ describe('the web app’s content security policy', () => {
     expect(csp().get('connect-src')).toEqual([
       "'self'",
       'https://tiles.openfreemap.org',
-      'https://s3.amazonaws.com',
+      // The one bucket, not the host: a bare host is every bucket anyone owns.
+      'https://s3.amazonaws.com/elevation-tiles-prod/',
       'https://mesonet.agron.iastate.edu',
     ])
     expect(csp().get('worker-src')).toEqual(["'self'", 'blob:'])

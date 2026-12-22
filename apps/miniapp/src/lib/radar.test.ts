@@ -16,6 +16,8 @@ import {
   rainEndOf,
   rainPeriodLabel,
   rainSource,
+  tilesDrawn,
+  tilesMissingLabel,
   timelineFrames,
 } from './radar.js'
 
@@ -170,6 +172,29 @@ describe('timelineFrames', () => {
 
   it('leaves out a frame whose time is unreadable rather than drawing another', () => {
     expect(timelineFrames({ ...layers, past: ['soon', '2026-11-10T15:50:00Z'], forecast: null })).toHaveLength(1)
+  })
+})
+
+describe('tilesDrawn (WEB-05)', () => {
+  const tile = (state: string, uses = 1) => ({ state, uses })
+
+  it('tells a layer that failed from one that drew, and from a view with no tiles to ask for', () => {
+    expect(tilesDrawn([tile('loaded'), tile('loaded')])).toBe('all')
+    expect(tilesDrawn([tile('errored'), tile('errored')])).toBe('none')
+    expect(tilesDrawn([tile('errored'), tile('loaded')])).toBe('some')
+    expect(tilesDrawn([])).toBe('all')
+  })
+
+  it('counts only the tiles the view still uses, and calls a loading one no failure', () => {
+    expect(tilesDrawn([tile('errored', 0), tile('loaded')])).toBe('all')
+    expect(tilesDrawn([tile('loading')])).toBe('all')
+  })
+
+  it('says it in words that never read as no rain', () => {
+    expect(tilesMissingLabel('radar', 'all')).toBeNull()
+    expect(tilesMissingLabel('radar', 'none')).toBe('Radar didn’t load')
+    expect(tilesMissingLabel('forecast', 'some')).toBe('Forecast: part missing')
+    expect(tilesMissingLabel('rain', 'none')).toBe('Rain totals didn’t load')
   })
 })
 

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useCallback, type CSSProperties } from 'react'
 import { useParams } from 'react-router-dom'
 import { useNavigate } from '../hooks/useNavigate.js'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
@@ -12,6 +12,9 @@ import {
   type Location,
   type TripOutlook,
   type WeatherAlert,
+  type UtcOffset,
+  placeClockOf,
+  placeClockOrNull,
 } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton, navClearance, row, stack } from '../theme/styles.js'
@@ -25,11 +28,16 @@ import { DEFAULT_PREFERENCES } from '@weatherteam6/types'
 import { TripLookBackGrid, TripLookBackView } from '../components/trips/TripLookBack.js'
 import { hourlyQuery } from '../hooks/useHourly.js'
 import { alertsQuery } from '../hooks/useWeather.js'
-import { alertsUnchecked } from '../lib/forecast.js'
+import { DataAge } from '../components/DataAge.js'
+import { alertsFailed, alertsUnchecked } from '../lib/forecast.js'
 import { AlertBanner } from '../components/Alerts.js'
+import { Steady } from '../components/Steady.js'
 import { useLocations } from '../hooks/useLocations.js'
 import { forgetTrip, useDeleteTrip, useTrip, useTripForecast, useTripSummary, useTripTrend } from '../hooks/useTrips.js'
 import { useNow } from '../hooks/useNow.js'
+import { useDrawTogether } from '../hooks/useDrawTogether.js'
+import { triedOnce } from '../lib/firstTry.js'
+import { useSecondTap } from '../hooks/useSecondTap.js'
 import { NEW_TRIP_PATH, backTarget, checkInPath, editTripPath, hourlyDayPath, tripCragPath } from '../lib/backTarget.js'
 import type { DayReadings } from '../lib/overview.js'
 import {
@@ -53,7 +61,7 @@ export function dayReadingsFor(hourly: { data: HourlySeries | undefined }): DayR
   if (hourly.data === undefined || readings === undefined || readings.unavailable_reason !== null) return null
   return {
     days: readings.days,
-    utcOffsetSeconds: hourly.data.utc_offset_seconds,
+    utcOffsetSeconds: placeClockOf(hourly.data),
   }
 }
 
@@ -76,7 +84,16 @@ export function TripScreen() {
   const locations = useLocations()
   const remove = useDeleteTrip()
   const prefs = usePreferences()
-  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const onDelete = useCallback(() => {
+    if (tripId === undefined) return
+    remove.mutate(tripId, {
+      onSuccess: () => {
+        void navigate('/trips', { replace: true })
+        setTimeout(() => forgetTrip(queryClient, tripId), 0)
+      },
+    })
+  }, [tripId, remove, navigate, queryClient])
+  const deleteTap = useSecondTap(`${tripId ?? ''}/${cragParam ?? ''}`, onDelete)
 
   const ids = (trip.data?.locations ?? []).map((l) => l.locationId)
   const byId = new Map<string, Location>((locations.data ?? []).map((l) => [l.id, l]))
@@ -102,9 +119,9 @@ export function TripScreen() {
       name: byId.get(id)?.name ?? 'Crag',
       alerts: a?.data ?? [],
       // A failed check is said, never read as "no warnings" (defect class 2).
-      retry: a?.isError === true ? () => void a.refetch() : null,
+      retry: a !== undefined && alertsFailed(a) ? () => void a.refetch() : null,
       unchecked: a?.data !== undefined && alertsUnchecked(byId.get(id)?.alerts_checked_at, now),
-      utcOffsetSeconds: hourly[ids.indexOf(id)]?.data?.utc_offset_seconds ?? null,
+      utcOffsetSeconds: placeClockOrNull(hourly[ids.indexOf(id)]?.data),
     }
   }
 
@@ -112,7 +129,7 @@ export function TripScreen() {
   const isCrag = (id: string): boolean => byId.get(id)?.is_climbing_location !== false
   const scoresFailed = (id: string): (() => void) | null => {
     const h = hourly[ids.indexOf(id)]
-    return h?.isError === true ? () => void h.refetch() : null
+    return h?.isLoadingError === true ? () => void h.refetch() : null
   }
 
   const single = ids.length === 1 ? ids[0] : undefined
@@ -146,7 +163,7 @@ export function TripScreen() {
   const outlookQuery = (id: string): QueryState<TripOutlook | undefined> => ({
     data: findOutlook(id),
     isPending: forecast.isPending,
-    isError: forecast.isError,
+    isError: forecast.isLoadingError,
     refetch: () => void forecast.refetch(),
   })
 
@@ -155,7 +172,7 @@ export function TripScreen() {
     return {
       data: trend.data === undefined ? undefined : { points: series?.points ?? [], days: series?.days ?? null },
       isPending: trend.isPending,
-      isError: trend.isError,
+      isError: trend.isLoadingError,
       refetch: () => void trend.refetch(),
     }
   }
@@ -177,17 +194,31 @@ export function TripScreen() {
       scoresFailed: scoresFailed(id),
     })
 
+  // The warnings sit above the days and the trip's own card under them, so all of it is
+  // drawn in one go: as they answered one by one, each moved Delete under a thumb.
+  const drawn = useDrawTogether(
+    trip.isLoadingError ||
+      (triedOnce(trip) &&
+        triedOnce(locations) &&
+        (over
+          ? triedOnce(summary)
+          : (climbHours !== null || triedOnce(prefs)) && triedOnce(forecast) &&
+            alerts.every(triedOnce) &&
+            // The crags are listed best first, so a score arriving late would swap two rows.
+            hourly.every((h, i) => !scoredIds.includes(ids[i] ?? '') || triedOnce(h)))),
+  )
+
   const body =
-    trip.isPending ? (
-      <Skeleton height={200} />
-    ) : trip.isError ? (
+    !drawn || trip.isPending ? (
+      <Skeleton height={320} />
+    ) : trip.isLoadingError ? (
       <InlineError message="Couldn't load this trip." onRetry={() => void trip.refetch()} />
     ) : over && focus !== null ? (
       <TripLookBackView
         summary={{
           data: summary.data === undefined ? undefined : (summary.data.find((s) => s.locationId === focus)?.days ?? []),
           isPending: summary.isPending,
-          isError: summary.isError,
+          isError: summary.isLoadingError,
           refetch: () => void summary.refetch(),
         }}
         trend={trendFor(focus)}
@@ -204,7 +235,7 @@ export function TripScreen() {
         summary={{
           data: summary.data,
           isPending: summary.isPending,
-          isError: summary.isError,
+          isError: summary.isLoadingError,
           refetch: () => void summary.refetch(),
         }}
         names={new Map(ids.map((id) => [id, byId.get(id)?.name ?? 'Crag']))}
@@ -224,7 +255,7 @@ export function TripScreen() {
       />
     ) : forecast.isPending ? (
       <Skeleton height={220} />
-    ) : forecast.isError ? (
+    ) : forecast.isLoadingError ? (
       <GuideCard title={null}>
         <InlineError message="Couldn't load the trip forecast." onRetry={() => void forecast.refetch()} />
       </GuideCard>
@@ -249,9 +280,10 @@ export function TripScreen() {
         feedbackLocationId={focus}
       />
       <div style={{ ...stack(spacing.listGapLg), padding: `0 ${spacing.sectionGap}px`, paddingBottom: navClearance }}>
-        {over ? null : <TripAlerts crags={(focus === null ? ids : [focus]).map(alertsFor)} now={now} />}
+        <DataAge />
+        {over || !drawn ? null : <TripAlerts crags={(focus === null ? ids : [focus]).map(alertsFor)} now={now} />}
         {body}
-        {t === undefined ? null : (
+        {t === undefined || !drawn ? null : (
           <GuideCard title="Trip" label="Trip">
             {over ? null : (
               <SourcesNote
@@ -280,23 +312,15 @@ export function TripScreen() {
               <button
                 type="button"
                 style={{ ...tripAction, color: colorsV2.poorInk }}
-                onClick={
-                  confirmingDelete
-                    ? () =>
-                        remove.mutate(t.id, {
-                          onSuccess: () => {
-                            void navigate('/trips', { replace: true })
-                            setTimeout(() => forgetTrip(queryClient, t.id), 0)
-                          },
-                        })
-                    : () => setConfirmingDelete(true)
-                }
+                onClick={deleteTap.tap}
                 disabled={remove.isPending}
               >
-                {remove.isPending ? 'Deleting…' : confirmingDelete ? 'Tap again to delete' : 'Delete trip'}
+                <Steady widest="Tap again to delete">
+                  {remove.isPending ? 'Deleting…' : deleteTap.armed ? 'Tap again to delete' : 'Delete trip'}
+                </Steady>
               </button>
             </div>
-            {remove.isError ? <p style={{ ...typeV2.note, color: colorsV2.poorInk }}>Couldn’t delete the trip.</p> : null}
+            {remove.isError ? <p role="alert" style={{ ...typeV2.note, color: colorsV2.poorInk }}>Couldn’t delete the trip.</p> : null}
           </GuideCard>
         )}
       </div>
@@ -316,7 +340,7 @@ export type TripAlertsCrag = {
   /** NWS was not asked about this crag lately (`alertsUnchecked`). */
   unchecked?: boolean
   /** The crag's offset from `/hourly`, for a warning's end time; null withholds it. */
-  utcOffsetSeconds?: number | null
+  utcOffsetSeconds?: UtcOffset | null
 }
 
 /**

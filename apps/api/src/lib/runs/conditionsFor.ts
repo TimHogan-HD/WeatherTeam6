@@ -1,4 +1,4 @@
-import { parseNumeric, parseNumericRequired } from '@weatherteam6/types'
+import { placeClockOf, parseNumeric, parseNumericRequired } from '@weatherteam6/types'
 import type { Conditions } from '@weatherteam6/types'
 import type { locations } from '../../db/schema.js'
 import { describeError } from '../http.js'
@@ -65,14 +65,14 @@ export async function conditionsFor(
             // the lapse-rate correction on a mountain.
             elevation_m: parseNumeric(location.elevation_m),
           },
-          { allModels: false, now, scoring, rainNow: async () => placeRate(await rainNow(), location.id) },
+          { readingsOnly: true, now, scoring, rainNow: async () => placeRate(await rainNow(), location.id) },
         ).catch((err: unknown) => {
           logger.warn({ locationId: location.id, err: describeError(err) }, 'conditions: hourly readings unavailable')
           return null
         })
 
   // The location's local day, from the clock the series itself carries (#33).
-  const todayStr = series === null ? null : localDateString(now, series.utc_offset_seconds)
+  const todayStr = series === null ? null : localDateString(now, placeClockOf(series))
 
   return {
     location_id: location.id,

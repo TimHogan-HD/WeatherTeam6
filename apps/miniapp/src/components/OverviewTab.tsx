@@ -5,6 +5,7 @@ import {
   EM_DASH,
   formatElevationFt,
   formatHumidity,
+  WHY_TITLE,
   formatLocalHour,
   formatPrecipIn,
   formatTempF,
@@ -25,11 +26,15 @@ import {
   type ReadingsSummary,
   type RainNow,
   type RecentPrecip,
+  type UtcOffset,
+  placeClockOf,
+  placeClockOrNull,
 } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton, sectionV2 } from '../theme/styles.js'
 import { CardStack } from './CardStack.js'
 import { formatTempDeg } from '../lib/format.js'
+import { isCurrentHour, readingTime } from '../lib/asOf.js'
 import { FLIP_ATTR } from '../lib/flip.js'
 import { CRAG_FLY_ATTR } from '../lib/cragFly.js'
 import { findToday } from '../lib/forecast.js'
@@ -48,7 +53,7 @@ import {
   shortSpan,
   sourceParts,
 } from '../lib/overview.js'
-import { formatSince, precipDays, precipSummary } from '../lib/precipHistory.js'
+import { formatSince, precipDays, precipSummary, wallStamp, wallHours } from '../lib/precipHistory.js'
 import { breakdownRows, type BreakdownRow } from '../lib/scoreBreakdown.js'
 import { liveWindow, todayHours, todayVerdict } from '../lib/todayView.js'
 import { wallDayPair, type WallDayPair } from '../lib/wallLine.js'
@@ -148,7 +153,7 @@ type Now = {
   summary: ReadingsSummary
   dryness: string | null
   readingAt: string | null
-  utcOffsetSeconds: number
+  utcOffsetSeconds: UtcOffset
   conditions: Conditions
 }
 
@@ -157,7 +162,7 @@ function readNow(props: OverviewTabProps): Now | null {
   if (data == null || data.readings === undefined) return null
   const r = data.readings
   const summary = summarizeReadings({
-    utcOffsetSeconds: r.utc_offset_seconds,
+    utcOffsetSeconds: placeClockOf(r),
     unavailableReason: r.unavailable_reason,
     reading: r.now,
     window: r.today?.window ?? null,
@@ -167,7 +172,7 @@ function readNow(props: OverviewTabProps): Now | null {
     summary,
     dryness: summary.readings.find((f) => f.label === DRYNESS_LABEL)?.value ?? null,
     readingAt: r.now?.valid_at ?? null,
-    utcOffsetSeconds: r.utc_offset_seconds,
+    utcOffsetSeconds: placeClockOf(r),
     conditions: data,
   }
 }
@@ -184,17 +189,17 @@ function Hero({ props, now }: { props: OverviewTabProps; now: Now | null }) {
       <RainNowPill
         rainNow={props.rainNow}
         locationId={location.id}
-        utcOffsetSeconds={props.conditions?.data?.readings?.utc_offset_seconds ?? hourly.data?.utc_offset_seconds ?? null}
+        utcOffsetSeconds={placeClockOrNull(props.conditions?.data?.readings ?? hourly.data)}
         size="hero"
         precipKind={props.conditions?.data?.readings?.now?.precip_kind}
       />
     )
 
   const summary = recentPrecip === undefined ? null : precipSummary(recentPrecip, clock)
-  const lastRain = summary === null || recentPrecip === undefined ? null : lastRainText(summary, precipDays(recentPrecip.hours).length)
+  const lastRain = summary === null || recentPrecip === undefined ? null : lastRainText(summary, precipDays(wallHours(recentPrecip)).length)
   // Rain on its way can already read Wet (#402); it is not said while rain is falling now.
   const rainDue =
-    hourly.data === undefined || lastRain === 'Now' ? null : rainDueText(hourly.data.hours, clock, hourly.data.utc_offset_seconds)
+    hourly.data === undefined || lastRain === 'Now' ? null : rainDueText(hourly.data.hours, clock, placeClockOf(hourly.data))
   const today = findToday(forecast.data)
   if (!props.isClimbingLocation) {
     // A city has no score: the hour's air temperature takes the figure, and the day's labelled high and low sit beside it.
@@ -255,7 +260,10 @@ function Hero({ props, now }: { props: OverviewTabProps; now: Now | null }) {
     )
   }
 
-  const at = now.readingAt === null ? null : formatLocalHour(now.readingAt, now.utcOffsetSeconds)
+  const at = now.readingAt === null ? null : readingTime(now.readingAt, now.utcOffsetSeconds, clock)
+  // The rock and the walls are the reading's own hour, and nothing beside them names it:
+  // once that hour is past they are a gap, since the air and rain beside them move on.
+  const current = now.readingAt === null || isCurrentHour(now.readingAt, clock)
   const reading = now.conditions.readings?.now ?? null
   // Rain in the hour covering now, by the same rule as the window's runs (`todayView.ts`).
   const nowCol =
@@ -285,7 +293,7 @@ function Hero({ props, now }: { props: OverviewTabProps; now: Now | null }) {
     utcOffsetSeconds: now.utcOffsetSeconds,
   })
   const facts: { label: string; value: string; color?: string }[] = [
-    { label: 'Rock', value: now.dryness ?? EM_DASH },
+    { label: 'Rock', value: (current ? now.dryness : null) ?? EM_DASH },
     { label: 'Air', value: hour?.temp_c == null ? EM_DASH : formatTempF(hour.temp_c) },
     { label: 'Wind', value: hour?.wind_kmh == null ? EM_DASH : `${mph(hour.wind_kmh)} mph` },
     // The hour's chance, from the stamp at its end (`weather.md`), as Hourly's row reads it.
@@ -312,7 +320,7 @@ function Hero({ props, now }: { props: OverviewTabProps; now: Now | null }) {
           </span>
         ))}
       </p>
-      {location === undefined || now.readingAt === null || walls.length === 0 ? null : (
+      {location === undefined || now.readingAt === null || !current || walls.length === 0 ? null : (
         <WallLineRow
           key={location.id}
           walls={walls}
@@ -371,12 +379,15 @@ function HeroScore({ score, size = null }: { score: number | null; size?: number
  * each cause costing it points, biggest first, with its rule and when it
  * eases. **Never how much a cause costs** (`readings.md`; owner kept words only
  * on 2026-12-09). Absent with the score; a score nothing holds back says so.
+ * Absent too once the score's hour is past: its causes and when they ease are
+ * said of now, and an ease could already be behind the reader.
  */
 function WhySection({ props, now }: { props: OverviewTabProps; now: Now }) {
   const navigate = useNavigate()
+  const clock = useNow()
   const score = now.summary.score
   const reading = now.conditions.readings?.now ?? null
-  if (score === null || reading === null) return null
+  if (score === null || reading === null || !isCurrentHour(reading.valid_at, clock)) return null
   const limits = reading.held_back_by == null ? null : knownScoreLimits(reading.held_back_by)
   const series = props.hourly.data
   const rows =
@@ -395,7 +406,7 @@ function WhySection({ props, now }: { props: OverviewTabProps; now: Now }) {
   // An older API sends no order: the section says nothing it cannot back.
   if (limits === null) return null
   return (
-    <Card title={`Why it is ${score}`} aside={rows.length === 0 ? null : 'Biggest cost first'}>
+    <Card title={`${WHY_TITLE} ${score}`} aside={rows.length === 0 ? null : 'Biggest cost first'}>
       <span aria-hidden="true" style={{ display: 'block', height: '6px', borderRadius: '3px', background: colorsV2.raised, overflow: 'hidden' }}>
         <i style={{ display: 'block', height: '100%', width: `${score}%`, borderRadius: '3px', background: scoreRampColor(score) }} />
       </span>
@@ -412,14 +423,14 @@ function WhySection({ props, now }: { props: OverviewTabProps; now: Now }) {
           ))}
         </ol>
       )}
-      <p style={{ margin: '4px 0 0', paddingTop: '10px', borderTop: `1px solid ${colorsV2.line}`, ...typeV2.note }}>
+      <p style={{ margin: '4px 0 0', borderTop: `1px solid ${colorsV2.line}`, ...typeV2.note }}>
         <a
           href={SCORE_EXPLAINER_PATH}
           onClick={(e) => {
             e.preventDefault()
             navigate(SCORE_EXPLAINER_PATH)
           }}
-          style={{ color: colorsV2.brandInk, textDecoration: 'none' }}
+          style={{ display: 'inline-flex', alignItems: 'center', minHeight: '44px', color: colorsV2.brandInk, textDecoration: 'none' }}
         >
           How the score works ›
         </a>
@@ -501,7 +512,7 @@ function TodayBody({ props, now }: { props: OverviewTabProps; now: Now | null })
           : null
     day = (
       <>
-        <Card title="Your window today" aside={now === null ? null : window === null ? 'No good hours left' : `Good ${shortSpan(window, now.utcOffsetSeconds)}`}>
+        <Card title="Your window today" aside={now === null || now.conditions.readings?.today == null ? null : window === null ? 'No good hours left' : `Good ${shortSpan(window, now.utcOffsetSeconds)}`}>
           <WindowCard hours={hours} nowHour={nowHour} sunMin={skyDay?.sun_min ?? null} summary={skyDay?.summary ?? null} />
         </Card>
         <Card title="Best part of the day" aside="Each part's worst hour">
@@ -597,7 +608,7 @@ function NextDaysCard({ props }: { props: OverviewTabProps }) {
     isClimbingLocation && hourly.data !== undefined
       ? {
           days: hourly.data.readings?.days ?? [],
-          utcOffsetSeconds: hourly.data.utc_offset_seconds,
+          utcOffsetSeconds: placeClockOf(hourly.data),
         }
       : null,
     6,
@@ -719,9 +730,10 @@ function RightNowCard({ props }: { props: OverviewTabProps }) {
   const { recentPrecip, hourly, todayDate } = props
   const series = hourly.data
   const summary = recentPrecip === undefined ? null : precipSummary(recentPrecip, now)
-  const lastText = summary === null || recentPrecip === undefined ? null : lastRainText(summary, precipDays(recentPrecip.hours).length)
+  const lastText = summary === null || recentPrecip === undefined ? null : lastRainText(summary, precipDays(wallHours(recentPrecip)).length)
   const event = summary?.lastWetEvent ?? null
-  const lastDate = summary?.lastWet?.valid_at_local.slice(0, 10) ?? null
+  const lastDate =
+    summary?.lastWet == null || recentPrecip === undefined ? null : wallStamp(summary.lastWet.valid_at_local, recentPrecip).slice(0, 10)
 
   let last: Figure['value'] = EM_DASH
   let lastNote: string | null = null
@@ -746,7 +758,7 @@ function RightNowCard({ props }: { props: OverviewTabProps }) {
     if (next.kind === 'likely') {
       // Stamped at the end of the hour it falls in, so it starts an hour before its stamp (as `rainDueText`).
       const startMs = Date.parse(next.from_valid_at) - 3_600_000
-      const from = Number.isFinite(startMs) ? formatLocalHour(new Date(startMs).toISOString(), series.utc_offset_seconds) : null
+      const from = Number.isFinite(startMs) ? formatLocalHour(new Date(startMs).toISOString(), placeClockOf(series)) : null
       nextValue = shortDay(next.local_date, todayDate)
       nextNote = [`${next.chancePct}%`, from === null ? null : `from ${from}`].filter((s): s is string => s !== null).join(' · ')
     } else if (next.kind === 'none') {

@@ -40,13 +40,21 @@ export function soilUrl(station: Pick<UscrnStation, 'file'>): string {
   return `${BASE}/soil/soilanom01/CRNSSM0101-${station.file}.csv`
 }
 
+/** Any answer but a 206, carrying its status so a caller can tell a file that does not exist from a failed read. */
+class NotPartialError extends Error {
+  constructor(readonly status: number) {
+    super(`HTTP ${status}, not a partial response`)
+    this.name = 'NotPartialError'
+  }
+}
+
 /** The last `bytes` of a file as text, whole lines only. Throws on anything but a 206. */
 async function fetchTail(url: string, bytes: number, deadline: number): Promise<string[]> {
   const res = await fetchWithRetry(url, 3, { Range: `bytes=-${bytes}` }, deadline)
   if (res.status !== 206) {
     // A 200 here is the whole file; never read it.
     await res.body?.cancel().catch(() => undefined)
-    throw new Error(`HTTP ${res.status}, not a partial response`)
+    throw new NotPartialError(res.status)
   }
   const lines = (await res.text()).split('\n')
   // A tail starts mid-row unless it is the whole file, which a 206 for a short file can be.
@@ -161,11 +169,23 @@ export function noaaDays(
   )
 }
 
+/** No rows for a file that does not exist (404); any other failure is rethrown. */
+function emptyIfNotCreated(err: unknown): string[] {
+  if (err instanceof NotPartialError && err.status === 404) return []
+  throw err
+}
+
 /**
  * The station's hourly rain from `fromMs` to now. Reads the end of this
  * year's file, and of last year's too when the span reaches back over New
  * Year. Throws when a read fails, so the caller can say the gauge did not
  * answer rather than show a dry week.
+ *
+ * **One failure is not one: a 404 on this year's file while the span still
+ * reaches into last year.** NCEI creates the file some time after New Year, so
+ * until then it has no hours to give, and last year's file has all there are.
+ * The new year's hours are then absent, which `noaaDays` counts as unreported
+ * and withholds, never as dry. Once the span is inside this year, a 404 throws.
  */
 export async function fetchHourlyRain(
   station: Pick<UscrnStation, 'file' | 'wban'>,
@@ -176,9 +196,12 @@ export async function fetchHourlyRain(
   const year = new Date(nowMs).getUTCFullYear()
   const rows = Math.ceil((nowMs - fromMs) / HOUR_MS) + SLACK_ROWS
   const bytes = rows * HOURLY_ROW_BYTES
-  const years = fromMs < Date.UTC(year, 0, 1) ? [year - 1, year] : [year]
-  const reads = await Promise.all(years.map((y) => fetchTail(hourlyUrl(station, y), bytes, deadline)))
-  return parseHourlyRain(reads.flat(), station.wban).filter((h) => h.endMs > fromMs)
+  const read = (y: number) => fetchTail(hourlyUrl(station, y), bytes, deadline)
+  const lines =
+    fromMs < Date.UTC(year, 0, 1)
+      ? (await Promise.all([read(year - 1), read(year).catch(emptyIfNotCreated)])).flat()
+      : await read(year)
+  return parseHourlyRain(lines, station.wban).filter((h) => h.endMs > fromMs)
 }
 
 /** The station's soil from `fromMs` to now. Throws when the read fails. */

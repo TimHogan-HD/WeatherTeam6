@@ -41,8 +41,7 @@ export function SourcesFooter({ sources }: { sources: readonly SourceEntry[] }) 
         style={{
           ...bareButton,
           ...row(spacing.chipGap),
-          paddingTop: `${spacing.listGapSm}px`,
-          paddingBottom: `${spacing.listGapSm}px`,
+          minHeight: '44px',
         }}
       >
         <span style={typeV2.footerLabel}>Sources</span>

@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  contiguousRuns,
-  extent,
-  linePath,
-  linearScale,
-  padExtent,
-  unionExtent,
-} from './geometry.js'
+import { extent, linePath, linearScale, padExtent } from './geometry.js'
 
 /**
  * Every assertion here is aimed at a specific line of the implementation, and
@@ -15,38 +8,6 @@ import {
  * non-negativity assertion run against an early return, a model-attribution
  * assertion run against a fixture with one model in it.
  */
-
-const alwaysAdjacent = () => true
-
-describe('contiguousRuns', () => {
-  it('breaks a run at an undefined value', () => {
-    const present = [true, true, false, true]
-    const runs = contiguousRuns(4, (i) => present[i] === true, alwaysAdjacent)
-    expect(runs).toEqual([
-      { start: 0, end: 1 },
-      { start: 3, end: 3 },
-    ])
-  })
-
-  it('breaks a run between two present values that are not adjacent', () => {
-    // Both values are there. Only the gap in *time* separates them — this is
-    // the missing-row case, and joining across it draws a line through an hour
-    // nothing was forecast for.
-    const runs = contiguousRuns(
-      3,
-      () => true,
-      (previous) => previous !== 0,
-    )
-    expect(runs).toEqual([
-      { start: 0, end: 0 },
-      { start: 1, end: 2 },
-    ])
-  })
-
-  it('returns nothing when no index is defined', () => {
-    expect(contiguousRuns(3, () => false, alwaysAdjacent)).toEqual([])
-  })
-})
 
 describe('extent', () => {
   it('ignores nulls', () => {
@@ -70,19 +31,6 @@ describe('extent', () => {
 
   it('keeps a real zero, which is not the same as a missing value', () => {
     expect(extent([0, 0])).toEqual({ min: 0, max: 0 })
-  })
-})
-
-describe('unionExtent', () => {
-  it('covers every extent it is given and skips the nulls', () => {
-    expect(unionExtent([{ min: 2, max: 5 }, null, { min: -1, max: 3 }])).toEqual({
-      min: -1,
-      max: 5,
-    })
-  })
-
-  it('is null when every input is', () => {
-    expect(unionExtent([null, null])).toBeNull()
   })
 })
 

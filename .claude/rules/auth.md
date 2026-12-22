@@ -23,7 +23,14 @@ Tokens, accounts and invites, the login cap, CORS and Express hardening.
   the gate to Vercel. `/api/cron/*` keeps its own `CRON_SECRET` auth.
 - **`createApp` hardens Express:** no `X-Powered-By`, `nosniff`, `frame-ancestors 'none'`,
   `Cache-Control: no-store`, a 32 kB JSON limit, body-parser failures as 400/413 in the
-  envelope.
+  envelope. A NUL character in a body, path or query, and a path that does not decode, are
+  a 400 before any route runs: Postgres would answer the first with a 500.
+- **`describeError` (`lib/describeError.ts`) drops a failed query's values** (one is the password
+  hash) and a class 22 error's message (it quotes the refused value). An error that may come
+  from the database is logged through it, never as
+  `err.message`. The logger runs every `err` field through it as well (`lib/logger.ts`), which
+  catches a call site that forgets. It covers nothing else: not a value under another key,
+  and not a call with no message string, where pino copies the raw message into `msg`.
 - **The owner reads and resolves everyone's open feedback** on Profile (`GET /feedback/all`,
   403 for anyone else; `POST /feedback/:id/resolve` skips the user filter for the owner
   alone; delete stays own-row only). `check:invites` covers it. Every other feedback route
@@ -41,8 +48,9 @@ Tokens, accounts and invites, the login cap, CORS and Express hardening.
   forwarded link shows as an account the owner does not recognise on that list. `POST /api/v1/auth/redeem` is the second route above the gate: it claims the
   invite with a conditional update and creates the user in one transaction, so a taken
   username (409) leaves the link usable and a used, expired or unknown code is one 410.
-  Usernames match `USERNAME_PATTERN`. A new passphrase passes `passphraseProblem`
-  (`packages/types/account.ts`: length, repeats, the username, common words under digits
+  Usernames match `USERNAME_PATTERN`, `user:add`'s included; login lowercases what was typed,
+  and an exact match wins, for an account made with capitals before that. A new passphrase passes `passphraseProblem`
+  (`packages/types/src/account.ts`: length, repeats, the username, common words under digits
   and symbols), shared by redeem, the join screen and `user:add`; login never applies it. `check:invites` runs it against Postgres.
 - **Login is capped per username, not per address** (`lib/auth/loginThrottle.ts`,
   owner decision 2026-10-06): `LOGIN_ATTEMPT_LIMIT` (10) attempts per
@@ -58,6 +66,10 @@ Tokens, accounts and invites, the login cap, CORS and Express hardening.
   `POST /api/v1/device-token`. So a stranger guessing at a username locks out only clients
   with no device token, such as a new phone. The client keeps it through sign-out
   (`apps/miniapp/src/lib/deviceToken.ts`). A correct passphrase never bypasses a cap.
+  **All of one account's device lanes share a ceiling** (`DEVICE_ATTEMPT_CEILING`, 50 per
+  window), because a session can mint any number of device tokens. A device token carries
+  `ver` as a session does, so a passphrase reset ends its lane and it counts under the
+  username until the next sign-in.
 - **A session ends when its user's `token_version` moves** (owner, 2026-12-14). The token
   carries `ver` (absent reads as 0); `requireApiAuth` reads the user's row on every session
   request and 401s a stale version or a user with no row. `user:add`'s passphrase reset

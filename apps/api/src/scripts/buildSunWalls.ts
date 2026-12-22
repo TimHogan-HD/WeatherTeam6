@@ -33,7 +33,7 @@ import { fileURLToPath } from 'node:url'
 import { inflateSync } from 'node:zlib'
 import { fromUrl, type GeoTIFFImage } from 'geotiff'
 import { KNOWN_CRAGS, type KnownCrag, type SunWall, type SunWalls } from '@weatherteam6/types'
-import { MN_GUIDEBOOK } from '../lib/guidebook/guidebookMn.js'
+import { mnGuidebook } from '../lib/guidebook/guidebookMn.js'
 import { fetchWithRetry } from '../lib/weather/openMeteo.js'
 
 const DEG = Math.PI / 180
@@ -393,8 +393,8 @@ const ROPED_ROCK: ReadonlySet<string> = new Set(['tr', 'trad', 'sport', 'aid'])
  * only the rock walls).
  */
 function guidebookWalls(centre: LatLon, half: number): { name: string; at: LatLon }[] {
-  const parents = new Set(MN_GUIDEBOOK.map((a) => a.parent))
-  return MN_GUIDEBOOK.flatMap((a) =>
+  const parents = new Set(mnGuidebook().map((a) => a.parent))
+  return mnGuidebook().flatMap((a) =>
     a.lat === null ||
     a.lon === null ||
     parents.has(a.id) ||

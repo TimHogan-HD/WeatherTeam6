@@ -68,9 +68,10 @@ function goodText(tile: TripDayTile): string {
   return w == null ? 'None' : w.value
 }
 
-/** The good hours in the band's own green; no window, or no reading, stays plain. */
+/** The good hours in the band's own green; `None`, or no reading, stays plain. */
 function goodColor(tile: TripDayTile): string | undefined {
-  return tile.kind === 'scored' && tile.summary.score !== null && tile.summary.window != null ? colors.good : undefined
+  const text = goodText(tile)
+  return text === 'None' || text === EM_DASH ? undefined : colors.good
 }
 
 function rockText(tile: TripDayTile): string {
@@ -346,7 +347,7 @@ export function TripRain({ crag, tripDays }: { crag: TripCrag; tripDays: number 
             </svg>
           )
         })}
-        <span style={{ ...typeV2.rowSmall, color: colorsV2.txtMuted, alignSelf: 'stretch', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', fontSize: '11px' }}>
+        <span style={{ ...typeV2.rowSmall, color: colorsV2.txtMuted, alignSelf: 'stretch', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
           <span>{mmToIn(top).toFixed(2)}</span>
           <span>0 in</span>
         </span>

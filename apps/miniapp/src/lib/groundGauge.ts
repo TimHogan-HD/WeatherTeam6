@@ -1,4 +1,4 @@
-import { SOIL_HISTORY_DAYS, type SoilBasis, type SoilPoint, type SoilRainDay } from '@weatherteam6/types'
+import { EM_DASH, SOIL_HISTORY_DAYS, type SoilBasis, type SoilPoint, type SoilRainDay, type UtcOffset, wallTimeAt, offsetSecondsAt } from '@weatherteam6/types'
 import { niceTicks } from './chartTicks.js'
 
 /**
@@ -142,7 +142,7 @@ export const GROUND_TURN_PTS = 1
  * `Steady since` the first usable hour when it never moved that far. Null with fewer than two usable
  * hours: a trend from one point is not a trend.
  */
-export function groundTrend(points: readonly SoilPoint[], utcOffsetSeconds: number): string | null {
+export function groundTrend(points: readonly SoilPoint[], utcOffsetSeconds: UtcOffset): string | null {
   const s = usable(points)
   const latest = s[s.length - 1]
   if (latest === undefined || s.length < 2) return null
@@ -159,7 +159,7 @@ export function groundTrend(points: readonly SoilPoint[], utcOffsetSeconds: numb
     if (dir === null) dir = hi.pts - latest.pts >= GROUND_STEADY_PTS ? 'down' : latest.pts - lo.pts >= GROUND_STEADY_PTS ? 'up' : null
   }
   const day = (ms: number) =>
-    new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(ms + utcOffsetSeconds * 1000)
+    wallTimeAt(ms, utcOffsetSeconds)?.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) ?? EM_DASH
   if (dir === 'down') return `Down ${(hi.pts - latest.pts).toFixed(1)} points since ${day(hi.ms)}`
   if (dir === 'up') return `Up ${(latest.pts - lo.pts).toFixed(1)} points since ${day(lo.ms)}`
   // The span is the one the series covers, never the one asked for: a thaw or a short read leaves less.
@@ -191,7 +191,7 @@ const RAIN_TOP_MIN_MM = 25.4
 export function groundChartModel(
   points: readonly SoilPoint[],
   rainDays: readonly SoilRainDay[],
-  utcOffsetSeconds: number,
+  utcOffsetSeconds: UtcOffset,
   nowMs: number,
 ): GroundChartModel | null {
   const toMs = nowMs
@@ -220,9 +220,10 @@ export function groundChartModel(
   }
   const values = pts.map((p) => p.pts)
   const ticks = niceTicks(Math.min(...values) - 0.5, Math.max(...values) + 0.5, 3, 1)
-  const offsetMs = utcOffsetSeconds * 1000
   const dayMid = (date: string): number | null => {
-    const midMs = Date.parse(`${date}T12:00:00Z`) - offsetMs
+    const wallNoon = Date.parse(`${date}T12:00:00Z`)
+    // The offset is the day's own; noon is far enough from any change that UTC noon answers for it.
+    const midMs = wallNoon - offsetSecondsAt(wallNoon, utcOffsetSeconds) * 1000
     return Number.isFinite(midMs) && midMs >= fromMs && midMs <= toMs ? midMs : null
   }
   const rain = rainDays.flatMap((d) => {

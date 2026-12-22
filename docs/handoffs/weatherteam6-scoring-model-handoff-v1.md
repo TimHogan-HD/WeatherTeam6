@@ -257,8 +257,8 @@ and `/location/:id/edit`. Crag A does not read aspect or angle (`.claude/rules/l
 
 ### Phase 5 — Preferences UI, then retirement
 Shipped 2026-10-01: a temperature range and the tab a crag opens on (5a), and the five-component
-scorer deleted (5b). Still open: the temperature chart's colours stay centred on `TEMP_BAND_C`
-(50–72 °F) while Crag A docks friction from 60 °F, which is the owner's call.
+scorer deleted (5b). The question left open then, a temperature chart coloured around
+50–72 °F while Crag A docks friction from 60 °F, lapsed: no chart is coloured that way now.
 
 ## Open Questions
 

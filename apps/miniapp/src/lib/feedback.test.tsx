@@ -11,6 +11,7 @@ import {
   initialCheckDay,
   localHourLabel,
   missingAnswer,
+  newStop,
   pickRoute,
   pickSun,
   pickWall,
@@ -19,6 +20,7 @@ import {
   routeOptionLabel,
   spanReading,
   stopProblem,
+  stopsOnDay,
   stopsPayload,
   stopsSpan,
   subWallsOf,
@@ -525,5 +527,23 @@ describe('firstStopTime', () => {
   it('starts today’s check at now, and an earlier day’s blank rather than a guessed hour', () => {
     expect(firstStopTime('2026-11-03', now)).toBe('14:05')
     expect(firstStopTime('2026-10-24', now)).toBe('')
+  })
+
+  it('clears a start the form filled in when the check moves to an earlier day, and fills it again on the way back', () => {
+    const moved = stopsOnDay([newStop('2026-11-03', now)], '2026-11-01', now)
+    expect(moved[0]?.from).toBe('')
+    expect(stopsSpan('2026-11-01', moved)).toBeNull()
+    expect(stopsOnDay(moved, '2026-11-03', now)[0]?.from).toBe('14:05')
+  })
+
+  it('keeps a start the climber typed, and one carried from the last wall’s finish', () => {
+    const typed = { ...newStop('2026-11-03', now), from: '09:30', fromFilled: false }
+    const next = newStop('2026-11-03', now, '11:00')
+    expect(stopsOnDay([typed, next], '2026-11-01', now).map((s) => s.from)).toEqual(['09:30', '11:00'])
+  })
+
+  it('starts another wall blank on an earlier day when the last one has no finish', () => {
+    expect(newStop('2026-11-01', now).from).toBe('')
+    expect(newStop('2026-11-03', now).from).toBe('14:05')
   })
 })

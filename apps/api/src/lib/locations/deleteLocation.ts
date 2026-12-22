@@ -56,13 +56,17 @@ export async function deleteLocationCascade(
   userId: string,
 ): Promise<boolean> {
   return db.transaction(async (tx) => {
-    // Ownership is checked inside the transaction so the row cannot be
-    // reassigned between the check and the deletes.
+    // Ownership is checked under a lock. Without it a dependent row added
+    // between the deletes below and the last one (an alert check, the trip
+    // recorder, another device) was a foreign-key 500. An insert already under
+    // way now commits first and is cleared with the rest; a later one waits,
+    // then finds no location.
     const owned = await tx
       .select({ id: locations.id })
       .from(locations)
       .where(and(eq(locations.id, locationId), eq(locations.user_id, userId)))
       .limit(1)
+      .for('update')
 
     if (!owned[0]) return false
 

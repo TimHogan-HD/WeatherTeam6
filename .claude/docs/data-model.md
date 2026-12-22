@@ -50,6 +50,8 @@ sensor_readings           -- the owner's Govee thermometer, one row per online r
 
 ## Notes the schema does not carry
 
+- **Every foreign key is indexed, or named with a reason** in `foreignKeyIndexes.test.ts`;
+  Postgres does not index one by itself. `trip_locations` holds a crag once per trip.
 - **`locations.cliff_angle` runs opposite to climbers:** 0 vertical, 90 flat slab, negative
   overhanging. The API speaks `wall_angle_deg = -cliff_angle` (`wallAngle.ts`).
 - **`walls.angle_deg` is degrees from vertical**, and `aspect_deg` is the facing direction, 0-359.
@@ -69,7 +71,8 @@ sensor_readings           -- the owner's Govee thermometer, one row per online r
   rock word and the app's reading, with `verdict`, `stops` and `message` all null
   (`feedback_quick_is_bare`); `feedback_forecast_is_complete` accepts a null verdict only on
   such a row. `overall_status` gained `icy` in the same migration, offered by both the row and
-  the full form. `compare:dryness` reads no feedback; nothing scores against these rows yet.
+  the full form. `compare:checks` sets each check beside the score saved in its
+  `app_readings` (read-only; its header says what it leaves out); nothing feeds the score.
 - **`feedback` is detached from a deleted location, and acted-on rows are resolved, not
   deleted**: a forecast check stays evidence for #143.
 - **`trip_day_records` writes all or nothing per location, except the rewet pair**

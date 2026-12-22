@@ -386,14 +386,11 @@ them.
 
 ## 6b. Seeing the impact before applying any of it
 
-**None of this is applied to the app.** `conditionsScore` and `dryingModel` are unchanged; the
-scores in the Mini App and the bot are exactly what they were before the research.
+**History.** This section describes the five-component scorer and its harness, `compare:scoring`.
+Both were deleted on 2026-10-01, when Crag A replaced them. To measure a change now, use
+`compare:dryness` and `compare:rock-temp` (`apps/api`).
 
-```bash
-npm run compare:scoring --workspace=apps/api
-```
-
-Prints every scenario under today's scoring beside the §1.2 concave ramp and the §1.4 geometric
+It printed every scenario under that scoring beside the §1.2 concave ramp and the §1.4 geometric
 mean, with the deltas. Offline, deterministic, no database. It asserts its own baseline against
 the real scorer, so a drift between the harness and production shows up as a `MISMATCH` rather
 than as quietly wrong numbers.
@@ -494,10 +491,7 @@ nothing yet argues for switching the tile.
 2. **Fix #108 using the design in §21.7** — it is written down, shipped, and cheap.
 3. ~~Decide 5.1 and 5.2 before building anything else.~~ **Done 2026-09-16 — §5 is answered and
    nothing is blocked on the owner.** The replacement third item: **run
-   `npm run compare:scoring --workspace=apps/api` before proposing any change to the scorer**
-   (§6b). *That scorer and the script were deleted in scoring Phase 5b (2026-10-01); Crag A
-   replaced both.* Both remaining proposals move every score on every screen, and the harness is how you
-   find out by how much.
+   `compare:dryness` and `compare:rock-temp` before proposing any change to the scorer** (§6b).
 
 **And one thing not to do:** do not add a sun or aspect component that scores `aspectDegrees`
 directly. §3.2 explains why no constant works; the "feels like" route is the one two shipped

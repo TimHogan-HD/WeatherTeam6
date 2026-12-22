@@ -141,16 +141,6 @@ export const GRADE_BAND_SHORT: Record<GradeBand, string> = {
   boulder: 'Boulder',
 }
 
-/** A legend key, where there is room to say it. */
-export const GRADE_BAND_LONG: Record<GradeBand, string> = {
-  '5.9': '5.9 & under',
-  '5.10': '5.10',
-  '5.11': '5.11',
-  '5.12': '5.12',
-  '5.13': '5.13+',
-  boulder: 'Boulder',
-}
-
 type Grades = Pick<GuidebookRoute, 'yds' | 'vscale' | 'kinds'>
 
 /** `5.12c` → 12, `5.7+` → 7, `Easy 5th` → 0. Null when the string is no YDS grade. */
@@ -218,11 +208,6 @@ export function gradeSortKey(route: Grades): number | null {
   return n * 10 + (suffix ?? 5)
 }
 
-/** The grade as a climber writes it — YDS for a route, V for a problem. Null when there is none. */
-export function gradeLabel(route: Grades): string | null {
-  return gradeBand(route) === 'boulder' ? (route.vscale ?? route.yds) : (route.yds ?? route.vscale)
-}
-
 export function bandCounts(routes: readonly Grades[]): Record<GradeBand, number> {
   const counts = Object.fromEntries(GRADE_BANDS.map((b) => [b, 0])) as Record<GradeBand, number>
   for (const route of routes) {
@@ -232,95 +217,6 @@ export function bandCounts(routes: readonly Grades[]): Record<GradeBand, number>
   return counts
 }
 
-/**
- * `5.7+ – 5.14-`: the easiest and hardest roped grade. Boulders only when there
- * is nothing roped, because a range from `5.6` to `V8` is two scales pretending
- * to be one. Null when no grade can be read.
- */
-export function gradeRange(routes: readonly Grades[]): string | null {
-  const roped = routes.filter((r) => gradeBand(r) !== 'boulder')
-  const pool = roped.some((r) => gradeSortKey(r) !== null) ? roped : routes
-  const keyed = pool
-    .map((r) => ({ key: gradeSortKey(r), label: gradeLabel(r) }))
-    .filter((r): r is { key: number; label: string } => r.key !== null && r.label !== null)
-    .sort((a, b) => a.key - b.key)
-  const lo = keyed[0]
-  const hi = keyed[keyed.length - 1]
-  if (lo === undefined || hi === undefined) return null
-  return lo.label === hi.label ? lo.label : `${lo.label} – ${hi.label}`
-}
-
-/**
- * Easiest first, or hardest first with `'desc'`; an unreadable grade last in
- * both directions, then by name so the order is stable.
- */
-export function sortByGrade<T extends Grades & { name: string }>(
-  routes: readonly T[],
-  direction: 'asc' | 'desc' = 'asc',
-): T[] {
-  const sign = direction === 'asc' ? 1 : -1
-  return [...routes].sort((a, b) => {
-    const ka = gradeSortKey(a)
-    const kb = gradeSortKey(b)
-    if (ka !== kb) return ka === null ? 1 : kb === null ? -1 : sign * (ka - kb)
-    return a.name.localeCompare(b.name)
-  })
-}
-
 // ─────────────────────────────────────────────
 // Kinds and order
 // ─────────────────────────────────────────────
-
-export const ROUTE_KIND_LABELS: Record<RouteKind, string> = {
-  sport: 'Sport',
-  trad: 'Trad',
-  tr: 'TR',
-  boulder: 'Boulder',
-  aid: 'Aid',
-  ice: 'Ice',
-  mixed: 'Mixed',
-}
-
-/** `Sport · Trad`, in `ROUTE_KIND_LABELS` order whatever order OpenBeta stored. */
-export function kindsLine(kinds: readonly RouteKind[]): string {
-  return (Object.keys(ROUTE_KIND_LABELS) as RouteKind[])
-    .filter((k) => kinds.includes(k))
-    .map((k) => ROUTE_KIND_LABELS[k])
-    .join(' · ')
-}
-
-/**
- * How many routes are of each kind. **A route can be several**, so these add up
- * to more than the route count, and a surface showing them says so.
- */
-export function kindCounts(routes: readonly Pick<GuidebookRoute, 'kinds'>[]): Record<RouteKind, number> {
-  const counts = Object.fromEntries(
-    (Object.keys(ROUTE_KIND_LABELS) as RouteKind[]).map((k) => [k, 0]),
-  ) as Record<RouteKind, number>
-  for (const route of routes) for (const kind of new Set(route.kinds)) counts[kind] += 1
-  return counts
-}
-
-/** The wall's routes left to right, or null when OpenBeta does not establish an order. */
-export function leftToRight(wall: GuidebookWall): GuidebookRoute[] | null {
-  if (!wall.ordered) return null
-  return [...wall.routes].sort((a, b) => (a.left_right ?? 0) - (b.left_right ?? 0))
-}
-
-/**
- * The route and up to `span` either side of it, left to right — the "On the
- * wall" card. Null when the wall has no order, because neighbours in an
- * arbitrary order are not neighbours.
- */
-export function routeNeighbours(
-  wall: GuidebookWall,
-  routeId: string,
-  span = 2,
-): { position: number; routes: GuidebookRoute[] } | null {
-  const ordered = leftToRight(wall)
-  if (ordered === null) return null
-  const i = ordered.findIndex((r) => r.id === routeId)
-  if (i === -1) return null
-  const from = Math.max(0, Math.min(i - span, ordered.length - (span * 2 + 1)))
-  return { position: i + 1, routes: ordered.slice(from, from + span * 2 + 1) }
-}

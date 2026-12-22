@@ -50,7 +50,8 @@ the mockup are sample data. Only the crag names are real.
   app bar, icon over word; see `miniapp-design-v1.md`.)
 - **Header.** The large Overview score shrinks into a slim sticky header when you leave
   Overview, and the header follows the tab: the best day on Daily, the hour being read on
-  Hourly, today's chance of rain on Precip, the margin above dew point on Rock.
+  Hourly, today's chance of rain on Precip, the margin above dew point on Rock
+  (the hour's score since 2026-12-22, on Crag).
 - **Hourly.** There are four charts, all scrubbed together:
   - temperature, with humidity on its own right-hand scale
   - rain chance and amount on one chart
@@ -67,7 +68,7 @@ the mockup are sample data. Only the crag names are real.
   shouldn't leave it blank unless it's truly that low").
 - **Chart scales on Hourly** (owner, 2026-10-20: a 2% column "looks like 0%", and the gust
   and air lines ran into the top label). The chance axis tops at the smallest of 10, 20, 50
-  and 100% that holds the day's highest chance (`chanceAxisTop`), with a midline at half.
+  and 100% that holds the day's highest chance, with a midline at half.
   Temperature and wind gridlines come from `niceTicks` (`lib/chartTicks.ts`): steps of 1, 2
   or 5 times a power of ten, widened out so the top line sits above every value drawn.
   Humidity keeps its fixed 0–100%.
@@ -75,7 +76,8 @@ the mockup are sample data. Only the crag names are real.
   whatever point I select should be visible inside the chart"). Above each plot a chip
   names the hour and the figures that chart draws at it: air, dew point and humidity; chance
   and amount; wind and gusts. It slides with the read line and covers no mark. The figures
-  are the drawn series' own (the ensemble median for air and wind), and the slim header's
+  are the drawn series' own (the ensemble median for air and wind; since 2026-12-22 the score's
+  own `temp_c` and `wind_kmh`, as Today prints), and the slim header's
   line now reads the same medians, so the screen prints one air and one wind for the hour
   (it read the deterministic columns before, and showed 47° above a chart reading 50°).
   A gap is a dash; a dry day's rain card has no chip.
@@ -140,7 +142,7 @@ drops one is a regression:
    one hour across the sky strip and the three charts (temperature with dew point and
    humidity on a right-hand scale, rain in 3-hour blocks, wind),
    and the slim header follows it (`slimHeader.ts`). A day counts as dry when every hour is
-   read at 0% chance since 2026-10-20, under 10% before (`dryDay`); there is no hourly median amount, so the chance
+   read at 0% chance since 2026-10-20, under 10% before (`dryHours`, `lib/hourlyDay.ts`); there is no hourly median amount, so the chance
    stands in for it.
    **2b, built 2026-10-19: the screens redrawn to the mockup itself** (owner: "the whole
    point of this is for it to look like the mock up"). Overview is the mockup's hero (name,
@@ -214,8 +216,8 @@ drops one is a regression:
    `SCORE_MODEL_FACTS.condensationClearMarginC` (2 °C, printed 3.6°F). The slim header on Rock
    is now that same margin now, `rock above dew`, with Dryness under the name; it was air
    minus dew point, which would sit over a chart drawing something else. (Since #713 the
-   Rock tab is the Crag tab and its figure is air above dew again, the Condensation chart's
-   own series; since #728 it has no line under the name, because the Rock card under it
+   Rock tab is the Crag tab and its figure was air above dew again, the Condensation chart's
+   own series, until 2026-12-22, when the hour's score replaced it; since #728 it has no line under the name, because the Rock card under it
    says the Dryness. Since #730, the WT6 UI Fix Crag tab, the Drying card, the Condensation
    chart and `RockReadings.tsx` are gone; the Crag tab carries no air, dew or drying
    figures.) The Overview's
@@ -247,7 +249,7 @@ drops one is a regression:
    "Soonest first" and an aqua **+ New trip** over a glass card per trip; new and edit trip
    are one glass card under a crumb, with an aqua submit (`brandButton`). A trip opens on
    the mockup's head (`TripHead`: a crumb, the name large, dates · timing · crags). One
-   crag's trip is a glass card of day tiles (`glassTile`, three to a row, dashed until
+   crag's trip is a glass card of day tiles (three to a row, dashed until
    scored) with the chosen day under them: its score and good hours, Dryness, then High ·
    low, Chance and Amount as stat tiles and the Agreement chip. Then **Rain over the trip**
    (the likely total large, its range as a bar, each day's amount as a bar), **How the
@@ -277,8 +279,7 @@ drops one is a regression:
    the blur (one blurred pane per pin would cost frames while panning). `typeV2.cardLink`
    is aqua now, everywhere. Skeletons and the empty state are glass too. The old
    `chip`, `chipActive`, `inputBox`, `cardActive` and `sourceBadge` styles are deleted;
-   `btnPrimary` and `card` remain only in the logbook's buttons, `ReadingsSection` and
-   `LocationIdentity`. **Kept as they were:** the Feedback pill (the mockup's `.fbk` is
+   `btnPrimary` followed when its last buttons went, and only `card` remains. **Kept as they were:** the Feedback pill (the mockup's `.fbk` is
    the same lime outline), the pins' tone colours, and every word on these screens.
 
 Each phase is its own PR, verified with `npm run check:ui` from `apps/api`, with the

@@ -33,12 +33,15 @@ not Vercel Cron, which caps at once a day on Hobby.
 - **The route stays thin**: validate, call a `src/lib/` function (e.g. `runAlertsCheck`), return.
 - **Idempotent.** The scheduler retries, and a manual trigger can overlap a scheduled run;
   calling twice must not duplicate data.
-- **Don't let one sub-step gate another.** `runAlertsCheck` throws if any location errored, but
-  the successful locations have already written their rows — so the route catches it and
-  reports `refreshFailed` on a 200 rather than losing the run.
-- **Answer inside cron-job.org's 30 s.** `/collect-runs` and `/check-alerts` reply by
-  `COLLECT_REPLY_BY_MS` (25 s) with what they know and finish through `afterResponse`; a
-  route that can run longer than ~25 s on a slow upstream does the same.
+- **Don't let one sub-step gate another.** One location's failure is a line in the job's
+  result (`runAlertsCheck`'s `failed` and `unavailable`), never a throw that loses the others.
+- **A route that calls upstream answers through `answerInTime`** (`routes/cron.ts`), which holds
+  two rules. It replies by `REPLY_BY_MS` (25 s, inside cron-job.org's 30 s) with what it knows,
+  and the work finishes through `afterResponse`. And a run that saved nothing because something
+  failed is a 500, which the route's own `…SavedNothing` function decides; a partial run, or one
+  with nothing to do, is a 200 whose counts name what failed.
+- **The whole run fits the function's 60 s.** `fetchWithRetry`'s 45 s budget is per call, so
+  requests made in turn share one deadline, and anything optional comes after the save.
 - Register the route in cron-job.org.
 
 ## Idempotency

@@ -37,8 +37,8 @@
  * from, so they are flagged rather than dressed up.
  *
  * **What is a judgement call:** `METABOLIC_HEAT_W_M2`, and it is the constant
- * that decides how fast the reading falls with heat. It is named, documented and
- * printed by `compare:scoring` for exactly that reason.
+ * that decides how fast the reading falls with heat. It is named and
+ * documented for exactly that reason.
  *
  * **What is deliberately left out:** direct sun on the *climber*. ASHRAE's
  * SolarCal would add it, at the cost of two more invented constants (a body
@@ -81,9 +81,7 @@ export const SKIN_TEMP_C = 35
  * the specific number.
  *
  * Raising it makes every day read slightly worse and hot days read much worse,
- * because it is the numerator of the wettedness ratio. `compare:scoring` prints
- * the sensitivity so the number can be argued about with a table rather than an
- * opinion.
+ * because it is the numerator of the wettedness ratio.
  */
 export const METABOLIC_HEAT_W_M2 = 400
 
@@ -358,23 +356,8 @@ export function skinWettedness(input: SkinWettednessInput): SkinWettedness | nul
  *   never manufactures an exact zero out of a ratio whose numerator is an
  *   invented metabolic rate. It is the more forgiving of the two on hot days —
  *   the optimistic direction — which is the argument against it.
- *
- * `compare:scoring` prints both.
  */
 export function sweatFrictionFactor(wettedness: number | null): number | null {
   if (wettedness === null || !Number.isFinite(wettedness) || wettedness < 0) return null
   return Math.exp(-wettedness)
 }
-
-/**
- * The alternative map — the literal dry fraction of skin, floored at zero.
- *
- * Exported so `compare:scoring` can print it beside the default without keeping
- * a second copy of the arithmetic in a script, which is how the two would drift.
- * **Nothing in the scoring path calls this.**
- */
-export function dryFractionFrictionFactor(wettedness: number | null): number | null {
-  if (wettedness === null || !Number.isFinite(wettedness) || wettedness < 0) return null
-  return Math.max(0, 1 - wettedness)
-}
-

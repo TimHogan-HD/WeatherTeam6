@@ -7,7 +7,8 @@
  */
 
 /**
- * There is no rate limiting on login, so length is the defence. `user:add`,
+ * Sign-in attempts are capped (`apps/api/src/lib/auth/loginThrottle.ts`), but a
+ * patient guesser still gets tries, so length is the main defence. `user:add`,
  * `POST /auth/redeem` and the join screen all hold this one number.
  */
 export const MIN_PASSPHRASE_LENGTH = 12
@@ -28,9 +29,8 @@ const COMMON_WORDS = [
 const MIN_DISTINCT_CHARACTERS = 6
 
 /**
- * Why a new passphrase is too easy to guess, or null when it is fine. There is
- * no limit on sign-in attempts beyond scrypt's cost, so this is what stops a
- * dictionary guess. A judgement call, not a strength meter: it refuses the
+ * Why a new passphrase is too easy to guess, or null when it is fine. The cap
+ * on sign-in attempts slows a dictionary guess; this is what stops it. A judgement call, not a strength meter: it refuses the
  * obvious and accepts anything with real words in it.
  *
  * Shared by `POST /auth/redeem`, the join screen and `user:add`, so all three

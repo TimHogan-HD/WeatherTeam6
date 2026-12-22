@@ -1,11 +1,14 @@
 import { useState, type ReactNode } from 'react'
 import { useLocation as useRouterLocation, useParams } from 'react-router-dom'
 import { useNavigate } from '../hooks/useNavigate.js'
+import { usePageTitle } from '../hooks/usePageTitle.js'
 import { colorsV2, radius, spacing } from '@weatherteam6/design/tokens'
 import {
   DEFAULT_PREFERENCES,
+  TRIP_TOO_LONG,
   climbHoursLabel,
   effectiveClimbHours,
+  tripTooLong,
   type Trip,
   type UpdateTripInput,
 } from '@weatherteam6/types'
@@ -25,6 +28,7 @@ import {
 import { FeedbackButton } from '../components/FeedbackButton.js'
 import { ClimbHoursSteppers } from '../components/Stepper.js'
 import { usePreferences } from '../hooks/usePreferences.js'
+import { DataAge, OfflineLine } from '../components/DataAge.js'
 import { Crumb } from '../components/guidebook/parts.js'
 import { EmptyState, InlineError, SkeletonCards } from '../components/States.js'
 import { useCreateTrip, useTrip, useTrips, useUpdateTrip } from '../hooks/useTrips.js'
@@ -42,6 +46,7 @@ export function TripList() {
   const navigate = useNavigate()
   const trips = useTrips()
   const today = deviceToday()
+  usePageTitle('Trips')
   const openNew = () => void navigate(NEW_TRIP_PATH)
   return (
     <main style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
@@ -55,9 +60,10 @@ export function TripList() {
         </button>
       </header>
       <div style={{ ...stack(spacing.listGapLg), padding: `0 ${spacing.sectionGap}px`, paddingBottom: navClearance }}>
+        <DataAge />
         {trips.isPending ? (
           <SkeletonCards count={2} height={80} />
-        ) : trips.isError ? (
+        ) : trips.isLoadingError ? (
           <InlineError message="Couldn't load your trips." onRetry={() => void trips.refetch()} />
         ) : trips.data.length === 0 ? (
           <EmptyState
@@ -155,6 +161,9 @@ function TripCard({ trip, today, onOpen }: { trip: Trip; today: string; onOpen: 
   )
 }
 
+/** One line of the name, the gap, and one line of what is under it. */
+const HEAD_HEIGHT = `calc(${typeV2.listTitle.lineHeight} + ${spacing.tight}px + ${typeV2.rowSmall.lineHeight})`
+
 /**
  * The top of a trip's screens and its form: a crumb up a level and Feedback,
  * then the name large with its dates under it (the mockup's `.toprow` and
@@ -173,6 +182,7 @@ export function TripHead({
   feedbackLocationId?: string | null
   feedback?: boolean
 }) {
+  usePageTitle(title)
   return (
     <header style={{ ...headerBand, gap: `${spacing.listGap}px` }}>
       <div style={{ ...row(spacing.cellPad), justifyContent: 'space-between', minHeight: '40px' }}>
@@ -183,7 +193,12 @@ export function TripHead({
         {feedback ? <FeedbackButton locationId={feedbackLocationId} /> : null}
       </div>
       <div style={stack(spacing.tight)}>
-        {title === null ? null : <h1 style={{ ...typeV2.listTitle, overflowWrap: 'anywhere' }}>{title}</h1>}
+        {title === null ? (
+          // The name and its dates' room while they load, so nothing under them moves when they arrive.
+          <div aria-hidden="true" style={{ height: HEAD_HEIGHT }} />
+        ) : (
+          <h1 style={{ ...typeV2.listTitle, overflowWrap: 'anywhere' }}>{title}</h1>
+        )}
         {meta === null || meta === '' ? null : <p style={{ ...typeV2.rowSmall, color: colorsV2.txtMuted }}>{meta}</p>}
       </div>
     </header>
@@ -192,11 +207,15 @@ export function TripHead({
 
 type Draft = TripDraft
 
-/** Why the draft cannot be sent yet, or `null` when it can. */
-export function draftProblem(draft: Draft): string | null {
+/**
+ * Why the draft cannot be sent yet, or `null` when it can. `saved` is the trip
+ * being edited, whose own length is allowed even past the limit.
+ */
+export function draftProblem(draft: Draft, saved: Pick<Trip, 'startDate' | 'endDate'> | null): string | null {
   if (draft.name.trim() === '') return 'Name the trip.'
   if (draft.start === '' || draft.end === '') return 'Pick the dates.'
   if (draft.end < draft.start) return 'The trip ends before it starts.'
+  if (tripTooLong({ startDate: draft.start, endDate: draft.end }, saved)) return TRIP_TOO_LONG
   if (draft.locationIds.length === 0) return 'Pick at least one crag.'
   return null
 }
@@ -237,6 +256,7 @@ export function TripCreate() {
       title="New trip"
       backLabel="Trips"
       path={NEW_TRIP_PATH}
+      saved={null}
       initial={returned ?? { name: '', start: today, end: today, locationIds: [], climbHours: null }}
       onBack={() => void navigate(back.to)}
       pending={create.isPending}
@@ -277,7 +297,7 @@ export function TripEdit() {
       </FormScreen>
     )
   }
-  if (trip.isError) {
+  if (trip.isLoadingError) {
     return (
       <FormScreen title="Edit trip" backLabel="Trip" onBack={onBack}>
         <InlineError message="Couldn't load the trip." onRetry={() => void trip.refetch()} />
@@ -290,6 +310,7 @@ export function TripEdit() {
       title="Edit trip"
       backLabel={saved.name}
       path={editTripPath(saved.id)}
+      saved={saved}
       // The returned draft is diffed against the saved trip like any other edit.
       initial={
         returned ?? {
@@ -327,6 +348,8 @@ type TripFormProps = {
   backLabel: string
   /** This form's own path, which "Add a crag" returns to. */
   path: string
+  /** The trip being edited, or null for a new one. */
+  saved: Trip | null
   initial: Draft
   onBack: () => void
   pending: boolean
@@ -337,7 +360,7 @@ type TripFormProps = {
   onSubmit: (draft: Draft) => void
 }
 
-function TripForm({ title, backLabel, path, initial, onBack, pending, failed, submitLabel, datesNote, onSubmit }: TripFormProps) {
+function TripForm({ title, backLabel, path, saved, initial, onBack, pending, failed, submitLabel, datesNote, onSubmit }: TripFormProps) {
   const navigate = useNavigate()
   const locations = useLocations()
   const [draft, setDraft] = useState<Draft>(initial)
@@ -355,7 +378,7 @@ function TripForm({ title, backLabel, path, initial, onBack, pending, failed, su
     void navigate(path, { replace: true, state: { tripDraft: draft } })
     void navigate('/add', { state: { forTrip } })
   }
-  const problem = draftProblem(draft)
+  const problem = draftProblem(draft, saved)
   const note = datesNote === null ? null : datesNote(draft)
 
   const submit = () => {
@@ -419,7 +442,7 @@ function TripForm({ title, backLabel, path, initial, onBack, pending, failed, su
           <legend style={{ ...typeV2.statLabel, padding: 0, marginBottom: `${spacing.tight}px` }}>Crags</legend>
           {locations.isPending ? (
             <SkeletonCards count={2} height={44} />
-          ) : locations.isError ? (
+          ) : locations.isLoadingError ? (
             <InlineError message="Couldn't load your crags." onRetry={() => void locations.refetch()} />
           ) : (
             crags.map((crag) => (
@@ -485,8 +508,8 @@ function TripForm({ title, backLabel, path, initial, onBack, pending, failed, su
             <ClimbHoursSteppers hours={draft.climbHours} onChange={(climbHours) => setDraft((d) => ({ ...d, climbHours }))} />
           )}
         </fieldset>
-        {tried && problem !== null ? <p style={{ ...typeV2.body, color: colorsV2.poorInk }}>{problem}</p> : null}
-        {failed === null ? null : <p style={{ ...typeV2.body, color: colorsV2.poorInk }}>{failed}</p>}
+        {tried && problem !== null ? <p role="alert" style={{ ...typeV2.body, color: colorsV2.poorInk }}>{problem}</p> : null}
+        {failed === null ? null : <p role="alert" style={{ ...typeV2.body, color: colorsV2.poorInk }}>{failed}</p>}
         <button type="submit" disabled={pending} style={{ ...brandButton, width: '100%', marginTop: `${spacing.listGap}px` }}>
           {submitLabel}
         </button>
@@ -501,6 +524,7 @@ function FormScreen({ title, backLabel, onBack, children }: { title: string; bac
     <main style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
       <TripHead back={{ label: backLabel, onBack }} title={title} meta={null} feedback={false} />
       <div style={{ ...stack(spacing.listGapLg), padding: `0 ${spacing.sectionGap}px`, paddingBottom: bottomClearance }}>
+        <OfflineLine />
         {children}
       </div>
     </main>
