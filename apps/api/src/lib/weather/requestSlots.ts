@@ -19,10 +19,17 @@ type Gate = { open: number; waiting: Waiter[] }
 
 const gates = new Map<string, Gate>()
 
-/** The host to count a request against, or null for an upstream with no such limit. */
+/**
+ * The host to count a request against, or null for one with no such limit.
+ *
+ * Open-Meteo's dataset files (`/data/<dataset>/static/meta.json`) are not counted:
+ * `fetchAvailability` read all 18 at once without a refusal before this limit
+ * existed. In the queue, a few slow ones could keep the rest from being read
+ * inside `METADATA_BUDGET_MS`, and an unread dataset refetches its model.
+ */
 export function limitedHost(url: string): string | null {
-  const host = new URL(url).hostname
-  return host.endsWith('.open-meteo.com') ? host : null
+  const { hostname, pathname } = new URL(url)
+  return hostname.endsWith('.open-meteo.com') && !pathname.startsWith('/data/') ? hostname : null
 }
 
 /**
