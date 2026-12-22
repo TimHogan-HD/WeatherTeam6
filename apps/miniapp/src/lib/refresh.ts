@@ -1,5 +1,5 @@
-import type { Query, QueryClient } from '@tanstack/react-query'
-import { LIST_KEY, coveredByList } from '../hooks/useWeather.js'
+import type { Query, QueryCache, QueryClient } from '@tanstack/react-query'
+import { LIST_KEY, LIST_PARTS, coveredByList } from '../hooks/useWeather.js'
 
 /** The queries whose answers are dated on screen: forecasts, readings and the saved places and trips they hang on. */
 const DATED: ReadonlySet<unknown> = new Set([
@@ -51,6 +51,21 @@ export function refetchOnReturn(queryClient: QueryClient, nowMs: number): Promis
   )
 }
 
+/**
+ * The queries the line speaks for: the active ones, which are the ones a retry
+ * can reach. A closed tab's query keeps its observer but is switched off, and
+ * nothing on screen shows it. While `/list` is being asked for, the parts it
+ * brings count too: the list switches its cards' queries off until it settles,
+ * and the line must not go while its own retry runs.
+ */
+export function onScreen(cache: QueryCache): Query[] {
+  const list = cache.find({ queryKey: LIST_KEY, exact: true })
+  const listInFlight = list?.isActive() === true && list.state.fetchStatus === 'fetching'
+  return cache
+    .getAll()
+    .filter((q) => q.isActive() || (listInFlight && LIST_PARTS.has(q.queryKey[0]) && q.getObserversCount() > 0))
+}
+
 export type HeldState = {
   /** The oldest answer on screen whose last refresh failed; null when none did. */
   failedFrom: number | null
@@ -61,10 +76,8 @@ export type HeldState = {
 }
 
 /**
- * What the queries on screen hold, for the one line that dates it. On screen is
- * any query a component is reading, enabled or not: the list switches its cards'
- * queries off while `/list` is asked again, and the line must not go while its
- * own retry runs. That request counts as the retry for them.
+ * What the queries on screen (`onScreen`) hold, for the one line that dates it.
+ * The list's own request counts as the retry for the parts it brings.
  */
 export function heldState(queries: readonly Pick<Query, 'queryKey' | 'state'>[]): HeldState {
   const held = queries.filter((q) => DATED.has(q.queryKey[0]) && q.state.data !== undefined && q.state.dataUpdatedAt > 0)

@@ -5,7 +5,7 @@ import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton } from '../theme/styles.js'
 import { useNow } from '../hooks/useNow.js'
 import { useOnline } from '../hooks/useOnline.js'
-import { heldAge, heldState } from '../lib/refresh.js'
+import { heldAge, heldState, onScreen } from '../lib/refresh.js'
 
 const line = { ...typeV2.rowSmall, color: colorsV2.txt2, margin: 0 }
 
@@ -25,7 +25,7 @@ export function DataAge() {
   const now = useNow()
   const online = useOnline()
   const subscribe = useCallback((onChange: () => void) => cache.subscribe(notifyManager.batchCalls(onChange)), [cache])
-  const held = () => JSON.stringify(heldState(cache.findAll({ predicate: (q) => q.getObserversCount() > 0 })))
+  const held = () => JSON.stringify(heldState(onScreen(cache)))
   // Read as text, so the store hands React the same value until something it prints changes.
   const { failedFrom, oldest, retrying } = JSON.parse(
     useSyncExternalStore(subscribe, held, held),

@@ -7,6 +7,7 @@ import type { Conditions, ForecastSnapshot, Location, Trip, WeatherAlert } from 
 import { createQueryClient } from '../lib/queryClient.js'
 import { alertsFailed } from '../lib/forecast.js'
 import { TripEdit } from '../routes/Trips.js'
+import { LIST_KEY } from '../hooks/useWeather.js'
 import { DataAge, DataAgeLine } from './DataAge.js'
 import { LocationCard } from './LocationCard.js'
 
@@ -134,8 +135,21 @@ describe('DataAgeLine', () => {
   it('stays while the cards’ queries are switched off for the list’s own retry', () => {
     const client = createQueryClient()
     holdFailed(client, ['conditions', 'a'], {}, Date.now() - 2 * 3_600_000)
-    const stop = new QueryObserver(client, { queryKey: ['conditions', 'a'], enabled: false }).subscribe(() => undefined)
-    expect(render(client, <DataAge />)).toContain('From 2 h ago')
+    const stopCard = new QueryObserver(client, { queryKey: ['conditions', 'a'], enabled: false }).subscribe(() => undefined)
+    const queryFn = () => new Promise<never>(() => undefined)
+    const stopList = new QueryObserver(client, { queryKey: LIST_KEY, queryFn }).subscribe(() => undefined)
+    expect(render(client, <DataAge />)).toContain('From 2 h ago. Trying again…')
+    stopList()
+    stopCard()
+  })
+
+  it('says nothing of a closed tab’s query, which is not on screen and a tap cannot reach', () => {
+    const client = createQueryClient()
+    holdFailed(client, ['rain-gauges', 'a'], {}, Date.now() - 3 * 3_600_000)
+    const stop = new QueryObserver(client, { queryKey: ['rain-gauges', 'a'], enabled: false }).subscribe(() => undefined)
+    expect(render(client, <DataAge />)).toBe('')
+    onlineManager.setOnline(false)
+    expect(render(client, <DataAge />)).toContain('>Offline<')
     stop()
   })
 
