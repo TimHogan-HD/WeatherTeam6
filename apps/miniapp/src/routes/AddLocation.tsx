@@ -122,6 +122,17 @@ export function AddLocation() {
     reverse.reset()
   }, [cancelLocating, reverse])
 
+  // Naming a place any other way drops a fix still being read or named: its
+  // late answer would replace the place just picked, and Save would store the
+  // wrong coordinates under it.
+  const pick = useCallback(
+    (next: Candidate) => {
+      cancelHere()
+      choose(next)
+    },
+    [cancelHere, choose],
+  )
+
   // Back from the save form returns here with the search intact; back from the
   // search goes to the list (§2). `backTarget` owns that distinction.
   const onBack = useCallback(() => {
@@ -206,7 +217,7 @@ export function AddLocation() {
             at={at}
             onOpen={(child) => setTrail([...trail, { state: at.state, areaId: child.area_id }])}
             onJump={setTrail}
-            onPick={(entry) => choose(fromGeocode(entry.place))}
+            onPick={(entry) => pick(fromGeocode(entry.place))}
           />
         </div>
       </Screen>
@@ -219,12 +230,15 @@ export function AddLocation() {
         <CurrentLocation reading={reading} naming={reverse.isPending} onLocate={locateHere} onCancel={cancelHere} />
 
         {coordsMode ? (
-          <CoordinateEntry onChoose={choose} />
+          <CoordinateEntry onChoose={pick} />
         ) : (
           <>
             <input
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                cancelHere()
+                setQuery(e.target.value)
+              }}
               placeholder="Search for a place"
               style={fieldV2}
               aria-label="Search for a place"
@@ -235,7 +249,7 @@ export function AddLocation() {
               results={geocode.data}
               queried={debouncedQuery.trim() !== ''}
               onRetry={() => void geocode.refetch()}
-              onChoose={choose}
+              onChoose={pick}
             />
           </>
         )}
@@ -243,13 +257,16 @@ export function AddLocation() {
         <button
           type="button"
           style={{ ...bareButton, ...typeV2.dayPick, color: colorsV2.brandInk, width: 'auto', alignSelf: 'flex-start', minHeight: '44px', paddingInline: `${spacing.textInset}px` }}
-          onClick={() => setCoordsMode(!coordsMode)}
+          onClick={() => {
+            cancelHere()
+            setCoordsMode(!coordsMode)
+          }}
         >
           {coordsMode ? 'Search by name instead' : 'Enter coordinates instead'}
         </button>
 
         {/* Out of the way once a search is typed: the results are the answer then. */}
-        {coordsMode || query.trim() !== '' ? null : <BrowseStates onOpen={(next) => setTrail([next])} />}
+        {coordsMode || query.trim() !== '' ? null : <BrowseStates onOpen={(next) => { cancelHere(); setTrail([next]) }} />}
       </div>
     </Screen>
   )

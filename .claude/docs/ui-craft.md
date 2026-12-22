@@ -26,7 +26,8 @@ and most accurately, and the top and bottom edges least accurately. So:
   its targets should stay generous.
 - **A destructive action confirms the removal or offers an undo** (Vercel guidelines).
   `Remove location` already does: it sits beside `Check this forecast` and `Edit crag`, and
-  asks for a second tap (`Tap again to remove`, `LocationDetail.tsx`).
+  asks for a second tap (`Tap again to remove`). A new one uses `hooks/useSecondTap.ts`,
+  which ignores a double tap and stops asking after a few seconds.
 
 ## 2. Feel
 
