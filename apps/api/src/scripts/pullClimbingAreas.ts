@@ -120,11 +120,12 @@ async function main() {
     ' * CC0 (github.com/OpenBeta/climbing-data); credited because the app names every source.',
     ` * Every area ${only === undefined ? 'under' : 'at or under'} ${scope} with at least one climb and a coordinate, most climbs first.`,
     ' */',
+    "import { once } from '../once.js'",
     "import type { ClimbingArea } from './climbingAreas.js'",
     '',
-    `export const ${abbr}_CLIMBING_AREAS: readonly ClimbingArea[] = [`,
+    `export const ${abbr.toLowerCase()}ClimbingAreas = once((): readonly ClimbingArea[] => [`,
     ...areas.map((a) => `  ${JSON.stringify(a)},`),
-    ']',
+    '])',
     '',
   ].join('\n')
 

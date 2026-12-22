@@ -7,7 +7,7 @@ import { logger } from '../logger.js'
  * Parsed hours are kept for 2 days.
  *
  * **Cut from 14 days on 2026-09-10, because 14 never fitted.** Neon's free tier
- * caps a project at 512 MB, and production hit it: every write began failing
+ * capped a project at 512 MB then (1 GB now), and production hit it: every write began failing
  * with `could not extend file because project size limit (512 MB) has been
  * exceeded`, stored runs went 11-16 hours stale, and `weather_runs` rows were
  * left with no `weather_run_hours` behind them. The storage failure is caught
@@ -23,7 +23,7 @@ import { logger } from '../logger.js'
  *     6 locations x 1,500 hours x 24 runs/day x 14 days ~ 3.0M rows
  *     3.0M x ~170 bytes with its primary-key index      ~ 510 MB
  *
- * That is the whole quota in `weather_run_hours` alone, before
+ * That was the whole quota in `weather_run_hours` alone, before
  * `weather_ensemble_hours`. At 2 days it is ~73 MB.
  *
  * **The cost is run-over-run trend history, and nothing renders it today.** The

@@ -19,19 +19,28 @@ const fetchNwsAlerts = vi.fn()
 
 // Chainable stubs shaped like the Drizzle builder calls this module makes:
 //   await db.select({...}).from(t)
-//   await db.insert(t).values(v).onConflictDoUpdate(s)
-//   await db.delete(t).where(w)
-//   await db.update(t).set(v).where(w)
+// and, inside `storeAlerts`' transaction:
+//   await tx.select({...}).from(t).where(w).for(strength)
+//   await one.insert(t).values(v).onConflictDoUpdate(s)   (a savepoint each)
+//   await tx.delete(t).where(w)
+//   await tx.update(t).set(v).where(w)
 const selectFrom = vi.fn()
 const upsert = vi.fn((_set: unknown) => Promise.resolve(undefined))
 const deleteWhere = vi.fn((_where: unknown) => Promise.resolve(undefined))
 const updateWhere = vi.fn((_where: unknown) => Promise.resolve(undefined))
-const db = {
-  select: () => ({ from: selectFrom }),
+const updateSet = vi.fn((_values: { alerts_checked_at: Date }) => ({ where: updateWhere }))
+const lockedPlace = vi.fn<() => Promise<{ checkedAt: Date | null }[]>>()
+type Tx = Record<'select' | 'insert' | 'delete' | 'update', unknown> & {
+  transaction: (work: (tx: Tx) => Promise<unknown>) => Promise<unknown>
+}
+const tx: Tx = {
+  select: () => ({ from: () => ({ where: () => ({ for: lockedPlace }) }) }),
   insert: () => ({ values: () => ({ onConflictDoUpdate: upsert }) }),
   delete: () => ({ where: deleteWhere }),
-  update: () => ({ set: () => ({ where: updateWhere }) }),
+  update: () => ({ set: updateSet }),
+  transaction: (work) => work(tx),
 }
+const db = { select: () => ({ from: selectFrom }), transaction: tx.transaction }
 
 vi.mock('../../db/index.js', () => ({ db, pool: {} }))
 vi.mock('../weather/nwsAlerts.js', () => ({ fetchNwsAlerts }))
@@ -47,6 +56,7 @@ const LOCATIONS = [
 beforeEach(() => {
   vi.clearAllMocks()
   selectFrom.mockResolvedValue(LOCATIONS)
+  lockedPlace.mockResolvedValue([{ checkedAt: null }])
 })
 
 afterEach(() => {
@@ -180,6 +190,28 @@ describe('runAlertsCheck', () => {
     fetchNwsAlerts.mockResolvedValue([])
     await runAlertsCheck()
     expect(updateWhere).toHaveBeenCalledTimes(LOCATIONS.length)
+  })
+
+  it('stamps when NWS was asked, not when its answer was stored', async () => {
+    // Two overlapping runs are ordered by this stamp (`storeAlerts`), so a slow
+    // answer must not carry a later time than a quicker answer to a later question.
+    let answeredAt = 0
+    fetchNwsAlerts.mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      answeredAt = Date.now()
+      return []
+    })
+    await runAlertsCheck()
+    const stamp = updateSet.mock.calls[0]?.[0].alerts_checked_at
+    expect(stamp?.getTime()).toBeLessThan(answeredAt - 10)
+  })
+
+  it('drops an answer older than the one already stored', async () => {
+    lockedPlace.mockResolvedValue([{ checkedAt: new Date(Date.now() + 60_000) }])
+    fetchNwsAlerts.mockResolvedValue([])
+    await runAlertsCheck()
+    expect(deleteWhere).not.toHaveBeenCalled()
+    expect(updateWhere).not.toHaveBeenCalled()
   })
 
   it('does not stamp a location whose fetch was unavailable', async () => {

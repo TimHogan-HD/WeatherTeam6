@@ -11,7 +11,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { CO_CLIMBING_AREAS } from '../lib/weather/climbingAreasCo.js'
+import { coClimbingAreas } from '../lib/weather/climbingAreasCo.js'
 import type { ClimbingArea } from '../lib/weather/climbingAreas.js'
 
 type Regions = {
@@ -31,7 +31,7 @@ const ROOT = new URL('../../../../', import.meta.url)
 const MAP = JSON.parse(readFileSync(new URL('.claude/docs/colorado-regions.json', ROOT), 'utf8')) as Regions
 const OUT = fileURLToPath(new URL('docs/colorado-climbing-map.html', ROOT))
 
-const BY_ID = new Map(CO_CLIMBING_AREAS.map((a) => [a.uuid, a]))
+const BY_ID = new Map(coClimbingAreas().map((a) => [a.uuid, a]))
 const regionOfTop = new Map<string, number>()
 MAP.regions.forEach((r, i) => r.top_level_areas.forEach((a) => regionOfTop.set(a.area_id, i)))
 
@@ -50,8 +50,8 @@ const CO = MAP.colorado_box
 const inCo = (a: ClimbingArea) => a.lat >= CO.south && a.lat <= CO.north && a.lon >= CO.west && a.lon <= CO.east
 
 /** Leaves only: an area's `climbs` already counts its children, so drawing parents would double the ink. */
-const hasChild = new Set(CO_CLIMBING_AREAS.map((a) => a.parent_id).filter((id): id is string => id !== null))
-const leaves = CO_CLIMBING_AREAS.filter((a) => !hasChild.has(a.uuid) && inCo(a))
+const hasChild = new Set(coClimbingAreas().map((a) => a.parent_id).filter((id): id is string => id !== null))
+const leaves = coClimbingAreas().filter((a) => !hasChild.has(a.uuid) && inCo(a))
 
 type Box = { south: number; north: number; west: number; east: number }
 
@@ -163,7 +163,7 @@ const html = `<!DOCTYPE html>
 <body>
 <main>
 <h1>Colorado climbing regions</h1>
-<p class="lede">${CO_CLIMBING_AREAS.length.toLocaleString('en-US')} OpenBeta areas, grouped into ${MAP.regions.length} regions. Dot size follows routes. Internal reference: the data is <code>.claude/docs/colorado-regions.json</code>, the prose <code>colorado-climbing-regions.md</code>.</p>
+<p class="lede">${coClimbingAreas().length.toLocaleString('en-US')} OpenBeta areas, grouped into ${MAP.regions.length} regions. Dot size follows routes. Internal reference: the data is <code>.claude/docs/colorado-regions.json</code>, the prose <code>colorado-climbing-regions.md</code>.</p>
 <h2>The state</h2>
 ${svg(CO, 362, 'regions', 'Colorado, every climbing area as a dot, regions numbered')}
 <p class="cap">Region 15 (statewide alpine and ice) has no centre: OpenBeta files it by discipline, so its dots are spread across the mountains.</p>

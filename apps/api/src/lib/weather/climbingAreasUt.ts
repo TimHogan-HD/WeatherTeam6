@@ -4,9 +4,10 @@
  * CC0 (github.com/OpenBeta/climbing-data); credited because the app names every source.
  * Every area at or under USA > Utah > Southeast Utah > Indian Creek with at least one climb and a coordinate, most climbs first.
  */
+import { once } from '../once.js'
 import type { ClimbingArea } from './climbingAreas.js'
 
-export const UT_CLIMBING_AREAS: readonly ClimbingArea[] = [
+export const utClimbingAreas = once((): readonly ClimbingArea[] => [
   {"uuid":"f166e672-4a52-56d3-94f1-14c876feb670","name":"Indian Creek","parent":null,"parent_id":null,"climbs":1502,"lat":38.06943,"lon":-109.5724},
   {"uuid":"56e4863f-bc04-5bcb-81e8-639d188f5c43","name":"Cat Wall","parent":"Indian Creek","parent_id":"f166e672-4a52-56d3-94f1-14c876feb670","climbs":89,"lat":38.09105,"lon":-109.56277},
   {"uuid":"0372f0fc-3cfb-52a1-a9c9-0f3d3febb7c9","name":"Cliffs of Insanity","parent":"Indian Creek","parent_id":"f166e672-4a52-56d3-94f1-14c876feb670","climbs":70,"lat":38.15145,"lon":-109.59836},
@@ -87,4 +88,4 @@ export const UT_CLIMBING_AREAS: readonly ClimbingArea[] = [
   {"uuid":"c8e3c62f-ea89-52b9-8f16-fa234a0318e6","name":"Easter island","parent":"Bridger Jacks, The","parent_id":"47b27797-f7c9-5f85-9a74-688df6b560a6","climbs":1,"lat":38.08824,"lon":-109.60041},
   {"uuid":"d6d9d502-3b26-5118-bbeb-4f8068776139","name":"Forgotten Tower","parent":"Indian Creek","parent_id":"f166e672-4a52-56d3-94f1-14c876feb670","climbs":1,"lat":38.0272,"lon":-109.5493},
   {"uuid":"d8cd757e-8bc5-54c2-92b5-31a6ecf5b654","name":"Vision Wall","parent":"Indian Creek","parent_id":"f166e672-4a52-56d3-94f1-14c876feb670","climbs":1,"lat":37.97083,"lon":-109.60449},
-]
+])

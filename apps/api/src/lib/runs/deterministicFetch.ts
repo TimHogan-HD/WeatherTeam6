@@ -60,7 +60,7 @@ export const TRAILING_DAYS = 7
  * Only `THERMAL_MODEL` feeds `T_surface` and `T_mass`, so only its past hours
  * are ever read. Asking for `past_days` across all six looked simpler and was
  * measured at **+71% on `weather_run_hours`**, the largest table in a database
- * already at 239 MB of Neon's 512 MB cap — the same table whose growth took
+ * then at 239 MB of Neon's 512 MB cap (1 GB since) — the same table whose growth took
  * production down with `could not extend file` in September. Splitting the
  * request costs one extra HTTP call per location and brings it to +12%.
  */
