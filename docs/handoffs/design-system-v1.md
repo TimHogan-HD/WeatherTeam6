@@ -47,7 +47,8 @@ and never restates a literal. See the `miniapp-patterns` skill.
   the list's Add is a raised pill, so lime on the Conditions screen means a score
 - **The smallest text is 12 px** (#644): every `typeV2` token, the bottom bar and axis ticks
   included. A chart that scales with the screen sizes its SVG labels through `useLabelUnits`,
-  so they draw at 12 px at any width; `check:ui` measures every screen's text as drawn.
+  given its viewBox width, so they draw at 12 px at any width; `check:ui` measures every
+  screen's text as drawn, and the chart screens again at 360 px (`narrowText`).
 - **The smallest tap target is 24 px** (WCAG 2.5.8), 44 px for a control on its own line;
   `check:ui` measures every screen. Headings are sentence case; no `typeV2` token is tracked caps
 - On lime fills: text colour must be `colors.onGood` (`#0d1117`)

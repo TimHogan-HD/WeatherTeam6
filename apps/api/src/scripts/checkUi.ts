@@ -96,6 +96,8 @@ const STALE_HOURS = 2
 const SAME_GESTURE_WAIT_MS = 800
 /** The smallest text any screen may draw, labels inside a scaled chart included (audit UX-07, decision 12). */
 const SMALLEST_TEXT_PX = 12
+/** A small phone, where a chart shrinks with its card and its labels must not. */
+const NARROW_PX = 360
 /** The smallest a control may be to tap: WCAG 2.2's target size (audit UX-15). */
 const SMALLEST_TARGET_PX = 24
 /** The most a screen may move while it loads: the web-vitals line for "good" (audit UX-12). */
@@ -501,6 +503,21 @@ async function run(): Promise<void> {
       problems = []
     }
 
+    /**
+     * The same screen's text on a 360 px phone, for the screens with charts: an
+     * SVG shrinks with its card, so a label can clear the floor at 480 px and
+     * miss it on a smaller phone. Call it before that screen's `screen()`.
+     */
+    async function narrowText(): Promise<void> {
+      await page.setViewportSize({ width: NARROW_PX, height: VIEWPORT.height })
+      await page.waitForTimeout(400)
+      const { small } = await page.evaluate(readable, { textPx: SMALLEST_TEXT_PX, targetPx: 0 })
+      if (small.length > 0) problems.push(`text under ${SMALLEST_TEXT_PX}px on a ${NARROW_PX}px screen: ${small.join(', ')}`)
+      await page.screenshot({ path: join(dir, `${String(passed + failed).padStart(2, '0')}-narrow.png`), fullPage: true, timeout: SCREENSHOT_TIMEOUT_MS }).catch(() => undefined)
+      await page.setViewportSize(VIEWPORT)
+      await page.waitForTimeout(400)
+    }
+
     // 1. Sign in through the real login screen.
     await page.goto(`${WEB}/login`)
     await screen('login')
@@ -665,6 +682,7 @@ async function run(): Promise<void> {
             .catch(() => false)
           check('the Precip tab shows the rain gauges card', card)
         }
+        await narrowText()
         await screen(`tab-${label.trim().toLowerCase()}`)
         if (label.trim() === 'Crag') {
           // Sun and shade only where the owner confirmed them (#415): not Taylors Falls,
@@ -735,6 +753,7 @@ async function run(): Promise<void> {
         const text = (await panel.innerText().catch(() => '')).replace(/\s+/g, ' ')
         check('the Ground tab names Wisconet Prairie du Sac', /Wisconet Prairie du Sac/.test(text), text.slice(-160))
         check('the Ground tab never says "for the date" at a Wisconet station', !/for the date/.test(text), text.slice(0, 160))
+        await narrowText()
         await screen('tab-precip-ground-wisconet')
       } finally {
         await api<null>('DELETE', `/locations/${id}`, auth)
@@ -790,6 +809,7 @@ async function run(): Promise<void> {
         const riverWord = (names[1] ?? '').replace(/^river\s*/i, '')
         // A reading draws its chart; only a request that failed or a USGS gap has none.
         check('the River tab draws the 15-day chart when USGS answered', chart || /No reading/.test(riverWord), riverWord)
+        await narrowText()
         await screen('tab-precip-river')
         await strip.getByRole('tab', { name: /^ground/i }).click()
         const soilChart = await page
@@ -800,6 +820,7 @@ async function run(): Promise<void> {
         const groundWord = (names[2] ?? '').replace(/^ground\s*/i, '')
         // A reading draws its chart; only a failed request or a station gap has none.
         check('the Ground tab draws the 15-day chart when NCEI answered', soilChart || /No reading/.test(groundWord), groundWord)
+        await narrowText()
         await screen('tab-precip-ground')
         await page.getByRole('tab', { name: 'Crag', exact: true }).click()
         await page.waitForTimeout(1_000)
@@ -1360,6 +1381,7 @@ async function run(): Promise<void> {
       /\/profile#score$/.test(page.url()) && top !== null && top >= 0 && top < 400,
       `${page.url()} top=${top}`,
     )
+    await narrowText()
     await screen('score-explainer')
     await page.goto(`${WEB}/location/${locationId}`)
 
@@ -1959,9 +1981,11 @@ async function run(): Promise<void> {
       check('it names the two forecasts it compares', (await trendCard.getByText(/^Each trip day: the first forecast \(/).count()) === 1)
       check('and draws both for every day', (await trendCard.locator('[data-mark="first-rain"]').count()) === 3 && (await trendCard.locator('[data-mark="last-rain"]').count()) === 3)
       await trendCard.scrollIntoViewIfNeeded()
+      await narrowText()
       await screen('trip-trend-by-day')
       await trendCard.getByRole('button', { name: 'Whole trip' }).click()
       check('Whole trip shows the totals, with what its dates mean', (await trendCard.getByText('Forecast made on →').count()) === 1)
+      await narrowText()
       await screen('trip-trend-whole')
     }
 

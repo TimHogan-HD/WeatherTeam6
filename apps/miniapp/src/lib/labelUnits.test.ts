@@ -14,6 +14,13 @@ describe('labelUnits', () => {
       for (const units of [11, 12, 13]) expect(drawnPx(labelUnits(units, screen), screen)).toBeGreaterThanOrEqual(12)
     }
   })
+  it('holds the floor in a wider box, as the trip and gauge charts use', () => {
+    for (const box of [420, 440]) {
+      for (const screen of [320, 360, 390, 430, 480]) {
+        expect((labelUnits(12, screen, box) * (screen - 2 * TEXT_EDGE)) / box).toBeGreaterThanOrEqual(12)
+      }
+    }
+  })
   it('keeps the size asked for when the width is not known yet', () => {
     expect(labelUnits(11, 0)).toBe(11)
   })

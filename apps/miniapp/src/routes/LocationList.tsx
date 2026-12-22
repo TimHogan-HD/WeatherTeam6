@@ -495,7 +495,7 @@ function WeekGrid({
           </span>
         ))}
         {rows.map((r) => (
-          <WeekRow key={r.id} row={r} labels={labels} onOpen={onOpen} />
+          <WeekRow key={r.id} row={r} count={labels.length} onOpen={onOpen} />
         ))}
       </div>
       <p style={{ ...typeV2.rowSmall, color: colorsV2.txtMuted, margin: `${spacing.listGap}px 0 0` }}>
@@ -508,11 +508,11 @@ function WeekGrid({
 
 function WeekRow({
   row: r,
-  labels,
+  count,
   onOpen,
 }: {
   row: { id: string; name: string; week: readonly ListDay[] }
-  labels: readonly string[]
+  count: number
   onOpen: (id: string) => void
 }) {
   return (
@@ -530,9 +530,12 @@ function WeekRow({
       >
         {r.name}
       </span>
-      {labels.map((day, i) => {
+      {Array.from({ length: count }, (_, i) => {
         const d = r.week[i]
         if (d === undefined || d.marks === null) return <span key={i} />
+        // Named from this crag's own dates: the header's are the first crag's, which
+        // can be a day apart near midnight.
+        const day = i === 0 ? 'Today' : shortDay(d.local_date, r.week[0]?.local_date ?? '')
         return (
           <button
             key={d.local_date}
