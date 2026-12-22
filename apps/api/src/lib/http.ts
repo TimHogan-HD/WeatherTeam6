@@ -25,7 +25,7 @@ export function isUuid(value: string): boolean {
 
 /**
  * Upper bound on a user-supplied name (location, trip, wall). The columns are
- * `text` and unbounded, and the database has a hard 512 MB cap, so the bound
+ * `text` and unbounded, and the database has a hard 1 GB cap, so the bound
  * lives here rather than in the schema.
  */
 export const MAX_NAME_LENGTH = 200

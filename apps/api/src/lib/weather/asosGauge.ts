@@ -1,4 +1,4 @@
-import { ASOS_STATIONS } from './asosStations.js'
+import { asosStations } from './asosStations.js'
 import { fetchWithRetry } from './openMeteo.js'
 
 /**
@@ -23,7 +23,7 @@ export const GAUGE_MAX_KM = 25
  */
 export const STUCK_GAUGES: ReadonlySet<string> = new Set(['RGK', 'TWM', 'BJC'])
 
-type StationRow = (typeof ASOS_STATIONS)[number]
+type StationRow = ReturnType<typeof asosStations>[number]
 
 export type Gauge = { station: string; tz: string; distance_km: number }
 
@@ -36,7 +36,7 @@ export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: numb
 }
 
 /** The nearest usable gauge within `GAUGE_MAX_KM`, or null (every crag outside the US). */
-export function nearestGauge(lat: number, lon: number, stations: readonly StationRow[] = ASOS_STATIONS): Gauge | null {
+export function nearestGauge(lat: number, lon: number, stations: readonly StationRow[] = asosStations()): Gauge | null {
   let best: Gauge | null = null
   for (const [station, sLat, sLon, tz] of stations) {
     if (STUCK_GAUGES.has(station)) continue

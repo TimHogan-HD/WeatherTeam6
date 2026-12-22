@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { matchKnownCrag } from '@weatherteam6/types'
 import { MAX_CLIMBING_RESULTS, climbingAreaLevel, climbingStates, searchClimbingAreas } from './climbingAreas.js'
-import { CO_CLIMBING_AREAS } from './climbingAreasCo.js'
-import { MN_CLIMBING_AREAS } from './climbingAreasMn.js'
-import { UT_CLIMBING_AREAS } from './climbingAreasUt.js'
+import { coClimbingAreas } from './climbingAreasCo.js'
+import { mnClimbingAreas } from './climbingAreasMn.js'
+import { utClimbingAreas } from './climbingAreasUt.js'
 import { REPINNED_AREAS } from './climbingAreaRepins.js'
-import { MN_GUIDEBOOK } from '../guidebook/guidebookMn.js'
+import { mnGuidebook } from '../guidebook/guidebookMn.js'
 
 const names = (q: string) => searchClimbingAreas(q).map((r) => r.name)
 
@@ -102,9 +102,9 @@ describe('browsing climbing areas', () => {
 
   it('reaches every area in every snapshot by walking down from its state', () => {
     for (const [code, areas] of [
-      ['CO', CO_CLIMBING_AREAS],
-      ['MN', MN_CLIMBING_AREAS],
-      ['UT', UT_CLIMBING_AREAS],
+      ['CO', coClimbingAreas()],
+      ['MN', mnClimbingAreas()],
+      ['UT', utClimbingAreas()],
     ] as const) {
       const seen = new Set<string>()
       const walk = (id: string | null): void => {
@@ -134,18 +134,18 @@ describe('Minnesota known crags — one rock for every area under each (owner, 2
   ]
 
   function under(rootName: string) {
-    const root = MN_CLIMBING_AREAS.find((a) => a.name === rootName && a.parent_id === null)
+    const root = mnClimbingAreas().find((a) => a.name === rootName && a.parent_id === null)
     const ids = new Set<string>(root ? [root.uuid] : [])
     for (let grew = true; grew; ) {
       grew = false
-      for (const a of MN_CLIMBING_AREAS) {
+      for (const a of mnClimbingAreas()) {
         if (a.parent_id !== null && ids.has(a.parent_id) && !ids.has(a.uuid)) {
           ids.add(a.uuid)
           grew = true
         }
       }
     }
-    return MN_CLIMBING_AREAS.filter((a) => ids.has(a.uuid))
+    return mnClimbingAreas().filter((a) => ids.has(a.uuid))
   }
 
   it.each(ROOTS)('locks every area under %s to %s', (rootName, rockType) => {
@@ -171,12 +171,12 @@ describe('Minnesota known crags — one rock for every area under each (owner, 2
 
   it('carries every re-pin in the committed snapshots', () => {
     for (const [uuid, point] of REPINNED_AREAS) {
-      const a = [...MN_CLIMBING_AREAS, ...CO_CLIMBING_AREAS, ...UT_CLIMBING_AREAS].find((x) => x.uuid === uuid)
+      const a = [...mnClimbingAreas(), ...coClimbingAreas(), ...utClimbingAreas()].find((x) => x.uuid === uuid)
       if (a === undefined) {
         // `climbing:pull` keeps only areas with a climb; Silver Creek's ICE has
         // none in OpenBeta. Absent is allowed only for such an area, which the
         // guidebook snapshot (every area) still carries.
-        expect(MN_GUIDEBOOK.find((x) => x.id === uuid)?.routes.length, uuid).toBe(0)
+        expect(mnGuidebook().find((x) => x.id === uuid)?.routes.length, uuid).toBe(0)
         continue
       }
       expect({ lat: a.lat, lon: a.lon }, uuid).toEqual(point)
@@ -192,7 +192,7 @@ describe('Minnesota known crags — one rock for every area under each (owner, 2
   })
 
   it('leaves Banning State Park, a separate area 3 km north of Robinson Park, for the user', () => {
-    const banning = MN_CLIMBING_AREAS.filter((a) => a.name.startsWith('Banning State Park'))
+    const banning = mnClimbingAreas().filter((a) => a.name.startsWith('Banning State Park'))
     expect(banning.length).toBeGreaterThan(0)
     for (const a of banning) expect(matchKnownCrag(a.lat, a.lon)).toBeNull()
   })

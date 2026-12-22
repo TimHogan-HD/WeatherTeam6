@@ -3,7 +3,7 @@ import type { ForecastLocation } from '../weather/openMeteo.js'
 import { getDeterministicRuns, getEnsembleRuns } from './latestRuns.js'
 import { buildHourlySeries } from './hourlySeries.js'
 import { loadRadarRain } from './radarRain.js'
-import { RAIN_NOW_WAIT_MS, waitForRainNow, type RainRateNow } from './hourlyReadings.js'
+import { RAIN_NOW_WAIT_MS, THERMAL_MODEL, waitForRainNow, type RainRateNow } from './hourlyReadings.js'
 import { logger } from '../logger.js'
 import { describeError } from '../http.js'
 
@@ -47,6 +47,12 @@ export async function getHourlySeries(
     now?: Date
     scoring: ScoringLocation
     /**
+     * True when the caller uses the readings and never the models' own columns:
+     * the readings come from `THERMAL_MODEL` alone, so no other model's hours
+     * are read (PERF-03: they were over half of the rows `/list` loaded).
+     */
+    readingsOnly?: boolean
+    /**
      * Radar's live rate at this crag, for the hour covering now. Absent: the
      * caller is not reading now (a trip's record, a check), and that hour reads
      * the median. A rejection, or no answer inside `RAIN_NOW_WAIT_MS`, reads as no frame.
@@ -59,7 +65,7 @@ export async function getHourlySeries(
   // Radar only feeds the drying clock, so a place that is not scored never reads it.
   // `loadRadarRain` never throws: a failed read is null and the clock reads the models.
   const [deterministic, ensemble, radarRain, rainNow] = await Promise.all([
-    getDeterministicRuns(location, now),
+    getDeterministicRuns(location, now, opts.readingsOnly === true ? [THERMAL_MODEL] : undefined),
     getEnsembleRuns(location, now),
     opts.scoring === null ? Promise.resolve(null) : loadRadarRain(location, now),
     opts.scoring === null || opts.rainNow === undefined
