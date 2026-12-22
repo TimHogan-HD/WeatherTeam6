@@ -81,7 +81,8 @@ The detail (tokens, invites, the login cap, CORS, how `createApp` hardens Expres
 - **Every location id a caller supplies is checked against `req.userId`** — in the path, in
   a body (`POST /trips`'s `cragIds`, `POST /walls`'s `locationId`, `PUT /wall-watches/:locationId`), or as the key of a table
   without `user_id` (`GET /alerts/:locationId` over `weather_alerts`). A 404, never a 403;
-  `check:auth` covers it.
+  `check:auth` covers it. A route with the id in its path uses `ownedLocation` or `ownedTrip`
+  (`lib/owned.ts`), which send the 404 themselves; an id from a body uses `findOwnedLocation`.
 - **A router mounted outside `/api/v1` reads `req.userId` as `undefined`** through a type
   that says it cannot be (defect class 8). Mount inside the gate.
 

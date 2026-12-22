@@ -170,11 +170,6 @@ export type Location = {
    * field is unknown, not vertical.
    */
   wall_angle_deg?: number | null
-  asos_station: string | null
-  asos_network: string | null
-  nws_office: string | null
-  nws_grid_x: number | null
-  nws_grid_y: number | null
   timezone: string | null
   /**
    * When NWS warnings were last checked for this place; null when never. Optional

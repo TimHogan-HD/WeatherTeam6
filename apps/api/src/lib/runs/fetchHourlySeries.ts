@@ -40,26 +40,36 @@ import type { ScoringLocation } from './scoringLocation.js'
  *   `getDeterministicRuns` and `getEnsembleRuns` already have. A storage failure is
  *   logged there and the live data is still returned.
  */
-export async function getHourlySeries(
+export async function getHourlySeries(location: HourlyLocation, opts: HourlySeriesOptions): Promise<HourlySeries> {
+  return (await getScoredSeries(location, opts)).series
+}
+
+type HourlySeriesOptions = {
+  now?: Date
+  scoring: ScoringLocation
+  /**
+   * True when the caller uses the readings and never the models' own columns:
+   * the readings come from `THERMAL_MODEL` alone, so no other model's hours
+   * are read (PERF-03: they were over half of the rows `/list` loaded).
+   */
+  readingsOnly?: boolean
+  /**
+   * Radar's live rate at this crag, for the hour covering now. Absent: the
+   * caller is not reading now (a trip's record, a check), and that hour reads
+   * the median. A rejection, or no answer inside `RAIN_NOW_WAIT_MS`, reads as no frame.
+   */
+  rainNow?: () => Promise<RainRateNow | null>
+}
+
+/**
+ * `getHourlySeries` with the fetch time of the one run its readings came from,
+ * null when no reading was made. The series' own `fetched_at` is the oldest run
+ * behind any column, so it cannot name the run a stored score came from.
+ */
+export async function getScoredSeries(
   location: HourlyLocation,
-  opts: {
-    allModels: boolean
-    now?: Date
-    scoring: ScoringLocation
-    /**
-     * True when the caller uses the readings and never the models' own columns:
-     * the readings come from `THERMAL_MODEL` alone, so no other model's hours
-     * are read (PERF-03: they were over half of the rows `/list` loaded).
-     */
-    readingsOnly?: boolean
-    /**
-     * Radar's live rate at this crag, for the hour covering now. Absent: the
-     * caller is not reading now (a trip's record, a check), and that hour reads
-     * the median. A rejection, or no answer inside `RAIN_NOW_WAIT_MS`, reads as no frame.
-     */
-    rainNow?: () => Promise<RainRateNow | null>
-  },
-): Promise<HourlySeries> {
+  opts: HourlySeriesOptions,
+): Promise<{ series: HourlySeries; readingsFetchedAt: Date | null }> {
   const now = opts.now ?? new Date()
 
   // Radar only feeds the drying clock, so a place that is not scored never reads it.
@@ -78,15 +88,16 @@ export async function getHourlySeries(
         }),
   ])
 
-  return buildHourlySeries({
+  const series = buildHourlySeries({
     locationId: location.id,
     point: { lat: location.lat, lon: location.lon },
     deterministic,
     ensemble,
-    allModels: opts.allModels,
     now,
     scoring: opts.scoring,
     radarRain,
     rainNow,
   })
+  const readingsRun = deterministic.models.find((m) => m.model === series.readings.model)
+  return { series, readingsFetchedAt: readingsRun?.fetched_at ?? null }
 }

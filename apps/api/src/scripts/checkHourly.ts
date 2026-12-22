@@ -255,7 +255,6 @@ async function run(): Promise<void> {
     point: { lat: Number(picked.lat), lon: Number(picked.lon) },
     deterministic: det,
     ensemble: ens,
-    allModels: false,
     now,
     // The picked location is whichever has the newest stored batch, and the
     // point of this script is the round trip rather than the rock type, so it
@@ -316,27 +315,7 @@ async function run(): Promise<void> {
     console.log(`    unavailable: ${det.unavailable_models.join(', ')}`)
   }
 
-  const allSeries = buildHourlySeries({
-    locationId: picked.id,
-    point: { lat: Number(picked.lat), lon: Number(picked.lon) },
-    deterministic: det,
-    ensemble: ens,
-    allModels: true,
-    now,
-    scoring: { rockType: 'unknown', lat: Number(picked.lat), lon: Number(picked.lon), cliffAngleDeg: 45, wall: null, walls: [] },
-  })
-  const oneByte = Buffer.byteLength(JSON.stringify(series), 'utf8')
-  const allByte = Buffer.byteLength(JSON.stringify(allSeries), 'utf8')
-  console.log('\n  Payload:')
-  console.log(`    default        ${(oneByte / 1024).toFixed(1)} KB`)
-  console.log(`    ?models=all    ${(allByte / 1024).toFixed(1)} KB`)
-
-  check(
-    '?models=all includes every model that answered',
-    (allSeries.models?.length ?? 0) === det.models.length,
-    `got ${allSeries.models?.length ?? 0}, expected ${det.models.length}`,
-  )
-  check('the default response omits models[]', series.models === undefined)
+  console.log(`\n  Payload: ${(Buffer.byteLength(JSON.stringify(series), 'utf8') / 1024).toFixed(1)} KB`)
 
   // ── the v2 readings, against whatever the cron actually stored ───────────────
   //

@@ -100,55 +100,6 @@ export type HourlySample = {
   precip_kind?: PrecipKind | null
 }
 
-/**
- * One deterministic model's own hours, returned only under `?models=all`.
- *
- * Carries **only** the fields that vary by model. The ensemble columns are pooled across
- * every model and belong to none of them, so repeating them here — six times, always
- * null — would be pure payload and would invite a reader to think each model has its own
- * ensemble.
- */
-export type HourlyModelSample = {
-  /** UTC instant, ISO 8601. Aligned to the same axis as `HourlySeries.hours`. */
-  valid_at: string
-  temp_c: number | null
-  dewpoint_c: number | null
-  humidity_pct: number | null
-  precip_mm: number | null
-  wind_kmh: number | null
-  wind_gust_kmh: number | null
-  wind_dir_deg: number | null
-  cloud_pct: number | null
-  pressure_hpa: number | null
-}
-
-export type HourlyModel = {
-  /** Open-Meteo's model id, e.g. `gfs_seamless`. */
-  model: string
-  /**
-   * **Null means unknown, not "no".** A stored run written before the flag existed cannot
-   * say whether `precipitation_probability` was this model's own. A renderer must then
-   * withhold the model's name from that column rather than claim it.
-   */
-  probability_is_shared: boolean | null
-  /**
-   * How many hours in the window carry at least one non-null value from this model.
-   *
-   * **Measured, not assumed.** The models do not reach the same distance — an hour that
-   * exists in the array is not an hour the model answered for. A switcher built on this
-   * must show where each model stops instead of implying they are interchangeable.
-   */
-  hours_with_data: number
-  /**
-   * When this model's run was fetched, and when it was last confirmed the newest upstream.
-   * Models are refetched only when upstream publishes, so each carries its own age.
-   * Optional because the API and the client deploy separately: absent is unknown.
-   */
-  fetched_at?: string
-  checked_at?: string
-  hours: HourlyModelSample[]
-}
-
 /** One local calendar day in the window, and which sources actually reached it. */
 export type HourlyDay = {
   /** `YYYY-MM-DD` in the location's local calendar. */
@@ -186,8 +137,8 @@ export type HourlySeries = {
    *
    * **This is the freshness claim, not `fetched_at`.** A model is refetched only when
    * upstream publishes a new run, so a current forecast is routinely hours past its fetch;
-   * printing `fetched_at` would call it stale. Optional for the same deploy-order reason
-   * as `HourlyModel.fetched_at`, and null when no run carried one.
+   * printing `fetched_at` would call it stale. Optional because the API and
+   * the client deploy separately, and null when no run carried one.
    */
   checked_at?: string | null
 
@@ -250,12 +201,6 @@ export type HourlySeries = {
    * sends it.
    */
   sky?: SkySeries
-  /**
-   * Every deterministic model that answered — present **only** under `?models=all`,
-   * absent otherwise. `hours` is populated either way, so a client that ignores the
-   * parameter needs no branch.
-   */
-  models?: HourlyModel[]
 }
 
 /**

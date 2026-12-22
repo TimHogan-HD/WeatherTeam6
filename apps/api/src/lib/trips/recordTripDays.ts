@@ -15,7 +15,7 @@ import {
 import { describeError } from '../http.js'
 import { logger } from '../logger.js'
 import { readerScoringFor } from '../preferences/preferences.js'
-import { getHourlySeries } from '../runs/fetchHourlySeries.js'
+import { getScoredSeries } from '../runs/fetchHourlySeries.js'
 import { getStoredRewet } from '../runs/latestRuns.js'
 import { scoringLocationFor } from '../runs/scoringLocation.js'
 import { fetchGaugeDays, nearestGauge } from '../weather/asosGauge.js'
@@ -174,29 +174,26 @@ async function readTripReadings(
   now: Date,
 ): Promise<{ days: ReadingsDay[]; pastDays: PastReadingsDay[]; utcOffsetSeconds: UtcOffset; fetchedAt: Date | null }> {
   const reader = await readerScoringFor(location.user_id)
-  const read: { hours: ClimbHours; series: HourlySeries }[] = []
+  const read: { hours: ClimbHours; series: HourlySeries; fetchedAt: Date | null }[] = []
   // In turn rather than together: a location with no stored run fetches and
   // stores one on the first call, so the rest score that same run.
   for (const hours of climbHoursNeeded(dated, reader.climbHours)) {
-    const series = await getHourlySeries(
+    const { series, readingsFetchedAt } = await getScoredSeries(
       { id: location.id, ...point },
       // No walls: a trip records the crag's score only.
-      { allModels: true, now, scoring: scoringLocationFor({ ...location, known_crag: null }, { ...reader, climbHours: hours }) },
+      { now, scoring: scoringLocationFor({ ...location, known_crag: null }, { ...reader, climbHours: hours }) },
     )
     if (series.readings.unavailable_reason !== null) {
       throw new Error(`readings unavailable: ${series.readings.unavailable_reason}`)
     }
-    read.push({ hours, series })
+    read.push({ hours, series, fetchedAt: readingsFetchedAt })
   }
 
-  const fetchedAts = new Set(
-    read.map(({ series }) => series.models?.find((m) => m.model === series.readings.model)?.fetched_at ?? null),
-  )
+  const runs = new Set(read.map(({ fetchedAt }) => fetchedAt?.getTime() ?? null))
   const [first] = read
   if (first === undefined) throw new Error('no climbing hours to read')
   // One `scored_run_fetched_at` names every row, so every score must come from that run.
-  if (fetchedAts.size > 1) throw new Error('the climbing-hours series scored different runs')
-  const [fetchedAt] = fetchedAts
+  if (runs.size > 1) throw new Error('the climbing-hours series scored different runs')
 
   return {
     days: daysUnderTripHours(
@@ -210,7 +207,7 @@ async function readTripReadings(
       reader.climbHours,
     ),
     utcOffsetSeconds: placeClockOf(first.series),
-    fetchedAt: fetchedAt ? new Date(fetchedAt) : null,
+    fetchedAt: first.fetchedAt,
   }
 }
 

@@ -65,7 +65,7 @@ export async function conditionsFor(
             // the lapse-rate correction on a mountain.
             elevation_m: parseNumeric(location.elevation_m),
           },
-          { allModels: false, readingsOnly: true, now, scoring, rainNow: async () => placeRate(await rainNow(), location.id) },
+          { readingsOnly: true, now, scoring, rainNow: async () => placeRate(await rainNow(), location.id) },
         ).catch((err: unknown) => {
           logger.warn({ locationId: location.id, err: describeError(err) }, 'conditions: hourly readings unavailable')
           return null

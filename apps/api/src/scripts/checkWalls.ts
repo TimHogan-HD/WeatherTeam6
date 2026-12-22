@@ -96,7 +96,6 @@ async function run(): Promise<void> {
       point: { lat: Number(loc.lat), lon: Number(loc.lon) },
       deterministic: det,
       ensemble,
-      allModels: false,
       now,
       scoring,
     })

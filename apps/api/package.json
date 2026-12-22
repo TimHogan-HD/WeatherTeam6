@@ -92,6 +92,7 @@
     "@types/node": "^24.19.4",
     "@types/ws": "^8.18.2",
     "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.25.12",
     "geotiff": "^3.0.5",
     "playwright": "^1.65.2",
     "tsx": "^4.23.15",

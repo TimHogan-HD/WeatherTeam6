@@ -198,7 +198,6 @@ describe('buildHourlySeries', () => {
       point: LAS_VEGAS,
       deterministic: runs([model('gfs_seamless', [det({ valid_at: at, temp_c: 31.5 })])]),
       ensemble: ensRuns([ens({ valid_at: at, temp_c_p50: 31.0, temp_c_p10: 28, temp_c_p90: 34 })]),
-      allModels: false,
       now,
       scoring: null,
     })
@@ -222,7 +221,6 @@ describe('buildHourlySeries', () => {
       point: LAS_VEGAS,
       deterministic: runs([model('gfs_seamless', [det({ valid_at: detOnly, temp_c: 30 })])]),
       ensemble: ensRuns([ens({ valid_at: ensOnly, temp_c_p50: 29 })]),
-      allModels: false,
       now,
       scoring: null,
     })
@@ -241,7 +239,6 @@ describe('buildHourlySeries', () => {
       point: LAS_VEGAS,
       deterministic: runs([model('gfs_seamless', [det({ valid_at: t(22), temp_c: 1 }), det({ valid_at: t(19), temp_c: 2 })])]),
       ensemble: ensRuns([ens({ valid_at: t(20), temp_c_p50: 3 })]),
-      allModels: false,
       now,
       scoring: null,
     })
@@ -260,7 +257,6 @@ describe('buildHourlySeries', () => {
       point: LAS_VEGAS,
       deterministic: runs([model('gfs_seamless', [det({ valid_at: inside, temp_c: 30 })])]),
       ensemble: ensRuns([ens({ valid_at: inside, temp_c_p50: 29 }), ens({ valid_at: outside, temp_c_p50: 25 })]),
-      allModels: false,
       now,
       scoring: null,
     })
@@ -280,7 +276,6 @@ describe('buildHourlySeries', () => {
         model('gfs_seamless', [det({ valid_at: real, temp_c: 30 }), det({ valid_at: padded })]),
       ]),
       ensemble: ensRuns([]),
-      allModels: false,
       now,
       scoring: null,
     })
@@ -299,7 +294,6 @@ describe('buildHourlySeries', () => {
       point: LAS_VEGAS,
       deterministic: runs([model('gfs_seamless', [det({ valid_at: at })])]),
       ensemble: ensRuns([ens({ valid_at: at, temp_c_p50: 29 })]),
-      allModels: false,
       now,
       scoring: null,
     })
@@ -316,54 +310,10 @@ describe('buildHourlySeries', () => {
       point: LAS_VEGAS,
       deterministic: { ...d, unavailable_models: ['ncep_hrrr_conus'] },
       ensemble: ensRuns([]),
-      allModels: false,
       now,
       scoring: null,
     })
     expect(series.unavailable_models).toEqual(['ncep_hrrr_conus'])
-  })
-
-  it('omits `models` unless allModels is set', () => {
-    const at = new Date('2026-09-08T20:00:00Z')
-    const series = buildHourlySeries({
-      locationId: 'loc-1',
-      point: LAS_VEGAS,
-      deterministic: runs([model('gfs_seamless', [det({ valid_at: at, temp_c: 30 })])]),
-      ensemble: ensRuns([]),
-      allModels: false,
-      now,
-      scoring: null,
-    })
-    expect(series.models).toBeUndefined()
-  })
-
-  it('under allModels reports each model on the shared axis with its own measured coverage', () => {
-    const t1 = new Date('2026-09-08T20:00:00Z')
-    const t2 = new Date('2026-09-08T21:00:00Z')
-    const series = buildHourlySeries({
-      locationId: 'loc-1',
-      point: LAS_VEGAS,
-      deterministic: runs([
-        model('gfs_seamless', [det({ valid_at: t1, temp_c: 30 }), det({ valid_at: t2, temp_c: 31 })]),
-        // Reaches only the first hour; the second is padding.
-        model('ncep_hrrr_conus', [det({ valid_at: t1, temp_c: 29 }), det({ valid_at: t2 })], null),
-      ]),
-      ensemble: ensRuns([]),
-      allModels: true,
-      now,
-      scoring: null,
-    })
-
-    expect(series.model).toBe('gfs_seamless')
-    expect(series.models).toHaveLength(2)
-
-    const hrrr = series.models?.find((m) => m.model === 'ncep_hrrr_conus')
-    expect(hrrr?.hours_with_data).toBe(1)
-    // Same axis length as the joined series, so a client can index across models.
-    expect(hrrr?.hours).toHaveLength(series.hours.length)
-    expect(hrrr?.hours[1]?.temp_c).toBeNull()
-    // Null survives as null: this run predates the flag and cannot claim the column.
-    expect(hrrr?.probability_is_shared).toBeNull()
   })
 
   it('falls back to the ensemble offset when no deterministic run was stored', () => {
@@ -375,7 +325,6 @@ describe('buildHourlySeries', () => {
       point: LAS_VEGAS,
       deterministic: { models: [], unavailable_models: [], utc_offset_seconds: 0, time_zone: null, fetched_at: null, checked_at: null },
       ensemble: ensRuns([ens({ valid_at: at, temp_c_p50: 24 })]),
-      allModels: false,
       now,
       scoring: null,
     })
@@ -394,7 +343,6 @@ describe('buildHourlySeries', () => {
         ens({ valid_at: t1, members_wet: 86, member_count: 143 }),
         ens({ valid_at: t2, members_wet: null, member_count: 143 }),
       ]),
-      allModels: false,
       now,
       scoring: null,
     })
@@ -416,7 +364,6 @@ describe('buildHourlySeries', () => {
       point: LAS_VEGAS,
       deterministic: runs([model('gfs_seamless', [det({ valid_at: at, temp_c: 20 })])], new Date('2026-09-08T19:00:00Z')),
       ensemble: ensRuns([ens({ valid_at: at, temp_c_p50: 21 })], new Date('2026-09-08T18:00:00Z')),
-      allModels: false,
       now,
       scoring: null,
     })
@@ -430,7 +377,6 @@ describe('buildHourlySeries', () => {
       point: LAS_VEGAS,
       deterministic: runs([model('gfs_seamless', [det({ valid_at: at, temp_c: 20 })])], null),
       ensemble: ensRuns([ens({ valid_at: at, temp_c_p50: 21 })], new Date('2026-09-08T18:00:00Z')),
-      allModels: false,
       now,
       scoring: null,
     })
@@ -460,7 +406,6 @@ describe('buildHourlySeries — rain, snow or a mix on each hour', () => {
         ]),
       ]),
       ensemble: ensRuns([]),
-      allModels: false,
       now,
       scoring: null,
     })
@@ -478,7 +423,6 @@ describe('buildHourlySeries — a clock change inside the window', () => {
       point: { lat: 43.4, lon: -89.7 },
       deterministic: { ...runs([m]), utc_offset_seconds: offset, time_zone: zone },
       ensemble: ensRuns([]),
-      allModels: false,
       now: new Date(now),
       scoring: null,
     })
@@ -529,7 +473,6 @@ describe('buildHourlySeries — offset selection', () => {
         checked_at: null,
       },
       ensemble: { hours: [], utc_offset_seconds: 3600, time_zone: null, fetched_at: null, checked_at: null },
-      allModels: false,
       now,
       scoring: null,
     })
@@ -570,7 +513,6 @@ describe('buildHourlySeries — a recorded wall never replaces the crag score', 
       point: LAS_VEGAS,
       deterministic: runs([model('gfs_seamless', hours)]),
       ensemble: ensRuns([]),
-      allModels: false,
       now,
       scoring: { rockType: 'granite', lat: 36.13, lon: -115.43, cliffAngleDeg: 0, wall, walls: [] },
     })
@@ -627,7 +569,7 @@ describe('hrrrThrough', () => {
   })
 
   it('reaches the response, and is null outside CONUS', () => {
-    const base = { locationId: 'loc-1', point: LAS_VEGAS, ensemble: ensRuns([]), allModels: false, now: t0, scoring: null }
+    const base = { locationId: 'loc-1', point: LAS_VEGAS, ensemble: ensRuns([]), now: t0, scoring: null }
     const gfs = model('gfs_seamless', [det({ valid_at: at(1), temp_c: 10 })])
     const hrrr = model('ncep_hrrr_conus', [det({ valid_at: at(1), temp_c: 10 }), det({ valid_at: at(5), temp_c: 11 })])
     expect(buildHourlySeries({ ...base, deterministic: runs([gfs, hrrr]) }).hrrr_through).toBe(at(5).toISOString())
