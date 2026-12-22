@@ -25,10 +25,11 @@ Tokens, accounts and invites, the login cap, CORS and Express hardening.
   `Cache-Control: no-store`, a 32 kB JSON limit, body-parser failures as 400/413 in the
   envelope. A NUL character in a body, path or query, and a path that does not decode, are
   a 400 before any route runs: Postgres would answer the first with a 500.
-- **`describeError` (`lib/http.ts`) drops a failed query's values** (one is the password
+- **`describeError` (`lib/describeError.ts`) drops a failed query's values** (one is the password
   hash) and a class 22 error's message (it quotes the refused value). An error that may come
   from the database is logged through it, never as
-  `err.message`.
+  `err.message`. The logger runs every `err` field through it as well (`lib/logger.ts`), so a
+  call site that forgets still leaks nothing; a value under another key gets no such help.
 - **The owner reads and resolves everyone's open feedback** on Profile (`GET /feedback/all`,
   403 for anyone else; `POST /feedback/:id/resolve` skips the user filter for the owner
   alone; delete stays own-row only). `check:invites` covers it. Every other feedback route
