@@ -72,6 +72,7 @@ export function summarizeTripOutlook(
   return {
     locationId,
     utc_offset_seconds: outlook.utc_offset_seconds,
+    time_zone: outlook.time_zone,
     trip_days,
     days,
     rain_total: tripRainTotal(outlook, start, end),

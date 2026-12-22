@@ -2,7 +2,7 @@
  * Small display helpers with no React in them, kept out of the components so
  * their boundaries can be tested directly.
  */
-import { EM_DASH, clock12, cToF } from '@weatherteam6/types'
+import { EM_DASH, clock12, cToF, type UtcOffset, wallHourAt } from '@weatherteam6/types'
 
 /**
  * A day's low to high, as `47–66°F`.
@@ -80,27 +80,22 @@ export function formatRunAge(
 /**
  * The wall-clock hour at the **location**, for an hourly axis tick.
  *
- * `utcOffsetSeconds` comes from `HourlySeries`, which got it from Open-Meteo's
- * `timezone=auto` for that point. The viewer's own offset is never used: the
+ * `utcOffsetSeconds` is the response's own clock (`placeClockOf`), which came
+ * from Open-Meteo's `timezone=auto` for that point. The viewer's own offset is never used: the
  * hours belong to the crag, and reading them in the phone's timezone is how a
  * 3 PM hour becomes 11 PM for anyone travelling — the same class of mistake as
  * issue #33, and the reason `local_date` is server-derived too.
  *
  * Implemented by shifting the instant and reading it back in UTC, which is
- * exactly how the server bucketed the days. `Intl` with a timezone name is not
- * an option: the response carries an offset, not a zone id.
+ * exactly how the server bucketed the days. The offset is asked at the instant
+ * itself, so an hour past a clock change reads on the new clock.
  *
  * Returns `null` for an instant or an offset that cannot be read, rather than
  * the literal string `Invalid Date` or `NaN AM`.
  */
-export function formatLocalHour(t: number, utcOffsetSeconds: number): string | null {
-  if (!Number.isFinite(t) || !Number.isFinite(utcOffsetSeconds)) return null
-
-  const shifted = new Date(t + utcOffsetSeconds * 1000)
-  const hour = shifted.getUTCHours()
-  if (!Number.isFinite(hour)) return null
-
-  return clock12(hour, 'upper')
+export function formatLocalHour(t: number, utcOffsetSeconds: UtcOffset): string | null {
+  const hour = wallHourAt(t, utcOffsetSeconds)
+  return hour === null ? null : clock12(hour, 'upper')
 }
 
 /**
@@ -110,11 +105,7 @@ export function formatLocalHour(t: number, utcOffsetSeconds: number): string | n
  * long form stays for anywhere a label is read as words rather than scanned as
  * a position.
  */
-export function formatLocalHourShort(t: number, utcOffsetSeconds: number): string | null {
-  if (!Number.isFinite(t) || !Number.isFinite(utcOffsetSeconds)) return null
-
-  const hour = new Date(t + utcOffsetSeconds * 1000).getUTCHours()
-  if (!Number.isFinite(hour)) return null
-
-  return clock12(hour, 'tick')
+export function formatLocalHourShort(t: number, utcOffsetSeconds: UtcOffset): string | null {
+  const hour = wallHourAt(t, utcOffsetSeconds)
+  return hour === null ? null : clock12(hour, 'tick')
 }

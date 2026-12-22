@@ -68,6 +68,7 @@ import type {
   ScoreLimit,
 } from './hourly.js';
 import { clock12 } from './clock.js';
+import { wallHourAt, type UtcOffset } from './placeClock.js';
 import { modelName } from './conditionsCopy.js';
 
 /** How far from `now` an hour may be and still be called the current conditions. */
@@ -276,12 +277,11 @@ export function fieldLine(field: ReadingField): string {
  * offset degrades to UTC rather than producing an `Invalid Date`, matching
  * `localDateString`.
  */
-export function formatLocalHour(validAt: string, utcOffsetSeconds: number): string | null {
+export function formatLocalHour(validAt: string, utcOffsetSeconds: UtcOffset): string | null {
   const t = Date.parse(validAt);
   if (!Number.isFinite(t)) return null;
-  const offset = Number.isFinite(utcOffsetSeconds) ? utcOffsetSeconds : 0;
-  const local = new Date(t + offset * 1000);
-  return clock12(local.getUTCHours(), 'compact');
+  const hour = wallHourAt(t, utcOffsetSeconds) ?? new Date(t).getUTCHours();
+  return clock12(hour, 'compact');
 }
 
 /**
@@ -309,7 +309,7 @@ const FULL_DAY_HOURS = 24;
  */
 export function windowValue(
   window: ConditionsWindow | null,
-  utcOffsetSeconds: number,
+  utcOffsetSeconds: UtcOffset,
 ): string {
   if (window === null) return 'None';
   if (window.hours >= FULL_DAY_HOURS) return 'All day';
@@ -372,7 +372,7 @@ export type ReadingsSummaryInput = {
   /** The day's best contiguous run, for the window field. */
   window: ConditionsWindow | null;
   /** The location's own offset, for the window's clock times. */
-  utcOffsetSeconds: number;
+  utcOffsetSeconds: UtcOffset;
   /** Set when there are no readings at all; `reading` and `window` are then null. */
   unavailableReason: ReadingsUnavailableReason | null;
   /**

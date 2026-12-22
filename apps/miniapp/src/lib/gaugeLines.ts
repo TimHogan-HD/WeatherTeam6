@@ -1,3 +1,4 @@
+import { hoursInDay } from './precipHistory.js'
 import {
   formatPrecipIn,
   hourLabel,
@@ -5,6 +6,7 @@ import {
   type RainGaugeReadings,
   type TripDayGauge,
   type TripDayVolunteerGauge,
+  type UtcOffset,
 } from '@weatherteam6/types'
 import { dateLabel } from './trips.js'
 
@@ -167,18 +169,18 @@ export function verdictHeadline(sides: readonly GaugeSide[]): string | null {
 
 /**
  * The models' rain per local date, from the hours the grid above draws: a
- * day's total only when all 24 of its hours are there. A part day (the
- * window's first, or one with a missing hour) is `partial`, never a total
- * that could be set beside a gauge's whole day. A spring-forward day has 23
- * hours and so reads partial: withheld, never inflated.
+ * day's total only when all of its hours are there: 24, or 23 or 25 where the
+ * clocks change. A part day (the window's first, or one with a missing hour)
+ * is `partial`, never a total that could be set beside a gauge's whole day.
+ * `hours` are `wallHours`' on `clock`.
  */
 export type ModelDay = { kind: 'value'; mm: number } | { kind: 'partial' }
-export function modelDays(hours: readonly { valid_at_local: string; precip_mm: number }[]): Map<string, ModelDay> {
+export function modelDays(hours: readonly { valid_at_local: string; precip_mm: number }[], clock: UtcOffset): Map<string, ModelDay> {
   const sums = new Map<string, { mm: number; hours: number }>()
   for (const h of hours) {
     const date = h.valid_at_local.slice(0, 10)
     const s = sums.get(date) ?? { mm: 0, hours: 0 }
     sums.set(date, { mm: s.mm + h.precip_mm, hours: s.hours + 1 })
   }
-  return new Map([...sums].map(([date, s]) => [date, s.hours >= 24 ? { kind: 'value', mm: s.mm } : { kind: 'partial' }]))
+  return new Map([...sums].map(([date, s]) => [date, s.hours >= hoursInDay(date, clock) ? { kind: 'value', mm: s.mm } : { kind: 'partial' }]))
 }

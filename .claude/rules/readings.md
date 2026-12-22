@@ -16,7 +16,7 @@ What a reading may say, where it comes from, and what the client may assume of t
   sliced by one rule** — `toConditionsReadings` (`lib/runs/conditionsReadings.ts`, shared with
   `check:conditions`) and `readingNow` (`packages/types`, shared with the client) — so one
   crag never shows two numbers on two screens. `ConditionsReadings` carries its own
-  `utc_offset_seconds` (#33), and `checked_at` (the series' own, null in both sentinels),
+  `utc_offset_seconds` and `time_zone` (#33; read with `placeClockOf`, `weather.md`), and `checked_at` (the series' own, null in both sentinels),
   which the list's pull-to-refresh prints as the **oldest** across cards. Since 2026-12-06 it also carries
   the week, `days` and `strips` (`dayStrips`, `packages/types/src/dayStrip.ts`: Daily's rule), for
   the list's day picker; both optional, absent read as null.

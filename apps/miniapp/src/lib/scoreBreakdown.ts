@@ -8,6 +8,7 @@ import {
   type HourlySample,
   type RangeF,
   type ScoreLimit,
+  type UtcOffset,
 } from '@weatherteam6/types'
 import { shortDay } from './overview.js'
 
@@ -54,7 +55,7 @@ export type BreakdownInput = {
    */
   sameModel: boolean
   rangeF: RangeF
-  utcOffsetSeconds: number
+  utcOffsetSeconds: UtcOffset
   todayDate: string | null
 }
 

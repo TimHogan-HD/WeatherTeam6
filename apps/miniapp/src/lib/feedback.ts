@@ -30,6 +30,9 @@ import {
   type ShadeCause,
   type SunExposure,
   type WallAngle,
+  type UtcOffset,
+  placeClockOrNull,
+  wallHourAt,
 } from '@weatherteam6/types'
 
 const HOUR_MS = 3_600_000
@@ -58,7 +61,7 @@ const HOUR_MS = 3_600_000
  * hour. `feedbackSnapshotFor` then checks the hour against the observation.
  */
 export function spanReading(
-  series: Pick<HourlySeries, 'readings' | 'utc_offset_seconds'> | null | undefined,
+  series: Pick<HourlySeries, 'readings' | 'utc_offset_seconds' | 'time_zone'> | null | undefined,
   fromMs: number,
   untilMs: number,
 ): { valid_at: string; model: string | null; fields: ReadingField[] } | null {
@@ -88,7 +91,7 @@ export function spanReading(
     reading: worst,
     window: null,
     // Feeds only the window field, which is null here; no clock time is printed from it.
-    utcOffsetSeconds: series?.utc_offset_seconds ?? 0,
+    utcOffsetSeconds: placeClockOrNull(series) ?? 0,
     unavailableReason: null,
   })
   const fields = summary.scoreField === null ? summary.readings : [...summary.readings, summary.scoreField]
@@ -100,10 +103,10 @@ export function spanReading(
  * instant or the offset is unknown — never the device's clock or UTC in its
  * place (#33).
  */
-export function localHourLabel(validAt: string, utcOffsetSeconds: number | null | undefined): string | null {
-  const t = Date.parse(validAt)
-  if (!Number.isFinite(t) || utcOffsetSeconds === null || utcOffsetSeconds === undefined) return null
-  return hourLabel(new Date(t + utcOffsetSeconds * 1000).getUTCHours())
+export function localHourLabel(validAt: string, utcOffsetSeconds: UtcOffset | null | undefined): string | null {
+  if (utcOffsetSeconds === null || utcOffsetSeconds === undefined) return null
+  const hour = wallHourAt(Date.parse(validAt), utcOffsetSeconds)
+  return hour === null ? null : hourLabel(hour)
 }
 
 const pad = (n: number): string => String(n).padStart(2, '0')
@@ -491,7 +494,7 @@ export function feedbackLines(
 export function quickCheckInput(
   locationId: string,
   rock: QuickRock,
-  series: Pick<HourlySeries, 'readings' | 'utc_offset_seconds'> | null | undefined,
+  series: Pick<HourlySeries, 'readings' | 'utc_offset_seconds' | 'time_zone'> | null | undefined,
   nowMs: number = Date.now(),
 ): CreateForecastFeedbackInput {
   return {

@@ -77,7 +77,11 @@ Upstream fetches, ensemble statistics, and how runs are stored, read and pruned.
   `precip_prob_pct`.
 - **Every Open-Meteo call sets `timezone=auto`; "today" is the location's local day** (#33).
   `computeLiveForecast` returns `todayStr` and every caller uses it; use
-  `localDateString(now, offset)`. **The server marks `is_today`; the client never computes
+  `localDateString(now, offset)`. **Never add `utc_offset_seconds` to an instant to get a
+  local hour or day**: it is one offset, today's, for the whole answer, an hour off past a
+  clock change. Read through `placeClockOf(response)` and `wallHourAt`/`wallDateAt`
+  (`packages/types/src/placeClock.ts`), which ask the zone. The offset alone still turns the
+  answer's own stamps into instants (`localTimeToUtc`). **The server marks `is_today`; the client never computes
   it** — a missing value is unknown, not `false`.
 - **`fetchRecentHourlyPrecip` returns a forecast tail**; `GET /recent-precip/:locationId`
   cuts it with `trimToObservedHours` (`lib/weather/recentPrecipWindow.ts`). **A window's
@@ -126,7 +130,8 @@ Upstream fetches, ensemble statistics, and how runs are stored, read and pruned.
   and pruned by `valid_at` past `RADAR_RETENTION_MS` (8 days), which is right for an
   observation time. A null `precip_mm` is radar with no value at that cell, never 0. About
   24 rows per US crag a day.
-- **No run stores `raw`** (since 2026-09-29). **Retention is 2 days** (`pruneRuns.ts`) because
+- **`raw` holds the run's zone and nothing else**, `{ timezone }` (`runZone.ts`); no run has
+  stored a payload since 2026-09-29. **Retention is 2 days** (`pruneRuns.ts`) because
   Neon's free tier capped the project at 512 MB. The cap is 1 GB now, and 2 days stays
   (audit decision 19, 2026-12-22).
 - **Stored reads are batched by `batchReads`** (`lib/batchReads.ts`): calls made in one turn

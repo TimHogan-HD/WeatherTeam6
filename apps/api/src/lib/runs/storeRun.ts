@@ -10,6 +10,7 @@ import {
 } from '../weather/openMeteo.js'
 import type { RainMedian } from '../weather/rainMedian.js'
 import { THERMAL_MODEL } from './hourlyReadings.js'
+import { zoneColumn } from './runZone.js'
 
 /**
  * Rows are written in chunks so one model's 384 hours never becomes a single
@@ -72,6 +73,7 @@ async function upsertRun(
         precip_prob_is_shared: values.precip_prob_is_shared ?? null,
         rain_models: values.rain_models ?? null,
         ensemble_daily: values.ensemble_daily ?? null,
+        raw: values.raw ?? null,
       },
     })
     .returning({ id: weatherRuns.id })
@@ -199,6 +201,7 @@ export async function storeDeterministicRun(
     fetched_at: result.fetched_at,
     utc_offset_seconds: result.utc_offset_seconds,
     model_elevation_m: result.model_elevation_m,
+    raw: zoneColumn(result.time_zone),
   }
 
   const stored: StoredRun[] = []
@@ -241,6 +244,7 @@ export async function storeEnsembleRun(
       // Not applicable to an ensemble run, and null here means exactly that.
       precip_prob_is_shared: null,
       ensemble_daily: { days: run.daily.days, model_sources: run.daily.model_sources, rewet: run.daily.rewet },
+      raw: zoneColumn(run.daily.time_zone),
     })
     if (!runId) return null
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { formatLocalHour, formatRunAge, formatTempRangeF, formatUpdatedAt } from './format.js'
+import { placeClock } from '@weatherteam6/types'
+import { formatLocalHour, formatLocalHourShort, formatRunAge, formatTempRangeF, formatUpdatedAt } from './format.js'
 import { toCssFamilyName } from '../theme/fonts.js'
 
 describe('formatTempRangeF', () => {
@@ -96,6 +97,12 @@ describe('formatLocalHour', () => {
     expect(formatLocalHour(NOON_UTC, 0)).toBe('12 PM')
     // Across the date line, where using the viewer's clock would be a day out.
     expect(formatLocalHour(NOON_UTC, 13 * 3600)).toBe('1 AM')
+    // With the zone, the offset is the one in force that hour: an hour after 14 March 2027 is in daylight time.
+    const chicago = placeClock(-6 * 3600, 'America/Chicago')
+    expect(formatLocalHour(Date.parse('2027-03-13T14:00:00Z'), chicago)).toBe('8 AM')
+    expect(formatLocalHour(Date.parse('2027-03-15T13:00:00Z'), chicago)).toBe('8 AM')
+    expect(formatLocalHourShort(Date.parse('2027-03-15T13:00:00Z'), chicago)).toBe('8a')
+    expect(formatLocalHourShort(Date.parse('2026-11-02T14:00:00Z'), placeClock(-5 * 3600, 'America/Chicago'))).toBe('8a')
   })
 
   it('writes both twelves as 12, never as 0', () => {

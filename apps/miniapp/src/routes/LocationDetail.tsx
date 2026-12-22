@@ -12,7 +12,7 @@ import { recentOf, swipeDirection, swipeOf, switcherOptions, switchState } from 
 import type { CragChoice } from '../components/CragBar.js'
 import { usePreferences } from '../hooks/usePreferences.js'
 import { draftFromPreferences } from '../lib/preferencesForm.js'
-import { detailTabOf, effectiveClimbHours } from '@weatherteam6/types'
+import { detailTabOf, effectiveClimbHours, placeClockOf, placeClockOrNull } from '@weatherteam6/types'
 import { useAlerts, useConditions, useForecast, useRainGauges, useRainNow, useRiverGauges, useSoil, useVisits } from '../hooks/useWeather.js'
 import { useHourly } from '../hooks/useHourly.js'
 import { useNow } from '../hooks/useNow.js'
@@ -109,7 +109,7 @@ export function LocationDetail() {
   // midnight there never calls yesterday today (`lib/asOf.ts`).
   const hourlyData = useMemo(() => hourlyAsOf(hourly.data, now), [hourly.data, now])
   const conditionsData = useMemo(() => conditionsAsOf(conditions.data, now), [conditions.data, now])
-  const today = localToday(now, hourlyData?.utc_offset_seconds ?? conditionsData?.readings?.utc_offset_seconds)
+  const today = localToday(now, placeClockOrNull(hourlyData ?? conditionsData?.readings))
   const forecastData = useMemo(() => forecastAsOf(forecast.data, today), [forecast.data, today])
   const days = hourlyData?.days ?? []
   const stillDrawable =
@@ -125,7 +125,7 @@ export function LocationDetail() {
       ? null
       : scrub !== null && scrub.date === openDate
         ? scrub.ms
-        : defaultReadHour(hourly.data.hours, openDate, hourly.data.utc_offset_seconds, now)
+        : defaultReadHour(hourly.data.hours, openDate, placeClockOf(hourly.data), now)
   const onRead = useCallback(
     (ms: number) => {
       if (openDate !== null) setScrub({ date: openDate, ms })
@@ -410,14 +410,14 @@ export function LocationDetail() {
               location.data.is_climbing_location && hourly.data !== undefined
                 ? {
                     days: hourly.data.readings?.days ?? [],
-                    utcOffsetSeconds: hourly.data.utc_offset_seconds,
+                    utcOffsetSeconds: placeClockOf(hourly.data),
                   }
                 : null,
             hours: hourly.data?.hours ?? [],
             selectedDate: openDate,
             readMs,
             hourReadings: location.data.is_climbing_location ? (hourly.data?.readings?.hours ?? []) : [],
-            utcOffsetSeconds: hourly.data?.utc_offset_seconds ?? null,
+            utcOffsetSeconds: placeClockOrNull(hourly.data),
             nowMs: now,
           })}
           back={{ label: backLabel, onBack: goBack }}

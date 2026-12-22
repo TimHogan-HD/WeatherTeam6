@@ -4,6 +4,9 @@ import {
   type Conditions,
   type ForecastSnapshot,
   type HourlySeries,
+  type UtcOffset,
+  placeClockOf,
+  wallDateAt,
 } from '@weatherteam6/types'
 import { findToday, formatWeekday } from './forecast.js'
 import { formatLocalHour as formatHourUpper } from './format.js'
@@ -16,8 +19,8 @@ import { formatLocalHour as formatHourUpper } from './format.js'
  * The server says which day is today, and that is right when it answers. A
  * phone that slept overnight still holds last night's answer, whose "today" is
  * now yesterday. These move an answer's today **forward only**, to the date on
- * the crag's own clock, which is the answer's own `utc_offset_seconds` applied
- * to this device's instant and never this device's timezone (issue #33). Every
+ * the crag's own clock, which is the answer's own (`placeClockOf`) read at
+ * this device's instant and never this device's timezone (issue #33). Every
  * day the answer carries keeps its own date and figures: what it forecast for
  * the 23rd is still its forecast for the 23rd. A day it never reached is a gap.
  *
@@ -26,9 +29,8 @@ import { formatLocalHour as formatHourUpper } from './format.js'
  */
 
 /** `YYYY-MM-DD` on the location's clock. Null without a readable offset, which leaves the answer as sent. */
-export function localToday(nowMs: number, utcOffsetSeconds: number | null | undefined): string | null {
-  if (utcOffsetSeconds == null || !Number.isFinite(utcOffsetSeconds) || !Number.isFinite(nowMs)) return null
-  return new Date(nowMs + utcOffsetSeconds * 1000).toISOString().slice(0, 10)
+export function localToday(nowMs: number, utcOffsetSeconds: UtcOffset | null | undefined): string | null {
+  return utcOffsetSeconds == null ? null : wallDateAt(nowMs, utcOffsetSeconds)
 }
 
 /** The daily rows from `today` on, with `is_today` on its row. */
@@ -42,7 +44,7 @@ export function forecastAsOf<T extends ForecastSnapshot[] | undefined>(rows: T, 
 /** The hourly series with the days already over taken off the front, so its first day is today again. */
 export function hourlyAsOf<T extends HourlySeries | undefined>(series: T, nowMs: number): T | HourlySeries {
   if (series === undefined) return series
-  const today = localToday(nowMs, series.utc_offset_seconds)
+  const today = localToday(nowMs, placeClockOf(series))
   const first = series.days[0]?.local_date
   if (today === null || first === undefined || first >= today) return series
   return { ...series, days: series.days.filter((d) => d.local_date >= today) }
@@ -56,7 +58,7 @@ export function hourlyAsOf<T extends HourlySeries | undefined>(series: T, nowMs:
 export function conditionsAsOf<T extends Conditions | null | undefined>(conditions: T, nowMs: number): T | Conditions {
   if (conditions == null || conditions.forecast_date === null || conditions.readings === undefined) return conditions
   const { readings } = conditions
-  const today = localToday(nowMs, readings.utc_offset_seconds)
+  const today = localToday(nowMs, placeClockOf(readings))
   if (today === null || conditions.forecast_date >= today) return conditions
   return {
     ...conditions,
@@ -74,7 +76,7 @@ export function isCurrentHour(validAt: string, nowMs: number): boolean {
 /** The hour a reading is for: `7pm`, or `Mon 7pm` once that was an earlier day at the crag (`7 PM` in the `upper` style). Null when unreadable. */
 export function readingTime(
   validAt: string,
-  utcOffsetSeconds: number,
+  utcOffsetSeconds: UtcOffset,
   nowMs: number,
   style: 'compact' | 'upper' = 'compact',
 ): string | null {

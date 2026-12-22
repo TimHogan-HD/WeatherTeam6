@@ -6,7 +6,7 @@ import type {
   HourlyReadings,
   HourlySeries,
 } from '@weatherteam6/types'
-import { precipKindOf } from '@weatherteam6/types'
+import { placeClock, precipKindOf, type UtcOffset } from '@weatherteam6/types'
 import { localDateString } from '../weather/openMeteo.js'
 import { THERMAL_MODEL, buildHourlyReadings, type RainRateNow } from './hourlyReadings.js'
 import { buildSkySeries } from './skySeries.js'
@@ -140,17 +140,13 @@ export function hrrrThrough(models: readonly ModelRun[]): Date | null {
  * The local calendar dates the window covers: the location's today, then the next
  * `WINDOW_DAYS - 1`.
  *
- * Derived by walking UTC days forward from the local midnight of today rather than by
- * string arithmetic on `YYYY-MM-DD`, so month and year rollover come from `Date` instead
- * of from hand-written modulo.
+ * Steps the calendar date itself, in UTC where every day is 24 hours. Stepping the
+ * instant would skip or repeat a date near midnight in a week the clocks change.
  */
-export function windowDates(now: Date, utcOffsetSeconds: number, days = WINDOW_DAYS): string[] {
-  const out: string[] = []
+export function windowDates(now: Date, utcOffsetSeconds: UtcOffset, days = WINDOW_DAYS): string[] {
+  const today = Date.parse(`${localDateString(now, utcOffsetSeconds)}T00:00:00Z`)
   const DAY_MS = 24 * 60 * 60 * 1000
-  for (let i = 0; i < days; i++) {
-    out.push(localDateString(new Date(now.getTime() + i * DAY_MS), utcOffsetSeconds))
-  }
-  return out
+  return Array.from({ length: days }, (_, i) => new Date(today + i * DAY_MS).toISOString().slice(0, 10))
 }
 
 /**
@@ -288,17 +284,15 @@ export type BuildInput = {
 export function buildHourlySeries(input: BuildInput): HourlySeries {
   const { locationId, deterministic, ensemble, allModels, now } = input
 
-  // Bucket by the deterministic batch's offset when there *is* one, and fall back to the
+  // Bucket by the deterministic batch's clock when there *is* one, and fall back to the
   // ensemble's only when no model was stored at all.
   //
   // Keyed on `models.length`, not on the offset being truthy: `loadStoredDeterministic`
   // returns 0 for "no rows", and 0 is also the real offset of every location on UTC —
   // Iceland, Ghana, Britain in winter. A `||` here would silently take the ensemble's
   // offset for those, which is the same class of defect as a null rendering as a value.
-  const offset =
-    deterministic.models.length > 0
-      ? deterministic.utc_offset_seconds
-      : ensemble.utc_offset_seconds
+  const { utc_offset_seconds, time_zone } = deterministic.models.length > 0 ? deterministic : ensemble
+  const offset = placeClock(utc_offset_seconds, time_zone)
 
   const chosen = selectModelByCoverage(deterministic.models)
   const dates = windowDates(now, offset)
@@ -371,7 +365,8 @@ export function buildHourlySeries(input: BuildInput): HourlySeries {
 
   const series: HourlySeries = {
     location_id: locationId,
-    utc_offset_seconds: offset,
+    utc_offset_seconds,
+    time_zone,
     fetched_at: olderFetch(deterministic.fetched_at, ensemble.fetched_at)?.toISOString() ?? null,
     checked_at: olderFetch(deterministic.checked_at, ensemble.checked_at)?.toISOString() ?? null,
     model: chosen?.model ?? null,

@@ -5,6 +5,7 @@ import {
   type Location,
   type ReadingsSummary,
   type RockLevel,
+  placeClockOf,
 } from '@weatherteam6/types'
 import type { ToneName } from '../theme/styles.js'
 
@@ -33,7 +34,7 @@ export function cardSummary(conditions: Conditions | null | undefined): Readings
   return summarizeReadings({
     reading: readings.now,
     window: readings.today?.window ?? null,
-    utcOffsetSeconds: readings.utc_offset_seconds,
+    utcOffsetSeconds: placeClockOf(readings),
     unavailableReason: readings.unavailable_reason,
   })
 }

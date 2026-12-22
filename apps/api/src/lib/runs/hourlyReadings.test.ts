@@ -73,6 +73,7 @@ function deterministic(models: ModelRun[]): DeterministicRuns {
     models,
     unavailable_models: [],
     utc_offset_seconds: OFFSET,
+    time_zone: null,
     fetched_at: NOW,
     checked_at: NOW,
   }

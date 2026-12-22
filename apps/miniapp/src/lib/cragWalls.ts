@@ -13,6 +13,7 @@ import {
   type SunWalls,
   type Wall,
   type WallKey,
+  type UtcOffset,
 } from '@weatherteam6/types'
 import { sunWallRows, type SunWallRow } from './sunOnWall.js'
 
@@ -103,7 +104,7 @@ export function sunOnDay(wall: CragWall, data: SunWalls | null, ymd: string): Su
 export function dampOnDay(
   readings: { hours: readonly HourlyReading[] } | null | undefined,
   ymd: string,
-  utcOffsetSeconds: number | null,
+  utcOffsetSeconds: UtcOffset | null,
   climb: ClimbHours,
 ): DampDay | null {
   if (readings == null || utcOffsetSeconds === null) return null

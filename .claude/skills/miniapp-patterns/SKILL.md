@@ -138,7 +138,8 @@ renders wrong-but-plausible if broken:
   missing one withholds the pill rather than calling it rain. A date the response skipped is
   `totalMm: null`, drawn as an empty well, never a dry stub. The tab's own source line is
   `recentPrecipSource`; the Sources footer's entry is `RECENT_PRECIP_SOURCE_LABEL`.
-- **An hourly axis reads the location's clock, from `utc_offset_seconds`.** The four labels
+- **An hourly axis reads the location's clock, from `placeClockOf(response)`**, never by adding
+  `utc_offset_seconds`: that is one offset, wrong past a clock change. The four labels
   are the same strings either way, so only their *positions* move — a chart on the viewer's
   clock prints a correct-looking axis against the wrong hours. Issue #33's shape exactly.
 - **A legend swatch is drawn the way its mark is drawn.** The keys briefly pointed at

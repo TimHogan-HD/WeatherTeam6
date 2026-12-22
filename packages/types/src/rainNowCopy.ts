@@ -1,4 +1,5 @@
 import { hour12, meridiem } from './clock.js'
+import { wallTimeAt, type UtcOffset } from './placeClock.js'
 import { SCORE_MODEL_FACTS } from './readingsCopy.js'
 import { FALLING_NOW, type PrecipKind } from './precipKind.js'
 
@@ -41,10 +42,9 @@ export function formatRainRate(rateMmH: number): string {
 }
 
 /** The frame's time at the place: `4:18pm`. */
-export function formatRadarTime(validAt: string, utcOffsetSeconds: number): string | null {
-  const t = Date.parse(validAt)
-  if (!Number.isFinite(t) || !Number.isFinite(utcOffsetSeconds)) return null
-  const local = new Date(t + utcOffsetSeconds * 1000)
+export function formatRadarTime(validAt: string, utcOffsetSeconds: UtcOffset): string | null {
+  const local = wallTimeAt(Date.parse(validAt), utcOffsetSeconds)
+  if (local === null) return null
   const h24 = local.getUTCHours()
   return `${hour12(h24)}:${String(local.getUTCMinutes()).padStart(2, '0')}${meridiem(h24, 'compact')}`
 }
@@ -53,7 +53,7 @@ export type RainNowInput = {
   rateMmH: number | null
   validAt: string
   /** The place's offset; null leaves the radar time off rather than guessing a zone. */
-  utcOffsetSeconds: number | null
+  utcOffsetSeconds: UtcOffset | null
   /**
    * What is falling, by the models' medians for the hour (`HourlyReading.precip_kind`):
    * radar's rate carries no type. Absent or null says rain, as the pill always did.

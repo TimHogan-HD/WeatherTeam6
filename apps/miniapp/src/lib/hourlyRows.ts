@@ -7,6 +7,7 @@ import {
   type HourlyReading,
   type HourlySeries,
   type SkyCondition,
+  placeClockOf,
 } from '@weatherteam6/types'
 import { HOUR_MS } from '../components/charts/hourlySeries.js'
 import { dryHours } from './hourlyDay.js'
@@ -129,7 +130,7 @@ export function hourRows(
     return summarizeReadings({
       reading,
       window: null,
-      utcOffsetSeconds: series.utc_offset_seconds,
+      utcOffsetSeconds: placeClockOf(series),
       unavailableReason: series.readings?.unavailable_reason ?? null,
     }).score
   }
@@ -187,7 +188,7 @@ export function hourRows(
     const summary = summarizeReadings({
       reading: day?.best ?? null,
       window: day?.window ?? null,
-      utcOffsetSeconds: series.utc_offset_seconds,
+      utcOffsetSeconds: placeClockOf(series),
       unavailableReason: series.readings?.unavailable_reason ?? null,
     })
     const w = day?.window ?? null

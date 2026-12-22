@@ -7,6 +7,8 @@ import {
   type ReadingsDay,
   type ScoreLimit,
   type StripMark,
+  type UtcOffset,
+  wallHourAt,
 } from '@weatherteam6/types'
 
 /**
@@ -46,10 +48,8 @@ const WORD: Record<Exclude<ScoreLimit, 'wet_rock'>, DayReason> = {
 }
 
 /** The day's hour on the location's clock, 0-23, or null. */
-function localHourOf(validAt: string, utcOffsetSeconds: number): number | null {
-  const t = Date.parse(validAt)
-  if (!Number.isFinite(t) || !Number.isFinite(utcOffsetSeconds)) return null
-  return new Date(t + utcOffsetSeconds * 1000).getUTCHours()
+function localHourOf(validAt: string, utcOffsetSeconds: UtcOffset): number | null {
+  return wallHourAt(Date.parse(validAt), utcOffsetSeconds)
 }
 
 /** `Morning`, `Afternoon`, `Evening`, or null when the hours span more than one. */
@@ -60,7 +60,7 @@ function partOfDay(hours: readonly number[]): string | null {
   return null
 }
 
-type Ctx = { day: ReadingsDay; marks: readonly StripMark[]; hours: readonly HourlySample[]; climb: ClimbHours; utcOffsetSeconds: number }
+type Ctx = { day: ReadingsDay; marks: readonly StripMark[]; hours: readonly HourlySample[]; climb: ClimbHours; utcOffsetSeconds: UtcOffset }
 
 /** Snow or a mix in the hour starting at local `hour`, by the stamp at its end (`weather.md`). Unknown reads as rain. */
 function frozenAt(ctx: Ctx, hour: number): boolean {
@@ -93,7 +93,7 @@ export function dayLowReason(input: {
   /** The hourly run's hours, for whether a wet hour's precipitation is snow (`precip_kind`). */
   hours: readonly HourlySample[]
   climbHours?: ClimbHours | undefined
-  utcOffsetSeconds: number
+  utcOffsetSeconds: UtcOffset
 }): DayReason | null {
   const { score, day, marks, hours, utcOffsetSeconds } = input
   const climb = input.climbHours ?? CLIMB_HOURS_DEFAULT
