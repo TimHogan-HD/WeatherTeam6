@@ -104,27 +104,6 @@ export function formatLocalHour(t: number, utcOffsetSeconds: number): string | n
 }
 
 /**
- * The same hour as a 24-hour clock, `13:00` — the hero's "Conditions now"
- * stamp, where the reading is a time rather than a tick. Same rules: the
- * location's offset, and `null` rather than `NaN:00`.
- */
-export function formatLocalClock(t: number, utcOffsetSeconds: number): string | null {
-  if (!Number.isFinite(t) || !Number.isFinite(utcOffsetSeconds)) return null
-  const shifted = new Date(t + utcOffsetSeconds * 1000)
-  const hh = String(shifted.getUTCHours()).padStart(2, '0')
-  const mm = String(shifted.getUTCMinutes()).padStart(2, '0')
-  return `${hh}:${mm}`
-}
-
-/**
- * The hour alone on a 24-hour clock, `06` — the v2 Hourly tab's axis ticks,
- * set in the label face. Same rules as `formatLocalClock`.
- */
-export function formatLocalHour24(t: number, utcOffsetSeconds: number): string | null {
-  return formatLocalClock(t, utcOffsetSeconds)?.slice(0, 2) ?? null
-}
-
-/**
  * The same hour, compact enough for an axis tick: `12a`, `6a`, `12p`, `11p`.
  *
  * Four of these fit across a 24-hour chart at 375px where `12 AM` crowds. The

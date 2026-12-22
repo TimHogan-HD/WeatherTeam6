@@ -25,8 +25,8 @@ Version: v1 · Date: 2026-06-11 · Client-agnostic.
 All visual values come from `packages/design/src/tokens.ts`. **Never hardcode a colour, font
 size, spacing value, or border radius anywhere in the codebase.**
 
-In the web client this is not a direct import for every token: `colors`, `uvScale`, `units`,
-`spacing` and `radius` come straight from `@weatherteam6/design/tokens`, while `type`,
+In the web client this is not a direct import for every token: `colors`, `spacing`
+and `radius` come straight from `@weatherteam6/design/tokens`, while `type`,
 `shadow` and `layout` are React Native shaped and must come through
 `apps/miniapp/src/theme/tokens.css.ts`. The adapter **derives** every value from an import
 and never restates a literal. See the `miniapp-patterns` skill.
@@ -50,8 +50,8 @@ and never restates a literal. See the `miniapp-patterns` skill.
 - On lime fills: text colour must be `colors.onGood` (`#0d1117`)
 
 The conditions colours are **semantic, not decorative**: `good` lime, `fair` amber and
-`poor` red carry meaning, and they are not available for data marks. Data ramps are named
-scales in `packages/design` — `tempScale`, `windScale`, `chanceScale`, `uvScale`.
+`poor` red carry meaning, and they are not available for data marks. A data ramp is a
+named scale in `packages/design`.
 
 ## Layout constants
 
@@ -82,8 +82,8 @@ Two rules the client added that belong here now:
   `Score: 100`. (No `Friction` word since 2026-10-05; its causes are in Score breakdown.) A fluent sentence claims a confidence an estimate has not earned.
 - **Write like a weather app** (owner, 2026-10-02). Standard weather words over coined
   labels ("Last rain", not "Last real rain"; "Range", not "8 in 10 runs"; "Score breakdown",
-  not "Held back by"). A caveat is said **once** — in the Measurements disclosure and on How
-  the score works — not repeated on every card ("estimated, not measured", "not a gauge").
+  not "Held back by"). A caveat is said **once**, on How the score works,
+  not repeated on every card ("estimated, not measured", "not a gauge").
   A rule is defined once, where it is explained, never re-explained inline ("each hour under
   0.02 in, so they don't count"). Error and empty states are one short sentence, no em-dash
   aside. The rock guide is exempt: its prose was reviewed rock by rock.
@@ -140,7 +140,7 @@ only tool. What still holds:
   Construct's `tab-bar` spring (2026-12-10, which replaced the sliding pill); the press,
   which dims at once so a tap shows before a slow screen arrives and shrinks to 97% over
   160 ms; the location tabs' underline and the Hourly day strip's underline sliding to the
-  choice; Measurements growing open; a score that a new run changes rolling to its new
+  choice; a score that a new run changes rolling to its new
   value with "was 64" beside it; pull-to-refresh on the list and a location's forecast tabs, which says how fresh the
   scores are; the smooth scroll-to-top on the lit tab; `FadeIn` on a card's late weather —
   are the current motion, not exceptions and not fixed. Any of them can be proposed

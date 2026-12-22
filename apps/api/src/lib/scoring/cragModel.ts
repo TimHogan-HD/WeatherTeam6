@@ -287,8 +287,9 @@ export function frictionFactorA(
   airTempC: number | null,
   dewPointC: number | null,
   range: TempRangeC = DEFAULT_RANGE,
+  sunWarmingC: number | null = 0,
 ): number | null {
-  const p = frictionPenaltiesA(airTempC, dewPointC, range)
+  const p = frictionPenaltiesA(airTempC, dewPointC, range, sunWarmingC)
   return p === null ? null : p.heat * p.humidity * p.cold
 }
 
@@ -754,7 +755,7 @@ function finish(
   // withheld the score while condensation was scored, and they still do:
   // removing a factor must not start scoring hours nobody could read (#34).
   const fp = margin === null ? null : frictionPenaltiesA(air, dew, range, sunWarming)
-  const friction = fp === null ? null : fp.heat * fp.humidity * fp.cold
+  const friction = fp === null ? null : frictionFactorA(air, dew, range, sunWarming)
   const snow = snowFactorA(weather.snow_depth_m)
   // Rain on rock that breaks when wet zeroes the hour, not only its word
   // (owner, 2026-12-12: Sandstone read 62 and Wet under 5 mm/h of radar rain).
@@ -833,4 +834,3 @@ export function dayRepresentative<H extends HourlyConditions>(
   }
   return best
 }
-

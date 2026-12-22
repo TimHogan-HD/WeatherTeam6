@@ -460,7 +460,7 @@ export function hourCovering<T extends { startMs: number }>(cols: readonly T[], 
  * and absent rather than guessed (defect class 3): the air model `/hourly`
  * chose for the hour covering `now` (over the US `gfs_seamless` is HRRR for
  * its first days, #473), and the drying clock's rain models by name, since
- * Dryness rests on them (`dryingRainMechanism`'s rule). Radar is named only
+ * Dryness rests on them. Radar is named only
  * when the response says it decided an hour (`rain_radar`, 2026-11-02).
  * The one implementation for a crag's source line and a city's Right now.
  */

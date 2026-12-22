@@ -57,7 +57,7 @@ seen them.
   fetches).
 - **A client reads an absent column as a gap.** API and client deploy separately, and
   `undefined` passes every `=== null` guard. Normalise with `?? null` where a response becomes
-  marks (`hourlySeries.ts`, `toDatum`).
+  marks. The Overview's line does not yet (`chartWindow`, `lib/overview.ts`).
 
 ## Operator scripts
 

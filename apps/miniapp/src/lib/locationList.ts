@@ -1,11 +1,8 @@
 import {
-  DRYNESS_LABEL,
   SCORE_BANDS,
   summarizeReadings,
   type Conditions,
-  type HourlyReading,
   type Location,
-  type ReadingField,
   type ReadingsSummary,
   type RockLevel,
 } from '@weatherteam6/types'
@@ -45,18 +42,6 @@ export function cardSummary(conditions: Conditions | null | undefined): Readings
 export type Tone = ToneName
 
 export const ROCK_TONE: Record<RockLevel, Tone> = { dry: 'good', drying: 'fair', wet: 'poor' }
-
-/**
- * The tone for one of `summary.readings`, from the level it was worded from.
- *
- * Keyed on the shared label constants, so a field this does not recognise gets
- * `null` — drawn neutral — rather than borrowing another reading's colour.
- */
-export function readingTone(field: ReadingField, reading: HourlyReading | null): Tone | null {
-  if (reading === null) return null
-  if (field.label === DRYNESS_LABEL && reading.rock !== null) return ROCK_TONE[reading.rock.level]
-  return null
-}
 
 /**
  * The tone for a score, on the same `SCORE_BANDS` rungs `scoreColor` uses for

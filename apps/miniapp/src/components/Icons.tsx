@@ -15,7 +15,6 @@ import {
   IconCurrentLocation,
   IconDroplet,
   IconDropletFilled,
-  IconHelpCircle,
   IconPlayerPause,
   IconPlayerPlay,
   IconMapPin,
@@ -24,14 +23,11 @@ import {
   IconMountainFilled,
   IconMoon,
   IconPlus,
-  IconRipple,
   IconStack2,
   IconSun,
   IconSunFilled,
-  IconTemperature,
   IconUser,
   IconUserFilled,
-  IconWind,
   IconX,
 } from '@tabler/icons-react'
 import { bottomNav, colors, colorsV2, motion } from '@weatherteam6/design/tokens'
@@ -63,16 +59,6 @@ function props(color: string | undefined) {
   return { size: SIZE, stroke: 1.75, color: color ?? colors.txt4, 'aria-hidden': true }
 }
 
-export const TemperatureIcon = ({ color }: IconProps) => <IconTemperature {...props(color)} />
-export const WindIcon = ({ color }: IconProps) => <IconWind {...props(color)} />
-export const DropletIcon = ({ color }: IconProps) => <IconDroplet {...props(color)} />
-
-/**
- * Humidity, in v2. v2 gives rain the droplet and humidity its own glyph, where
- * the first design used the droplet for humidity and had no rain figure on the
- * card. Same package, same size and stroke as the three above.
- */
-export const HumidityIcon = ({ color }: IconProps) => <IconRipple {...props(color)} />
 
 /** The list's Add button, in v2. */
 export const PlusIcon = ({ color }: IconProps) => <IconPlus {...props(color)} size={16} stroke={2.25} />
@@ -98,7 +84,7 @@ export const ChevronLeftIcon = ({ color }: IconProps) => (
 )
 
 /**
- * The measurements disclosure's affordance. Label-sized, like the first four,
+ * A disclosure's affordance (the Sources footer). Label-sized, like the first four,
  * because it sits beside a `type.label` word rather than standing alone.
  *
  * **Turned rather than swapped for a second icon**: two states of one glyph,
@@ -114,9 +100,6 @@ export const ChevronDownIcon = ({ color, open }: IconProps & { open: boolean }) 
     }}
   />
 )
-
-/** The Precip tab's caveat, from the Figma frame's `circle-help`. 14px, the frame's size. */
-export const HelpIcon = ({ color }: IconProps) => <IconHelpCircle {...props(color)} size={14} />
 
 /** The Crag tab's section glyphs: rain, sun, the fun fact, and the do/don't marks. 16px — they head a line rather than sit inside one. */
 export const RainIcon = ({ color }: IconProps) => <IconCloudRain {...props(color)} size={16} />

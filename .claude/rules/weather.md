@@ -89,7 +89,7 @@ Upstream fetches, ensemble statistics, and how runs are stored, read and pruned.
   "Current location" and no elevation. A known crag's name beats the town's. A phone's
   altitude is never used as elevation.
 - **A stored run belongs to a place, not a location row.** `weather_runs.point_key` is
-  `pointKeyForPlace` (`lib/runs/pointKey.ts`, the only spelling); `collectWeatherRuns` fetches
+  `pointKeyForPlace` (`lib/runs/pointKey.ts`, the only spelling); `startCollection` fetches
   each distinct place once. No `location_id` on `weather_runs`, so `deleteLocationCascade`
   does not touch runs.
 - **`collect-runs` stores trailing hours for `THERMAL_MODEL` only**, and so does a panel

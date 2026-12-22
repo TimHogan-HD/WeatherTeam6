@@ -984,7 +984,7 @@ carries no [R] markers at all, so this is the whole re-check.
 | `locations.cliff_angle`: 90° flat, 0° vertical, overhang inexpressible | §1 | **Holds.** `schema.ts:98`, `numeric('cliff_angle')`, nullable |
 | The default is `45` | §1.3 | **Holds**, and here is the line: `liveForecast.ts:177`, `cliffAngle: parseNum(location.cliff_angle, 45)`. It is a fallback in the live path, **not** a schema default — worth knowing, because a schema default would show up in the database and this one never does |
 | Two angle models with opposite sign conventions | §4.3 | **Holds.** `walls.angle_deg` (integer, notNull) and `walls.angle_band` (text, notNull) both still exist alongside `cliff_angle` |
-| `TEMP_BAND_C = { min: 0, idealMin: 10, idealMax: 22, max: 35 }` | §9 | **Holds exactly.** It has *moved* — it is now `packages/types/src/scoreComponents.ts`, imported by `conditionsScore.ts`, with a comment saying it is shared so both readers move together. The values are unchanged |
+| `TEMP_BAND_C = { min: 0, idealMin: 10, idealMax: 22, max: 35 }` | §9 | **Holds exactly.** It has *moved* — it is now `packages/types/src/scoreComponents.ts`, imported by `conditionsScore.ts`, with a comment saying it is shared so both readers move together. The values are unchanged. Deleted 2026-12-22: nothing read it |
 | `dewpoint_c` on both tables, read by no scorer | §10, §15 | **Holds.** `schema.ts:152` (`forecast_snapshots`) and `:458` (`weather_ensemble_hours`); `grep dewpoint apps/api/src/lib/scoring/` still returns exactly one hit, `liveForecast.test.ts:45`, a fixture |
 | Three flat tables, no route level | §12 | **Holds.** `locations`, `crags`, `walls` |
 | `cliff_angle` has no writer | §4.4 | **Holds, and is sharper than stated** — see below |

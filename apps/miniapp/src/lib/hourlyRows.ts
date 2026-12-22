@@ -44,7 +44,7 @@ export type HourRow = {
   /** Ensemble p10 and p90, mph: the wind chart's likely range. */
   windLowMph: number | null
   windHighMph: number | null
-  /** The deterministic gust, never below the median it sits over (`gustSeries`), mph. */
+  /** The deterministic gust, never below the median it sits over, mph. */
   gustMph: number | null
   /** Where the wind blows from, degrees. Deterministic. */
   windFromDeg: number | null

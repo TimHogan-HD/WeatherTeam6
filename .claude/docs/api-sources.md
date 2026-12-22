@@ -98,8 +98,8 @@ built: `https://air-quality-api.open-meteo.com/v1/air-quality`, variables `us_aq
 US AQI 0-50 Good, 51-100 Moderate, 101-150 Unhealthy for Sensitive Groups.
 
 ## IEM ASOS (Current Observations)
-**Not called** (checked 2026-11-03): `fetchCurrentObs` in `lib/weather/iemAsos.ts` has no
-caller. The notes below stand for whoever revives it.
+**Not called.** The client (`lib/weather/iemAsos.ts`, never used) was deleted on 2026-12-22;
+git history has it. The notes below stand for whoever revives it.
 - **Endpoint:** `https://mesonet.agron.iastate.edu/json/current.py?station={ID}&network={NETWORK}`
 - **Staleness check:** Reject obs older than 90 minutes. Field: `utc_valid`
 - **Station IDs matter:** Use `KMSN` not `MSN`. Always K-prefix for US ASOS.
