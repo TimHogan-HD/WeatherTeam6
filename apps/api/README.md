@@ -67,6 +67,11 @@ fails then; delete the later-merged branch's migration and generate it again on 
 so check the result at once. A session has no Neon API key to take a snapshot; keep a migration
 additive (new nullable or defaulted columns, relaxed checks) so a bad one is fixed forward.
 
+**Dropping a column takes two releases.** `select()` names every column in `schema.ts`, so the live
+API fails on each read of a table that lost one. First release code whose `schema.ts` no longer has
+the column, without generating a migration; then generate and apply the drop. Until that second step,
+anyone else's `db:generate` picks the drop up, so do the two back to back.
+
 **`DELETE` does not free space.** `TRUNCATE` reclaims it; `VACUUM FULL` needs as much free space
 as the table and cannot run at the cap.
 
