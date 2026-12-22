@@ -169,6 +169,44 @@ function isRecursiveForceRemove(cmd) {
   return false
 }
 
+/**
+ * An environment file in any directory: `.env`, `.env.local`, `apps/api/.env`.
+ * `.env.example` holds key names only and is the one that may be written.
+ */
+const ENV_NAME = String.raw`\.env(?!\.example(?![\w.-]))(?:\.[\w-]+)*(?![\w-])`
+const ENV_PATH = new RegExp(`(^|/)${ENV_NAME}$`, 'i')
+/** The same as a word on a command line, any part of it quoted: `"$PWD/.env"`. */
+const ENV_WORD = String.raw`(?:"(?:[^"]*[\\/])?${ENV_NAME}"|'(?:[^']*[\\/])?${ENV_NAME}'|(?:(?:"[^"]*"|'[^']*'|[^\s"'|;&<>()])*[\\/])?${ENV_NAME})`
+
+/**
+ * True when a Bash command writes an environment file: a redirect or `tee` into
+ * one, or a copy, move, link or `touch` that leaves one behind. Until
+ * 2026-12-22 only a bare `.env` right after `>` or `tee` was caught, so
+ * `> apps/api/.env`, `tee -a .env` and `cp .env.example .env` all passed.
+ */
+function writesEnvFile(cmd) {
+  if (new RegExp(`(?:>>?|>\\|)\\s*${ENV_WORD}`, 'i').test(cmd)) return true
+  for (const segment of String(cmd).split(/&&|\|\||[;\n|]/)) {
+    if (new RegExp(`\\b(?:tee|touch)\\s(?:.*\\s)?${ENV_WORD}(?=\\s|$|\\))`, 'i').test(segment)) return true
+    // The destination is the last word; reading or copying from one is allowed.
+    if (new RegExp(`\\b(?:cp|mv|ln|install)\\s.*\\s${ENV_WORD}\\s*\\)?\\s*$`, 'i').test(segment)) return true
+  }
+  return false
+}
+
+/** The PowerShell equivalents, by cmdlet and alias. */
+function powerShellWritesEnvFile(cmd) {
+  if (writesEnvFile(cmd)) return true
+  for (const segment of String(cmd).split(/&&|\|\||[;\n|]/)) {
+    const writer = '(?:Set-Content|Add-Content|Out-File|New-Item|sc|ac|ni|Tee-Object)'
+    if (new RegExp(`(?<![\\w-])${writer}\\s(?:.*\\s)?${ENV_WORD}(?=\\s|$|\\))`, 'i').test(segment)) return true
+    const copier = '(?:Copy-Item|Move-Item|cpi|copy|mi|move)'
+    if (new RegExp(`(?<![\\w-])${copier}\\s.*\\s(?:-Destination\\s+${ENV_WORD}(?=\\s|$)|${ENV_WORD}\\s*$)`, 'i').test(segment))
+      return true
+  }
+  return false
+}
+
 const raw = await readStdin()
 
 let input
@@ -193,9 +231,10 @@ const filePath = normalisePath(toolInput.file_path ?? toolInput.path ?? '')
  * 1. drizzle-kit push, in any form.
  *    It skips migration files and can drop columns. Always generate + migrate.
  *    Matched narrowly: a bare /drizzle.*push/ also matches a legitimate
- *    `drizzle-kit generate && git push`.
+ *    `drizzle-kit generate && git push`. A version (`drizzle-kit@latest`) and
+ *    flags before the subcommand are allowed for.
  * ---------------------------------------------------------------- */
-if (/\bdrizzle-kit\s+push\b/i.test(command) || /\bdb:push\b/i.test(command)) {
+if (/\bdrizzle-kit(?:@[^\s'"]+)?['"]?(?:\s+--?[\w-]+(?:=\S+|\s+(?!push\b)[^\s;&|-]\S*)?)*\s+push\b/i.test(command) || /\bdb:push\b/i.test(command)) {
   block(
     'drizzle-kit push skips migration files and risks data loss. ' +
       "Use 'npm run db:generate' then 'npm run db:migrate' instead.",
@@ -237,11 +276,7 @@ if (tool === 'PowerShell') {
   if (/\btruncate\b[\s\S]*\bcascade\b/i.test(command)) {
     block('TRUNCATE ... CASCADE requires explicit user confirmation before running.')
   }
-  if (
-    /(>>?|\b(Set-Content|Add-Content|Out-File|sc|ac|tee|Tee-Object)\b[^;|\n]*?)\s*['"]?(\.[\\/])?\.env(?![\w.])/i.test(
-      command,
-    )
-  ) {
+  if (powerShellWritesEnvFile(command)) {
     block(
       'Do not create or write .env — use .env.example for key names and set real ' +
         'values in the shell or the Vercel dashboard.',
@@ -259,8 +294,8 @@ if (tool === 'Bash') {
   if (/\btruncate\b[\s\S]*\bcascade\b/i.test(command)) {
     block('TRUNCATE ... CASCADE requires explicit user confirmation before running.')
   }
-  // Writing real secrets into .env via a shell redirect. `.env.example` is fine.
-  if (/(>>?|\btee\b)\s*['"]?(\.\/)?\.env(?!\.example)\b/.test(command)) {
+  // Writing real secrets into .env from the shell. `.env.example` is fine.
+  if (writesEnvFile(command)) {
     block(
       'Do not create or write .env — use .env.example for key names and set real ' +
         'values in the shell or the Vercel dashboard.',
@@ -272,7 +307,7 @@ if (tool === 'Bash') {
  * 3. Writes to .env through the file tools.
  * ---------------------------------------------------------------- */
 if (tool === 'Write' || tool === 'Edit' || tool === 'NotebookEdit') {
-  if (/(^|\/)\.env$/.test(filePath)) {
+  if (ENV_PATH.test(filePath)) {
     block(
       'Do not write to .env — use .env.example for key names and set real values ' +
         'in the shell or the Vercel dashboard.',

@@ -24,7 +24,7 @@
     "build": "tsc",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
-    "lint": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
     "test": "echo 'no tests' && exit 0"
   },
   "devDependencies": {
