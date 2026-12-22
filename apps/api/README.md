@@ -151,6 +151,12 @@ ended on Open-Meteo's per-minute limit in 19 of 21 hours, and of 3, none. Raise 
 against a day of replies with `rateLimited.ensemble` at 0. Two runs reach 16 places an hour; past
 that, add a run rather than raise the cap, and count its wake-ups first (above).
 
+**At most four requests are open at one Open-Meteo host at a time** (`OPEN_METEO_SLOTS`,
+2026-12-22); the rest wait their turn. Sent all at once, 8 and 13 of 26 forecast requests ended
+on "Too many concurrent requests" in two runs that day. `rateLimited` still counts what is
+refused: the limit is per address, which a second instance or another Vercel customer can share.
+The `err` on the log line says which limit it was.
+
 **`check-alerts` followed** (2026-12-15). One slow NWS point held a run to 29.8 s, and
 cron-job.org reported six of seven calls failed that evening while every location was stamped.
 Its reply counts `locations` and `checked`, and names the locations NWS gave no answer for
