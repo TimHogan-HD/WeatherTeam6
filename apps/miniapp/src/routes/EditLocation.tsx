@@ -36,7 +36,7 @@ export function EditLocation() {
       <div style={{ ...stack(spacing.listGapLg), paddingTop: `${spacing.sectionTop}px` }}>
         {location.isPending ? (
           <Skeleton height={spacing.sectionGap * 8} />
-        ) : location.isError || location.data === undefined ? (
+        ) : location.isLoadingError || location.data === undefined ? (
           <InlineError message="Couldn't load this location." onRetry={() => void location.refetch()} />
         ) : !location.data.is_climbing_location ? (
           // The API refuses rock facts here (409); say why rather than offer a form.

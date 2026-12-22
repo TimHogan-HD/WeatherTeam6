@@ -41,7 +41,7 @@ export function useSetupPreview(draft: SettingsDraft): {
   const settled = sameHours(asked, draft)
   return {
     data: settled && query.data !== undefined ? query.data : null,
-    isError: settled && query.isError,
+    isError: settled && query.isLoadingError,
     retry: () => void query.refetch(),
   }
 }

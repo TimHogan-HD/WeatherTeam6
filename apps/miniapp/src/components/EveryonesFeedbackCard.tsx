@@ -37,7 +37,7 @@ function EveryonesFeedback() {
         </p>
       </div>
 
-      {list.isPending ? null : list.isError ? (
+      {list.isPending ? null : list.isLoadingError ? (
         <InlineError message="Couldn’t load the feedback." onRetry={() => void list.refetch()} />
       ) : (
         <ul style={{ ...stack(spacing.listGapLg), listStyle: 'none', margin: 0, padding: 0 }}>
