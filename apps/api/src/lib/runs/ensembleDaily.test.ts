@@ -99,8 +99,15 @@ describe('getEnsembleDaily', () => {
     expect(daily.days[0]?.temp_c_max).toBe(99)
   })
 
-  it('fetches past a stored day with a gap in it, rather than scoring the gap', async () => {
+  it('serves a stored day whose figure no member reported as the gap it is', async () => {
     storedRows = [storedRow([day('2026-09-29', { precip_mm_p50: null })])]
+    const daily = await getEnsembleDaily(POINT, NOW)
+    expect(fetchEnsembleRun).not.toHaveBeenCalled()
+    expect(daily.days[0]?.precip_mm_p50).toBeNull()
+  })
+
+  it('fetches past a stored day with a figure missing from the row', async () => {
+    storedRows = [storedRow([day('2026-09-29', { precip_mm_p50: undefined })])]
     await getEnsembleDaily(POINT, NOW)
     expect(fetchEnsembleRun).toHaveBeenCalledTimes(1)
   })
@@ -162,7 +169,6 @@ describe('parseStoredDaily', () => {
   })
 
   it.each([
-    ['a null figure', { ...ok, days: [day('2026-09-29', { temp_c_max: null })] }],
     ['a missing figure', { ...ok, days: [day('2026-09-29', { humidity_pct: undefined })] }],
     ['a non-finite figure', { ...ok, days: [day('2026-09-29', { wind_kmh_max: Number.NaN })] }],
     ['a figure stored as text', { ...ok, days: [day('2026-09-29', { temp_c_min: '9.5' })] }],
@@ -172,6 +178,11 @@ describe('parseStoredDaily', () => {
     ['nothing stored', null],
   ])('rejects %s', (_label, value) => {
     expect(parseStoredDaily(value)).toBeNull()
+  })
+
+  it('keeps a null figure as null', () => {
+    const gap = { ...ok, days: [day('2026-09-29', { temp_c_max: null })] }
+    expect(parseStoredDaily(gap)).toEqual(gap)
   })
 
   it('carries the rewet chance a run stored', () => {

@@ -178,7 +178,16 @@ Every factor withholds rather than degrades (issues #21, #32, #34):
 
 - An hour whose rain was not measured is null, **and so is every hour after it** until a full
   `MAX_HOURS` of drying has run.
+- An hour missing from the run is put back as a gap (`withGaps`), so its rain is unknown, not
+  skipped (audit S2-02).
+- **Fewer than `MIN_RAIN_MODELS` (3) rain models answered, so the run has no median** (owner,
+  2026-12-22): the clock reads GFS's own rain corrected by radar (`loneModelRain`). Radar only
+  adds rain here, never removes it; a past hour radar has no value for is a gap; hours newer
+  than radar's newest read GFS alone. No radar, or none in the last `RADAR_MAX_LAG_MS` (4 h),
+  scores nothing: `model_unavailable`. **That is always so outside the US.** Raise-only and the
+  4 h are judgement calls; nothing has measured them.
 - A series too short for `T_mass` scores nothing: `unavailable_reason: insufficient_history`.
+  Only a short series says so, since that reason promises the score fills in by itself.
 - `THERMAL_MODEL` did not answer: `model_unavailable`. Never another model's numbers.
 - A non-climbing location is never scored: `not_a_climbing_location`. The route decides this
   by not passing `scoring`; the model itself does not check the flag.

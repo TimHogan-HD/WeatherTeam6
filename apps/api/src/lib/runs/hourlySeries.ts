@@ -238,7 +238,7 @@ export type BuildInput = {
   deterministic: DeterministicRuns
   ensemble: EnsembleRuns
   now: Date
-  /** NOAA radar rain at the crag for the drying clock (`loadRadarRain`); absent or null reads the models alone. */
+  /** NOAA radar rain at the crag for the drying clock (`loadRadarRain`); absent or null reads the median alone, or withholds without one. */
   radarRain?: ReadonlyMap<number, number | null> | null
   /** Radar's live rate at the crag for the hour covering now (`toWeatherHours`); absent or null reads the median. */
   rainNow?: RainRateNow | null

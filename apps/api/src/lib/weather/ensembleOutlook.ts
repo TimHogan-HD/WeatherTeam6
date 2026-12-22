@@ -5,6 +5,7 @@ import {
   MEASURABLE_PRECIP_MM,
   ensembleMedian,
   fetchEnsembleBlock,
+  offsetOf,
   lapseShiftC,
   localDateString,
   memberArraysFor,
@@ -92,11 +93,13 @@ export function parseOutlook(
     }
     if (precip.length === 0 && highs.length === 0 && lows.length === 0) continue
 
+    const high = ensembleMedian(highs)
+    const low = ensembleMedian(lows)
     days.push({
       local_date,
       is_today: local_date === today,
-      temp_c_max: highs.length === 0 ? null : ensembleMedian(highs, 0) + shiftC,
-      temp_c_min: lows.length === 0 ? null : ensembleMedian(lows, 0) + shiftC,
+      temp_c_max: high === null ? null : high + shiftC,
+      temp_c_min: low === null ? null : low + shiftC,
       precip_mm_mean: precip.length === 0 ? null : precip.reduce((a, b) => a + b, 0) / precip.length,
       members_wet: precip.length === 0 ? null : precip.filter((v) => v >= MEASURABLE_PRECIP_MM).length,
       member_count: precip.length,
@@ -134,12 +137,8 @@ export async function fetchOutlook(location: ForecastLocation, now: Date): Promi
   if (!raw.daily || typeof raw.daily !== 'object') {
     throw new Error('Open-Meteo ensemble outlook carried no daily block')
   }
-  // Unlike `fetchEnsembleRun`, a missing offset is an error: "today" decides which
-  // days are recorded and shown, and a guessed UTC day would be acted on.
-  const offset = raw.utc_offset_seconds
-  if (typeof offset !== 'number' || !Number.isFinite(offset)) {
-    throw new Error('Open-Meteo ensemble outlook carried no utc_offset_seconds')
-  }
+  // "Today" decides which days are recorded and shown, so a missing offset throws.
+  const offset = offsetOf(raw)
 
   const time_zone = zoneOf(raw)
   const today = localDateString(now, placeClock(offset, time_zone))

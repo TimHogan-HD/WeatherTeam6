@@ -160,8 +160,9 @@ const storedRadarHours = batchReads(async (cellKeys, at) => {
 /**
  * The stored radar rain at a place, keyed by the hour's end in epoch ms, or
  * **null when the place is outside the grid or the read failed**. Either way
- * the drying clock reads the models' median, as it did before radar; a failed
- * read never becomes "radar saw no rain".
+ * the drying clock reads the models' median, as it did before radar, and a run
+ * without a median scores nothing (`loneModelRain`); a failed read never
+ * becomes "radar saw no rain".
  */
 export async function loadRadarRain(p: LatLon, now: Date = new Date()): Promise<ReadonlyMap<number, number | null> | null> {
   if (!Number.isFinite(p.lat) || !Number.isFinite(p.lon) || !inMrmsGrid(p)) return null

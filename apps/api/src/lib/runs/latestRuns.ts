@@ -88,8 +88,9 @@ export type ModelRun = {
   readonly probability_is_shared: boolean | null
   /**
    * The models whose hourly median fills `rain_median_mm` — `THERMAL_MODEL`'s
-   * run only. **Null means no median came with this run** (every other model,
-   * and a thermal run stored before the column existed).
+   * run only. **Null means no median came with this run**: every other model,
+   * and a thermal run whose fetch had fewer than `MIN_RAIN_MODELS` answer
+   * (`loneModelRain` then reads the run's own rain, or withholds).
    */
   readonly rain_models: readonly string[] | null
   /** When this model's run was fetched from upstream. */
@@ -544,7 +545,7 @@ export async function getEnsembleRuns(
 export type EnsembleDaily = Pick<OpenMeteoResult, 'days' | 'model_sources' | 'utc_offset_seconds' | 'time_zone' | 'rewet'>
 
 /**
- * Every number a stored day must carry. A `Record` so a field added to
+ * Every figure a stored day must carry, a number or a null nobody measured. A `Record` so a field added to
  * `DailyForecast` is a compile error here rather than a stored day that passes
  * without it.
  */
@@ -561,9 +562,9 @@ const DAILY_NUMBERS: Record<Exclude<keyof DailyForecast, 'date'>, true> = {
 }
 
 /**
- * `jsonb` is `unknown` to the driver. Anything short of a full day — a missing
- * field, a null, a non-finite number — rejects the whole value, and the caller
- * fetches live. A gap here must not reach the score as a number.
+ * `jsonb` is `unknown` to the driver. A missing field or a non-finite
+ * number rejects the whole value, and the caller fetches live. A null is a
+ * figure no member reported (`computeDays`): it is kept, and shows as a dash.
  *
  * `rewet` feeds no score and no screen, so a run stored before it existed, or
  * one carrying a malformed entry, keeps its days and loses only that field.
@@ -581,7 +582,7 @@ export function parseStoredDaily(
     if (typeof d['date'] !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d['date'])) return null
     for (const field of Object.keys(DAILY_NUMBERS)) {
       const n = d[field]
-      if (typeof n !== 'number' || !Number.isFinite(n)) return null
+      if (n !== null && (typeof n !== 'number' || !Number.isFinite(n))) return null
     }
   }
   const parsed = { days: days as DailyForecast[], model_sources: model_sources as string[] }

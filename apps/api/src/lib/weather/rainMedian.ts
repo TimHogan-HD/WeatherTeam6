@@ -257,6 +257,44 @@ export function radarChecked(
 }
 
 /**
+ * **How far behind now the newest radar hour may be before radar counts as
+ * missing.** NOAA publishes about 1.6 hours after the hour and the collection
+ * runs hourly, so three hours is ordinary and a fourth is one missed run.
+ */
+export const RADAR_MAX_LAG_MS = 4 * 3_600_000
+
+/**
+ * **The clock's rain when too few models answered for a median**: the thermal
+ * model's own, corrected by radar, or nothing where radar is missing (owner,
+ * 2026-12-22). GFS alone called the rock dry in 41 to 56% of
+ * the hours a gauge said it was not (`compare:dryness`), so it never scores
+ * unchecked.
+ *
+ * - **Radar adds rain and never takes it away.** `radarChecked`'s veto was
+ *   measured against the median, not against one model, and one model cannot
+ *   say which of its rain is snow radar under-reads.
+ * - **An hour radar should have reached and has no value for is a gap.**
+ * - **Hours newer than radar's newest read the model alone**: radar cannot have
+ *   seen them, the forecast included.
+ * - **No radar at all, or none inside `RADAR_MAX_LAG_MS`, is no rain figure for
+ *   any hour.** Outside the US that is always.
+ */
+export function loneModelRain(
+  radar: ReadonlyMap<number, number | null> | null,
+  nowMs: number,
+): (ownMm: number | null, validAtMs: number) => { precip_mm: number | null; byRadar: boolean } {
+  let newest = -Infinity
+  for (const [ms, mm] of radar ?? []) if (mm !== null && ms > newest) newest = ms
+  const usable = nowMs - newest <= RADAR_MAX_LAG_MS
+  return (ownMm, validAtMs) => {
+    if (!usable || ownMm === null) return { precip_mm: null, byRadar: false }
+    if (validAtMs > newest) return { precip_mm: ownMm, byRadar: false }
+    const seen = radar?.get(validAtMs) ?? null
+    return seen === null ? { precip_mm: null, byRadar: false } : { precip_mm: Math.max(seen, ownMm), byRadar: true }
+  }
+}
+
+/**
  * **The Precip tab's record, checked against radar the way the drying clock's
  * is** (issue #468). Without this the tab drew the models' median alone, so a
  * storm that passed ten miles off kept its bars and its "Last real rain" while

@@ -17,6 +17,7 @@ import {
   skyDayIcon,
   summarizeReadings,
   stripHours,
+  wallHourAt,
   type ClimbHours,
   type Conditions,
   type ForecastSnapshot,
@@ -55,7 +56,7 @@ import {
 } from '../lib/overview.js'
 import { formatSince, precipDays, precipSummary, wallStamp, wallHours } from '../lib/precipHistory.js'
 import { breakdownRows, type BreakdownRow } from '../lib/scoreBreakdown.js'
-import { liveWindow, todayHours, todayVerdict } from '../lib/todayView.js'
+import { liveWindow, restRead, todayHours, todayVerdict } from '../lib/todayView.js'
 import { wallDayPair, type WallDayPair } from '../lib/wallLine.js'
 import { useNow } from '../hooks/useNow.js'
 import { useNavigate } from '../hooks/useNavigate.js'
@@ -281,6 +282,12 @@ function Hero({ props, now }: { props: OverviewTabProps; now: Now | null }) {
     rainNowIsCurrent(props.rainNow.valid_at, clock) &&
     // Drizzle sits under the line that zeroes the score, so it is not "Raining now".
     ![null, 'Drizzle'].includes(rainNowKind(radarPlace.rate_mm_h))
+  const hourNow = hourly.data === undefined ? null : wallHourAt(clock, placeClockOf(hourly.data))
+  const rest =
+    hourly.data !== undefined &&
+    props.todayDate !== null &&
+    hourNow !== null &&
+    restRead(todayHours(hourly.data, props.todayDate, stripHours(props.climbHours)), hourNow)
   const verdict = todayVerdict({
     nowMs: clock,
     score: now.summary.score,
@@ -291,6 +298,7 @@ function Hero({ props, now }: { props: OverviewTabProps; now: Now | null }) {
     // The pill's own word, so the two never disagree; the hour's column when the reading has none.
     fallingKind: reading?.precip_kind ?? nowCol?.kind ?? null,
     utcOffsetSeconds: now.utcOffsetSeconds,
+    restRead: rest,
   })
   const facts: { label: string; value: string; color?: string }[] = [
     { label: 'Rock', value: (current ? now.dryness : null) ?? EM_DASH },
@@ -510,9 +518,19 @@ function TodayBody({ props, now }: { props: OverviewTabProps; now: Now | null })
         : next.kind === 'none'
           ? `None likely through ${shortDate(next.throughDate, todayDate)}`
           : null
+    // Before the first hour, all of them are left; after the last, none is.
+    const rest = restRead(hours, nowHour ?? (pastEnd ? span.to + 1 : span.from))
+    const left =
+      now === null || now.conditions.readings?.today == null
+        ? null
+        : window !== null
+          ? `Good ${shortSpan(window, now.utcOffsetSeconds)}`
+          : rest
+            ? 'No good hours left'
+            : null
     day = (
       <>
-        <Card title="Your window today" aside={now === null || now.conditions.readings?.today == null ? null : window === null ? 'No good hours left' : `Good ${shortSpan(window, now.utcOffsetSeconds)}`}>
+        <Card title="Your window today" aside={left}>
           <WindowCard hours={hours} nowHour={nowHour} sunMin={skyDay?.sun_min ?? null} summary={skyDay?.summary ?? null} />
         </Card>
         <Card title="Best part of the day" aside="Each part's worst hour">

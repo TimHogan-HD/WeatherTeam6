@@ -107,6 +107,9 @@ describe('parseOutlook', () => {
   })
 })
 
+/** `fixture` with a third model, which `fetchEnsembleBlock` requires; it carries rain alone. */
+const threeModels = (): Record<string, unknown> => ({ ...fixture(), precipitation_sum_ecmwf_ifs025_ensemble: [0, 0, 0] })
+
 describe('fetchOutlook', () => {
   let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>
 
@@ -126,7 +129,7 @@ describe('fetchOutlook', () => {
     fetchMock.mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => ({ utc_offset_seconds: -18000, elevation: 372, daily: fixture() }),
+      json: async () => ({ utc_offset_seconds: -18000, elevation: 372, daily: threeModels() }),
     } as Response)
 
     await fetchOutlook(LOC, new Date('2026-10-02T12:00:00Z'))
@@ -144,7 +147,7 @@ describe('fetchOutlook', () => {
     fetchMock.mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => ({ utc_offset_seconds: -18000, elevation: 372, daily: fixture() }),
+      json: async () => ({ utc_offset_seconds: -18000, elevation: 372, daily: threeModels() }),
     } as Response)
 
     // 02:00 UTC on the 3rd is still the evening of the 2nd at UTC-5.
@@ -157,7 +160,7 @@ describe('fetchOutlook', () => {
     fetchMock.mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => ({ utc_offset_seconds: 0, elevation: 172, daily: fixture() }),
+      json: async () => ({ utc_offset_seconds: 0, elevation: 172, daily: threeModels() }),
     } as Response)
 
     const outlook = await fetchOutlook(LOC, new Date('2026-10-02T12:00:00Z'))
@@ -169,7 +172,7 @@ describe('fetchOutlook', () => {
     fetchMock.mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => ({ daily: fixture() }),
+      json: async () => ({ daily: threeModels() }),
     } as Response)
 
     await expect(fetchOutlook(LOC, new Date())).rejects.toThrow('utc_offset_seconds')

@@ -383,7 +383,8 @@ export type HourlyReadings = {
   /**
    * The models whose rain the drying clock read — **not necessarily `model`**.
    * Several names mean the median of those models' rain (issues #209, #324); one name
-   * means that model's own rain. Null when there are no readings.
+   * means too few models answered for a median, so that model's own rain, raised by
+   * radar (`rain_radar`); with no radar there are no readings. Null when there are no readings.
    *
    * Optional only because the API and the client deploy separately: an absent
    * field is an older API, not a reading with no rain source.
@@ -391,7 +392,8 @@ export type HourlyReadings = {
   rain_models?: string[] | null;
   /**
    * True when NOAA radar decided the drying clock's rain for at least one hour
-   * (`radarChecked`, owner 2026-11-02): US crags once radar is stored. False
+   * (`radarChecked`, owner 2026-11-02; `loneModelRain`, owner 2026-12-22): US
+   * crags once radar is stored. False
    * when the clock read the models alone. Optional for the same reason as
    * `rain_models`: absent is an older API, not "no radar".
    */

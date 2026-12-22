@@ -90,6 +90,8 @@ async function storeOneModel(
   const rows: Omit<typeof weatherRunHours.$inferInsert, 'run_id'>[] = []
   for (const h of model.hours) {
     const valid_at = localTimeToUtc(h.valid_at_local, utcOffsetSeconds)
+    const rain_median_mm = rain?.byLocal.get(h.valid_at_local) ?? null
+    const snow_median_mm = rain?.snowByLocal.get(h.valid_at_local) ?? null
     // A timestamp that would not parse is a gap, not hour zero. Dropping the row
     // loses one hour; storing it under the epoch corrupts every window query.
     if (valid_at === null) continue
@@ -112,6 +114,10 @@ async function storeOneModel(
       h.shortwave_wm2,
       h.sunshine_s,
       h.snow_depth_m,
+      // The other models' rain for an hour this one skipped: dropping the row
+      // would drop that rain from the drying clock (S2-02).
+      rain_median_mm,
+      snow_median_mm,
     ]
     if (!hasAnyValue(values)) continue
 
@@ -129,8 +135,8 @@ async function storeOneModel(
       pressure_hpa: h.pressure_hpa,
       shortwave_wm2: h.shortwave_wm2,
       sunshine_s: h.sunshine_s,
-      rain_median_mm: rain?.byLocal.get(h.valid_at_local) ?? null,
-      snow_median_mm: rain?.snowByLocal.get(h.valid_at_local) ?? null,
+      rain_median_mm,
+      snow_median_mm,
       snow_depth_m: h.snow_depth_m,
     })
   }

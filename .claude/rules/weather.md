@@ -27,7 +27,11 @@ Upstream fetches, ensemble statistics, and how runs are stored, read and pruned.
   `fetchEnsembleBlock`: on a 5xx or network failure it asks each model alone, appends
   `ENSEMBLE_MODEL_SUFFIXES` (a one-model response has unsuffixed columns) and pools what
   answered; fewer than `MIN_ENSEMBLE_MODELS` (3) withholds. A 4xx or 429 does not fan out. The
-  sources footer then names the models that answered, from `model_sources`.
+  sources footer then names the models that answered, from `model_sources`. The same three apply
+  to the four-model answer itself: fewer with rain, no UTC offset (`offsetOf`) or no
+  temperatures is refused, so the last good run stays.
+- **A member missing any hour of a day is left out of that day** (`wholeMemberDays`), never
+  summed as 0 mm. A figure no member reported is null, and shows as a dash.
 - **`parseEnsemble` returns `by_model` beside the pooled days, through the same
   `computeDays`.** A model with precipitation but not all six variables goes in
   `partial_models`, never a row.
@@ -119,8 +123,9 @@ Upstream fetches, ensemble statistics, and how runs are stored, read and pruned.
   read by `getEnsembleDaily`), not a second live fetch per request: `parseEnsemble`'s output
   from the request the hours came from, so the figures and the score cannot differ from a live
   fetch's. Under the rule above, **plus one: the run must start on the location's today** — a
-  run fetched before local midnight reaches one day less far. A stored day with any gap fetches
-  live; it never reaches the score as a number. Daily figures are **never rebuilt from
+  run fetched before local midnight reaches one day less far. A stored day missing a
+  field, or holding a non-finite number, fetches live. A stored null is a figure no member
+  reported: it is served as the gap it is, never as a number. Daily figures are **never rebuilt from
   `weather_ensemble_hours`** — the median of member maxima is not the max of hourly medians,
   and humidity is not stored there. `npm run check:forecast-stored` holds the round trip.
 - **`weather_run_hours` and `weather_ensemble_hours` key off `run_id`**; `pruneWeatherRuns`

@@ -6,9 +6,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
  */
 
 const selects: unknown[][] = []
+const inserted: unknown[] = []
 const db = {
   select: () => ({ from: () => ({ where: async () => selects.shift() ?? [] }) }),
-  insert: () => ({ values: () => ({ onConflictDoUpdate: async () => undefined }) }),
+  insert: () => ({
+    values: (rows: unknown[]) => {
+      inserted.push(...rows)
+      return { onConflictDoUpdate: async () => undefined }
+    },
+  }),
   delete: () => ({ where: async () => ({ rowCount: 0 }) }),
 }
 vi.mock('../../db/index.js', () => ({ db, pool: {} }))
@@ -26,6 +32,7 @@ const HOUR = 3_600_000
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: NOW })
   vi.clearAllMocks()
+  inserted.length = 0
   selects.splice(0, selects.length, [{ lat: '45', lon: '-92' }], [])
   publishedQpeHours.mockImplementation(async (_from, to) => new Set(Array.from({ length: 20 }, (_, i) => to - i * HOUR)))
   fetchQpeHour.mockResolvedValue([0])
@@ -55,6 +62,16 @@ describe('collectRadarRain', () => {
     const result = await collectRadarRain(NOW)
     expect(fetchQpeHour).toHaveBeenCalledTimes(4)
     expect(result).toMatchObject({ hoursStored: 4, hoursFailed: [], hoursRemaining: 16 })
+  })
+
+  it.each([
+    ['a value the file marks missing', [null]],
+    ['a file short of a value', []],
+  ])('stores %s as null, never as a dry hour', async (_label, values) => {
+    publishedQpeHours.mockImplementation(async (_from, to) => new Set([to]))
+    fetchQpeHour.mockResolvedValue(values)
+    await collectRadarRain(NOW)
+    expect(inserted).toEqual([expect.objectContaining({ precip_mm: null })])
   })
 
   it('says a failed listing failed', async () => {

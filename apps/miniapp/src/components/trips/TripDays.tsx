@@ -12,6 +12,7 @@ import {
   dayStrip,
   formatPrecipIn,
   mmToIn,
+  rockWords,
   type HourlySeries,
   type StripHours,
   type StripMark,
@@ -75,7 +76,7 @@ function goodColor(tile: TripDayTile): string | undefined {
 }
 
 function rockText(tile: TripDayTile): string {
-  return tile.kind === 'scored' ? (tile.summary.readings[0]?.value ?? EM_DASH) : EM_DASH
+  return tile.kind === 'scored' ? (rockWords(tile.reading, 'short') ?? EM_DASH) : EM_DASH
 }
 
 function hiLo(tile: TripDayTile): string {

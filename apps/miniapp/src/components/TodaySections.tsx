@@ -8,6 +8,7 @@ import {
   clock12,
   formatHumidity,
   kmhToMph,
+  rockWords,
   type RangeF,
 } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
@@ -19,7 +20,6 @@ import {
   dayParts,
   dryFrom,
   hourWord,
-  rockWord,
   spanText,
   sunHoursText,
   spanPrecipLabel,
@@ -449,7 +449,7 @@ export function BeforeYouGo({
 
   // Rock: the hour's word, the day's rock hour by hour.
   const nowReading = hours.find((h) => h.hour === fromHour)?.reading ?? null
-  const word = rockWord(nowReading?.rock?.level)
+  const word = rockWords(nowReading, 'short')
   // Neighbouring hours of one state are one fill: per-hour pieces read as a dashed gap mark.
   const rockFills: { a: number; b: number; color: string }[] = []
   for (const h of hours) {
@@ -467,7 +467,9 @@ export function BeforeYouGo({
       : word === null
         ? null
         : dry === null
-          ? `Not dry by ${tick(hours[n - 1]?.hour ?? fromHour)}`
+          ? hours.some((h) => h.hour >= fromHour && h.reading?.rock == null)
+            ? null
+            : `Not dry by ${tick(hours[n - 1]?.hour ?? fromHour)}`
           : `Dry ≈ ${tick(dry)}`
 
   // Air: the day's low and high over the hours drawn, against the reader's range.
@@ -484,25 +486,33 @@ export function BeforeYouGo({
   const inRange = (f: number): boolean => f >= range.low && f <= range.high
   const backIn = airNow === null ? null : (ahead.find((t) => inRange(t.f))?.hour ?? null)
   const outFrom = ahead.find((t) => !inRange(t.f)) ?? null
+  // "All day" and "from now" speak for every hour, so an hour with no figure takes them away (WEB-09).
+  const airRead = (from: number): boolean => hours.every((h) => h.hour < from || h.sample?.temp_c != null)
   const outWord = (f: number): string => (f < range.low ? `Under ${range.low}°` : `Over ${range.high}°`)
   const airNote =
     lo === null || hi === null
       ? null
-      : lo >= range.low && hi <= range.high
+      : lo >= range.low && hi <= range.high && airRead(first)
         ? 'In your range all day'
         : airNow === null
           ? null
           : !inRange(airNow.f)
             ? backIn === null
-              ? `${outWord(airNow.f)} the rest of the day`
+              ? airRead(fromHour)
+                ? `${outWord(airNow.f)} the rest of the day`
+                : null
               : `${outWord(airNow.f)} until ≈ ${tick(backIn)}`
             : outFrom === null
-              ? 'In your range from now'
+              ? airRead(fromHour)
+                ? 'In your range from now'
+                : null
               : `${outWord(outFrom.f)} from ≈ ${tick(outFrom.hour)}`
 
   // Wind: the strongest gust over the hours drawn.
   const gusts = hours.flatMap((h) => (h.sample?.wind_gust_kmh == null ? [] : [mph(h.sample.wind_gust_kmh)]))
   const gust = gusts.length === 0 ? null : Math.max(...gusts)
+  const gustNote =
+    gust === null ? null : gust >= GUSTY_MPH ? `Gusty: over ${GUSTY_MPH} mph` : gusts.length === n ? `Under ${GUSTY_MPH} mph all day` : null
 
   // Rain: the hours it falls in, and whether any is still to come.
   const rainFills: { a: number; b: number; color: string }[] = []
@@ -514,13 +524,18 @@ export function BeforeYouGo({
   }
   const comingRain = hours.find((h) => h.rain && h.hour >= fromHour) ?? null
   const earlierRain = hours.some((h) => h.rain && h.hour < fromHour)
+  // An hour with no rain figure is not a dry one: "None today" needs them all, "Over" the ones still to come (WEB-09).
+  const unread = (from: number): boolean => hours.some((h) => h.rain === null && h.hour >= from)
+  const noRainWord = unread(fromHour) ? EM_DASH : earlierRain ? 'Over' : unread(first) ? 'None ahead' : 'None today'
   // The coming rain's last hour in a row; rain still falling in the last hour drawn may run on past it.
   let rainEnd: number | null = null
   if (comingRain !== null) {
     rainEnd = comingRain.hour
     for (const h of hours) if (h.rain && h.hour === rainEnd + 1) rainEnd = h.hour
   }
-  const lastHour = hours[n - 1]?.hour ?? null
+  // It ends at the first hour known to be dry: an unread hour, or the end of the hours drawn, leaves the end unknown.
+  const afterRain = rainEnd === null ? undefined : hours.find((h) => h.hour === (rainEnd ?? 0) + 1)
+  const endKnown = afterRain?.rain === false
   const chance = hours.find((h) => h.hour === fromHour)?.chance ?? null
 
   return (
@@ -546,16 +561,16 @@ export function BeforeYouGo({
         label="Wind gusts"
         value={gust === null ? EM_DASH : `${gust} mph`}
         gauge={<Gauge fills={gust === null ? [] : [{ a: 0, b: gust / WIND_SCALE_MPH, color: colorsV2.wind }]} ticks={[{ at: GUSTY_MPH / WIND_SCALE_MPH }]} />}
-        note={gust === null ? null : gust >= GUSTY_MPH ? `Gusty: over ${GUSTY_MPH} mph` : `Under ${GUSTY_MPH} mph all day`}
+        note={gustNote}
       />
       <Tile
         label={spanPrecipLabel(hours)}
-        value={comingRain !== null ? `From ${tick(comingRain.hour)}` : earlierRain ? 'Over' : 'None today'}
+        value={comingRain !== null ? `From ${tick(comingRain.hour)}` : noRainWord}
         {...(comingRain !== null ? { valueColor: colorsV2.rain } : {})}
         gauge={<Gauge fills={rainFills} ticks={nowTick} />}
         note={
           comingRain !== null && rainEnd !== null
-            ? rainEnd === lastHour
+            ? !endKnown
               ? `Still falling at ${tick(rainEnd)}`
               : `Until ≈ ${tick(rainEnd + 1)}`
             : [chance === null ? null : `${formatHumidity(chance)} chance ${nowHour === null ? `at ${tick(fromHour)}` : 'now'}`, nextRainText].filter((s) => s !== null).join(' · ') || null

@@ -1,6 +1,7 @@
 import { queryOptions, useQuery, type UseQueryResult } from '@tanstack/react-query'
 import type { ClimbHours, HourlySeries } from '@weatherteam6/types'
 import { apiGet } from '../lib/api.js'
+import { withEveryColumn } from '../lib/hourlyColumns.js'
 
 /**
  * The hourly series behind the charts.
@@ -17,7 +18,7 @@ export const hourlyQuery = (id: string | undefined, climbHours?: ClimbHours | nu
     queryFn: () =>
       apiGet<HourlySeries>(
         `/hourly/${id ?? ''}${climbHours ? `?climbFirst=${climbHours.first}&climbLast=${climbHours.last}` : ''}`,
-      ),
+      ).then(withEveryColumn),
     enabled: id !== undefined && id !== '',
   })
 
