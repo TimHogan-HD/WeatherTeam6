@@ -12,7 +12,7 @@ import type { DetailTab } from '../components/DetailView.js'
 import { formatLocalHour } from './format.js'
 import { formatWeekday } from './forecast.js'
 import { dayChance, dayTitle, scoredDays, type DayReadings, type NextDay } from './overview.js'
-import { airDewSpreadF } from './rockReadings.js'
+import { hourAir } from './hourlyRows.js'
 
 /**
  * The slim header's figure: the key number of the tab under it, beside the
@@ -57,8 +57,9 @@ export type SlimInputs = {
 /**
  * Daily: the best day ahead by its score. Hourly: the hour the charts are
  * reading, its score alone. Precip: today's highest hourly
- * chance of rain. Crag: how far the air sits above its dew point, now (the
- * Rock tab's figure, which came with it in #713). A city has no score, so its Daily carries the day's high and
+ * chance of rain. Crag: the score of the hour it is, named by that hour (audit
+ * decision 9, 2026-12-22; it was the air above its dew point, a figure no
+ * climber reads and no score uses). A city has no score, so its Daily carries the day's high and
  * its Hourly the hour's air temperature.
  */
 export function slimFigure(tab: Exclude<DetailTab, 'overview'>, i: SlimInputs): SlimFigure {
@@ -76,8 +77,7 @@ export function slimFigure(tab: Exclude<DetailTab, 'overview'>, i: SlimInputs): 
         line: null,
       }
     case 'crag':
-      // The Rock tab folded into Crag (#713) and brought its figure with it.
-      return dewMargin(i)
+      return scoreNow(i)
   }
 }
 
@@ -118,8 +118,8 @@ const NOW_TOLERANCE_MS = 90 * 60_000
  * 2026-10-20): each chart names the hour's own in its chip, so the name is the
  * header's headline.
  *
- * A city has no score, so its figure is the hour's air temperature, the
- * temperature chart's own median.
+ * A city has no score, so its figure is the hour's air temperature, the one
+ * the tab under it prints (`hourAir`).
  */
 function hourRead(i: SlimInputs): SlimFigure {
   const sample = i.readMs === null ? undefined : i.hours.find((h) => Date.parse(h.valid_at) === i.readMs)
@@ -130,9 +130,8 @@ function hourRead(i: SlimInputs): SlimFigure {
   const day = sample.local_date === i.todayDate ? 'Today' : formatWeekday(sample.local_date)
   const label = `${day} ${formatLocalHour(i.readMs, offset) ?? EM_DASH}`
   if (!i.isClimbingLocation) {
-    const air = sample.temp_c_p50
     return {
-      value: air === null ? null : Math.round(cToF(air)),
+      value: hourAir(sample).tempF,
       unit: '°',
       label,
       tone: 'plain',
@@ -140,15 +139,7 @@ function hourRead(i: SlimInputs): SlimFigure {
     }
   }
   const reading = i.hourReadings.find((r) => r.valid_at === sample.valid_at) ?? null
-  const score =
-    i.readings === null
-      ? null
-      : summarizeReadings({
-          reading,
-          window: null,
-          utcOffsetSeconds: offset,
-          unavailableReason: null,
-        }).score
+  const score = i.readings === null ? null : hourScore(reading, offset)
   return { value: score, unit: null, label, tone: 'score', line: null }
 }
 
@@ -165,24 +156,23 @@ function dayHigh(i: SlimInputs, date: string | null, label: string): SlimFigure 
 }
 
 /**
- * How far the air sits above its dew point now, in °F: the Condensation
- * chart's own series (`airDewSpreadF`, #436), so the header and the chart
- * under it print one number for the hour. The rock's modelled margin is not
- * printed as a figure anywhere. No line: the Rock card directly under the
- * header says the Dryness (interim cleanup, 2026-12-06), so the header no
- * longer repeats it. An hour missing its air or dew point, or no hour near
- * now, is a gap.
+ * The score of the hour it is, for the Crag tab: Overview's own hour
+ * (`readingNow`), labelled with its clock time, because an hour's score may
+ * head a screen only beside the hour it is (`scoring.md`). No line: the Rock
+ * card directly under the header says the Dryness (2026-12-06). No hour near
+ * now, or an hour without a score, is a gap.
  */
-function dewMargin(i: SlimInputs): SlimFigure {
-  const sample = readingNow(i.hours, i.nowMs)
-  const nearSample = sample !== null && Math.abs(Date.parse(sample.valid_at) - i.nowMs) <= NOW_TOLERANCE_MS ? sample : null
-  const spread = nearSample === null ? null : airDewSpreadF(nearSample)
-  return {
-    // Air never sits below its dew point; a pair that rounds there reads 0, never a negative.
-    value: spread === null ? null : Math.max(0, Math.round(spread)),
-    unit: '°',
-    label: 'air above dew',
-    tone: 'plain',
-    line: null,
+function scoreNow(i: SlimInputs): SlimFigure {
+  const reading = readingNow(i.hourReadings, i.nowMs)
+  const offset = i.utcOffsetSeconds
+  if (reading === null || offset === null || Math.abs(Date.parse(reading.valid_at) - i.nowMs) > NOW_TOLERANCE_MS) {
+    return { value: null, unit: null, label: 'score now', tone: 'score', line: null }
   }
+  const at = formatLocalHour(Date.parse(reading.valid_at), offset) ?? EM_DASH
+  return { value: hourScore(reading, offset), unit: null, label: `score at ${at}`, tone: 'score', line: null }
+}
+
+/** One hour's score through `summarizeReadings`, as every surface reads it. */
+function hourScore(reading: HourlyReading | null, offset: UtcOffset): number | null {
+  return summarizeReadings({ reading, window: null, utcOffsetSeconds: offset, unavailableReason: null }).score
 }

@@ -1,5 +1,5 @@
 import { colorsV2 } from '@weatherteam6/design/tokens'
-import { EM_DASH, MAX_HOURS, MIN_HOURS, rockTypeLabel, type RockType } from '@weatherteam6/types'
+import { DRYING_HOURS_CAVEAT, EM_DASH, MAX_HOURS, MIN_HOURS, rockTypeLabel, type RockType } from '@weatherteam6/types'
 import { typeV2, withOpacity } from '../theme/tokens.css.js'
 
 /**
@@ -36,8 +36,8 @@ export function DryingComet({
   const since = hours === null ? EM_DASH : hours >= 48 ? `${Math.floor(hours / 24)} d` : `${hours} h`
   const label =
     hours === null
-      ? `${noRealRain}; ${rock.toLowerCase()} dries in ${quick} to ${slow} hours`
-      : `${since} since real rain; ${rock.toLowerCase()} dries in ${quick} to ${slow} hours`
+      ? `${noRealRain}; ${rock.toLowerCase()} dries in ${quick} to ${slow} hours. ${DRYING_HOURS_CAVEAT}`
+      : `${since} since real rain; ${rock.toLowerCase()} dries in ${quick} to ${slow} hours. ${DRYING_HOURS_CAVEAT}`
 
   return (
     <div>
@@ -96,7 +96,7 @@ export function DryingComet({
       </div>
       <p style={{ ...typeV2.note, marginTop: 12 }}>
         {hours === null ? `${noRealRain}. ` : ''}
-        {rock}: dry {quick}–{slow} h after real rain. Shown for reference; the score uses its own drying.
+        {rock}: dry {quick}–{slow} h after real rain. {DRYING_HOURS_CAVEAT} Shown for reference; the score uses its own drying.
       </p>
     </div>
   )

@@ -43,8 +43,9 @@ import { Steady, WIDEST } from './Steady.js'
  * - **The tiles** are that hour's every figure: rock, air with its likely
  *   range, humidity and dew point, wind and gusts, rain, sun.
  *
- * Every figure is `hourRows`'s (ensemble medians, the rain mean, the end-of-hour
- * stamp for chance, rain and sun: `weather.md`), every score and word
+ * Every figure is `hourRows`'s (the air and wind the score reads, the ensemble's
+ * likely range and rain mean, the end-of-hour stamp for chance, rain and sun:
+ * `weather.md`), every score and word
  * `todayHours`'s, joined on the hour's start instant.
  */
 
@@ -603,10 +604,21 @@ function HourTiles({ h, hours, scale, rangeF, showScore }: { h: Hour; hours: rea
         value={sun === 'dark' ? 'Dark' : r?.sunMin == null ? EM_DASH : `${r.sunMin} min`}
         {...(sun === 'dark' || r?.sunMin == null ? {} : { color: colorsV2.sun })}
         gauge={sun === 'dark' || r?.sunMin == null ? [] : [{ a: 0, b: r.sunMin / 60, color: colorsV2.sun }]}
-        note={sun === 'dark' ? 'after sunset' : `${sunStrength(r?.sunWm2 ?? null) ?? EM_DASH} sun, ${r?.sunWm2 == null ? EM_DASH : r.sunWm2} W/m²`}
+        note={sun === 'dark' ? darkWord(hours, h.t.hour) : `${sunStrength(r?.sunWm2 ?? null) ?? EM_DASH} sun, ${r?.sunWm2 == null ? EM_DASH : r.sunWm2} W/m²`}
       />
     </div>
   )
+}
+
+/**
+ * Which side of the daylight a dark hour is on, from the day's own hours: 5 AM
+ * is not "after sunset". Neutral when no hour drawn has the sun up to place it by.
+ */
+export function darkWord(hours: readonly Hour[], hour: number): string {
+  const lit = hours.filter((h) => h.t.sun?.daylight === true).map((h) => h.t.hour)
+  if (lit.some((l) => l < hour)) return 'after sunset'
+  if (lit.some((l) => l > hour)) return 'before sunrise'
+  return 'the sun is down'
 }
 
 export function HourlyDay({ series, selectedDate, onSelectDate, readMs, onRead, showScore, climbHours, rangeF }: HourlyDayProps) {
@@ -632,6 +644,8 @@ export function HourlyDay({ series, selectedDate, onSelectDate, readMs, onRead, 
 
   const dayFrom = rows[0]?.validAt
   const dayTo = rows[rows.length - 1]?.validAt
+  // Said only while it is so: the score's model can be missing where another one answered.
+  const scoreModel = showScore && series.model !== null && series.readings?.model === series.model
   const model = series.model === null || dayFrom === undefined || dayTo === undefined ? null : seamlessModelName(series.model, series.hrrr_through, dayFrom, dayTo)
   const sunModel =
     series.sky?.model == null || !rows.some((r) => r.sunMin !== null) || dayFrom === undefined || dayTo === undefined
@@ -670,9 +684,9 @@ export function HourlyDay({ series, selectedDate, onSelectDate, readMs, onRead, 
         </>
       )}
       <AboutNote label="About these hours">
-        An hour is the one that starts at its time. Temperature, rain and wind are the ensemble: the middle of its members, the likely range under
-        Air, rain as their mean. Chance of rain is the share of members wet in the hour.
-        {model === null ? '' : ` Humidity, dew point, gusts and wind direction are ${model}’s.`}
+        An hour is the one that starts at its time.
+        {model === null ? '' : ` Temperature, humidity, dew point, wind and gusts are ${model}’s${scoreModel ? ', the model the score uses' : ''}.`} The likely range under Air is where most of many forecast
+        runs land, so the temperature can sit outside it. Rain is those runs’ mean, and the chance is the share of them wet in the hour.
         {sunModel === null ? '' : ` Sun is ${sunModel}’s sunlight on flat ground: the lane is its strength, the tile its minutes of bright sun.`}
       </AboutNote>
     </div>

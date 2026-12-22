@@ -42,7 +42,7 @@ function hour(index: number, localDate: string, over: Partial<HourlySample> = {}
   return {
     valid_at: new Date(T0 + index * HOUR_MS).toISOString(),
     local_date: localDate,
-    temp_c: null,
+    temp_c: 15,
     dewpoint_c: null,
     humidity_pct: null,
     precip_mm: null,
@@ -52,7 +52,7 @@ function hour(index: number, localDate: string, over: Partial<HourlySample> = {}
     cloud_pct: null,
     pressure_hpa: null,
     temp_c_p10: 12,
-    temp_c_p50: 15,
+    temp_c_p50: 16,
     temp_c_p90: 19,
     wind_kmh_p10: null,
     wind_kmh_p50: null,

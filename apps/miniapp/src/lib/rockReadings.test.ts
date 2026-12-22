@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { HourlyReading, HourlyReadings, RockLevel } from '@weatherteam6/types'
 import {
-  airDewSpreadF,
   dryAgain,
   drynessNow,
 } from './rockReadings.js'
@@ -68,20 +67,3 @@ describe('dryAgain', () => {
   })
 })
 
-describe('airDewSpreadF (#436)', () => {
-  it('is the air minus its dew point as an interval in °F, never through the scale’s 32', () => {
-    // 15 − 5 = 10 °C is 18°F apart; cToF would have made it 50.
-    expect(airDewSpreadF({ temp_c: 15, dewpoint_c: 5 })).toBeCloseTo(18)
-    expect(airDewSpreadF({ temp_c: -3, dewpoint_c: -4 })).toBeCloseTo(1.8)
-  })
-
-  it('is a gap, never a spread of 0, when either value is missing', () => {
-    expect(airDewSpreadF({ temp_c: null, dewpoint_c: 5 })).toBeNull()
-    expect(airDewSpreadF({ temp_c: 5, dewpoint_c: null })).toBeNull()
-    expect(airDewSpreadF({ temp_c: 0, dewpoint_c: null })).toBeNull()
-  })
-
-  it('reads a saturated hour as 0, not a gap: a real 0 and a missing value stay apart', () => {
-    expect(airDewSpreadF({ temp_c: 0, dewpoint_c: 0 })).toBe(0)
-  })
-})

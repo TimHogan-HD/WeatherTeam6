@@ -1,8 +1,10 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { colorsV2, spacing } from '@weatherteam6/design/tokens'
 import {
-  HELD_BACK_LABEL,
+  DRYING_HOURS_CAVEAT,
   SCORE_MODEL_FACTS,
+  TODAY_SCORE_ENDS_HOUR,
+  WHY_TITLE,
   clock12,
   type RangeF,
   type RockType,
@@ -12,7 +14,7 @@ import { sectionV2, stack } from '../theme/styles.js'
 import { Sect } from './charts/liquid.js'
 import { DayScoreExample, DryingChart, GripBand, ScoreEquation } from './ScoreExplainerCharts.js'
 
-/** Where the Overview's Score breakdown links, "How the score works ›". */
+/** Where the Today tab's Why it is N card links, "How the score works ›". */
 export const SCORE_EXPLAINER_ID = 'score'
 export const SCORE_EXPLAINER_PATH = `/profile#${SCORE_EXPLAINER_ID}`
 
@@ -65,7 +67,7 @@ export function ScoreExplainerParts({ rangeF, rockType = null }: { rangeF: Range
           Rock that is weak when wet dries by the clock on the wall, whatever the weather.
         </P>
         <DryingChart rockType={rockType} />
-        <Note>Hours after a soaking, from climbers’ rules of thumb. Nobody has measured them.</Note>
+        <Note>Hours after a soaking. {DRYING_HOURS_CAVEAT}</Note>
       </Part>
 
       <Part title="Good grip">
@@ -91,7 +93,8 @@ export function ScoreExplainerParts({ rangeF, rockType = null }: { rangeF: Range
         <P>
           It’s the lowest hour of the day’s best {f.dayRunHours} hours in a row inside your climbing hours,{' '}
           {clock12(f.dayFirstHour, 'compact')} to {clock12(f.dayLastHour, 'compact')} unless you change them on Profile. Good hours are the
-          longest run scoring {f.goodHoursMinScore} or more. After your last climbing hour, today has no score.
+          longest run scoring {f.goodHoursMinScore} or more. Today counts only the hours still ahead, so once fewer than {f.dayRunHours} climbing hours are left it has no score
+          (from {clock12(TODAY_SCORE_ENDS_HOUR, 'compact')} on those hours).
         </P>
         <DayScoreExample />
         <Note>An example day, not a forecast.</Note>
@@ -100,7 +103,7 @@ export function ScoreExplainerParts({ rangeF, rockType = null }: { rangeF: Range
       <Part title="When it’s missing or wrong">
         <P>
           A weather warning shows beside the score and never hides it, and a missing forecast hour is a gap,
-          never a guess. {HELD_BACK_LABEL} on a crag lists what’s lowering its score.
+          never a guess. {WHY_TITLE}, on a crag’s Today tab, lists what’s lowering its score.
         </P>
         <P>
           The rain is from forecast models, not a gauge, so a local shower can be missed. The score can’t see

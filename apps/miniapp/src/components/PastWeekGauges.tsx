@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { colorsV2, motion } from '@weatherteam6/design/tokens'
-import { EM_DASH, formatPrecipIn, mmToIn } from '@weatherteam6/types'
+import { EM_DASH, formatPrecipIn } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton, wellV2 } from '../theme/styles.js'
+import { inchFigure } from '../lib/gaugeGrid.js'
 import { dayLabel, type HourCell, type PrecipDay } from '../lib/precipHistory.js'
 
 /**
@@ -31,17 +32,15 @@ const HOURS_H = 84
 /** Ruled vertically: an hour nobody reported, never an empty (dry) one. */
 const MISSING = `repeating-linear-gradient(0deg, ${colorsV2.line} 0 1px, transparent 1px 4px)`
 
-/** `0.12`, `0` for a dry day, a dash for a day with no hours. */
+/** `0.12`, `<0.01` for a trace, `0` for a dry day only (`inchFigure`, the Gauges card's), a dash for a day with no hours. */
 function amount(mm: number | null): string {
-  if (mm === null) return EM_DASH
-  const inches = mmToIn(mm)
-  return inches < 0.005 ? '0' : inches.toFixed(2)
+  return mm === null ? EM_DASH : inchFigure(mm)
 }
 
 export function PastWeekGauges({ days, grid, today }: { days: readonly PrecipDay[]; grid: readonly HourCell[][]; today: string }) {
   const shown = days.slice(-DAYS_SHOWN)
   const cells = grid.slice(-DAYS_SHOWN)
-  const lastWet = [...shown].reverse().find((d) => d.totalMm !== null && mmToIn(d.totalMm) >= 0.005)
+  const lastWet = [...shown].reverse().find((d) => d.totalMm !== null && d.totalMm > 0)
   const [picked, setPicked] = useState<string | null>(null)
   const on = picked ?? lastWet?.localDate ?? shown[shown.length - 1]?.localDate ?? null
   if (shown.length === 0 || on === null) return null
@@ -62,7 +61,7 @@ export function PastWeekGauges({ days, grid, today }: { days: readonly PrecipDay
         {shown.map((d) => {
           const sel = d.localDate === on
           const name = dayLabel(d.localDate, today)
-          const dry = d.totalMm !== null && mmToIn(d.totalMm) < 0.005
+          const dry = d.totalMm === 0
           const fill = d.totalMm === null ? 0 : (d.totalMm / weekMax) * 100
           return (
             <button
