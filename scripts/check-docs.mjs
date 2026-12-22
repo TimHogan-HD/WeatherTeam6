@@ -75,7 +75,9 @@ function checkScripts(line, at) {
   ].map((m) => m[1])
   for (const name of new Set(named)) {
     seen.script++
-    if (!scripts.has(name) && !EXPECTED_ABSENT.has(name)) problems.push(`${at}  no npm script \`${name}\``)
+    // `check:*` is read as `check:`, a family: one script in it is enough.
+    const exists = name.endsWith(':') ? [...scripts].some((s) => s.startsWith(name)) : scripts.has(name)
+    if (!exists && !EXPECTED_ABSENT.has(name)) problems.push(`${at}  no npm script \`${name}\``)
   }
 }
 
