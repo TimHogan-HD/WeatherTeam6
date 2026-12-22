@@ -157,7 +157,8 @@ against a day of replies with `rateLimited.ensemble` at 0. Two runs reach 16 pla
 that, add a run rather than raise the cap, and count its wake-ups first (above).
 
 **At most four requests are open at one Open-Meteo host at a time** (`OPEN_METEO_SLOTS`,
-2026-12-22); the rest wait their turn. Sent all at once, 8 and 13 of 26 forecast requests ended
+2026-12-22); the rest wait their turn. The small dataset files (`/data/.../meta.json`) are not
+counted: `fetchAvailability` reads all 18 at once. Sent all at once, 8 and 13 of 26 forecast requests ended
 on "Too many concurrent requests" in two runs that day. `rateLimited` still counts what is
 refused: the limit is per address, which a second instance or another Vercel customer can share.
 The `err` on the log line says which limit it was.

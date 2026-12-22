@@ -193,7 +193,8 @@ async function withBody(res: Response): Promise<Response> {
  * @param body when given, the request is a POST carrying it (Govee's state call);
  * every other caller GETs, and its request is unchanged.
  *
- * An Open-Meteo attempt first waits for one of its host's `OPEN_METEO_SLOTS`,
+ * An Open-Meteo attempt (dataset files aside, `limitedHost`) first waits
+ * for one of its host's `OPEN_METEO_SLOTS`,
  * inside the same deadline, and holds it until the body has arrived: upstream
  * counts a request as open until it has finished answering. The slot is given
  * back during a backoff.
