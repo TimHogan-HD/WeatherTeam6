@@ -10,6 +10,7 @@ import {
 import { describeError } from '../http.js'
 import { logger } from '../logger.js'
 import { DAY_LAST_HOUR } from '../scoring/cragModel.js'
+import { limitedHost, takeSlot } from './requestSlots.js'
 
 export type DailyForecast = {
   date: string // YYYY-MM-DD
@@ -175,6 +176,12 @@ async function errorReason(res: Response): Promise<string | null> {
   }
 }
 
+/** The same response with its body already read, so nothing is still arriving. */
+async function withBody(res: Response): Promise<Response> {
+  if (!res.body) return res
+  return new Response(await res.arrayBuffer(), { status: res.status, statusText: res.statusText, headers: res.headers })
+}
+
 /**
  * @param deadline epoch ms after which no attempt starts and none runs on. Defaults
  * to `FETCH_BUDGET_MS` from now; pass one shared deadline when a fallback request
@@ -185,6 +192,11 @@ async function errorReason(res: Response): Promise<string | null> {
  * mock 403 for that.
  * @param body when given, the request is a POST carrying it (Govee's state call);
  * every other caller GETs, and its request is unchanged.
+ *
+ * An Open-Meteo attempt first waits for one of its host's `OPEN_METEO_SLOTS`,
+ * inside the same deadline, and holds it until the body has arrived: upstream
+ * counts a request as open until it has finished answering. The slot is given
+ * back during a backoff.
  */
 export async function fetchWithRetry(
   url: string,
@@ -194,18 +206,24 @@ export async function fetchWithRetry(
   body?: string,
 ): Promise<Response> {
   let lastErr: Error = new Error('fetch budget spent')
+  const host = limitedHost(url)
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    const remaining = deadline - Date.now()
-    if (remaining < MIN_ATTEMPT_MS) break
+    if (deadline - Date.now() < MIN_ATTEMPT_MS) break
+    const release = host === null ? null : await takeSlot(host, deadline - Date.now() - MIN_ATTEMPT_MS)
+    if (host !== null && release === null) break
     try {
+      const remaining = deadline - Date.now()
       const signal = AbortSignal.timeout(Math.min(FETCH_TIMEOUT_MS, remaining))
       const init: RequestInit = headers ? { headers, signal } : { signal }
       const res = await fetch(url, body === undefined ? init : { ...init, method: 'POST', body })
-      if (res.ok) return res
-      if (res.status !== 429 && res.status < 500) return res
+      if (res.ok || (res.status !== 429 && res.status < 500)) {
+        return release === null ? res : await withBody(res)
+      }
       lastErr = new UpstreamStatusError(res.status, await errorReason(res))
     } catch (err) {
       lastErr = err instanceof Error ? err : new Error(String(err))
+    } finally {
+      release?.()
     }
     if (attempt < maxAttempts - 1) {
       const delay = Math.pow(2, attempt) * 1000
