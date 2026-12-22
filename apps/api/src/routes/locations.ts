@@ -6,7 +6,7 @@ import { MAX_NAME_LENGTH, isUuid, sendServerError, routeParam } from '../lib/htt
 import { insertGeneralLocation } from '../lib/locations/createLocation.js'
 import { deleteLocationCascade } from '../lib/locations/deleteLocation.js'
 import { parseLocationUpdate, planLocationUpdate } from '../lib/locations/updateLocation.js'
-import { isRockType, parseNumeric, ROCK_TYPES, wallAngleFromCliffAngle } from '@weatherteam6/types'
+import { isRockType, MAX_LOCATIONS_PER_USER, parseNumeric, ROCK_TYPES, wallAngleFromCliffAngle } from '@weatherteam6/types'
 import type { ApiResponse, Location, CreateLocationInput } from '@weatherteam6/types'
 
 export const locationsRouter = Router()
@@ -183,6 +183,12 @@ locationsRouter.post('/locations', async (req: Request, res: Response) => {
         is_climbing_location: parsed.is_climbing_location,
         rock_type: parsed.rock_type,
       })
+      if (row === null) {
+        const error = `This account already has ${MAX_LOCATIONS_PER_USER} places, the most it can hold`
+        const response: ApiResponse<null> = { data: null, error, status: 409 }
+        res.status(409).json(response)
+        return
+      }
       const response: ApiResponse<Location> = { data: mapLocation(row), error: null, status: 201 }
       res.status(201).json(response)
     } catch (err) {

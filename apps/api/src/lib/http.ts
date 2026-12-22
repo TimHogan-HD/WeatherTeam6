@@ -1,5 +1,8 @@
 import type { Request, Response } from 'express'
+import { describeError } from './describeError.js'
 import { logger } from './logger.js'
+
+export { describeError }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -27,6 +30,27 @@ export function isUuid(value: string): boolean {
  */
 export const MAX_NAME_LENGTH = 200
 
+/**
+ * True when any string or key in a parsed JSON body holds a NUL character.
+ * Postgres can store one in neither `text` nor `jsonb`, so it would surface as
+ * a 500 from whichever insert or lookup met it first. Walked with a list rather
+ * than by recursion: a small body can nest deep enough to exhaust the stack.
+ */
+export function containsNul(body: unknown): boolean {
+  const pending: unknown[] = [body]
+  while (pending.length > 0) {
+    const value = pending.pop()
+    if (typeof value === 'string') {
+      if (value.includes('\0')) return true
+    } else if (Array.isArray(value)) {
+      for (const item of value as unknown[]) pending.push(item)
+    } else if (typeof value === 'object' && value !== null) {
+      for (const [key, item] of Object.entries(value)) pending.push(key, item)
+    }
+  }
+  return false
+}
+
 /** Upper bound on a free-text search query (crag search, place geocoding). */
 export const MAX_QUERY_LENGTH = 100
 
@@ -41,71 +65,6 @@ export function isIsoDate(value: unknown): value is string {
   if (typeof value !== 'string' || !ISO_DATE_RE.test(value)) return false
   const parsed = new Date(`${value}T00:00:00Z`)
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
-}
-
-/**
- * Turn an unknown throwable into a single readable log line.
- *
- * `String(err)` is not enough: database drivers routinely reject with plain
- * objects rather than `Error` instances, and those stringify to the useless
- * `[object Object]` — which is exactly what a wrong connection string produced.
- *
- * Only known-safe fields are read, and the object is never serialised wholesale.
- * Driver errors can carry the client config, connection string included, so
- * `JSON.stringify(err)` would put credentials in the log — the one thing the
- * logging rules forbid outright.
- */
-export function describeError(err: unknown, depth = 0): string {
-  if (typeof err === 'string') return err
-  if (err === null || err === undefined) return String(err)
-
-  // Cause chains can be cyclic (err.cause === err), and a deep one adds noise
-  // long before it adds information.
-  if (depth > 3) return '…'
-
-  if (typeof err === 'object') {
-    const parts: string[] = []
-    const source = err as {
-      name?: unknown
-      message?: unknown
-      code?: unknown
-      errno?: unknown
-      syscall?: unknown
-      errors?: unknown
-      cause?: unknown
-    }
-
-    if (typeof source.message === 'string' && source.message !== '') {
-      parts.push(source.message)
-    } else if (typeof source.name === 'string' && source.name !== '') {
-      parts.push(source.name)
-    }
-
-    for (const key of ['code', 'errno', 'syscall'] as const) {
-      const value = source[key]
-      if (typeof value === 'string' || typeof value === 'number') {
-        parts.push(`${key}=${String(value)}`)
-      }
-    }
-
-    // AggregateError and Neon's multi-attempt failures nest the real reason.
-    if (Array.isArray(source.errors) && source.errors.length > 0) {
-      const nested = source.errors.slice(0, 3).map((e: unknown) => describeError(e, depth + 1))
-      parts.push(`errors=[${nested.join('; ')}]`)
-    } else if (source.cause !== undefined && source.cause !== null) {
-      parts.push(`cause=${describeError(source.cause, depth + 1)}`)
-    }
-
-    if (parts.length > 0) return parts.join(' ')
-
-    // Nothing recognisable. Name the shape rather than dumping it.
-    const ctor = (err as { constructor?: { name?: unknown } }).constructor?.name
-    return typeof ctor === 'string' && ctor !== 'Object'
-      ? `unrecognised error of type ${ctor}`
-      : `unrecognised error with keys [${Object.keys(err).join(', ')}]`
-  }
-
-  return String(err)
 }
 
 // Log the real error server-side; never echo driver/internal messages to clients.
