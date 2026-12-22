@@ -185,7 +185,7 @@ const ENV_WORD = String.raw`(?:"(?:[^"]*[\\/])?${ENV_NAME}"|'(?:[^']*[\\/])?${EN
 function commandsIn(cmd) {
   return String(cmd)
     // Quoted text first: a `#` in it is no comment, and an `&` in it ends nothing.
-    .replace(/("(?:\\.|[^"\\])*"|'[^']*')|\s#[^\n]*/g, (_, quoted) => (quoted ?? '').replace(/&/g, '_'))
+    .replace(/("(?:\\.|[^"\\])*"|'[^']*')|(?<!\S)#[^\n]*/g, (_, quoted) => (quoted ?? '').replace(/&/g, '_'))
     .replace(/(?:\d|&)?>{1,2}\s*(?:&\d|[^\s;&|]+)/g, ' ')
     .split(/[;\n|&]/)
 }

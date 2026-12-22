@@ -85,6 +85,7 @@ const cases = [
   ['copy to .env, output merged', PRE, bash('cp .env.example .env 2>&1'), BLOCK],
   ['copy to .env, then a comment', PRE, bash('cp .env.example apps/api/.env # local'), BLOCK],
   ['copy to .env, then a comment with an apostrophe', PRE, bash("cp .env.example .env # the owner's copy"), BLOCK],
+  ['copy to .env after a first-line comment', PRE, bash("# the owner's example\ncp .env.example .env && echo 'done'"), BLOCK],
   ['copy to .env from a quoted path with &', PRE, bash('cp "R&D/env.sample" apps/api/.env'), BLOCK],
   ['copy to .env in the background', PRE, bash('cp .env.example .env & npm run dev'), BLOCK],
   ['touch .env', PRE, bash('touch apps/api/.env'), BLOCK],
