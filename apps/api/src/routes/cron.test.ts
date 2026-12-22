@@ -164,6 +164,10 @@ describe('POST /api/cron/collect-runs', () => {
     expect((await finishedWith({ locations: 0, points: 0 })).status).toBe(200)
     expect((await finishedWith({ runsConfirmed: 14 })).status).toBe(200)
   })
+
+  it('stays a 200 when the one fetch due failed beside copies confirmed current', async () => {
+    expect((await finishedWith({ runsConfirmed: 14, runsStored: 0, hoursStored: 0, ensembleFailed: ['pt:45,-93@400'] })).status).toBe(200)
+  })
 })
 
 const alerts = { locations: 3, checked: 3, unavailable: [], failed: [] }

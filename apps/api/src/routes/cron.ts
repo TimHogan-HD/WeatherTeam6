@@ -115,10 +115,13 @@ export function alertsSavedNothing(r: AlertsCheckResult): string | null {
   return r.locations > 0 && r.checked === 0 ? `No location's warnings could be checked (${r.locations} asked)` : null
 }
 
-/** A run that only confirmed stored copies made no fetch that could fail, so it lists no failure and is fine. */
+/**
+ * Confirming a stored copy is saved work: its `checked_at` stamp is what keeps
+ * the copy served. So one failed fetch beside confirmed copies is a partial run.
+ */
 export function collectionSavedNothing(r: CollectResult): string | null {
   const failures = r.failed.length + r.deterministicFailed.length + r.ensembleFailed.length
-  return r.runsStored === 0 && failures > 0 ? `No forecast was stored: every fetch failed at ${failures} point(s)` : null
+  return r.runsStored === 0 && r.runsConfirmed === 0 && failures > 0 ? `No forecast was stored: every fetch failed at ${failures} point(s)` : null
 }
 
 export function recorderSavedNothing(r: RecordTripsResult): string | null {
