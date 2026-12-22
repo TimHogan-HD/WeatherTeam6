@@ -838,7 +838,7 @@ export const typeV2 = {
     letterSpacing: -2,
     lineHeight: 102,
   },
-  /** A Score breakdown row's cause — "Humidity": Barlow Condensed 18/700. */
+  /** A Why it is N row's cause — "Humidity": Barlow Condensed 18/700. */
   whyTitle: {
     fontFamily: fonts.display,
     fontSize: 18,
@@ -846,14 +846,14 @@ export const typeV2 = {
     lineHeight: 22,
     color: colorsV2.txt1,
   },
-  /** A Score breakdown row's figure — "dew point 57°F": Barlow Condensed 15/600. */
+  /** A Why it is N row's figure — "dew point 57°F": Barlow Condensed 15/600. */
   whyFigure: {
     fontFamily: fonts.display,
     fontSize: 15,
     fontWeight: '600' as const,
     color: colorsV2.txt2,
   },
-  /** A Score breakdown row's rule and meaning: Barlow 13/400. */
+  /** A Why it is N row's rule and meaning: Barlow 13/400. */
   whyText: {
     fontFamily: fonts.body,
     fontSize: 13,
@@ -957,7 +957,7 @@ export const typeV2 = {
     fontWeight: '700' as const,
     color: colorsV2.txt1,
   },
-  /** Score breakdown's order — "Humidity › Cold": Barlow Condensed 19/600. */
+  /** Why it is N's order — "Humidity › Cold": Barlow Condensed 19/600. */
   order: {
     fontFamily: fonts.display,
     fontSize: 19,

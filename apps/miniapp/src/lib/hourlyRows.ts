@@ -102,7 +102,7 @@ export function scaleTop(max: number, floor: number, steps: readonly number[]): 
 
 /**
  * **The one air and one wind any screen prints for an hour: the single model's
- * the score is computed from** (`HourlySeries.model`; owner decision 6 of the
+ * the score is computed from** (`HourlySeries.model`; decision 6 of the
  * 2026-12-22 audit). Hourly printed the ensemble's median until then, so one
  * hour read two temperatures on two tabs, and neither tab's note said why.
  *

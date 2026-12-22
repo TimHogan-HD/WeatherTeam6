@@ -30,7 +30,8 @@ How Crag A scores, and what may feed it.
   10/19 while Crag A read 100): the beam only, gated by the lidar skyline, zero on a
   tree-shaded wall, lagged like `T_surface`, null when the sun was not measured. A day's score is the worst hour of its best 3-hour run inside the
   reader's climbing hours, 08:00 to 18:00 local by default (`dayRepresentative`, `CLIMB_HOURS_DEFAULT`). **Today counts only hours not yet over**
-  (`buildHourlyReadings`'s `now`); after 18:00 today has no score. The port has diverged
+  (`buildHourlyReadings`'s `now`); under three hours left inside the climbing hours today has no score,
+  so from 17:00 on the defaults (`TODAY_SCORE_ENDS_HOUR`; the rule kept, the words corrected, audit decision 8, 2026-12-22). The port has diverged
   from `.claude/docs/crag-a-reference/model.ts` on purpose since 2026-11-02 in seven ways
   (per-wall condensation, since 2026-11-27 unscored; a drying floor, additive rain, no exponent on dryness;
   since 2026-12-12 a freeze lock on that floor; since 2026-12-16 all snow counted as water and falling rain or snow capped at 59; its README
@@ -95,7 +96,7 @@ How Crag A scores, and what may feed it.
   `hourlyConditions.test.ts` fails if one is promoted to the top level. `t_surface_c` and
   `condensation_margin_c` stay renderable. The same fence holds for Crag A's penalties:
   they stay in `diagnostics.penalties`, and only their order reaches a response, as
-  `held_back_by` from `heldBackBy` (`cragModel.ts`, #218); Score breakdown's display rules
+  `held_back_by` from `heldBackBy` (`cragModel.ts`, #218); the *Why it is N* card's display rules
   are in `readings.md`.
 - **The drying clock's rain is the median of the four global models' six-hour means**
   (`lib/weather/rainMedian.ts`, #209, #324), not `THERMAL_MODEL`'s own — GFS alone called wet
