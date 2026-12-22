@@ -60,6 +60,8 @@ npm run test        # run all workspace tests
 npm run check:hooks        # every registered Claude hook has a scenario
 npm run check:crag-facts   # every crag fact carries a source and confidence
 npm run check:icons        # the PWA icons still match the design tokens
+npm run check:lint         # lint the scripts outside the workspaces
+npm run check:ci-scripts   # what the workflows' own scripts decide
 ```
 
 CI runs every root-level `check:*` script, enumerated from `package.json`, and the API's database checks against a throwaway Postgres.

@@ -2,7 +2,7 @@
  * Acceptance check for `PATCH /api/v1/locations/:id` — scoring Phase 4b.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:edit-location
  *
  * Why a script: the rules are unit-tested in `updateLocation.test.ts`, but the
@@ -18,6 +18,7 @@
  * console rather than the logger is deliberate — the output is the result.
  */
 
+import { requireCheckDatabase } from './checkDatabase.js'
 import type { ApiResponse, Location } from '@weatherteam6/types'
 
 const PORT = 3098
@@ -85,13 +86,7 @@ async function resolveSeededUser(db: Db): Promise<string | null> {
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error(
-      '\nMissing DATABASE_URL — the Neon pooled connection string.' +
-        '\nNeon dashboard > project > Connect. Vercel will not reveal its copy.\n',
-    )
-    process.exit(2)
-  }
+  await requireCheckDatabase()
 
   process.env['API_SHARED_SECRET'] = SECRET
   process.env['AUTH_TOKEN_SECRET'] ??= 'local-acceptance-token-secret'

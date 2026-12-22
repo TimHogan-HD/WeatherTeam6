@@ -3,7 +3,7 @@
  * cannot reach.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:hourly
  *
  * Why a script rather than a test: vitest mocks `fetch` and never opens a connection, so
@@ -38,6 +38,8 @@
  * is the result.
  */
 
+import { requireCheckDatabase } from './checkDatabase.js'
+
 // Runtime imports are deferred into run(): `../db/index.js` throws at import time when
 // DATABASE_URL is unset, which would pre-empt the explanation below with a stack trace.
 
@@ -59,12 +61,7 @@ function info(label: string, value: string): void {
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error('DATABASE_URL is not set. Set it in your shell, not in a .env file:')
-    console.error('  $env:DATABASE_URL = "<Neon pooled connection string>"')
-    process.exitCode = 1
-    return
-  }
+  await requireCheckDatabase()
 
   const { db } = await import('../db/index.js')
   const { locations } = await import('../db/schema.js')

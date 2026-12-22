@@ -6,6 +6,10 @@ export default defineConfig({
     include: ['src/**/*.test.ts'],
     unstubGlobals: true,
     restoreMocks: true,
+    // Stryker sets this in its workers, where the instrumented code runs about ten
+    // times slower: a 0.5 s scoring test passed Vitest's 5 s limit in the dry run
+    // of 2026-12-21 and ended that week's measurement (audit T1-04).
+    testTimeout: process.env['STRYKER_MUTATOR_WORKER'] === undefined ? 5_000 : 60_000,
     // Pino logs at debug outside production, and the suite's debug lines were
     // half of `npm run test`'s output (27 KB of 51 KB, 2026-11-10). No test
     // reads them; set LOG_LEVEL in the shell to see them again.

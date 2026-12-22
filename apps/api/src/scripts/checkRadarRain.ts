@@ -3,7 +3,7 @@
  * the drying clock reads back, and that a re-run upserts rather than duplicates.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:radar-rain
  *
  * **Safe against production.** It runs one real collection, the same work the
@@ -11,9 +11,13 @@
  * rows it writes under its own key, `r:zz-check-radar`, are deleted in a
  * `finally`, loudly if that fails.
  */
+
+import { requireCheckDatabase } from './checkDatabase.js'
+
 const CHECK_KEY = 'r:zz-check-radar'
 
 async function run(): Promise<void> {
+  await requireCheckDatabase()
   // A no-op unless CHECK_UI_WS_PROXY points at a local Postgres.
   const { useLocalPostgresProxy } = await import('./localPostgres.js')
   await useLocalPostgresProxy()

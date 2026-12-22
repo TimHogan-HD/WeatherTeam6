@@ -3,7 +3,7 @@
  * half the test suite cannot reach.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:conditions
  *
  * Why a script rather than a test: vitest mocks `fetch` and never opens a
@@ -61,6 +61,7 @@
 // Runtime imports are deferred into run(): `../db/index.js` throws at import
 // time when DATABASE_URL is unset, which would pre-empt the friendly message.
 
+import { requireCheckDatabase } from './checkDatabase.js'
 import { knownScoreLimits, placeClockOf, wallHourAt, type ReadingField, type ReadingsSummary } from '@weatherteam6/types'
 // Type-only, so it is erased at compile time and does not pull `db` in at
 // import time — the reason every other import here is deferred into run().
@@ -104,12 +105,7 @@ function printableStrings(summary: ReadingsSummary): string[] {
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error('DATABASE_URL is not set. Set it in your shell, not in a .env file:')
-    console.error('  $env:DATABASE_URL = "<Neon pooled connection string>"')
-    process.exitCode = 1
-    return
-  }
+  await requireCheckDatabase()
 
   const { db } = await import('../db/index.js')
   const { locations, weatherAlerts } = await import('../db/schema.js')

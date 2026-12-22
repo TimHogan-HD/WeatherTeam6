@@ -62,3 +62,29 @@ jobs:
           path: apps/api/reports/mutation/
           retention-days: 14
           if-no-files-found: warn
+
+  # The run of 2026-12-21 failed and nothing said so (audit T1-04). A job of its
+  # own, so the time limit above is reported too.
+  issue:
+    needs: mutation
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Open, update or close the failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.mutation.result }}
+          TITLE: Weekly mutation run failed
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          BODY: >-
+            Until it passes, nothing measures whether the API's tests would notice a wrong line. Its log
+            ends with one of three things: a test that failed in the dry run (often a time limit, since
+            the instrumented code is slower), a score under `break` in `apps/api/stryker.config.mjs`
+            (the survivors are in the run's mutation-report artifact), or the job's own time limit.
+        run: node .github/scripts/run-issue.mjs
