@@ -101,11 +101,11 @@ Trip outlooks, recorded trends, editing, and the ended-trip summary.
   back's do; change the wording there, once.
 - **An ended trip's "How was it?" is a `feedback` row like any other** (2026-11-03;
   `checkInState`, `checkInPath`), with no trip id: the analysis joins it to the trip's
-  records on crag and local date (`localDateAt`). The form attaches no app reading for a
-  past day (`feedbackSnapshotFor`), and an earlier day's start time is blank, never a
-  guessed hour saved as an observation (`firstStopTime`). `checked_in` counts the caller's
-  checks resolved or not. Never offered for a city: the form lists crags only and would
-  fall back to another.
+  records on crag and local date (`localDateAt`). The form attaches no app reading
+  from before yesterday (`spanReading`), and an earlier day's start time is blank, never a
+  guessed hour saved as an observation (`firstStopTime`; `stopsOnDay` when the day changes).
+  `checked_in` counts the caller's checks resolved or not. Never offered for a city: the form
+  lists crags only and would fall back to another.
 - **`compare:trip-lead` reads what trips stored** (`apps/api`, read-only; its header says
   what it compares). Change a tile or a claim about lead time only on its gauge rows
   (airport or volunteer), with their `n` beside the number.
