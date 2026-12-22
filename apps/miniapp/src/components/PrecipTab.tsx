@@ -34,6 +34,7 @@ import {
   fallingAtEnd,
   wallStamp,
   wallHours,
+  windowHours,
   recentClock,
 } from '../lib/precipHistory.js'
 import { dryAgain, drynessNow, type DryAgain } from '../lib/rockReadings.js'
@@ -212,7 +213,7 @@ export function PrecipTab({
         : `Last real rain: ${[when(lastReal.valid_at_local), spanOf(lastRealEvent)].filter((s) => s !== null).join(' · ')}`
   // What radar overruled, said under the headline: the clock ran on the same correction.
   // Only an amount that prints as inches is said; a "trace" overruled is not news.
-  const overrule = radarOverrule(data.hours)
+  const overrule = radarOverrule(windowHours(data))
   const printable = (mm: number) => mmToIn(mm) >= 0.01
   const radarLines = [
     printable(overrule.removedMm) && overrule.removedLast !== null
@@ -229,7 +230,7 @@ export function PrecipTab({
   // could have read differently with the wall's aspect recorded.
   const aspectNote =
     rockMap !== null &&
-    data.hours.some((h) => {
+    windowHours(data).some((h) => {
       const r = rockMap.get(h.valid_at_local)
       return r != null && !r.qualified
     })

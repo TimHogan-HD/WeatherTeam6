@@ -151,6 +151,19 @@ describe('a week the clocks change in', () => {
     expect(wallStamp(wet.valid_at_local, { ...recent, time_zone: null })).toBe('2027-03-14T00:00')
   })
 
+  it('keeps a seven-day window seven days, with totals that add up, in the week after the spring change', () => {
+    // Read on 15 March: the first sent stamp, 9 March 00:00, fell at 11 PM on the 8th, and it was wet.
+    const recent = answer('2027-03-09T05:00', 6 * 24 + 12, -5, { '2027-03-09T05:00': 4, '2027-03-12T18:00': 1 })
+    expect(recent.hours[0]?.valid_at_local).toBe('2027-03-09T00:00')
+    const days = precipDays(wallHours(recent))
+    expect(days.map((d) => d.localDate)).toEqual(['09', '10', '11', '12', '13', '14', '15'].map((d) => `2027-03-${d}`))
+    const { totalMm, wetHours } = precipSummary(recent, Date.parse('2027-03-15T17:00:00Z'))
+    expect({ totalMm, wetHours }).toEqual({ totalMm: 1, wetHours: 1 })
+    expect(days.reduce((sum, d) => sum + (d.totalMm ?? 0), 0)).toBe(totalMm)
+    // Without the zone there is nothing to move, so every hour stays.
+    expect(precipSummary({ ...recent, time_zone: null }, Date.parse('2027-03-15T17:00:00Z')).totalMm).toBe(5)
+  })
+
   it('leaves the hour the clocks jump over empty, and calls no hour that day missing', () => {
     const recent = answer('2027-03-14T06:00', 24, -5, {})
     const shown = wallHours(recent)

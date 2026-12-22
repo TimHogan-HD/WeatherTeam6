@@ -84,9 +84,22 @@ export function wallStamp(validAtLocal: string, recent: Pick<RecentPrecip, 'utc_
   return wall === null ? validAtLocal : wall.toISOString().slice(0, 16)
 }
 
-/** Every hour stamped on the place's own clock: 23 on the day it springs forward, two at 1 AM on the day it falls back. */
-export function wallHours(recent: Pick<RecentPrecip, 'hours' | 'utc_offset_seconds' | 'time_zone'>): RecentPrecipHour[] {
-  return recent.hours.map((h) => ({ ...h, valid_at_local: wallStamp(h.valid_at_local, recent) }))
+type Window = Pick<RecentPrecip, 'hours' | 'utc_offset_seconds' | 'time_zone'>
+
+/**
+ * The hours the window is about, stamps as sent. For a week after the spring
+ * change the first one really fell at 11 PM on the day before the window; one
+ * hour is not a day anyone checked, so it joins no day and **no total either**,
+ * or the gauges would not add up to the tile.
+ */
+export function windowHours(recent: Window): RecentPrecipHour[] {
+  const first = recent.hours[0]?.valid_at_local.slice(0, 10) ?? ''
+  return recent.hours.filter((h) => wallStamp(h.valid_at_local, recent) >= first)
+}
+
+/** `windowHours` stamped on the place's own clock: 23 on the day it springs forward, two at 1 AM on the day it falls back. */
+export function wallHours(recent: Window): RecentPrecipHour[] {
+  return windowHours(recent).map((h) => ({ ...h, valid_at_local: wallStamp(h.valid_at_local, recent) }))
 }
 
 /** Stamps the date holds: 24, or 23 or 25 where the clock changes. */
@@ -293,7 +306,7 @@ export type PrecipSummary = {
 }
 
 export function precipSummary(recent: RecentPrecip, nowMs: number): PrecipSummary {
-  const hours = recent.hours
+  const hours = windowHours(recent)
   let totalMm = 0
   let wetHours = 0
   let lastRealIndex = -1
