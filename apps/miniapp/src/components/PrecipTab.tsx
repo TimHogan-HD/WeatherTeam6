@@ -29,6 +29,7 @@ import {
   radarOverrule,
   rockByStamp,
   type PrecipEvent,
+  fallingAtEnd,
 } from '../lib/precipHistory.js'
 import { dryAgain, drynessNow, type DryAgain } from '../lib/rockReadings.js'
 import { hoursAhead } from '../lib/next48.js'
@@ -184,12 +185,12 @@ export function PrecipTab({
     return `${label === 'Today' ? 'today' : label} ${clockOf(validAtLocal)}`
   }
 
-  const { lastWet, hoursSinceWet, lastWetEvent, lastReal, hoursSinceReal, lastRealEvent, endingLocal } = summary
+  const { lastWet, hoursSinceWet, lastWetEvent, lastReal, hoursSinceReal, lastRealEvent } = summary
   const kindName = lastWetEvent?.kind == null ? 'precipitation' : KIND_NAME[lastWetEvent.kind]
   const threshold = `${mmToIn(REWETTING_PRECIP_MM).toFixed(2)} in`
   // Rain in the window's newest hour is rain falling now, not rain that
   // "ended 0 hours ago"; a storm reaching that hour is still going.
-  const rainingNow = lastWet !== null && lastWet.valid_at_local === endingLocal
+  const rainingNow = fallingAtEnd(summary)
   const spanOf = (e: PrecipEvent | null) => (e === null ? null : `${formatPrecipIn(e.totalMm)} over ${e.spanHours} h`)
   const storm = spanOf(lastWetEvent)
   // The real rain the drying clock runs from, said under the headline when the headline is a lighter shower since.

@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
-import { QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider, useQueryClient } from '@tanstack/react-query'
 import {
   BrowserRouter,
   Navigate,
@@ -19,6 +19,7 @@ import { AddLocation } from './routes/AddLocation.js'
 import { LocationDetail } from './routes/LocationDetail.js'
 import { EditLocation } from './routes/EditLocation.js'
 import { usePreferences } from './hooks/usePreferences.js'
+import { refetchOnReturn } from './lib/refresh.js'
 import { LocationList } from './routes/LocationList.js'
 import { Login } from './routes/Login.js'
 import { Join } from './routes/Join.js'
@@ -174,6 +175,14 @@ function SignedIn() {
   // Asked for once here, so a crag opened later finds its opening tab cached.
   const prefs = usePreferences()
   useScreenUsage(pathname)
+  const queryClient = useQueryClient()
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void refetchOnReturn(queryClient, Date.now())
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [queryClient])
   useEffect(() => {
     // A device signed in before device tokens existed asks for one once, so its
     // next sign-in is counted apart from strangers guessing at the username

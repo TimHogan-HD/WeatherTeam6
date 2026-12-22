@@ -49,7 +49,7 @@ export function Welcome() {
     <main style={{ ...stack(spacing.tabGap), padding: `${spacing.topWeb}px ${spacing.screenH}px`, paddingBottom: bottomClearance }}>
       {prefs.isPending ? (
         <Skeleton height={spacing.sectionGap * 24} />
-      ) : prefs.isError ? (
+      ) : prefs.isLoadingError ? (
         <InlineError message="Couldn’t load your settings." onRetry={() => void prefs.refetch()} />
       ) : (
         <WelcomeForm saved={prefs.data} />

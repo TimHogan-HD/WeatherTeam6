@@ -66,6 +66,7 @@ import {
   type TimelineFrame,
 } from '../lib/radar.js'
 import { InlineError } from '../components/States.js'
+import { DataAge } from '../components/DataAge.js'
 import { Steady } from '../components/Steady.js'
 import { ChevronDownIcon, CrossIcon, LayersIcon, LocateIcon, PauseIcon, PlayIcon } from '../components/Icons.js'
 
@@ -334,7 +335,7 @@ export function MapScreen() {
               ...glassDock,
               ...row(spacing.listGap),
               ...interactive,
-              gridColumn: locations.isError || unplaced > 0 ? '1 / -1' : '1',
+              gridColumn: locations.isLoadingError || unplaced > 0 ? '1 / -1' : '1',
               justifySelf: 'start',
               maxWidth: '100%',
               flexWrap: 'wrap',
@@ -343,11 +344,12 @@ export function MapScreen() {
             }}
           >
             <h1 style={{ ...typeV2.switcher, color: colorsV2.txt1 }}>Map</h1>
-            {locations.isError ? (
+            {locations.isLoadingError ? (
               <InlineError message="Couldn't load your locations." onRetry={() => void locations.refetch()} />
             ) : meta === null ? null : (
               <p style={{ ...typeV2.rowSmall, color: colorsV2.txtMuted }}>{meta}</p>
             )}
+            <DataAge />
           </header>
 
           <LayerPicker layer={layer} onPick={setLayer} />
