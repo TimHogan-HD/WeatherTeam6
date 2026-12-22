@@ -4,8 +4,8 @@
 /**
  * Drive the web app in a real browser, end to end, against a real Postgres.
  *
- * Usage, from `apps/api`, with DATABASE_URL and CHECK_UI_WS_PROXY naming a local
- * Postgres (README § A local database; production is refused, `checkDatabase.ts`):
+ * Usage, from `apps/api`, against a local database (`npm run db:local` prints what
+ * to set; production is refused, `checkDatabase.ts`):
  *   npm run check:ui                 # screenshots to a temp directory
  *   npm run check:ui -- --out <dir>  # or to a directory you name
  *   npm run check:ui -- --tabs-only  # only the crag screen's five tabs
@@ -192,7 +192,7 @@ async function api<T>(method: string, path: string, token: string, body?: unknow
 }
 
 async function run(): Promise<void> {
-  requireCheckDatabase()
+  await requireCheckDatabase()
 
   // Throwaway secrets for this process only; the real ones are never read.
   process.env['API_SHARED_SECRET'] = `local-ui-check-shared-${STAMP}`
@@ -238,8 +238,7 @@ async function run(): Promise<void> {
     return res
   }
 
-  const { useLocalPostgresProxy } = await import('./localPostgres.js')
-  if (await useLocalPostgresProxy()) console.log(`Database: local Postgres through ${process.env['CHECK_UI_WS_PROXY']}`)
+  if (process.env['CHECK_UI_WS_PROXY']) console.log(`Database: local Postgres through ${process.env['CHECK_UI_WS_PROXY']}`)
 
   const { createApp } = await import('../index.js')
   const { db, pool } = await import('../db/index.js')

@@ -3,7 +3,7 @@
  * `DELETE /locations/:id`.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:feedback
  *
  * Why a script: the parser is unit-tested in `parseFeedback.test.ts`, but what
@@ -85,7 +85,7 @@ async function resolveSeededUser(db: Db): Promise<string | null> {
 }
 
 async function run(): Promise<void> {
-  requireCheckDatabase()
+  await requireCheckDatabase()
 
   process.env['API_SHARED_SECRET'] = SECRET
   process.env['AUTH_TOKEN_SECRET'] ??= 'local-acceptance-token-secret'

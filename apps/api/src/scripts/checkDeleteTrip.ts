@@ -2,7 +2,7 @@
  * Acceptance check for `DELETE /trips/:tripId`.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:delete-trip
  *
  * Why this exists as a script rather than a test: the bug it covers is a
@@ -100,7 +100,7 @@ async function resolveSeededUser(db: Db): Promise<string | null> {
 }
 
 async function run(): Promise<void> {
-  requireCheckDatabase()
+  await requireCheckDatabase()
 
   process.env['API_SHARED_SECRET'] = SECRET
   // requireApiAuth fails closed on BOTH auth secrets — an unset AUTH_TOKEN_SECRET

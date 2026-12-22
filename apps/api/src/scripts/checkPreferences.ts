@@ -2,7 +2,7 @@
  * Acceptance check for `GET`/`PUT /api/v1/preferences` — scoring Phase 5.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:preferences
  *
  * Why a script: the rules are unit-tested in `updatePreferences.test.ts`, but
@@ -76,7 +76,7 @@ async function call<T>(
 const close = (a: number | null | undefined, b: number): boolean => a !== null && a !== undefined && Math.abs(a - b) < 1e-6
 
 async function run(): Promise<void> {
-  requireCheckDatabase()
+  await requireCheckDatabase()
 
   process.env['API_SHARED_SECRET'] = SHARED_SECRET
   process.env['AUTH_TOKEN_SECRET'] = TOKEN_SECRET

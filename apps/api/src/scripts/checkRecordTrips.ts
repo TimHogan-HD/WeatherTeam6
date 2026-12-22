@@ -4,8 +4,18 @@
  * `GET /trips/:tripId/summary`.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:record-trips
+ *   npm run check:record-trips -- --record   # also write every upstream answer to its tape
+ *   npm run check:record-trips -- --replay   # answer upstream calls from the tape
+ *
+ * `ci` runs it replayed (`fixtures/record-trips-tape.json.gz`, `upstreamTape.ts`),
+ * so a red run is our code. The replay runs at the recording's own instant
+ * (`runClockFrom`): which days the crag, its gauge and UTC are on decides what is
+ * asked, so a tape moved to today missed at some hours of the day. A change
+ * that asks upstream something new fails "every upstream call was on the tape":
+ * record again on an EMPTY local database, where no other trip's requests reach
+ * the tape, and commit it.
  *
  * The recorder's promise is an upsert on (location, day, hour) against real
  * Postgres, which vitest never reaches. This seeds a throwaway user, crag and
@@ -20,8 +30,13 @@
  * console rather than the logger is deliberate: this is an operator-facing CLI.
  */
 
+import { readFileSync, writeFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { gunzipSync, gzipSync } from 'node:zlib'
 import { requireCheckDatabase } from './checkDatabase.js'
 import type { ApiResponse, TripOutlook, TripSummary, TripTrend } from '@weatherteam6/types'
+import type { Tape } from './upstreamTape.js'
 
 const PORT = 3097
 const BASE = `http://127.0.0.1:${PORT}/api/v1`
@@ -30,7 +45,11 @@ const TOKEN_SECRET = 'local-acceptance-token-secret'
 const PREFIX = 'zz-check-record-trips'
 /** No real station has a lowercase id, so this row can never be a real gauge's. */
 const GAUGE_STATION = 'zz-check'
+/** The real clock's, so two replays never share a name. */
 const STAMP = Date.now()
+const RECORD = process.argv.includes('--record')
+const REPLAY = process.argv.includes('--replay')
+const TAPE_PATH = resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures/record-trips-tape.json.gz')
 
 // Red Rock Canyon NCA, Nevada.
 const LAT = '36.15192'
@@ -52,16 +71,45 @@ function check(label: string, ok: boolean, detail = ''): void {
   }
 }
 
+/** The tape and the instant it was recorded, which a replay runs from. */
+type Recording = { recordedAt: string; tape: Tape }
+
+/** Make this process's clock read `instant` now and tick on from there. */
+function runClockFrom(instant: string): void {
+  const RealDate = Date
+  const offset = RealDate.parse(instant) - RealDate.now()
+  const now = (): number => RealDate.now() + offset
+  globalThis.Date = new Proxy(RealDate, {
+    construct: (target, args: unknown[]) => Reflect.construct(target, args.length === 0 ? [now()] : args) as object,
+    get: (target, key) => (key === 'now' ? now : (Reflect.get(target, key) as unknown)),
+  })
+}
+
 function isoDay(now: Date, offsetDays: number): string {
   return new Date(now.getTime() + offsetDays * 86_400_000).toISOString().slice(0, 10)
 }
 
 async function run(): Promise<void> {
-  requireCheckDatabase()
+  await requireCheckDatabase()
 
   process.env['API_SHARED_SECRET'] = SHARED_SECRET
   process.env['AUTH_TOKEN_SECRET'] = TOKEN_SECRET
   process.env['LOG_LEVEL'] ??= 'warn'
+
+  if (RECORD && REPLAY) throw new Error('--record and --replay together would record the tape from itself')
+  const { recordingFetch, replayingFetch, tapeDay } = await import('./upstreamTape.js')
+  const tapeMisses = new Set<string>()
+  let recording: Recording | null = null
+  if (RECORD) {
+    const at = new Date()
+    recording = { recordedAt: at.toISOString(), tape: { recordedOn: tapeDay(at), entries: [] } }
+    globalThis.fetch = recordingFetch(globalThis.fetch, recording.tape)
+  } else if (REPLAY) {
+    const { recordedAt, tape } = JSON.parse(gunzipSync(readFileSync(TAPE_PATH)).toString('utf8')) as Recording
+    runClockFrom(recordedAt)
+    globalThis.fetch = replayingFetch(globalThis.fetch, tape, tape.recordedOn, tapeMisses)
+    console.log(`Replaying ${tape.entries.length} upstream answers recorded ${recordedAt}`)
+  }
 
   const { createApp } = await import('../index.js')
   const { db, pool } = await import('../db/index.js')
@@ -465,6 +513,17 @@ async function run(): Promise<void> {
     )
     const foreignSummary = await fetch(`${BASE}/trips/${pastTripId}/summary`, { headers: { Authorization: `Session ${otherToken}` } })
     check("another account reading this trip's summary gets 404", foreignSummary.status === 404, String(foreignSummary.status))
+
+    if (REPLAY) check('every upstream call was on the tape', tapeMisses.size === 0, [...tapeMisses].slice(0, 5).join('  '))
+    if (recording !== null) {
+      // A refused answer on the tape would replay that failure on every PR.
+      const refused = recording.tape.entries.filter((e) => e.status === 429 || e.status >= 500)
+      check('every upstream answer recorded was usable', refused.length === 0, refused.map((e) => e.key).join('  '))
+      if (refused.length === 0) {
+        writeFileSync(TAPE_PATH, gzipSync(JSON.stringify(recording)))
+        console.log(`  recorded ${recording.tape.entries.length} upstream answers to ${TAPE_PATH}`)
+      }
+    }
   } catch (err) {
     failed++
     console.log(`\n  ERROR  ${err instanceof Error ? err.message : String(err)}`)

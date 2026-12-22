@@ -2,7 +2,7 @@
  * Acceptance check for token auth (PR #167, Phase 1 of the leave-Telegram migration).
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:auth
  *
  * Why this exists as a script rather than a test: the vitest suite mocks `fetch`
@@ -80,7 +80,7 @@ async function call<T>(
 }
 
 async function run(): Promise<void> {
-  requireCheckDatabase()
+  await requireCheckDatabase()
 
   process.env['API_SHARED_SECRET'] = SHARED_SECRET
   process.env['AUTH_TOKEN_SECRET'] = TOKEN_SECRET

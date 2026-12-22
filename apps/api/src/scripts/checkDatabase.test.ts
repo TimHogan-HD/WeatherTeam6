@@ -41,7 +41,7 @@ describe('every check script', () => {
 
   it.each(checkScripts())('%s asks before its first database import', (file) => {
     const source = readFileSync(join(here, file), 'utf8')
-    const guard = source.search(/^\s+requireCheckDatabase\(\)$/m)
+    const guard = source.search(/^\s+await requireCheckDatabase\(\)$/m)
     expect(guard, 'does not call requireCheckDatabase()').toBeGreaterThan(-1)
     const firstDb = source.indexOf("await import('../db/index.js')")
     expect(firstDb === -1 || guard < firstDb).toBe(true)

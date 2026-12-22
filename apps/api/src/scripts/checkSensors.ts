@@ -3,7 +3,7 @@
  * `GET /api/v1/sensors` (owner, 2026-11-25).
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:sensors
  *
  * Why a script: the migration, the per-minute key and the newest-per-device
@@ -54,7 +54,7 @@ async function get<T>(path: string, token: string | null): Promise<{ status: num
 }
 
 async function run(): Promise<void> {
-  requireCheckDatabase()
+  await requireCheckDatabase()
 
   process.env['API_SHARED_SECRET'] = SHARED_SECRET
   process.env['AUTH_TOKEN_SECRET'] = TOKEN_SECRET

@@ -20,6 +20,9 @@ concurrency:
 jobs:
   ci:
     runs-on: ubuntu-latest
+    # A run takes 5 to 7 minutes. Without a limit a hung step holds the required
+    # check for GitHub's default 6 hours.
+    timeout-minutes: 30
     # Vercel Remote Cache for turbo: a build, typecheck or lint whose inputs a
     # previous run already hashed is replayed instead of re-run. Tests are
     # never cached (turbo.json). A Dependabot run cannot read Actions
@@ -40,7 +43,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
       wsproxy:
-        image: ghcr.io/neondatabase/wsproxy:latest
+        image: ghcr.io/neondatabase/wsproxy@sha256:7f2e2149aa6a57ba382a140102fba44f5053f3e44389ccc18adcecf896054efb # latest on 2026-12-22
         env:
           ALLOW_ADDR_REGEX: "^postgres:5432$"
           LOG_CONN_INFO: "false"
@@ -131,11 +134,9 @@ jobs:
       # The acceptance scripts that are the only tests of the auth gate, the
       # cross-account 404s and the delete cascades (Vitest never reaches
       # Postgres). Before 2026-11-03 they ran only when a session remembered.
-      # Each needs nothing but the local app and the database; the ones that
-      # call a weather upstream (check:add-location, check:conditions, ...) are
-      # left out so this job never spends the shared Open-Meteo allowance.
-      # Each script's own command comes from apps/api/package.json, run with
-      # the preload that points the driver at the proxy.
+      # Every `check:*` in apps/api/package.json runs, except those
+      # `database-checks.mjs` names with a reason (most call live weather
+      # sources), so a new one is in CI the moment it exists.
       - name: Database checks (throwaway Postgres)
         working-directory: apps/api
         env:
@@ -144,17 +145,16 @@ jobs:
         run: |
           set -euo pipefail
           npm run migrate:local
-          run_with_proxy() {
-            local file
-            file=$(node -p "require('./package.json').scripts['$1'].replace(/^tsx /, '')")
-            npx tsx --import ./src/scripts/localPostgresPreload.ts $file
-          }
-          run_with_proxy db:seed
-          for c in auth invites edit-location delete-trip edit-trip feedback logbook preferences usage sensors; do
-            echo "::group::check:$c"
-            run_with_proxy "check:$c"
+          # Only the checks point the driver at the proxy themselves.
+          npx tsx --import ./src/scripts/localPostgresPreload.ts src/db/seed.ts
+          list=$(node ../../.github/scripts/database-checks.mjs)
+          while read -r c args; do
+            echo "::group::$c"
+            # Not from this loop's input, which a check that reads stdin would eat.
+            # shellcheck disable=SC2086
+            npm run "$c" -- $args < /dev/null
             echo "::endgroup::"
-          done
+          done <<< "$list"
 
       # The web app end to end (check:ui), replaying the recorded upstream tape,
       # so it reads our code and never Open-Meteo's mood (owner, 2026-12-15,
@@ -167,9 +167,15 @@ jobs:
       # tape": re-record it (ui.yml, or checkUi.ts's header).
       - name: Does this change reach the web app?
         id: ui
+        env:
+          BASE: ${{ github.base_ref }}
         run: |
+          set -euo pipefail
           if [ "${{ github.event_name }}" != pull_request ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          if git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -qE '^(apps/|packages/|package(-lock)?\.json$|\.github/workflows/ci\.yml$)'; then
+          # On its own line, so a diff that fails stops the job. Inside the `if`
+          # it read as "nothing changed" and skipped the check.
+          changed=$(git diff --name-only "origin/$BASE...HEAD")
+          if grep -qE '^(apps/|packages/|package(-lock)?\.json$|turbo\.json$|tsconfig\.base\.json$|\.github/workflows/(ci|ui)\.yml$)' <<< "$changed"; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"

@@ -3,7 +3,7 @@
  * Map in one request.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:list
  *
  * Vitest covers the composition (`buildList.test.ts`) but never reaches the
@@ -69,7 +69,7 @@ async function get<T>(path: string, token: string): Promise<{ status: number; pa
 }
 
 async function run(): Promise<void> {
-  requireCheckDatabase()
+  await requireCheckDatabase()
 
   process.env['API_SHARED_SECRET'] = SHARED_SECRET
   process.env['AUTH_TOKEN_SECRET'] = TOKEN_SECRET

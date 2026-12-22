@@ -2,7 +2,7 @@
  * What is actually in `weather_runs` and what it is costing.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:runs-storage
  *
  * **Read-only. Deletes nothing, writes nothing, fetches nothing upstream.**
@@ -61,7 +61,7 @@ function ago(v: unknown): string {
 }
 
 async function run(): Promise<void> {
-  requireCheckDatabase()
+  await requireCheckDatabase()
 
   const { db } = await import('../db/index.js')
   const { sql } = await import('drizzle-orm')

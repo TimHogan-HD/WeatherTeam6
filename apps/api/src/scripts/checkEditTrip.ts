@@ -2,7 +2,7 @@
  * Acceptance check for `PATCH /trips/:tripId`.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:edit-trip
  *
  * Why a script: the edit is one transaction across `trips`, `trip_locations`
@@ -74,7 +74,7 @@ async function call<T>(
 }
 
 async function run(): Promise<void> {
-  requireCheckDatabase()
+  await requireCheckDatabase()
   process.env['API_SHARED_SECRET'] = SECRET
   process.env['AUTH_TOKEN_SECRET'] = TOKEN_SECRET
   process.env['LOG_LEVEL'] ??= 'warn'

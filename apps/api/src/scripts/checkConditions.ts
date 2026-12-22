@@ -3,7 +3,7 @@
  * half the test suite cannot reach.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:conditions
  *
  * Why a script rather than a test: vitest mocks `fetch` and never opens a
@@ -105,7 +105,7 @@ function printableStrings(summary: ReadingsSummary): string[] {
 }
 
 async function run(): Promise<void> {
-  requireCheckDatabase()
+  await requireCheckDatabase()
 
   const { db } = await import('../db/index.js')
   const { locations, weatherAlerts } = await import('../db/schema.js')

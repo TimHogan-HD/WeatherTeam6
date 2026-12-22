@@ -3,7 +3,7 @@
  * cannot reach.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:hourly
  *
  * Why a script rather than a test: vitest mocks `fetch` and never opens a connection, so
@@ -61,7 +61,7 @@ function info(label: string, value: string): void {
 }
 
 async function run(): Promise<void> {
-  requireCheckDatabase()
+  await requireCheckDatabase()
 
   const { db } = await import('../db/index.js')
   const { locations } = await import('../db/schema.js')

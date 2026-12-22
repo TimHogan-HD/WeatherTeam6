@@ -5,6 +5,7 @@ import { describeError } from '../http.js'
 import { logger } from '../logger.js'
 import { fetchQpeHour, inMrmsGrid, publishedQpeHours } from '../weather/mrmsQpe.js'
 import type { LatLon } from '../weather/mrmsGrib.js'
+import { FETCH_BUDGET_MS, MIN_ATTEMPT_MS } from '../weather/openMeteo.js'
 import { TRAILING_DAYS } from './deterministicFetch.js'
 import { radarKeyFor } from './pointKey.js'
 
@@ -31,7 +32,7 @@ export type RadarCollectResult = {
   hoursStored: number
   /** Hours whose file was listed but could not be fetched or read; the next run retries them. */
   hoursFailed: string[]
-  /** Hours still missing after this run (published but over `RADAR_FILES_PER_RUN`). */
+  /** Hours published but not asked for: over `RADAR_FILES_PER_RUN`, or left when the run's time was spent. */
   hoursRemaining: number
   /** True when S3's listing failed, so nothing was fetched. Never read as "nothing published". */
   listingFailed: boolean
@@ -50,8 +51,13 @@ export type RadarCollectResult = {
  * Idempotent: rows upsert on `(cell_key, valid_at)`, so an overlapping or
  * retried run rewrites the same values. The prune runs after the writes and
  * is caught on its own, so it can never cost a run its rows.
+ *
+ * The listing and every batch share one `FETCH_BUDGET_MS`, because they run in
+ * turn inside the function's 60 s. A batch with no time left is not started;
+ * its hours are counted in `hoursRemaining` and the next run fetches them.
  */
 export async function collectRadarRain(now: Date = new Date()): Promise<RadarCollectResult> {
+  const deadline = Date.now() + FETCH_BUDGET_MS
   const saved = await db
     .select({ lat: locations.lat, lon: locations.lon })
     .from(locations)
@@ -84,7 +90,7 @@ export async function collectRadarRain(now: Date = new Date()): Promise<RadarCol
     const cellsAt = new Map<number, number>()
     for (const r of stored) cellsAt.set(r.valid_at.getTime(), (cellsAt.get(r.valid_at.getTime()) ?? 0) + 1)
 
-    const published = await publishedQpeHours(from, to)
+    const published = await publishedQpeHours(from, to, deadline)
     if (published === null) {
       result.listingFailed = true
     } else {
@@ -93,9 +99,13 @@ export async function collectRadarRain(now: Date = new Date()): Promise<RadarCol
       result.hoursRemaining = missing.length - batch.length
 
       for (let i = 0; i < batch.length; i += CONCURRENCY) {
+        if (deadline - Date.now() < MIN_ATTEMPT_MS) {
+          result.hoursRemaining += batch.length - i
+          break
+        }
         const settled = await Promise.allSettled(
           batch.slice(i, i + CONCURRENCY).map(async (t) => {
-            const values = await fetchQpeHour(new Date(t), points)
+            const values = await fetchQpeHour(new Date(t), points, deadline)
             if (values === null) throw new Error('unreadable')
             await db
               .insert(radarRainHours)

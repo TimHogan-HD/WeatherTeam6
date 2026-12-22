@@ -42,7 +42,7 @@ function gate(env: Record<string, string>): { status: number | null; output: str
 }
 
 async function run(): Promise<void> {
-  requireCheckDatabase()
+  await requireCheckDatabase()
   const { pool } = await import('../db/index.js')
   try {
     const asked = gate({})

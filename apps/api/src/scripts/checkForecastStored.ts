@@ -41,7 +41,7 @@ function check(label: string, ok: boolean, detail = ''): void {
 }
 
 async function run(): Promise<void> {
-  requireCheckDatabase()
+  await requireCheckDatabase()
 
   const { isDeepStrictEqual } = await import('node:util')
   const { eq, count } = await import('drizzle-orm')

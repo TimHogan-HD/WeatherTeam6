@@ -20,6 +20,7 @@
     "db:migrate": "drizzle-kit migrate",
     "migrate:local": "tsx src/scripts/migrateLocal.ts",
     "migrations:applied": "tsx src/scripts/migrationsApplied.ts",
+    "db:local": "tsx src/scripts/localDatabase.ts",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx src/db/seed.ts",
     "user:add": "tsx src/scripts/addUser.ts",

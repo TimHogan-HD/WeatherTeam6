@@ -3,7 +3,7 @@
  * the location-delete cascade.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:weather-runs
  *
  * Why a script rather than a test: vitest mocks `fetch` and never opens a
@@ -71,7 +71,7 @@ async function resolveSeededUser(db: Db): Promise<string | null> {
 }
 
 async function run(): Promise<void> {
-  requireCheckDatabase()
+  await requireCheckDatabase()
 
   process.env['LOG_LEVEL'] ??= 'warn'
 

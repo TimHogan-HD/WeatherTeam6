@@ -2,7 +2,7 @@
  * Acceptance check for the add-location API (Task 5a, `miniapp-design-v1.md` §12.3).
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:add-location
  *
  * Why this exists as a script rather than a test: `POST /locations` and
@@ -115,7 +115,7 @@ async function resolveSeededUser(db: Db): Promise<string | null> {
 }
 
 async function run(): Promise<void> {
-  requireCheckDatabase()
+  await requireCheckDatabase()
 
   process.env['API_SHARED_SECRET'] = SECRET
   // requireApiAuth fails closed on BOTH auth secrets — an unset AUTH_TOKEN_SECRET

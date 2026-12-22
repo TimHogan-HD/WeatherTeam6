@@ -3,7 +3,7 @@
  * (`docs/usage-log.md`, which says how to remove it, this script included).
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:usage
  *
  * Why a script: the migration and the insert only meet against Postgres.
@@ -57,7 +57,7 @@ async function post(token: string | null, body: unknown): Promise<{ status: numb
 }
 
 async function run(): Promise<void> {
-  requireCheckDatabase()
+  await requireCheckDatabase()
 
   process.env['API_SHARED_SECRET'] = SHARED_SECRET
   process.env['AUTH_TOKEN_SECRET'] = TOKEN_SECRET

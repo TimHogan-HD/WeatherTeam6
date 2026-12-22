@@ -18,6 +18,7 @@
     "db:migrate": "npm run -w apps/api db:migrate",
     "db:studio": "npm run -w apps/api db:studio",
     "check:hooks": "node .claude/hooks/check-hooks.mjs",
+    "check:ci-scripts": "node --test .github/scripts/scripts.test.mjs",
     "check:lint": "eslint .claude/hooks .github/scripts scripts eslint.config.mjs --max-warnings 0",
     "check:crag-facts": "node scripts/check-crag-facts.mjs",
     "check:icons": "node apps/miniapp/scripts/check-icons.mjs",

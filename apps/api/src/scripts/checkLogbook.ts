@@ -3,7 +3,7 @@
  * positions (`PUT /api/v1/guidebook/areas/:areaId/position`).
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:logbook
  *
  * Why a script: the parsers are unit-tested in `parseLogbook.test.ts`, but what
@@ -80,7 +80,7 @@ function localToday(): string {
 }
 
 async function run(): Promise<void> {
-  requireCheckDatabase()
+  await requireCheckDatabase()
 
   process.env['API_SHARED_SECRET'] = SHARED_SECRET
   process.env['AUTH_TOKEN_SECRET'] = TOKEN_SECRET

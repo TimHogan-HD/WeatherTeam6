@@ -3,7 +3,7 @@
  * with confirmed sun and shade, scored by Wall A on the real stored run.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:walls
  *
  * Why a script: the unit tests run Wall A on a hand-built day. This runs it on
@@ -38,7 +38,7 @@ function info(label: string, value: string): void {
 }
 
 async function run(): Promise<void> {
-  requireCheckDatabase()
+  await requireCheckDatabase()
 
   const { db } = await import('../db/index.js')
   const { locations } = await import('../db/schema.js')

@@ -9,6 +9,8 @@
  * run `npm run check:*` unprompted, flags included.
  */
 
+import { useLocalPostgresProxy } from './localPostgres.js'
+
 export const PRODUCTION_OPT_IN = 'CHECK_DATABASE'
 
 export type DatabaseVerdict = { ok: true; production: boolean } | { ok: false; reason: string }
@@ -37,17 +39,21 @@ export function databaseVerdict(env: Readonly<Record<string, string | undefined>
     ok: false,
     reason:
       'DATABASE_URL is not a local database, so this is taken to be production, and a check writes rows.\n' +
-      'Point DATABASE_URL and CHECK_UI_WS_PROXY at a local Postgres (apps/api/README.md, "A local database"),\n' +
+      'Start a local one with `npm run db:local` from apps/api and set the two variables it prints,\n' +
       `or set ${PRODUCTION_OPT_IN}=production for this one command if production is what you mean.`,
   }
 }
 
-/** Call first, before anything imports `../db/index.js`. Exits 2 when refused; never prints the URL. */
-export function requireCheckDatabase(): void {
+/**
+ * Call first, before anything imports `../db/index.js`. Exits 2 when refused, never
+ * printing the URL; otherwise points the driver at the local proxy, when one is named.
+ */
+export async function requireCheckDatabase(): Promise<void> {
   const verdict = databaseVerdict(process.env)
   if (!verdict.ok) {
     console.error(`\n${verdict.reason}\n`)
     process.exit(2)
   }
   if (verdict.production) console.log(`\n!! Running against PRODUCTION (${PRODUCTION_OPT_IN}=production)\n`)
+  await useLocalPostgresProxy()
 }
