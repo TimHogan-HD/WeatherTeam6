@@ -2,7 +2,8 @@
  * Acceptance check: the forecast read from a stored ensemble run is the
  * forecast a live fetch returns, figure for figure.
  *
- * Usage, from `apps/api` (DATABASE_URL set in the shell, no `.env`):
+ * Usage, from `apps/api`:
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:forecast-stored
  *
  * Why it exists: `computeLiveForecast` used to fetch the ensemble on every

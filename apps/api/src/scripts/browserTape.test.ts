@@ -1,7 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { repoRoot } from '../testing/repoRoot.js'
 import { browserAnswer, isOutside } from './browserTape.js'
 
 const STYLE = 'https://tiles.openfreemap.org/styles/dark'
@@ -28,10 +28,7 @@ describe('the browser half of a replay', () => {
   })
 
   it('answers the stylesheet index.html links, and every face in it', () => {
-    let dir = dirname(fileURLToPath(import.meta.url))
-    // Stryker runs this from a sandbox under apps/api, so walk up to the repo.
-    while (!existsSync(join(dir, 'apps/miniapp/index.html'))) dir = dirname(dir)
-    const html = readFileSync(join(dir, 'apps/miniapp/index.html'), 'utf8')
+    const html = readFileSync(join(repoRoot(), 'apps/miniapp/index.html'), 'utf8')
     const link = /https:\/\/fonts\.googleapis\.com\/css2[^"]+/.exec(html)?.[0].replace(/&amp;/g, '&')
     const css = browserAnswer(link!)?.body.toString() ?? ''
     const faces = css.match(/https:[^)]+\.woff2/g) ?? []

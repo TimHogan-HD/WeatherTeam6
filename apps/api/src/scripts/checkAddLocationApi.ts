@@ -21,8 +21,7 @@
  * step fails partway through.
  *
  * `DEFAULT_USER_ID` is optional: without it the seeded user is read from the
- * `users` table. Vercel marks its copy of these variables sensitive and will not
- * reveal them, so Neon's dashboard is the source for `DATABASE_URL`.
+ * `users` table.
  *
  * console rather than the logger is deliberate — this is an operator-facing CLI,
  * and its output is the result.

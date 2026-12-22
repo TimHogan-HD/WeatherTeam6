@@ -13,6 +13,7 @@
  */
 
 import { requireCheckDatabase } from './checkDatabase.js'
+
 const CHECK_KEY = 'r:zz-check-radar'
 
 async function run(): Promise<void> {

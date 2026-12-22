@@ -20,8 +20,8 @@
  *
  * This is a **workspace-level** check that needs only Postgres, so `ci.yml`
  * runs it on every PR against a throwaway database ("Database checks"), and the
- * required `ci` check fails with it. Run it by hand against a real
- * DATABASE_URL to reproduce a failure.
+ * required `ci` check fails with it. Run it by hand against a
+ * local database to reproduce a failure.
  *
  * console rather than the logger is deliberate — this is an operator-facing CLI
  * and its output is the result.

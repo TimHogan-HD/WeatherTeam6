@@ -31,6 +31,7 @@ export function readJournal(drizzleFolder: string): JournalEntry[] {
 /**
  * The newest migration a database has had, null when it has had none. Anything
  * but a missing table is thrown: "could not ask" must never read as an answer.
+ * Plain SQL, because the table is Drizzle's own and not in our schema.
  */
 export async function lastAppliedMigration(
   query: (sql: string) => Promise<{ rows: { newest: string | number | null }[] }>,

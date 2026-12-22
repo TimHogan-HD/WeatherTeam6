@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -30,15 +30,17 @@ describe('the database a check may write to', () => {
   })
 })
 
-/** The scripts the `check:*` entries of `package.json` run. */
+const here = dirname(fileURLToPath(import.meta.url))
+
+/** The files the `check:*` entries of `package.json` run. */
 function checkScripts(): string[] {
-  const here = dirname(fileURLToPath(import.meta.url))
-  return readdirSync(here).filter((f) => /^check[A-Z]\w*\.ts$/.test(f) && f !== 'checkDatabase.ts')
+  const { scripts } = JSON.parse(readFileSync(join(here, '../../package.json'), 'utf8')) as { scripts: Record<string, string> }
+  return Object.entries(scripts)
+    .filter(([name]) => name.startsWith('check:'))
+    .map(([, command]) => /^tsx src\/scripts\/(\w+\.ts)/.exec(command)?.[1] ?? command)
 }
 
 describe('every check script', () => {
-  const here = dirname(fileURLToPath(import.meta.url))
-
   it.each(checkScripts())('%s asks before its first database import', (file) => {
     const source = readFileSync(join(here, file), 'utf8')
     const guard = source.search(/^\s+await requireCheckDatabase\(\)$/m)
