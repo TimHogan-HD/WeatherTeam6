@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { colorsV2, spacing } from '@weatherteam6/design/tokens'
 import {
   EM_DASH,
@@ -16,6 +16,7 @@ import {
 } from '@weatherteam6/types'
 import { typeV2, withOpacity } from '../theme/tokens.css.js'
 import { stack } from '../theme/styles.js'
+import { rovingTab } from '../lib/rovingTabs.js'
 import {
   compareGauges,
   gaugeGaps,
@@ -144,16 +145,6 @@ export function GaugesCard({ rain, river, soil, visits, models, today, utcOffset
   const only = kinds.length === 1 ? kinds[0] : undefined
   const title = only === 'rain' ? 'Rain gauges' : only === 'river' ? 'River gauge' : only === 'ground' ? 'Ground' : kinds.includes('rain') ? 'Rain gauges' : 'Gauges'
 
-  const onKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
-    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
-    if (step === 0) return
-    e.preventDefault()
-    const next = kinds[(i + step + kinds.length) % kinds.length]
-    if (next === undefined) return
-    setPicked(next)
-    document.getElementById(`${baseId}-tab-${next}`)?.focus()
-  }
-
   const panel =
     active === 'rain' && rain !== undefined ? (
       <RainPanel rain={rain} models={models} today={today} visits={visitList} utcOffsetSeconds={utcOffsetSeconds} />
@@ -183,7 +174,7 @@ export function GaugesCard({ rain, river, soil, visits, models, today, utcOffset
               padding: spacing.tight,
             }}
           >
-            {kinds.map((k, i) => {
+            {kinds.map((k) => {
               const on = k === active
               return (
                 <button
@@ -193,9 +184,8 @@ export function GaugesCard({ rain, river, soil, visits, models, today, utcOffset
                   id={`${baseId}-tab-${k}`}
                   aria-selected={on}
                   aria-controls={`${baseId}-panel-${k}`}
-                  tabIndex={on ? 0 : -1}
+                  {...rovingTab(kinds, k, active, setPicked)}
                   onClick={() => setPicked(k)}
-                  onKeyDown={(e) => onKey(e, i)}
                   style={{
                     display: 'flex',
                     flexDirection: 'column',

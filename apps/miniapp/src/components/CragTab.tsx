@@ -178,7 +178,7 @@ function AreaTitle({ crag }: { crag: Guidebook['crag'] }) {
   return (
     <header style={{ ...stack(spacing.micro), paddingTop: `${spacing.listGapSm}px` }}>
       <span style={typeV2.cragLabel}>OpenBeta area</span>
-      <h1 style={{ ...typeV2.cragArea, color: colorsV2.txt1 }}>{crag.name}</h1>
+      <h2 style={{ ...typeV2.cragArea, color: colorsV2.txt1 }}>{crag.name}</h2>
       {where.length === 0 ? null : <p style={{ ...typeV2.cragLabel, color: colorsV2.txt2 }}>{where.join(' › ')}</p>}
     </header>
   )

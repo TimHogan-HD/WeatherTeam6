@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSPrope
 import type { RadarLayers } from '@weatherteam6/types'
 import { createPortal } from 'react-dom'
 import { useNavigate } from '../hooks/useNavigate.js'
+import { usePageTitle } from '../hooks/usePageTitle.js'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import {
   AttributionControl,
@@ -235,6 +236,7 @@ export function MapScreen() {
 
   const [dropped, setDropped] = useState<MapPoint | null>(null)
   useLongPress(map, setDropped)
+  usePageTitle('Map')
 
   const { reading, locate, cancel } = useCurrentPosition()
   const showFix = useCallback(
@@ -482,7 +484,7 @@ function RadarLegend({ scale }: { scale: LegendScale }) {
         textAlign: 'left',
         ...(open
           ? { ...stack(spacing.tight), padding: `${spacing.listGap}px ${spacing.cardPad}px`, borderRadius: `${radius.chipMd}px` }
-          : { ...row(spacing.listGap), padding: `${spacing.tight}px ${spacing.cardPad}px`, borderRadius: `${radius.full}px` }),
+          : { ...row(spacing.listGap), minHeight: '24px', padding: `${spacing.tight}px ${spacing.cardPad}px`, borderRadius: `${radius.full}px` }),
       }}
     >
       {open ? (
@@ -1145,7 +1147,7 @@ function RadarTimeline({ loop, drawn }: { loop: RadarLoop; drawn: TimelineFrame 
           aria-label="Radar time"
           aria-valuetext={label}
           onChange={(e) => loop.pick(Number(e.currentTarget.value))}
-          style={{ width: '100%', height: '20px', margin: 0, accentColor: colorsV2.brand }}
+          style={{ width: '100%', height: '24px', margin: 0, accentColor: colorsV2.brand }}
         />
         {/* Where radar ends and the forecast starts: solid, then dashed. */}
         <span style={{ display: 'flex', gap: '2px' }} aria-hidden="true">

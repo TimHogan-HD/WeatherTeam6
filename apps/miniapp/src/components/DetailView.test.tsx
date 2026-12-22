@@ -212,7 +212,7 @@ function overview(over: Over = {}): string {
 
 /** One glass card, from its title to the next one's. */
 function card(html: string, title: string): string {
-  const from = html.indexOf(`<span>${title}</span>`)
+  const from = html.indexOf(`>${title}</h2>`)
   if (from < 0) throw new Error(`no ${title} card`)
   const next = html.indexOf('<h2', from)
   return html.slice(from, next < 0 ? undefined : next)
@@ -373,7 +373,7 @@ describe('DetailView — the Overview hero', () => {
 describe('DetailView — the Today sections', () => {
   it('is the hero, then Your window today, Best part of the day and Before you go (owner, 2026-12-09)', () => {
     const html = overview()
-    const titles = [...html.matchAll(/<h2[^>]*><span>([^<]+)<\/span>/g)].map((m) => m[1])
+    const titles = [...html.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map((m) => m[1])
     expect(titles).toEqual(['Your window today', 'Best part of the day', 'Before you go'])
     expect(html).not.toMatch(/>Next days<|>Right now<|>Today</)
     // Friction's estimate note lives on How the score works, on Profile.
@@ -723,7 +723,7 @@ describe('DetailView — partial and missing data', () => {
 
   it('shows the seven days alone without hourly data', () => {
     const html = renderInRouter(<DetailView isClimbingLocation={false} forecast={ok([day(TODAY)])} />)
-    expect(html).toMatch(/<span>Seven days</)
+    expect(html).toMatch(/<h2[^>]*>Seven days</)
     expect(html).not.toContain('data-hero')
   })
 })

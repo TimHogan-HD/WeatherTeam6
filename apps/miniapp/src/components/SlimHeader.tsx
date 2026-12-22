@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { colors, colorsV2, spacing } from '@weatherteam6/design/tokens'
 import { EM_DASH } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
-import { TEXT_EDGE, row, stack } from '../theme/styles.js'
+import { TEXT_EDGE, row, stack, visuallyHidden } from '../theme/styles.js'
 import { glassHeader } from '../theme/glass.js'
 import { FLIP_ATTR } from '../lib/flip.js'
 import { CRAG_FLY_ATTR } from '../lib/cragFly.js'
@@ -11,19 +11,6 @@ import type { SlimFigure } from '../lib/slimHeader.js'
 import { BackLink } from './DetailHeader.js'
 import { FeedbackButton } from './FeedbackButton.js'
 import { CragBar, type CragChoice } from './CragBar.js'
-
-/** Off screen but read aloud. */
-const VISUALLY_HIDDEN = {
-  position: 'absolute',
-  width: '1px',
-  height: '1px',
-  margin: '-1px',
-  padding: 0,
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-  border: 0,
-} as const
 
 const TONE_INK = { good: colors.good, fair: colors.fair, poor: colors.poor } as const
 
@@ -108,7 +95,7 @@ export function SlimHeader({
             // The switcher above names the chosen crag, underlined (2026-12-06): a second copy was clutter.
             // Hidden even while the switcher loads, so the header never prints it and then shrinks.
             // Kept for a screen reader, which reads the page by its heading.
-            <h1 style={VISUALLY_HIDDEN}>{name}</h1>
+            <h1 style={visuallyHidden}>{name}</h1>
           ) : tab === 'hourly' ? (
             // Hourly's opened row carries the hour's figures, so the name is the headline (owner, 2026-10-20).
             <h1 {...{ [CRAG_FLY_ATTR]: 'name' }} style={{ ...typeV2.slimHeadline, margin: 0 }}>{name}</h1>

@@ -18,7 +18,7 @@ import { checksAtWall, sunOnDay, type CragWall } from '../lib/cragWalls.js'
 import { useDeleteWall, useSetWallWatch } from '../hooks/useWallWatches.js'
 import { GuideCard, Crumb } from './guidebook/parts.js'
 import { PositionCard, pillButton } from './guidebook/PositionCard.js'
-import { InlineError, Skeleton } from './States.js'
+import { ActionError, InlineError, Skeleton } from './States.js'
 import { SunAxis, SunStrip, YoursTag, dampInk, sunLine } from './WallsCard.js'
 
 /**
@@ -133,7 +133,7 @@ function WatchSwitch({
         </button>
       </div>
       {watched === null ? <InlineError message="Couldn't load whether you watch this wall." /> : null}
-      {set.isError ? <InlineError message="Couldn't save. Try again." /> : null}
+      {set.isError ? <ActionError message="Couldn't save. Try again." /> : null}
     </div>
   )
 }
@@ -241,7 +241,7 @@ function RemoveOwnWall({ locationId, wallId, onRemoved }: { locationId: string; 
           </button>
         )}
       </div>
-      {remove.isError ? <InlineError message="Couldn't remove the wall." /> : null}
+      {remove.isError ? <ActionError message="Couldn't remove the wall." /> : null}
     </div>
   )
 }

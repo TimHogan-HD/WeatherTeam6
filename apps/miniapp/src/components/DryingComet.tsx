@@ -3,6 +3,21 @@ import { EM_DASH, MAX_HOURS, MIN_HOURS, rockTypeLabel, type RockType } from '@we
 import { typeV2, withOpacity } from '../theme/tokens.css.js'
 
 /**
+ * Where the line's three labels sit, as shares of its width. The quick mark of
+ * most rocks is close to the start, where "Earliest dry" would be printed over
+ * "Rain stopped": the start's label then takes a line of its own underneath.
+ * 0.4 is the share that clears both words on a 320 px phone.
+ */
+export function cometLabels(quick: number, slow: number): { quick: number; slow: number; startBelow: boolean } {
+  // A little past Dry by, so its mark is not on the bar's end.
+  const span = slow * 1.15
+  return { quick: quick / span, slow: slow / span, startBelow: quick / span < 0.4 }
+}
+
+/** Half of "Earliest dry" at the label's size, so a mark at the very start keeps its words on the line. */
+const QUICK_HALF_PX = 36
+
+/**
  * The Precip tab's drying line (WT6 UI Fix mockup, owner 2026-12-06: the whole
  * Precip page): Dryness and the hours since real rain, then a bar that fills
  * with those hours against the rock's drying table, a mark where its fastest
@@ -29,8 +44,8 @@ export function DryingComet({
 }) {
   const quick = MIN_HOURS[rockType]
   const slow = MAX_HOURS[rockType]
-  // A little past Dry by, so its mark is not on the bar's end.
   const span = slow * 1.15
+  const labels = cometLabels(quick, slow)
   const at = (h: number) => `${(Math.min(1, Math.max(0, h / span)) * 100).toFixed(1)}%`
   const rock = rockTypeLabel(rockType)
   const since = hours === null ? EM_DASH : hours >= 48 ? `${Math.floor(hours / 24)} d` : `${hours} h`
@@ -85,9 +100,9 @@ export function DryingComet({
           />
         ))}
       </div>
-      <div aria-hidden="true" style={{ ...typeV2.cragLabel, position: 'relative', height: 30, marginTop: 6, lineHeight: '15px' }}>
-        <span style={{ position: 'absolute', left: 0, top: 0 }}>Rain stopped</span>
-        <span style={{ position: 'absolute', left: at(quick), top: 0, transform: 'translateX(-50%)', textAlign: 'center', whiteSpace: 'nowrap' }}>
+      <div aria-hidden="true" style={{ ...typeV2.cragLabel, position: 'relative', height: labels.startBelow ? 45 : 30, marginTop: 6, lineHeight: '15px' }}>
+        <span style={{ position: 'absolute', left: 0, top: labels.startBelow ? 30 : 0 }}>Rain stopped</span>
+        <span style={{ position: 'absolute', left: `max(${QUICK_HALF_PX}px, ${at(quick)})`, top: 0, transform: 'translateX(-50%)', textAlign: 'center', whiteSpace: 'nowrap' }}>
           {quick} h<br />Earliest dry
         </span>
         <span style={{ position: 'absolute', left: at(slow), top: 0, transform: 'translateX(-100%)', textAlign: 'right', whiteSpace: 'nowrap' }}>

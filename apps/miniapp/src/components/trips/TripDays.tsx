@@ -346,7 +346,7 @@ export function TripRain({ crag, tripDays }: { crag: TripCrag; tripDays: number 
             </svg>
           )
         })}
-        <span style={{ ...typeV2.rowSmall, color: colorsV2.txtMuted, alignSelf: 'stretch', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', fontSize: '11px' }}>
+        <span style={{ ...typeV2.rowSmall, color: colorsV2.txtMuted, alignSelf: 'stretch', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
           <span>{mmToIn(top).toFixed(2)}</span>
           <span>0 in</span>
         </span>

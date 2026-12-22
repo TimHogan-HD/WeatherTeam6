@@ -27,6 +27,9 @@ import { MapFallback, Profile, ScreenFailed } from './routes/Sections.js'
 import { Welcome } from './routes/Welcome.js'
 import { shouldShowWelcome } from './lib/welcome.js'
 import { TabBar } from './components/TabBar.js'
+import { LiveStatus } from './components/LiveStatus.js'
+import { ScreenArrival } from './components/ScreenArrival.js'
+import { LoadingMark } from './components/States.js'
 import { arrivalScrollY, barGivesWay, sectionFor } from './lib/bottomNav.js'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { insightsRoute, redactInsightsEvent } from './lib/speedInsights.js'
@@ -102,6 +105,7 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <ScrollMemory />
+        <ScreenArrival />
         {import.meta.env.PROD && <Insights />}
         <Routes>
           <Route path="/login" element={<Login />} />
@@ -205,8 +209,9 @@ function SignedIn() {
   if (pathname !== '/welcome' && shouldShowWelcome(prefs.data)) return <Navigate to="/welcome" replace />
   return (
     <>
-      {/* Nothing while a screen's chunk loads, never a placeholder that reads as content. */}
-      <Suspense fallback={null}>
+      <LiveStatus />
+      {/* Nothing to see while a screen's chunk loads, never a placeholder that reads as content. */}
+      <Suspense fallback={<LoadingMark />}>
         <Outlet />
       </Suspense>
       {section === null ? null : <TabBar active={section} away={barGivesWay(pathname)} />}

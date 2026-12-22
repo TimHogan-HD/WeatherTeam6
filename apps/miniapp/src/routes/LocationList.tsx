@@ -24,6 +24,8 @@ import { useLocations } from '../hooks/useLocations.js'
 import { useNow } from '../hooks/useNow.js'
 import { scoresFreshness } from '../lib/pullToRefresh.js'
 import { PullToRefresh } from '../components/PullToRefresh.js'
+import { RefreshIconButton } from '../components/RefreshButton.js'
+import { usePageTitle } from '../hooks/usePageTitle.js'
 import { alertsQuery, conditionsQuery, coveredByList, forecastQuery, held, useListSettled } from '../hooks/useWeather.js'
 import { LocationCard } from '../components/LocationCard.js'
 import { StripKey } from '../components/charts/StripKey.js'
@@ -60,6 +62,7 @@ export function LocationList() {
   const navigate = useNavigate()
   const now = useNow()
 
+  usePageTitle('Conditions')
   const locations = useLocations()
   const openLocation = useCallback((id: string) => void navigate(`/location/${id}`), [navigate])
   const openAdd = useCallback(() => void navigate('/add'), [navigate])
@@ -167,23 +170,26 @@ export function LocationList() {
             {meta === null ? null : <p style={{ ...typeV2.rowSmall, color: colorsV2.txtMuted, margin: 0 }}>{meta}</p>}
             <DataAge />
           </div>
-          <button
-            type="button"
-            onClick={openAdd}
-            style={{
-              ...bareButton,
-              ...row(spacing.tight),
-              width: 'auto',
-              // Off lime: lime is for scores only (owner, 2026-11-23, #644).
-              backgroundColor: colorsV2.raised,
-              borderRadius: `${radius.full}px`,
-              minHeight: '44px',
-              padding: `${spacing.tight}px ${spacing.cellPad}px`,
-            }}
-          >
-            <PlusIcon color={colorsV2.txt1} />
-            <span style={{ ...typeV2.button, color: colorsV2.txt1 }}>Add</span>
-          </button>
+          <div style={row(spacing.tight)}>
+            <RefreshIconButton skip={skipOnRefresh} />
+            <button
+              type="button"
+              onClick={openAdd}
+              style={{
+                ...bareButton,
+                ...row(spacing.tight),
+                width: 'auto',
+                // Off lime: lime is for scores only (owner, 2026-11-23, #644).
+                backgroundColor: colorsV2.raised,
+                borderRadius: `${radius.full}px`,
+                minHeight: '44px',
+                padding: `${spacing.tight}px ${spacing.cellPad}px`,
+              }}
+            >
+              <PlusIcon color={colorsV2.txt1} />
+              <span style={{ ...typeV2.button, color: colorsV2.txt1 }}>Add</span>
+            </button>
+          </div>
         </div>
         {locations.data !== undefined && locations.data.length > 1 ? (
           <div style={{ ...row(spacing.cellPad), justifyContent: 'flex-end', marginTop: `${spacing.listGap}px` }}>
@@ -489,7 +495,7 @@ function WeekGrid({
           </span>
         ))}
         {rows.map((r) => (
-          <WeekRow key={r.id} row={r} count={labels.length} onOpen={onOpen} />
+          <WeekRow key={r.id} row={r} labels={labels} onOpen={onOpen} />
         ))}
       </div>
       <p style={{ ...typeV2.rowSmall, color: colorsV2.txtMuted, margin: `${spacing.listGap}px 0 0` }}>
@@ -502,11 +508,11 @@ function WeekGrid({
 
 function WeekRow({
   row: r,
-  count,
+  labels,
   onOpen,
 }: {
   row: { id: string; name: string; week: readonly ListDay[] }
-  count: number
+  labels: readonly string[]
   onOpen: (id: string) => void
 }) {
   return (
@@ -524,14 +530,14 @@ function WeekRow({
       >
         {r.name}
       </span>
-      {Array.from({ length: count }, (_, i) => {
+      {labels.map((day, i) => {
         const d = r.week[i]
         if (d === undefined || d.marks === null) return <span key={i} />
         return (
           <button
             key={d.local_date}
             type="button"
-            aria-label={`${r.name}, ${d.local_date}: ${d.score === null ? 'no score' : `score ${d.score}`}. Open Daily.`}
+            aria-label={`${r.name}, ${day}: ${d.score === null ? 'no score' : `score ${d.score}`}. Open Daily.`}
             onClick={() => onOpen(r.id)}
             style={{ ...bareButton, width: '100%', minHeight: '24px', padding: '4px 0', display: 'block' }}
           >

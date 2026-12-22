@@ -33,6 +33,22 @@ export function dueOnReturn(state: { dataUpdatedAt: number; status: string }, no
   return state.dataUpdatedAt > 0 && clockHour(state.dataUpdatedAt) !== clockHour(nowMs)
 }
 
+/**
+ * Refetches every query on screen, for a pull or a Refresh button, and says
+ * whether all of them answered. A failed refetch keeps its last data, so the
+ * screen stays drawn either way.
+ */
+export async function refreshQueries(
+  queryClient: QueryClient,
+  skip: ((queryKey: readonly unknown[]) => boolean) | undefined,
+): Promise<boolean> {
+  await queryClient.refetchQueries({ type: 'active', predicate: (q) => skip?.(q.queryKey) !== true })
+  return !queryClient
+    .getQueryCache()
+    .findAll({ type: 'active' })
+    .some((q) => q.state.status === 'error')
+}
+
 /** Refetches what `dueOnReturn` names among the dated queries on screen, the list's parts through the list alone. */
 export function refetchOnReturn(queryClient: QueryClient, nowMs: number): Promise<void> {
   const list = queryClient.getQueryCache().find({ queryKey: LIST_KEY, exact: true })

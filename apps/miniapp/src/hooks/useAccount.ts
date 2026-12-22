@@ -9,9 +9,9 @@ export function useAccount(): UseQueryResult<Account> {
   return useQuery({ queryKey: ['me'], queryFn: () => apiGet<Account>('/me') })
 }
 
-/** The owner's links and who joined through each. Mount it for the owner only: anyone else gets a 403. */
-export function useInvites(): UseQueryResult<InviteSummary[]> {
-  return useQuery({ queryKey: invitesKey, queryFn: () => apiGet<InviteSummary[]>('/invites') })
+/** The owner's links and who joined through each. Mount or enable it for the owner only: anyone else gets a 403. */
+export function useInvites(enabled = true): UseQueryResult<InviteSummary[]> {
+  return useQuery({ queryKey: invitesKey, queryFn: () => apiGet<InviteSummary[]>('/invites'), enabled })
 }
 
 export function useCreateInvite() {

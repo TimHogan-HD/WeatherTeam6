@@ -62,12 +62,13 @@ export function useResolveFeedback() {
 }
 
 /**
- * Every account's open feedback, newest first — `GET /feedback/all`. Mount it
+ * Every account's open feedback, newest first — `GET /feedback/all`. Mount or enable it
  * for the owner only (`can_read_all_feedback`): anyone else gets a 403.
  */
-export function useAllFeedback(): UseQueryResult<FeedbackFromAnyone[]> {
+export function useAllFeedback(enabled = true): UseQueryResult<FeedbackFromAnyone[]> {
   return useQuery({
     queryKey: allFeedbackKey,
     queryFn: () => apiGet<FeedbackFromAnyone[]>('/feedback/all'),
+    enabled,
   })
 }
