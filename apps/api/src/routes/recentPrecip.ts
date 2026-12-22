@@ -1,8 +1,6 @@
 import { Router, type Request, type Response } from 'express'
-import { and, eq } from 'drizzle-orm'
-import { db } from '../db/index.js'
-import { locations } from '../db/schema.js'
-import { isUuid, sendServerError, routeParam } from '../lib/http.js'
+import { sendServerError } from '../lib/http.js'
+import { ownedLocation } from '../lib/owned.js'
 import { fetchRecentHourlyPrecip } from '../lib/weather/openMeteo.js'
 import { RAIN_MODELS, radarCheckedRecent, recentPrecipMedian } from '../lib/weather/rainMedian.js'
 import { loadRadarRain } from '../lib/runs/radarRain.js'
@@ -47,32 +45,9 @@ const PAST_DAYS = 6
  * sections already follow.
  */
 recentPrecipRouter.get('/recent-precip/:locationId', async (req: Request, res: Response) => {
-  const locationId = routeParam(req, 'locationId')
-  if (!locationId) {
-    res.status(400).json({ data: null, error: 'Missing locationId', status: 400 })
-    return
-  }
-  // A non-uuid reaches Postgres as a malformed input and comes back as a
-  // generic 500 rather than the 404 it actually is.
-  if (!isUuid(locationId)) {
-    const response: ApiResponse<null> = { data: null, error: 'Location not found', status: 404 }
-    res.status(404).json(response)
-    return
-  }
-
   try {
-    const rows = await db
-      .select({ lat: locations.lat, lon: locations.lon })
-      .from(locations)
-      .where(and(eq(locations.id, locationId), eq(locations.user_id, req.userId)))
-      .limit(1)
-
-    const location = rows[0]
-    if (!location) {
-      const response: ApiResponse<null> = { data: null, error: 'Location not found', status: 404 }
-      res.status(404).json(response)
-      return
-    }
+    const location = await ownedLocation(req, res)
+    if (location === null) return
 
     // `lat`/`lon` are numeric columns and arrive from the driver as strings.
     const lat = parseNumericRequired(location.lat)

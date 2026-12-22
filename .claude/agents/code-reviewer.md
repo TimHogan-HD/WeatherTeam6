@@ -19,7 +19,8 @@ Use `Bash` to confirm rather than suspect, and never to modify anything:
 - `node -e` to evaluate a suspect expression on a boundary input — this is how "renders 32°F
   for a missing temperature" gets confirmed.
 - `grep` for where a field is **read**, not where it is set.
-- `gh issue list` when a doc claims an issue's state.
+- `gh api repos/{owner}/{repo}/issues/<n>` when a doc claims an issue's state (`gh issue`
+  fails in a cloud session).
 
 Prioritize:
 1. Architecture drift from `.claude/rules/architecture.md` and the scoped rule files its index

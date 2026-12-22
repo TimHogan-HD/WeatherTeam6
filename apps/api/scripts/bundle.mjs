@@ -12,8 +12,7 @@
 //
 // Also the project's `buildCommand`, since which of the two Vercel runs before
 // it traces the function is not documented; it takes under a second. esbuild
-// is not a declared dependency: it resolves to the hoisted copy drizzle-kit
-// brings (tsx nests its own).
+// is declared at the hoisted version, the one drizzle-kit also uses (tsx nests its own).
 //
 // **A failure here never fails the deploy.** It removes any stale bundle and
 // exits 0, and `api/index.ts` then serves the unbundled source and logs that it

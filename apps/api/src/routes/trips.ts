@@ -14,6 +14,7 @@ import {
 } from '../db/schema.js'
 import { MAX_NAME_LENGTH, describeError, isIsoDate, isUuid, sendServerError, routeParam } from '../lib/http.js'
 import { logger } from '../lib/logger.js'
+import { ownedTrip } from '../lib/owned.js'
 import { fetchOutlook, type Outlook } from '../lib/weather/ensembleOutlook.js'
 import { summarizeTripOutlook } from '../lib/trips/tripOutlook.js'
 import {
@@ -184,25 +185,10 @@ tripsRouter.post('/trips', async (req: Request, res: Response) => {
 })
 
 tripsRouter.get('/trips/:tripId', async (req: Request, res: Response) => {
-  const tripId = routeParam(req, 'tripId')
-  if (!tripId || !isUuid(tripId)) {
-    const response: ApiResponse<null> = { data: null, error: 'Trip not found', status: 404 }
-    res.status(404).json(response)
-    return
-  }
-
   try {
-    const rows = await db
-      .select()
-      .from(trips)
-      .where(and(eq(trips.id, tripId), eq(trips.user_id, req.userId)))
-
-    const tripRow = rows[0]
-    if (!tripRow) {
-      const response: ApiResponse<null> = { data: null, error: 'Trip not found', status: 404 }
-      res.status(404).json(response)
-      return
-    }
+    const tripRow = await ownedTrip(req, res)
+    if (tripRow === null) return
+    const tripId = tripRow.id
 
     const locRows = await db
       .select()
@@ -310,26 +296,10 @@ tripsRouter.delete('/trips/:tripId', async (req: Request, res: Response) => {
 })
 
 tripsRouter.get('/trips/:tripId/forecast', async (req: Request, res: Response) => {
-  const tripId = routeParam(req, 'tripId')
-  if (!tripId || !isUuid(tripId)) {
-    const response: ApiResponse<null> = { data: null, error: 'Trip not found', status: 404 }
-    res.status(404).json(response)
-    return
-  }
-
   try {
-    // Verify trip belongs to the requesting user
-    const tripRows = await db
-      .select({ id: trips.id, start_date: trips.start_date, end_date: trips.end_date })
-      .from(trips)
-      .where(and(eq(trips.id, tripId), eq(trips.user_id, req.userId)))
-
-    const tripRow = tripRows[0]
-    if (!tripRow) {
-      const response: ApiResponse<null> = { data: null, error: 'Trip not found', status: 404 }
-      res.status(404).json(response)
-      return
-    }
+    const tripRow = await ownedTrip(req, res)
+    if (tripRow === null) return
+    const tripId = tripRow.id
 
     const locRows = await db
       .select()
@@ -400,24 +370,10 @@ tripsRouter.get('/trips/:tripId/forecast', async (req: Request, res: Response) =
 })
 
 tripsRouter.get('/trips/:tripId/trend', async (req: Request, res: Response) => {
-  const tripId = routeParam(req, 'tripId')
-  if (!tripId || !isUuid(tripId)) {
-    const response: ApiResponse<null> = { data: null, error: 'Trip not found', status: 404 }
-    res.status(404).json(response)
-    return
-  }
-
   try {
-    const tripRows = await db
-      .select({ start_date: trips.start_date, end_date: trips.end_date })
-      .from(trips)
-      .where(and(eq(trips.id, tripId), eq(trips.user_id, req.userId)))
-    const tripRow = tripRows[0]
-    if (!tripRow) {
-      const response: ApiResponse<null> = { data: null, error: 'Trip not found', status: 404 }
-      res.status(404).json(response)
-      return
-    }
+    const tripRow = await ownedTrip(req, res)
+    if (tripRow === null) return
+    const tripId = tripRow.id
 
     // The trip's locations that are still the caller's own, as the forecast route reads them.
     const owned = await db
@@ -484,24 +440,10 @@ tripsRouter.get('/trips/:tripId/trend', async (req: Request, res: Response) => {
 })
 
 tripsRouter.get('/trips/:tripId/summary', async (req: Request, res: Response) => {
-  const tripId = routeParam(req, 'tripId')
-  if (!tripId || !isUuid(tripId)) {
-    const response: ApiResponse<null> = { data: null, error: 'Trip not found', status: 404 }
-    res.status(404).json(response)
-    return
-  }
-
   try {
-    const tripRows = await db
-      .select({ start_date: trips.start_date, end_date: trips.end_date })
-      .from(trips)
-      .where(and(eq(trips.id, tripId), eq(trips.user_id, req.userId)))
-    const tripRow = tripRows[0]
-    if (!tripRow) {
-      const response: ApiResponse<null> = { data: null, error: 'Trip not found', status: 404 }
-      res.status(404).json(response)
-      return
-    }
+    const tripRow = await ownedTrip(req, res)
+    if (tripRow === null) return
+    const tripId = tripRow.id
 
     // The trip's locations that are still the caller's own, as the forecast route reads them.
     const owned = await db

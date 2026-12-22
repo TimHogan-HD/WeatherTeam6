@@ -2,8 +2,9 @@ import { Router, type Request, type Response } from 'express'
 import { and, desc, eq, isNull, sql } from 'drizzle-orm'
 import type { ApiResponse, Feedback, FeedbackFromAnyone } from '@weatherteam6/types'
 import { db } from '../db/index.js'
-import { feedback, locations, users } from '../db/schema.js'
+import { feedback, users } from '../db/schema.js'
 import { isUuid, sendServerError, routeParam } from '../lib/http.js'
+import { findOwnedLocation } from '../lib/owned.js'
 import { parseFeedbackInput, stopsGuidebookProblem } from '../lib/feedback/parseFeedback.js'
 import { toFeedback } from '../lib/feedback/feedbackRow.js'
 import { isOwner } from '../lib/auth/invites.js'
@@ -73,13 +74,8 @@ feedbackRouter.post('/feedback', async (req: Request, res: Response) => {
     // are the same 404, as on every other location route.
     let place: { name: string; lat: number; lon: number } | null = null
     if (parsed.location_id !== null) {
-      const rows = await db
-        .select({ name: locations.name, lat: locations.lat, lon: locations.lon })
-        .from(locations)
-        .where(and(eq(locations.id, parsed.location_id), eq(locations.user_id, req.userId)))
-        .limit(1)
-      const row = rows[0]
-      if (!row) {
+      const row = await findOwnedLocation(req.userId, parsed.location_id)
+      if (row === null) {
         refuse(res, 404, 'Location not found')
         return
       }

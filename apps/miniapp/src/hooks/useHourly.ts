@@ -8,11 +8,6 @@ import { withEveryColumn } from '../lib/hourlyColumns.js'
  *
  * **Saved locations only.** The endpoint reads a stored run for a location row.
  *
- * `?models=all` is deliberately not requested. It costs 3.8x the payload for
- * five more deterministic models, and nothing here draws them — the charts read
- * the pooled ensemble. The parameter exists so a model switcher needs no API
- * change when Phase 3 builds one.
- *
  * `climbHours` is a trip's own climbing hours: the day scores read them in
  * place of the reader's Profile hours. They are in the key, so a trip's series
  * and the crag screen's never share a cache entry.

@@ -105,10 +105,15 @@ the model dots (U1) on 2026-11-23, and C was carried to every screen on 2026-11-
 `background-variants.html` holds the background options; the owner picked G, tonal steps
 on a flat `#121416`, on 2026-11-24 (`colorsV2` in `packages/design`).
 
-`docs/handoffs/design-mockups/weatherteam6-hybrid.html` — the layout of every screen (owner,
-2026-10-19); its glass cards, tracked caps, sub-12 px labels and lime Feedback pill are
+`docs/handoffs/design-mockups/combined.html` — the WT6 UI Fix mockup (owner, 2026-12-06), the
+layout behind the list, Overview, Daily, Precip and Crag tabs. `miniapp-design-v1.md` says where
+each screen has moved since.
+
+`docs/handoffs/design-mockups/weatherteam6-hybrid.html` — the layout before it (owner,
+2026-10-19), still the reference for what `combined.html` does not draw; its glass
+cards, tracked caps, sub-12 px labels and lime Feedback pill are
 superseded by variant C in `look-variants-644.html`, as is every mockup drawn before
-2026-11-23. Open both directly in a browser; `miniapp-hybrid-transition-v1.md` says what it
+2026-11-23. Open them directly in a browser; `miniapp-hybrid-transition-v1.md` says what it
 covers and where the app departs from it. **Open the mockup itself, not a prose summary of
 it** — one phase was built twice for reading a description instead of opening the file.
 

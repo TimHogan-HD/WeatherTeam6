@@ -30,5 +30,6 @@ files), never edit files in `drizzle/` by hand, never run SQL directly against t
   `db.transaction()` (insert a trip, read its generated id, insert dependent rows); the HTTP
   driver only supports pre-batched transactions.
 - **Do not use `pg` / `node-postgres`** — TCP pooling does not work from Vercel functions.
-- `drizzle-kit` uses the WebSocket driver too, so migrations cannot run from a restricted
-  cloud sandbox — see `apps/api/README.md`.
+- `drizzle-kit` uses the WebSocket driver too, so an environment that does not allow
+  `*.aws.neon.tech` cannot run a migration. The usual cloud session can: see
+  `apps/api/README.md` § Neon.

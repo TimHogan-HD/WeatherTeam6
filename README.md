@@ -14,7 +14,7 @@ Open the app at [weatherteam6.vercel.app](https://weatherteam6.vercel.app). Weat
 - **See active severe weather alerts.** Alerts are shown in the app when available for a saved location.
 - **Plan a trip.** The Trips tab gives a 16-day outlook for a trip's crags, tracks how the forecast changes as the dates approach, and looks back over each day once the trip has ended.
 
-To get started, sign in, choose **Add**, search for a place (or enter its coordinates), and save it. When you save, choose whether the place is a climbing location (and, if so, its rock type) to see climbing-specific details. The app cannot change that choice after saving yet.
+To get started, sign in, choose **Add**, search for a place (or enter its coordinates), and save it. When you save, choose whether the place is a climbing location (and, if so, its rock type) to see climbing-specific details. You can change the rock type later from the location's edit screen, except at a known crag, where it is filled in for you. Whether a place is a climbing location is fixed once it is saved.
 
 ## About the conditions estimate
 
@@ -59,6 +59,7 @@ npm run lint        # lint all workspaces
 npm run test        # run all workspace tests
 npm run check:hooks        # every registered Claude hook has a scenario
 npm run check:crag-facts   # every crag fact carries a source and confidence
+npm run check:docs         # every file, script and rule path the docs name exists
 npm run check:icons        # the PWA icons still match the design tokens
 npm run check:lint         # lint the scripts outside the workspaces
 npm run check:ci-scripts   # what the workflows' own scripts decide
@@ -137,7 +138,7 @@ The model contains assumptions that have not been validated against climbing out
 - [Scoring model](.claude/docs/scoring-algorithm.md) and [scoring findings](.claude/docs/scoring-findings.md)
 - [Weather source notes](.claude/docs/api-sources.md)
 - [Web app README](apps/miniapp/README.md)
-- [Web app screen spec](docs/handoffs/miniapp-design-v1.md), [design system](docs/handoffs/design-system-v1.md), and the [mockup](docs/handoffs/design-mockups/weatherteam6-hybrid.html) itself
+- [Web app screen spec](docs/handoffs/miniapp-design-v1.md), [design system](docs/handoffs/design-system-v1.md), and the mockups themselves: [layout](docs/handoffs/design-mockups/combined.html) and [look](docs/handoffs/design-mockups/look-variants-644.html)
 
 These references can evolve alongside the code; when they disagree, verify behavior in the current implementation.
 

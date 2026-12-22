@@ -1,7 +1,5 @@
 import type {
   HourlyDay,
-  HourlyModel,
-  HourlyModelSample,
   HourlySample,
   HourlyReadings,
   HourlySeries,
@@ -220,21 +218,6 @@ function toSample(
   }
 }
 
-function toModelSample(validAt: Date, det: RunHour | undefined): HourlyModelSample {
-  return {
-    valid_at: validAt.toISOString(),
-    temp_c: det?.temp_c ?? null,
-    dewpoint_c: det?.dewpoint_c ?? null,
-    humidity_pct: det?.humidity_pct ?? null,
-    precip_mm: det?.precip_mm ?? null,
-    wind_kmh: det?.wind_kmh ?? null,
-    wind_gust_kmh: det?.wind_gust_kmh ?? null,
-    wind_dir_deg: det?.wind_dir_deg ?? null,
-    cloud_pct: det?.cloud_pct ?? null,
-    pressure_hpa: det?.pressure_hpa ?? null,
-  }
-}
-
 /**
  * What a location that is not a crag gets. A frozen constant rather than a
  * literal at the call site, so the three fields cannot drift apart from the
@@ -254,8 +237,6 @@ export type BuildInput = {
   point: { lat: number; lon: number }
   deterministic: DeterministicRuns
   ensemble: EnsembleRuns
-  /** Whether to include every model that answered. `?models=all`. */
-  allModels: boolean
   now: Date
   /** NOAA radar rain at the crag for the drying clock (`loadRadarRain`); absent or null reads the median alone, or withholds without one. */
   radarRain?: ReadonlyMap<number, number | null> | null
@@ -282,7 +263,7 @@ export type BuildInput = {
  * this is reachable from the test suite.
  */
 export function buildHourlySeries(input: BuildInput): HourlySeries {
-  const { locationId, deterministic, ensemble, allModels, now } = input
+  const { locationId, deterministic, ensemble, now } = input
 
   // Bucket by the deterministic batch's clock when there *is* one, and fall back to the
   // ensemble's only when no model was stored at all.
@@ -382,29 +363,6 @@ export function buildHourlySeries(input: BuildInput): HourlySeries {
       lat: input.point.lat,
       lon: input.point.lon,
     }),
-  }
-
-  if (allModels) {
-    series.models = deterministic.models.map((m): HourlyModel => {
-      const byInstant = new Map<number, RunHour>()
-      for (const h of m.hours) byInstant.set(h.valid_at.getTime(), h)
-
-      let withData = 0
-      const modelHours = instants.map((t) => {
-        const h = byInstant.get(t)
-        if (h !== undefined && hourHasModelData(h)) withData++
-        return toModelSample(new Date(t), h)
-      })
-
-      return {
-        model: m.model,
-        probability_is_shared: m.probability_is_shared,
-        hours_with_data: withData,
-        fetched_at: m.fetched_at.toISOString(),
-        checked_at: m.checked_at.toISOString(),
-        hours: modelHours,
-      }
-    })
   }
 
   return series
