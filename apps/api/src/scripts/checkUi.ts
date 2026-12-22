@@ -2331,7 +2331,20 @@ async function run(): Promise<void> {
       const hero = hp.locator('[data-hero]')
       const heroScore = hero.getByText(/^Score at /)
 
+      const conditionsBack = hp.waitForResponse((res) => res.request().method() === 'GET' && res.url().includes(`/conditions/${locationId}`) && res.ok(), { timeout: 60_000 })
       await hp.goto(`${WEB}/location/${locationId}?tab=overview`)
+      const scoredAt = Date.parse(
+        ((await (await conditionsBack).json()) as { data: { readings: { now: { valid_at: string } } } }).data.readings.now.valid_at,
+      )
+      // The score names its weekday once the crag's day is no longer the scored hour's, so
+      // what to expect depends on when this runs. The hour is the API's own: it reads the
+      // nearest one, which late in the evening is already tomorrow's.
+      const cragDay = (ms: number) => new Date(ms).toLocaleDateString('en-US', { timeZone: 'America/Chicago', weekday: 'short' })
+      const scoreHead = async () => {
+        const day = cragDay(scoredAt)
+        const today = cragDay(await hp.evaluate(() => Date.now()))
+        return new RegExp(`Score at ${day === today ? '' : `${day} `}\\d+[ap]m`)
+      }
       await heroScore.waitFor({ timeout: 60_000 })
       await hp.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => undefined)
       check('a fresh crag says nothing about its age', (await hp.locator('[data-data-age]').count()) === 0)
@@ -2339,14 +2352,9 @@ async function run(): Promise<void> {
       await comeBack('02:00:00')
       const twoHours = await heldText(/2 h ago/)
       const earlier = await hero.innerText()
-      // From 10 PM at the crag, two hours later is the next day and the score names its weekday.
-      const pageNow = await hp.evaluate(() => Date.now())
-      const cragDay = (ms: number) => new Date(ms).toLocaleDateString('en-US', { timeZone: 'America/Chicago', weekday: 'short' })
-      const scoredOn = cragDay(pageNow - 2 * 3_600_000)
-      const scoreHead = new RegExp(`Score at ${scoredOn === cragDay(pageNow) ? '' : `${scoredOn} `}\\d+[ap]m`)
       check(
         `a failed refresh keeps the score and says how old it is  →  ${await heldShot('held-2h')}`,
-        /^Couldn’t update\. From 2 h ago\. Tap to retry\.$/.test(twoHours) && scoreHead.test(earlier) && !/Couldn't load conditions/.test(earlier),
+        /^Couldn’t update\. From 2 h ago\. Tap to retry\.$/.test(twoHours) && (await scoreHead()).test(earlier) && !/Couldn't load conditions/.test(earlier),
         `${twoHours} | ${earlier.replace(/\s+/g, ' ')}`,
       )
       check('a score two hours old is not headlined as now', !/Climbable now/.test(earlier), earlier.replace(/\s+/g, ' '))
@@ -2356,7 +2364,7 @@ async function run(): Promise<void> {
       const hours = await hero.innerText()
       check(
         `the next day, yesterday’s score carries its day  →  ${await heldShot('held-next-day')}`,
-        /Score at (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d+[ap]m/.test(hours) && !/Climbable now/.test(hours),
+        (await scoreHead()).test(hours) && !/Climbable now/.test(hours),
         `${nextDay} | ${hours.replace(/\s+/g, ' ')}`,
       )
 
