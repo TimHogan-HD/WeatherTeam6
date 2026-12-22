@@ -31,7 +31,7 @@ function Thermometer() {
         <Sect title="Thermometer" />
         <p style={typeV2.note}>Stored every 30 minutes while it is online. Not used in any score.</p>
       </div>
-      {sensors.isPending ? null : sensors.isError ? (
+      {sensors.isPending ? null : sensors.isLoadingError ? (
         <InlineError message="Couldn’t load the thermometer." onRetry={() => void sensors.refetch()} />
       ) : sensors.data.length === 0 ? (
         <p style={typeV2.body}>No readings yet.</p>

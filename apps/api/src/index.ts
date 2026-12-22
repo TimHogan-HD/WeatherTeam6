@@ -1,6 +1,6 @@
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import { logger } from './lib/logger.js';
-import { describeError } from './lib/http.js';
+import { containsNul, describeError } from './lib/http.js';
 import { requireApiAuth } from './middleware/apiAuth.js';
 import { cpuLogMiddleware } from './middleware/cpuLog.js';
 import { healthRouter } from './routes/health.js';
@@ -41,13 +41,16 @@ import { allowedOriginPatterns, originAllowed } from './lib/cors.js';
 const JSON_BODY_LIMIT = '32kb'
 
 /**
- * A client error raised by `express.json()` itself — malformed JSON (400), a
- * body over the limit (413), an unsupported charset (415). body-parser marks
- * these with a numeric `status` and a string `type`.
+ * A client error raised before any handler ran. `express.json()` marks its own
+ * with a numeric `status` and a string `type`: malformed JSON (400), a body
+ * over the limit (413), an unsupported charset (415). The router throws a
+ * `URIError` with a 400 for a path whose `%` escapes do not decode (`/locations/%E0%A4%A`).
  */
-function bodyParserStatus(err: unknown): number | null {
+function clientErrorStatus(err: unknown): number | null {
   if (typeof err !== 'object' || err === null) return null
   const { status, type } = err as { status?: unknown; type?: unknown }
+  // The status is the router's mark: a URIError of our own making is a bug.
+  if (err instanceof URIError && status === 400) return 400
   if (typeof status !== 'number' || typeof type !== 'string') return null
   return status >= 400 && status < 500 ? status : null
 }
@@ -99,6 +102,17 @@ export function createApp(): Express {
   // undefined and answered 500 instead of the parser's 400 (#624).
   app.use((req: Request, _res: Response, next: NextFunction) => {
     req.body ??= {}
+    next()
+  });
+  // Here rather than in each validator, so no text field can be missed: the
+  // login username is one, and it is reachable signed out. `%00` is the only
+  // way a NUL arrives in a path or a query.
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.originalUrl.includes('%00') || containsNul(req.body)) {
+      logger.warn({ path: req.path }, 'rejected a request holding a NUL character')
+      res.status(400).json({ data: null, error: 'Invalid request', status: 400 })
+      return
+    }
     next()
   });
 
@@ -154,12 +168,13 @@ export function createApp(): Express {
   });
 
   app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
-    // A malformed or oversized body is the caller's mistake, not an outage.
-    // It used to fall through to the 500 below.
-    const clientStatus = bodyParserStatus(err)
+    // A malformed or oversized body, or an undecodable path, is the caller's
+    // mistake, not an outage. Each used to fall through to the 500 below.
+    const clientStatus = clientErrorStatus(err)
     if (clientStatus !== null) {
-      logger.warn({ path: req.path, status: clientStatus }, 'rejected request body')
-      res.status(clientStatus).json({ data: null, error: 'Invalid request body', status: clientStatus })
+      logger.warn({ path: req.path, status: clientStatus }, 'rejected a malformed request')
+      const error = err instanceof URIError ? 'Invalid request' : 'Invalid request body'
+      res.status(clientStatus).json({ data: null, error, status: clientStatus })
       return
     }
     // Through describeError, never the object itself: a driver error can carry

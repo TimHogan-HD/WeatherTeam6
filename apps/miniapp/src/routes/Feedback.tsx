@@ -42,11 +42,10 @@ import {
   CLEARED_PLACE,
   OTHER_AREA,
   draftLine,
-  emptyStop,
   feedbackLines,
-  firstStopTime,
   initialCheckDay,
   missingAnswer,
+  newStop,
   pickRoute,
   pickSun,
   pickWall,
@@ -56,12 +55,12 @@ import {
   localHourLabel,
   spanReading,
   stopProblem,
+  stopsOnDay,
   stopsPayload,
   stopsSpan,
   subWallsOf,
   sunWasBlocked,
   toLocalDateValue,
-  toLocalTimeValue,
   type StopDraft,
 } from '../lib/feedback.js'
 import { useGuidebook } from '../hooks/useGuidebook.js'
@@ -157,7 +156,7 @@ function ForecastCheckForm({
 
   const now = useNow()
   const [day, setDay] = useState(initialDay)
-  const [stops, setStops] = useState<StopDraft[]>(() => [emptyStop(firstStopTime(initialDay, Date.now()))])
+  const [stops, setStops] = useState<StopDraft[]>(() => [newStop(initialDay, Date.now())])
   // One wall open at a time; the rest fold to a line each.
   const [openStop, setOpenStop] = useState<number | null>(0)
   const [verdict, setVerdict] = useState<ForecastVerdict | null>(null)
@@ -200,12 +199,17 @@ function ForecastCheckForm({
     setStops((list) => list.map((s, j) => (j === i ? { ...s, ...patch } : s)))
   // A new stop starts where the last one finished, which is usually true, and opens.
   const addStop = () => {
-    setStops((list) => [...list, emptyStop(list[list.length - 1]?.to || toLocalTimeValue(Date.now()))])
+    setStops((list) => [...list, newStop(day, Date.now(), list[list.length - 1]?.to)])
     setOpenStop(stops.length)
   }
   const removeStop = (i: number) => {
     setStops((list) => list.filter((_, j) => j !== i))
     setOpenStop((o) => (o === null || o === i ? null : o > i ? o - 1 : o))
+  }
+
+  const pickDay = (next: string) => {
+    setDay(next)
+    setStops((list) => stopsOnDay(list, next, Date.now()))
   }
 
   const pickCrag = (id: string) => {
@@ -232,7 +236,7 @@ function ForecastCheckForm({
         setVerdict(null)
         setMessage('')
         setNotesOpen(false)
-        setStops([emptyStop(toLocalTimeValue(Date.now()))])
+        setStops([newStop(day, Date.now())])
         setOpenStop(0)
         onSaved()
       },
@@ -240,7 +244,7 @@ function ForecastCheckForm({
   }
 
   if (locations.isPending) return <SkeletonCards count={1} height={240} />
-  if (locations.isError) {
+  if (locations.isLoadingError) {
     return <InlineError message="Couldn't load your locations." onRetry={() => void locations.refetch()} />
   }
   if (crags.length === 0) {
@@ -266,7 +270,7 @@ function ForecastCheckForm({
               value={day}
               min={toLocalDateValue(now - FEEDBACK_OBSERVED_MAX_AGE_DAYS * 86_400_000)}
               max={toLocalDateValue(now)}
-              onChange={(e) => setDay(e.target.value)}
+              onChange={(e) => pickDay(e.target.value)}
               style={fieldV2}
               aria-label="Day"
             />
@@ -301,7 +305,7 @@ function ForecastCheckForm({
         <Field label="The app said">
           {!readingSettled ? (
             <span style={typeV2.body}>Loading the app’s reading…</span>
-          ) : hourly.isError ? (
+          ) : hourly.isLoadingError ? (
             // A failed fetch is not "the app had no reading" — say which it was.
             <span style={typeV2.body}>Couldn’t load the app’s reading. You can still save.</span>
           ) : snapshot === null ? (
@@ -676,7 +680,7 @@ function WallPlace({
           <input
             type="time"
             value={stop.from}
-            onChange={(e) => onChange({ from: e.target.value })}
+            onChange={(e) => onChange({ from: e.target.value, fromFilled: false })}
             style={fieldV2}
             aria-label={`Wall ${n} from`}
           />
@@ -725,7 +729,7 @@ function History() {
   const list = useFeedbackList()
   const resolve = useResolveFeedback()
   if (list.isPending) return <SkeletonCards count={2} height={80} />
-  if (list.isError) return <InlineError message="Couldn't load your feedback." onRetry={() => void list.refetch()} />
+  if (list.isLoadingError) return <InlineError message="Couldn't load your feedback." onRetry={() => void list.refetch()} />
   if (list.data.length === 0) return null
   return (
     <section style={{ ...sectionV2, ...stack(spacing.listGapLg) }} aria-label="Open feedback">

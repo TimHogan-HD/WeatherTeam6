@@ -32,7 +32,7 @@ import { nearestGauge } from '../lib/weather/asosGauge.js'
 import { nearestVolunteerGauges, shiftDate } from '../lib/weather/cocorahsGauge.js'
 import { MAX_TRIP_LOCATIONS, parseTripPatch, updateTrip } from '../lib/trips/updateTrip.js'
 import { climbHourColumns, isTripClimbHours, tripClimbHours } from '../lib/trips/tripClimbHours.js'
-import { parseNumeric, parseNumericRequired } from '@weatherteam6/types'
+import { TRIP_TOO_LONG, parseNumeric, parseNumericRequired, tripTooLong } from '@weatherteam6/types'
 import type { ApiResponse, Trip, TripLocation, CreateTripInput, TripOutlook, TripSummary, TripTrend } from '@weatherteam6/types'
 
 export const tripsRouter = Router()
@@ -116,6 +116,12 @@ tripsRouter.post('/trips', async (req: Request, res: Response) => {
     !cragIds.every(id => typeof id === 'string' && isUuid(id))
   ) {
     const response: ApiResponse<null> = { data: null, error: 'Invalid trip data', status: 400 }
+    res.status(400).json(response)
+    return
+  }
+
+  if (tripTooLong({ startDate, endDate })) {
+    const response: ApiResponse<null> = { data: null, error: TRIP_TOO_LONG, status: 400 }
     res.status(400).json(response)
     return
   }
@@ -240,6 +246,8 @@ tripsRouter.patch('/trips/:tripId', async (req: Request, res: Response) => {
     const [status, error] =
       result.status === 'bad_dates'
         ? [400, 'The trip ends before it starts']
+        : result.status === 'too_long'
+        ? [400, TRIP_TOO_LONG]
         : result.status === 'location_not_found'
           ? [404, 'Location not found']
           : [404, 'Trip not found']

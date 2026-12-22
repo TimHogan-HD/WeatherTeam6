@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Trip } from '@weatherteam6/types'
 import type { TripDraft } from '../lib/tripDraft.js'
-import { tripChanges } from './Trips.js'
+import { draftProblem, tripChanges } from './Trips.js'
 
 const trip: Trip = {
   id: 't1',
@@ -19,6 +19,19 @@ const trip: Trip = {
   ],
 }
 const same: TripDraft = { name: 'Red Wing', start: '2026-10-08', end: '2026-10-10', locationIds: ['b', 'a'], climbHours: null }
+
+describe('draftProblem', () => {
+  it('refuses a new trip over 60 days, and not one of 60', () => {
+    expect(draftProblem({ ...same, end: '2026-12-06' }, null)).toBeNull()
+    expect(draftProblem({ ...same, end: '2026-12-07' }, null)).toContain('60 days')
+  })
+
+  it('lets a longer saved trip keep its length', () => {
+    const saved = { startDate: '2026-10-08', endDate: '2027-01-15' }
+    expect(draftProblem({ ...same, end: '2027-01-15' }, saved)).toBeNull()
+    expect(draftProblem({ ...same, end: '2027-01-16' }, saved)).toContain('60 days')
+  })
+})
 
 describe('tripChanges', () => {
   it('sends nothing when nothing changed, crags in another order included', () => {

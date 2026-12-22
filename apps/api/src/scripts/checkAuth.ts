@@ -27,7 +27,7 @@
  * and its output is the result.
  */
 
-import type { ApiResponse, AuthLoginResponse, Location } from '@weatherteam6/types'
+import { MAX_LOCATIONS_PER_USER, type ApiResponse, type AuthLoginResponse, type Location } from '@weatherteam6/types'
 
 // Runtime imports are deferred into run(): `../db/index.js` throws at import
 // time when DATABASE_URL is unset, which would pre-empt the explanation below
@@ -94,7 +94,7 @@ async function run(): Promise<void> {
   const { createApp } = await import('../index.js')
   const { db, pool } = await import('../db/index.js')
   const { users, locations, trips, tripLocations, walls, wallWatches, feedback, loginAttempts, routeTicks } = await import('../db/schema.js')
-  const { LOGIN_ATTEMPT_LIMIT, deviceLaneKey, keyFor } = await import('../lib/auth/loginThrottle.js')
+  const { DEVICE_ATTEMPT_CEILING, LOGIN_ATTEMPT_LIMIT, deviceCeilingKey, deviceLaneKey, keyFor, mintDeviceToken } = await import('../lib/auth/loginThrottle.js')
   const { hashPassword } = await import('../lib/auth/password.js')
   const { signToken, expiryFrom } = await import('../lib/auth/token.js')
   const { eq, inArray, sql } = await import('drizzle-orm')
@@ -123,6 +123,7 @@ async function run(): Promise<void> {
   const userA = { username: `${PREFIX}-a-${STAMP}`, passphrase: 'correct-horse-battery-a' }
   const userB = { username: `${PREFIX}-b-${STAMP}`, passphrase: 'correct-horse-battery-b' }
   const throttleKeys = ['a', 'b', 'nobody', 'ghost', 'burst'].map((s) => keyFor(`${PREFIX}-${s}-${STAMP}`))
+  throttleKeys.push(deviceCeilingKey(userA.username), deviceCeilingKey(userB.username))
 
   try {
     console.log('\nCreating two users and one location each')
@@ -460,6 +461,27 @@ async function run(): Promise<void> {
       for (let i = 0; i < LOGIN_ATTEMPT_LIMIT; i++) await tryLogin(userB.username, 'wrong-passphrase-here', deviceB)
       const deviceCapped = await tryLogin(userB.username, userB.passphrase, deviceB)
       check('a device lane is capped the same way', deviceCapped.status === 429, `got ${deviceCapped.status}`)
+
+      // A session can mint any number of device tokens (SEC-03), so what they
+      // open together is capped as well.
+      await db.delete(loginAttempts).where(eq(loginAttempts.key_hash, deviceCeilingKey(userB.username)))
+      const minted = Array.from({ length: DEVICE_ATTEMPT_CEILING / LOGIN_ATTEMPT_LIMIT + 2 }, (_, i) =>
+        mintDeviceToken(userB.username, 0, TOKEN_SECRET, Date.now() - (i + 1) * 60_000),
+      )
+      throttleKeys.push(...minted.map(deviceLaneKey))
+      let guesses = 0
+      for (const device of minted) {
+        const tries = await Promise.all(Array.from({ length: LOGIN_ATTEMPT_LIMIT }, () => tryLogin(userB.username, 'wrong-passphrase-here', device)))
+        guesses += tries.filter((r) => r.status === 401).length
+      }
+      check(
+        `${minted.length} minted device tokens check at most ${DEVICE_ATTEMPT_CEILING} passphrases between them`,
+        guesses > LOGIN_ATTEMPT_LIMIT && guesses <= DEVICE_ATTEMPT_CEILING,
+        `${guesses} checked`,
+      )
+      await db.delete(loginAttempts).where(eq(loginAttempts.key_hash, keyFor(userB.username)))
+      const noDevice = await tryLogin(userB.username, userB.passphrase)
+      check("a full device ceiling does not touch the username's own count", noDevice.status === 200, `got ${noDevice.status}`)
     }
 
     const bootstrap = await call<{ device: string }>('POST', '/device-token', { auth: `Session ${token}` })
@@ -505,8 +527,14 @@ async function run(): Promise<void> {
     await db.update(users).set({ token_version: sql`${users.token_version} + 1` }).where(eq(users.id, idA))
     const afterReset = await call<Location[]>('GET', '/locations', { auth: `Session ${token}` })
     check('after the reset that token is 401', afterReset.status === 401, `got ${afterReset.status}`)
+    // A's username is still capped from 3b, so only a live device lane gets past it.
+    if (bootDevice !== null) {
+      const staleDevice = await tryLogin(userA.username, userA.passphrase, bootDevice)
+      check('and a device token from before it no longer has a lane of its own', staleDevice.status === 429, `got ${staleDevice.status}`)
+    }
     await db.delete(loginAttempts).where(eq(loginAttempts.key_hash, keyFor(userA.username)))
-    const relogin = await tryLogin(userA.username, userA.passphrase)
+    const relogin = await tryLogin(userA.username.toUpperCase(), userA.passphrase)
+    check('a username typed in capitals signs in', relogin.status === 200, `got ${relogin.status}`)
     if (relogin.payload.data?.device) throttleKeys.push(deviceLaneKey(relogin.payload.data.device))
     const freshToken = relogin.payload.data?.token ?? null
     const afterRelogin = await call<Location[]>('GET', '/locations', { auth: `Session ${freshToken}` })
@@ -514,6 +542,49 @@ async function run(): Promise<void> {
     const orphan = signToken({ sub: '00000000-0000-4000-8000-0000000000fe', exp: expiryFrom() }, TOKEN_SECRET)
     const orphanCall = await call<Location[]>('GET', '/locations', { auth: `Session ${orphan}` })
     check('a correctly signed token for a user that does not exist is 401', orphanCall.status === 401, `got ${orphanCall.status}`)
+
+    console.log('\n3d. Values Postgres would refuse are a 400')
+    const nulLogin = await tryLogin('zz\0', 'wrong-passphrase-here')
+    check('a NUL in the login username is 400', nulLogin.status === 400, `got ${nulLogin.status}`)
+    const own = { auth: `Session ${freshToken}` }
+    const wall = (aspectDeg: number, angleDeg: number) =>
+      call<{ id: string }>('POST', '/walls', {
+        ...own,
+        body: { locationId: locA, name: 'ZZ auth check wall', aspectDeg, aspectSource: 'manual', angleDeg, angleBand: 'vertical' },
+      })
+    for (const [aspect, angle] of [[180.5, 0], [-1, 0], [360, 0], [3e9, 0], [180, 12.5], [180, 91], [180, -91]] as const) {
+      const r = await wall(aspect, angle)
+      check(`a wall facing ${aspect} at ${angle} degrees is 400`, r.status === 400, `got ${r.status}`)
+    }
+    for (const [aspect, angle] of [[0, -90], [359, 90]] as const) {
+      const r = await wall(aspect, angle)
+      check(`a wall facing ${aspect} at ${angle} degrees is saved`, r.status === 201, `got ${r.status}`)
+    }
+
+    console.log(`\n3e. An account holds at most ${MAX_LOCATIONS_PER_USER} places`)
+    const seedPlaces = (n: number) =>
+      db.insert(locations).values(Array.from({ length: n }, (_, i) => ({ user_id: idA, name: `ZZ auth check place ${i}`, lat: '36.1', lon: '-115.4' })))
+    const save = () =>
+      call<Location>('POST', '/locations', { ...own, body: { name: 'ZZ auth check new place', lat: 36.1, lon: -115.4, is_climbing_location: false } })
+    await seedPlaces(MAX_LOCATIONS_PER_USER - 2) // A has one already, so one place is left
+    const saves = await Promise.all(Array.from({ length: 5 }, save))
+    check(
+      'of five saves at once with one place left, one succeeds and four are 409',
+      saves.filter((r) => r.status === 201).length === 1 && saves.filter((r) => r.status === 409).length === 4,
+      saves.map((r) => r.status).join(', '),
+    )
+    // An account past the limit from before it existed.
+    await seedPlaces(3)
+    const listed = await call<Location[]>('GET', '/locations', own)
+    check('an account over the limit still lists every place', listed.payload.data?.length === MAX_LOCATIONS_PER_USER + 3, `got ${listed.payload.data?.length}`)
+    await db.update(locations).set({ is_climbing_location: true }).where(eq(locations.id, locA)) // only a crag has a wall to edit
+    const edited = await call<Location>('PATCH', `/locations/${locA}`, { ...own, body: { aspect: 'N' } })
+    check('and still edits one', edited.status === 200, `got ${edited.status}`)
+    const spare = listed.payload.data?.find((l) => l.id !== locA)?.id ?? ''
+    const removed = await call<null>('DELETE', `/locations/${spare}`, own)
+    check('and still deletes one', removed.status === 200, `got ${removed.status}`)
+    const over = await save()
+    check('but cannot add another', over.status === 409, `got ${over.status}`)
 
     console.log('\n4. The other schemes and the mount order still behave')
     const bearer = await call<Location[]>('GET', '/locations', { auth: `Bearer ${SHARED_SECRET}` })
@@ -569,6 +640,10 @@ async function run(): Promise<void> {
           await db.delete(tripLocations).where(inArray(tripLocations.trip_id, tripIds))
           await db.delete(trips).where(inArray(trips.id, tripIds))
         }
+      }
+      if (createdUserIds.length > 0) {
+        const all = await db.select({ id: locations.id }).from(locations).where(inArray(locations.user_id, createdUserIds))
+        createdLocationIds.push(...all.map((l) => l.id))
       }
       if (createdLocationIds.length > 0) {
         await db.delete(walls).where(inArray(walls.location_id, createdLocationIds))

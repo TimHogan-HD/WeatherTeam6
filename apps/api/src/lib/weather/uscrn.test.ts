@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fetchSoilPoints, localDatesBetween, noaaDays, parseHourlyRain, parseSoilRows, soilRainDays, type HourlyRain } from './uscrn.js'
+import { fetchHourlyRain, fetchSoilPoints, localDatesBetween, noaaDays, parseHourlyRain, parseSoilRows, soilRainDays, type HourlyRain } from './uscrn.js'
 
 const STATION = { wban: '54932', file: 'MN_Sandstone_6_W' }
 const TZ = 'America/Chicago'
@@ -87,6 +87,75 @@ describe('soilRainDays', () => {
     const dates = localDatesBetween(Date.UTC(2026, 10, 10, 12), Date.UTC(2026, 10, 12, 12), TZ, LON)
     expect(dates).toEqual(['2026-11-10', '2026-11-11', '2026-11-12'])
     expect(soilRainDays([], dates, TZ, LON)).toEqual(dates.map((local_date) => ({ local_date, rain_mm: null })))
+  })
+})
+
+describe('fetchHourlyRain over New Year', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  const HOUR = 3_600_000
+  const NEW_YEAR = Date.UTC(2027, 0, 1)
+  const row = (endMs: number, mm: string): string => {
+    const iso = new Date(endMs).toISOString()
+    const stamp = `${iso.slice(0, 10).replace(/-/g, '')} ${iso.slice(11, 13)}00`
+    return `54932 ${stamp} ${stamp}  2.622  -92.99   46.11     0.7     0.5     0.8     0.3     ${mm}     98 0    130 0`
+  }
+  /** Rows for the hours ending after `fromMs`, up to and including `toMs`. */
+  const rows = (fromMs: number, toMs: number, mm: string): string => {
+    const out: string[] = []
+    for (let end = fromMs + HOUR; end <= toMs; end += HOUR) out.push(row(end, mm))
+    return `${out.join('\n')}\n`
+  }
+  // As NCEI's: the row ending at midnight UTC on 1 January closes the old year's file.
+  const LAST_YEAR = rows(Date.UTC(2026, 11, 29), NEW_YEAR, '0.5')
+
+  /** Answers each year's file with its text, or with a bare status. */
+  const stubFiles = (files: Record<number, string | number>) => {
+    const fetchMock = vi.fn(async (url: string) => {
+      const year = Number(/hourly02\/(\d{4})\//.exec(url)?.[1])
+      const file = files[year] ?? 404
+      return typeof file === 'number'
+        ? new Response('<html>not the file</html>', { status: file })
+        : new Response(file, { status: 206, headers: { 'content-range': `bytes 0-${file.length - 1}/${file.length}` } })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    return fetchMock
+  }
+
+  it("keeps last year's hours while this year's file does not exist, and withholds the days it leaves short", async () => {
+    stubFiles({ 2026: LAST_YEAR, 2027: 404 })
+    const now = NEW_YEAR + 32 * HOUR // 2 AM on 2 January in Chicago
+    const hours = await fetchHourlyRain(STATION, Date.UTC(2026, 11, 30), now, Date.now() + 10_000)
+    expect(hours).toHaveLength(48)
+    expect(hours.at(-1)).toEqual({ endMs: NEW_YEAR, mm: 0.5 })
+    const days = noaaDays(hours, ['2026-12-30', '2026-12-31', '2027-01-01'], TZ, LON)
+    expect(days.get('2026-12-30')).toEqual({ rain_mm: 12, hours_reported: 24, hours_expected: 24 })
+    // 31 December in Chicago runs to 06:00Z: its last 6 hours are in the file that is not there.
+    expect(days.get('2026-12-31')).toEqual({ rain_mm: null, hours_reported: 18, hours_expected: 24 })
+    expect(days.get('2027-01-01')).toEqual({ rain_mm: null, hours_reported: 0, hours_expected: 24 })
+  })
+
+  it('joins both files once the new one exists', async () => {
+    stubFiles({ 2026: LAST_YEAR, 2027: rows(NEW_YEAR, NEW_YEAR + 6 * HOUR, '1.0') })
+    const hours = await fetchHourlyRain(STATION, Date.UTC(2026, 11, 30), NEW_YEAR + 7 * HOUR, Date.now() + 10_000)
+    expect(noaaDays(hours, ['2026-12-31'], TZ, LON).get('2026-12-31')).toEqual({ rain_mm: 15, hours_reported: 24, hours_expected: 24 })
+  })
+
+  it.each([
+    ["any other failure of this year's file", { 2026: LAST_YEAR, 2027: 403 }],
+    ["a 200 for this year's file", { 2026: LAST_YEAR, 2027: 200 }],
+    ["a 404 on last year's file", { 2026: 404, 2027: rows(NEW_YEAR, NEW_YEAR + 6 * HOUR, '0.0') }],
+  ])('still throws on %s', async (_name, files) => {
+    stubFiles(files)
+    await expect(fetchHourlyRain(STATION, Date.UTC(2026, 11, 30), NEW_YEAR + 7 * HOUR, Date.now() + 10_000)).rejects.toThrow(
+      /not a partial response/,
+    )
+  })
+
+  it("throws on a missing file once the span is inside this year, and never asks for last year's", async () => {
+    const fetchMock = stubFiles({ 2026: LAST_YEAR, 2027: 404 })
+    await expect(fetchHourlyRain(STATION, NEW_YEAR, NEW_YEAR + 200 * HOUR, Date.now() + 10_000)).rejects.toThrow('HTTP 404')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })
 

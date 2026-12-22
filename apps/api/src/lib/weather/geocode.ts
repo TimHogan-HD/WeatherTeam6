@@ -1,6 +1,6 @@
 import type { GeocodeResult } from '@weatherteam6/types'
 import { logger } from '../logger.js'
-import { fetchWithRetry } from './openMeteo.js'
+import { FETCH_BUDGET_MS, fetchWithRetry } from './openMeteo.js'
 import { searchClimbingAreas } from './climbingAreas.js'
 
 const GEOCODE_URL = 'https://geocoding-api.open-meteo.com/v1/search'
@@ -71,7 +71,7 @@ export function parseGeocodeResults(raw: unknown): GeocodeResult[] {
   return out
 }
 
-async function fetchPlaces(q: string, count: number): Promise<GeocodeResult[]> {
+async function fetchPlaces(q: string, count: number, deadline: number): Promise<GeocodeResult[]> {
   const url = new URL(GEOCODE_URL)
   url.searchParams.set('name', q)
   url.searchParams.set('count', String(Math.min(Math.max(count, 1), MAX_COUNT)))
@@ -80,7 +80,7 @@ async function fetchPlaces(q: string, count: number): Promise<GeocodeResult[]> {
 
   logger.debug({ q }, '[geocode] searching places')
 
-  const res = await fetchWithRetry(url.toString())
+  const res = await fetchWithRetry(url.toString(), undefined, undefined, deadline)
   if (!res.ok) {
     // Body is logged at debug only, and truncated — same handling as the other
     // Open-Meteo callers, so a verbose upstream error can't land in prod logs.
@@ -131,12 +131,14 @@ export async function searchPlaces(query: string, count = DEFAULT_COUNT): Promis
 }
 
 async function geocodePlaces(q: string, count: number): Promise<GeocodeResult[]> {
-  const results = await fetchPlaces(q, count)
+  // Shared by both searches: they run in turn, inside one request.
+  const deadline = Date.now() + FETCH_BUDGET_MS
+  const results = await fetchPlaces(q, count, deadline)
   if (results.length > 0) return results
 
   const lastSpace = q.lastIndexOf(' ')
   if (lastSpace <= 0 || q.includes(',')) return results
 
   const withComma = `${q.slice(0, lastSpace)},${q.slice(lastSpace)}`
-  return fetchPlaces(withComma, count)
+  return fetchPlaces(withComma, count, deadline)
 }

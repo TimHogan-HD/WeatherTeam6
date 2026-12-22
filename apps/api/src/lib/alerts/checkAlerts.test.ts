@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
- * Covers `runAlertsCheck`'s orchestration only — the fan-out, the error
- * aggregation, and the `null`-means-unavailable branch. The Drizzle calls are
+ * Covers `runAlertsCheck`'s orchestration only — the fan-out, the failure
+ * reporting, and the `null`-means-unavailable branch. The Drizzle calls are
  * stubbed, so nothing here says anything about the SQL; that is what
  * `check:*` scripts are for.
  *
@@ -72,7 +72,7 @@ describe('runAlertsCheck', () => {
 
   it('returns early when there are no locations', async () => {
     selectFrom.mockResolvedValue([])
-    await runAlertsCheck()
+    await expect(runAlertsCheck()).resolves.toEqual({ locations: 0, checked: 0, unavailable: [], failed: [] })
     expect(fetchNwsAlerts).not.toHaveBeenCalled()
   })
 
@@ -102,26 +102,32 @@ describe('runAlertsCheck', () => {
       .mockRejectedValueOnce(new Error('NWS exploded'))
       .mockResolvedValue([])
 
-    await expect(runAlertsCheck()).rejects.toThrow(/NWS exploded/)
+    await expect(runAlertsCheck()).resolves.toEqual({ locations: 3, checked: 2, unavailable: [], failed: ['loc-a'] })
     // The rejection is reported, but every location was still attempted —
     // that is what Promise.allSettled buys over Promise.all.
     expect(fetchNwsAlerts).toHaveBeenCalledTimes(3)
   })
 
-  it('aggregates every failure into one thrown error', async () => {
+  it('names every location that failed', async () => {
     fetchNwsAlerts
       .mockRejectedValueOnce(new Error('first failed'))
       .mockRejectedValueOnce(new Error('second failed'))
       .mockResolvedValue([])
 
-    await expect(runAlertsCheck()).rejects.toThrow(/2 error\(s\)/)
+    await expect(runAlertsCheck()).resolves.toMatchObject({ checked: 1, failed: ['loc-a', 'loc-b'] })
   })
 
-  it('treats a null NWS result as unavailable, not as an error', async () => {
+  it('counts a null NWS result as unavailable, apart from a failure to store', async () => {
     // `null` means the fetch could not be trusted — distinct from `[]`, which
-    // means NWS confirmed no active alerts and triggers the pruning delete.
+    // means NWS confirmed no active alerts and triggers the pruning delete. An
+    // NWS that answered nobody read as a clean run until 2026-12-22 (W3-04).
     fetchNwsAlerts.mockResolvedValue(null)
-    await expect(runAlertsCheck()).resolves.toBeUndefined()
+    await expect(runAlertsCheck()).resolves.toEqual({
+      locations: 3,
+      checked: 0,
+      unavailable: ['loc-a', 'loc-b', 'loc-c'],
+      failed: [],
+    })
   })
 
   // The three below are the assertions the comment above was already making in
@@ -230,7 +236,7 @@ describe('runAlertsCheck', () => {
       },
     ])
     upsert.mockRejectedValueOnce(new Error('disk full'))
-    await expect(runAlertsCheck()).rejects.toThrow(/disk full/)
+    await expect(runAlertsCheck()).resolves.toMatchObject({ checked: 2, failed: ['loc-a'] })
     expect(updateWhere).toHaveBeenCalledTimes(LOCATIONS.length - 1)
   })
 })

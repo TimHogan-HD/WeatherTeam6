@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { weatherEnsembleHours, weatherRunHours, weatherRuns } from '../../db/schema.js'
+import { describeError } from '../http.js'
 import { logger } from '../logger.js'
 import {
   DETERMINISTIC_MODELS,
@@ -293,7 +294,7 @@ async function storedOrNull<T>(pointKey: string, load: () => Promise<T | null>):
     return await load()
   } catch (err) {
     logger.warn(
-      { pointKey, err: err instanceof Error ? err.message : String(err) },
+      { pointKey, err: describeError(err) },
       '[latestRuns] could not read stored runs — fetching live',
     )
     return null
@@ -338,7 +339,7 @@ export async function getDeterministicRuns(
       await storeDeterministicRun(pointKey, result, rain)
     } catch (err) {
       logger.warn(
-        { pointKey, err: err instanceof Error ? err.message : String(err) },
+        { pointKey, err: describeError(err) },
         '[latestRuns] could not persist a deterministic run — rendering it anyway',
       )
     }
@@ -482,7 +483,7 @@ export async function getEnsembleRuns(
     await storeEnsembleRun(pointKey, run)
   } catch (err) {
     logger.warn(
-      { pointKey, err: err instanceof Error ? err.message : String(err) },
+      { pointKey, err: describeError(err) },
       '[latestRuns] could not persist an ensemble run — rendering it anyway',
     )
   }
@@ -623,11 +624,28 @@ export async function getEnsembleDaily(point: ForecastLocation, now: Date = new 
     await storeEnsembleRun(pointKey, run)
   } catch (err) {
     logger.warn(
-      { pointKey, err: err instanceof Error ? err.message : String(err) },
+      { pointKey, err: describeError(err) },
       '[latestRuns] could not persist an ensemble run — using it anyway',
     )
   }
   return run.daily
+}
+
+/**
+ * The rewet days of the ensemble run `collect-runs` stored for a point, or null
+ * when none was checked inside `STORED_MODEL_MAX_AGE_MINUTES`. **Never
+ * fetches:** the trip recorder's caller must not wait on an upstream for a
+ * figure no screen shows. A run fetched before local midnight still serves,
+ * because each day is read by its own date.
+ *
+ * @throws {Error} when the read itself fails.
+ */
+export async function getStoredRewet(point: ForecastLocation, now: Date = new Date()): Promise<RewetDay[] | null> {
+  const loaded = await loadStoredEnsembleDaily(
+    pointKeyForPlace(point),
+    cutoffFrom(now, STORED_MODEL_MAX_AGE_MINUTES),
+  )
+  return loaded?.daily.rewet ?? null
 }
 
 function startsOn(daily: EnsembleDaily, now: Date): boolean {

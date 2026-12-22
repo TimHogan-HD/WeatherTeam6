@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation as useRouterLocation } from 'react-router-dom'
 import { useNavigate } from '../hooks/useNavigate.js'
 import { colorsV2, spacing } from '@weatherteam6/design/tokens'
-import { matchKnownCrag, placeSubtitle, type GeocodeResult, type RockType } from '@weatherteam6/types'
+import { MAX_LOCATIONS_PER_USER, matchKnownCrag, placeSubtitle, type GeocodeResult, type RockType } from '@weatherteam6/types'
 import type { RockLock } from '../components/SaveBar.js'
 import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton, brandButton, sectionV2, fieldV2, quietButton, row, stack } from '../theme/styles.js'
@@ -11,6 +11,7 @@ import { backTarget } from '../lib/backTarget.js'
 import { fromFix, fromGeocode, fromMapPoint, mapPointFromSearch, type Candidate } from '../lib/addCandidate.js'
 import { useCurrentPosition, type Fix, type PositionReading } from '../hooks/useCurrentPosition.js'
 import { useDebouncedValue, useGeocode, useReverseGeocode } from '../hooks/useGeocode.js'
+import { ApiError } from '../lib/api.js'
 import { useCreateLocation } from '../hooks/useLocations.js'
 import { Screen } from '../components/Screen.js'
 import { InlineError, SkeletonCards } from '../components/States.js'
@@ -46,6 +47,13 @@ function rockLockFor(place: Candidate): RockLock | null {
   const crag = matchKnownCrag(place.lat, place.lon)
   if (crag !== null) return crag
   return place.climbingArea?.rock ?? null
+}
+
+/** A full account needs saying: retrying cannot help, and deleting a place does. */
+export function saveError(error: unknown): string {
+  return error instanceof ApiError && error.status === 409
+    ? `You have ${MAX_LOCATIONS_PER_USER} saved places, the most an account can hold. Delete one to add another.`
+    : "Couldn't save this location."
 }
 
 export function AddLocation() {
@@ -182,7 +190,7 @@ export function AddLocation() {
           onChange={setDraft}
           onSave={onSave}
           saving={create.isPending}
-          error={create.isError ? "Couldn't save this location." : null}
+          error={create.isError ? saveError(create.error) : null}
         />
       </Screen>
     )
@@ -223,7 +231,7 @@ export function AddLocation() {
             />
             <SearchResults
               pending={geocode.isFetching}
-              error={geocode.isError}
+              error={geocode.isLoadingError}
               results={geocode.data}
               queried={debouncedQuery.trim() !== ''}
               onRetry={() => void geocode.refetch()}

@@ -263,6 +263,16 @@ export function precipSummary(recent: RecentPrecip, nowMs: number): PrecipSummar
   }
 }
 
+/**
+ * Whether the rain in the window's newest hour is still falling. Only while
+ * that hour is the one just gone: on an answer held for hours it is when the
+ * record stops, not now. Under two whole hours, `readingNow`'s 90 minutes.
+ */
+export function fallingAtEnd(summary: PrecipSummary): boolean {
+  const { lastWet, hoursSinceWet, endingLocal } = summary
+  return lastWet !== null && hoursSinceWet !== null && lastWet.valid_at_local === endingLocal && hoursSinceWet < 2
+}
+
 /** `12h`, or `2d 4h` from two days. */
 export function formatSince(hours: number): string {
   if (hours < 48) return `${hours}h`
