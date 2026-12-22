@@ -13,7 +13,10 @@ function withoutQueryParams(message: string): string {
   const start = message.indexOf('Failed query: ')
   if (start === -1) return message
   const params = message.indexOf('\nparams:', start)
-  const sql = params === -1 ? message : message.slice(0, params)
+  // Already described, by a call site before the logger's own pass: cutting it
+  // again would take off the cause that follows the SQL.
+  if (params === -1) return message
+  const sql = message.slice(0, params)
   return sql.length > MAX_LOGGED_SQL ? `${sql.slice(0, MAX_LOGGED_SQL)}…` : sql
 }
 

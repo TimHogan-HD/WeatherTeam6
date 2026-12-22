@@ -1,6 +1,7 @@
 import { DrizzleQueryError } from 'drizzle-orm'
 import pino from 'pino'
 import { describe, expect, it } from 'vitest'
+import { describeError } from './describeError.js'
 import { logger } from './logger.js'
 
 /** One line as the app's own logger would write it, options and all. */
@@ -18,5 +19,12 @@ describe('logger', () => {
       expect(lineFor(logged)).toContain('insert into t')
       expect(lineFor(logged)).not.toContain('marker-value')
     }
+  })
+
+  it('keeps the cause of a long failed query that the call site already described', () => {
+    const sql = `insert into t values (${'$1, '.repeat(400)})`
+    const err = new DrizzleQueryError(sql, ['marker-value'], new Error('disk full'))
+    expect(lineFor(describeError(err))).toContain('cause=disk full')
+    expect(lineFor(describeError(err))).not.toContain('marker-value')
   })
 })
