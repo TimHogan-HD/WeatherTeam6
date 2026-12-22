@@ -103,7 +103,9 @@ export async function runAlertsCheck(): Promise<void> {
  * can overlap, and a slow answer from the older one used to erase a warning the
  * newer one had just stored, stamped as freshly checked. So `alerts_checked_at`
  * is when NWS was asked, not when the answer was written, and an answer older
- * than the stamp is dropped. Exported for `check:overlaps`.
+ * than the stamp is dropped. The one gap: a newer answer that failed to store a
+ * warning leaves no stamp, so an older one arriving after it is still taken.
+ * Exported for `check:overlaps`.
  */
 export async function storeAlerts(locationId: string, alerts: NwsAlert[], askedAt: Date): Promise<Error[]> {
   return db.transaction(async (tx) => {
