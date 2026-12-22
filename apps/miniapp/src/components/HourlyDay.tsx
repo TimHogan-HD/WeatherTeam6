@@ -2,7 +2,7 @@ import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } fro
 import { colorsV2, spacing } from '@weatherteam6/design/tokens'
 import {
   EM_DASH,
-  ROCK_LABELS,
+  rockWords,
   TEMP_RANGE_DEFAULT_F,
   clock12,
   seamlessModelName,
@@ -89,10 +89,9 @@ export function defaultHour(hours: readonly Hour[], readMs: number | null, nowMs
 }
 
 /** The read hour, large. */
-function Hero({ h, dayLabel, dayLine, isNow, showScore, precipLabel }: { h: Hour; dayLabel: string; dayLine: string | null; isNow: boolean; showScore: boolean; precipLabel: string }) {
-  const rock = h.t.reading?.rock?.level
+function Hero({ h, dayLabel, dayLine, isNow, showScore, precipLabel, snowBesideDry }: { h: Hour; dayLabel: string; dayLine: string | null; isNow: boolean; showScore: boolean; precipLabel: string; snowBesideDry: boolean }) {
   const facts: { label: string; value: string; widest: string | readonly string[]; color?: string }[] = [
-    ...(showScore ? [{ label: 'Rock', value: rock == null ? EM_DASH : ROCK_LABELS[rock], widest: ['Drying', 'Wet', 'Dry'] }] : []),
+    ...(showScore ? [{ label: 'Rock', value: rockWords(h.t.reading, 'short') ?? EM_DASH, widest: snowBesideDry ? ['Drying', 'Dry, snow'] : ['Drying', 'Wet', 'Dry'] }] : []),
     { label: 'Air', value: tempText(h.r?.tempF), widest: WIDEST.temp },
     { label: 'Wind', value: h.r?.windMph == null ? EM_DASH : `${h.r.windMph} mph`, widest: '88 mph' },
     {
@@ -557,12 +556,11 @@ function HourTiles({ h, hours, scale, rangeF, showScore }: { h: Hour; hours: rea
     if (last !== undefined && last.color === color && last.b === col(x.t.hour)) last.b = col(x.t.hour + 1)
     else rockFills.push({ a: col(x.t.hour), b: col(x.t.hour + 1), color })
   }
-  const rock = h.t.reading?.rock?.level
   const dir = compass(r?.windFromDeg ?? null)
   return (
     <div data-hour-tiles="" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '6px', marginTop: '4px' }}>
       {showScore ? (
-        <Tile label="Rock" value={rock == null ? EM_DASH : ROCK_LABELS[rock]} gauge={rockFills} ticks={[col(h.t.hour + 0.5)]} note={rockNote(h.t)} />
+        <Tile label="Rock" value={rockWords(h.t.reading, 'short') ?? EM_DASH} gauge={rockFills} ticks={[col(h.t.hour + 0.5)]} note={rockNote(h.t)} />
       ) : (
         <Tile label="Cloud" value={pctText(r?.cloudPct)} gauge={r?.cloudPct == null ? [] : [{ a: 0, b: r.cloudPct / 100, color: colorsV2.txtMuted }]} note="of the sky" />
       )}
@@ -671,7 +669,7 @@ export function HourlyDay({ series, selectedDate, onSelectDate, readMs, onRead, 
         <p style={{ ...typeV2.daySub, margin: '16px 0' }}>No hour-by-hour forecast for this day.</p>
       ) : (
         <>
-          <Hero h={picked} dayLabel={dayLabel} dayLine={dayLine} isNow={picked.t.hour === nowHour} showScore={showScore} precipLabel={spanPrecipLabel(hours.map((x) => x.t))} />
+          <Hero h={picked} dayLabel={dayLabel} dayLine={dayLine} isNow={picked.t.hour === nowHour} showScore={showScore} precipLabel={spanPrecipLabel(hours.map((x) => x.t))} snowBesideDry={hours.some((x) => rockWords(x.t.reading, 'short') === 'Dry, snow')} />
           <section style={{ padding: '36px 2px 0' }}>
             <Sect title="Hour by hour" aside="Slide to read an hour" />
             <HourByHour hours={hours} picked={picked.t.hour} nowHour={nowHour} onPick={pick} showScore={showScore} scale={scale} rangeF={rangeF} />

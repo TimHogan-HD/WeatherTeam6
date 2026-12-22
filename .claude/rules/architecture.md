@@ -56,8 +56,9 @@ seen them.
   short one of its own (`fetchAvailability`, `METADATA_BUDGET_MS`, before `collect-runs`
   fetches).
 - **A client reads an absent column as a gap.** API and client deploy separately, and
-  `undefined` passes every `=== null` guard. Normalise with `?? null` where a response becomes
-  marks (`hourlySeries.ts`, `toDatum`).
+  `undefined` passes every `=== null` guard. `/hourly` is normalised once, where it arrives
+  (`withEveryColumn`, `apps/miniapp/src/lib/hourlyColumns.ts`); normalise any other response
+  with `?? null` where it becomes marks.
 
 ## Operator scripts
 

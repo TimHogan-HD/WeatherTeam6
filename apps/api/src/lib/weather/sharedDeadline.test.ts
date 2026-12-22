@@ -48,7 +48,7 @@ function expectOneBudget(requests: number): void {
 
 describe('requests made in turn share one budget', () => {
   it('fetchDeterministicHourly: the first request and its one-model re-asks', async () => {
-    const bare = { hourly: { time: ['2026-12-22T00:00'], temperature_2m: [1] } }
+    const bare = { utc_offset_seconds: 0, hourly: { time: ['2026-12-22T00:00'], temperature_2m: [1] } }
     answers(bare, bare)
     const result = await fetchDeterministicHourly({ lat: 45, lon: -92, elevation_m: null }, ['gfs_seamless', 'icon_seamless'])
     expect(result.models).toHaveLength(2)

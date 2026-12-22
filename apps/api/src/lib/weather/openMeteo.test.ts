@@ -13,8 +13,8 @@ import {
 } from './openMeteo.js'
 
 describe('computePercentile', () => {
-  it('returns 0 for an empty array', () => {
-    expect(computePercentile([], 50)).toBe(0)
+  it('refuses an empty array rather than answering 0', () => {
+    expect(() => computePercentile([], 50)).toThrow(RangeError)
   })
 
   it('returns the single value for a one-element array', () => {
@@ -62,6 +62,14 @@ function buildSyntheticHourly(
   }
 
   return hourly
+}
+
+/** The same members under three models' suffixes, as a full enough answer carries them. */
+function threeModels(memberCount: number, date: string): Record<string, unknown> {
+  return Object.assign(
+    {},
+    ...[SUFFIX, '_ecmwf_ifs025_ensemble', '_gem_global_ensemble'].map((s) => buildSyntheticHourly(memberCount, date, s)),
+  ) as Record<string, unknown>
 }
 
 const ZERO_LOC: ForecastLocation = { lat: 34, lon: -116, elevation_m: null }
@@ -137,8 +145,10 @@ describe('parseEnsemble', () => {
     expect(day).toBeDefined()
     if (!day) return
 
-    expect(day.precip_mm_p10).toBeLessThanOrEqual(day.precip_mm_p50)
-    expect(day.precip_mm_p50).toBeLessThanOrEqual(day.precip_mm_p90)
+    // Ten members at 24 to 240 mm: the 10th, 50th and 90th percentiles between them.
+    expect(day.precip_mm_p10).toBeCloseTo(45.6)
+    expect(day.precip_mm_p50).toBeCloseTo(132)
+    expect(day.precip_mm_p90).toBeCloseTo(218.4)
   })
 
   it('aggregates dewpoint and shortwave as daily means', () => {
@@ -153,7 +163,7 @@ describe('parseEnsemble', () => {
     expect(day.shortwave_wm2).toBeCloseTo(220)
   })
 
-  it('handles null member values gracefully — output stays numeric', () => {
+  it('reads a day no member reported as null, never 0', () => {
     const times = makeTimes('2025-06-02')
     const hourly: Record<string, unknown> = {
       time: times,
@@ -167,13 +177,29 @@ describe('parseEnsemble', () => {
     expect(day).toBeDefined()
     if (!day) return
 
-    expect(typeof day.precip_mm_p10).toBe('number')
-    expect(typeof day.precip_mm_p50).toBe('number')
-    expect(typeof day.precip_mm_p90).toBe('number')
-    expect(isNaN(day.precip_mm_p10)).toBe(false)
-    expect(isNaN(day.humidity_pct)).toBe(false)
-    expect(isNaN(day.dewpoint_c)).toBe(false)
-    expect(isNaN(day.shortwave_wm2)).toBe(false)
+    expect(day).toEqual({
+      date: '2025-06-02',
+      precip_mm_p10: null,
+      precip_mm_p50: null,
+      precip_mm_p90: null,
+      temp_c_min: null,
+      temp_c_max: null,
+      wind_kmh_max: null,
+      humidity_pct: null,
+      dewpoint_c: null,
+      shortwave_wm2: null,
+    })
+  })
+
+  it('leaves out a member with a gap in the day, instead of counting its missing hours as dry', () => {
+    const hourly = buildSyntheticHourly(2, '2025-06-02')
+    // A third member, dry for the one hour it reported.
+    hourly[`precipitation_member03${SUFFIX}`] = [0, ...Array(23).fill(null)]
+    hourly[`temperature_2m_member03${SUFFIX}`] = [-40, ...Array(23).fill(null)]
+    const day = parseEnsemble(hourly).days[0]
+    // Members 1 and 2 rain 24 and 48 mm; three members with a zero would read 24.
+    expect(day?.precip_mm_p50).toBe(36)
+    expect(day?.temp_c_min).toBe(21.5)
   })
 
   it('keeps time/value index alignment when the time axis contains malformed slots', () => {
@@ -195,7 +221,9 @@ describe('parseEnsemble', () => {
     const hourly: Record<string, unknown> = {
       time: times,
       [`precipitation_member01${SUFFIX}`]: [1, 'M', NaN, undefined],
+      [`precipitation_member02${SUFFIX}`]: [1, 0, 0, 2],
       [`temperature_2m_member01${SUFFIX}`]: ['-', 20, NaN, 22],
+      [`temperature_2m_member02${SUFFIX}`]: [20, 21, 22, 21],
       [`windspeed_10m_member01${SUFFIX}`]: [NaN, 'T', 15, undefined],
       [`relativehumidity_2m_member01${SUFFIX}`]: ['NaN', NaN, 60, 70],
     }
@@ -204,12 +232,12 @@ describe('parseEnsemble', () => {
     expect(day).toBeDefined()
     if (!day) return
 
-    // Only the finite numbers participate: precip sum 1, temps 20/22, wind 15, humidity mean 65
-    expect(day.precip_mm_p50).toBe(1)
+    // Member 1 has gaps in every variable, so only member 2's whole day counts.
+    expect(day.precip_mm_p50).toBe(3)
     expect(day.temp_c_min).toBe(20)
     expect(day.temp_c_max).toBe(22)
-    expect(day.wind_kmh_max).toBe(15)
-    expect(day.humidity_pct).toBe(65)
+    expect(day.wind_kmh_max).toBeNull()
+    expect(day.humidity_pct).toBeNull()
     for (const v of Object.values(day)) {
       if (typeof v === 'number') expect(isNaN(v)).toBe(false)
     }
@@ -233,11 +261,11 @@ describe('fetchEnsembleRun — daily figures', () => {
   })
 
   it('constructs URL with correct lat, lon, models, and hourly params', async () => {
-    const mockHourly = buildSyntheticHourly(2, '2025-06-01')
+    const mockHourly = threeModels(2, '2025-06-01')
     fetchMock.mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => ({ latitude: 34.0, longitude: -116.0, hourly: mockHourly }),
+      json: async () => ({ latitude: 34.0, longitude: -116.0, utc_offset_seconds: 0, hourly: mockHourly }),
     } as Response)
 
     await ensembleDaily(ZERO_LOC)
@@ -263,7 +291,13 @@ describe('fetchEnsembleRun — daily figures', () => {
       json: async () => ({
         utc_offset_seconds: -6 * 3600,
         timezone: 'America/Chicago',
-        hourly: { time, precipitation_ncep_gefs_seamless: rain },
+        hourly: {
+          time,
+          precipitation_ncep_gefs_seamless: rain,
+          precipitation_ecmwf_ifs025_ensemble: rain,
+          precipitation_gem_global_ensemble: rain,
+          temperature_2m_ncep_gefs_seamless: time.map(() => 10),
+        },
       }),
     } as Response)
 
@@ -278,11 +312,11 @@ describe('fetchEnsembleRun — daily figures', () => {
   })
 
   it('returns parsed OpenMeteoResult on success', async () => {
-    const mockHourly = buildSyntheticHourly(3, '2025-06-01')
+    const mockHourly = threeModels(3, '2025-06-01')
     fetchMock.mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => ({ latitude: 34.0, longitude: -116.0, hourly: mockHourly }),
+      json: async () => ({ latitude: 34.0, longitude: -116.0, utc_offset_seconds: 0, hourly: mockHourly }),
     } as Response)
 
     const result = await ensembleDaily(ZERO_LOC)
@@ -290,11 +324,11 @@ describe('fetchEnsembleRun — daily figures', () => {
     expect(result.days).toHaveLength(1)
     expect(result.model_sources).toContain('gfs_seamless')
     // Every member rains 1-3 mm an hour, so each re-wets the rock.
-    expect(result.rewet).toEqual([{ local_date: '2025-06-01', members_rewet: 3, member_count: 3 }])
+    expect(result.rewet).toEqual([{ local_date: '2025-06-01', members_rewet: 9, member_count: 9 }])
   })
 
   it('applies lapse-rate correction when crag elevation differs from model grid', async () => {
-    const mockHourly = buildSyntheticHourly(3, '2025-06-01')
+    const mockHourly = threeModels(3, '2025-06-01')
     // Members 1,2,3 → temperature_2m values 21,22,23. Min=21, Max=23.
     fetchMock.mockResolvedValueOnce({
       ok: true,
@@ -302,6 +336,7 @@ describe('fetchEnsembleRun — daily figures', () => {
       json: async () => ({
         latitude: 34.0,
         longitude: -116.0,
+        utc_offset_seconds: 0,
         elevation: 500,
         hourly: mockHourly,
       }),
@@ -322,13 +357,14 @@ describe('fetchEnsembleRun — daily figures', () => {
   })
 
   it('skips lapse-rate correction when location elevation_m is null', async () => {
-    const mockHourly = buildSyntheticHourly(3, '2025-06-01')
+    const mockHourly = threeModels(3, '2025-06-01')
     fetchMock.mockResolvedValueOnce({
       ok: true,
       status: 200,
       json: async () => ({
         latitude: 34.0,
         longitude: -116.0,
+        utc_offset_seconds: 0,
         elevation: 500,
         hourly: mockHourly,
       }),
@@ -346,13 +382,14 @@ describe('fetchEnsembleRun — daily figures', () => {
   })
 
   it('lapse-rate is applied to temp only — precip, wind, dewpoint, shortwave unchanged', async () => {
-    const mockHourly = buildSyntheticHourly(3, '2025-06-01')
+    const mockHourly = threeModels(3, '2025-06-01')
     fetchMock.mockResolvedValueOnce({
       ok: true,
       status: 200,
       json: async () => ({
         latitude: 34.0,
         longitude: -116.0,
+        utc_offset_seconds: 0,
         elevation: 500,
         hourly: mockHourly,
       }),
@@ -366,6 +403,7 @@ describe('fetchEnsembleRun — daily figures', () => {
       json: async () => ({
         latitude: 34.0,
         longitude: -116.0,
+        utc_offset_seconds: 0,
         elevation: 500,
         hourly: mockHourly,
       }),
@@ -383,6 +421,29 @@ describe('fetchEnsembleRun — daily figures', () => {
     expect(a.dewpoint_c).toBe(b.dewpoint_c)
     expect(a.shortwave_wm2).toBe(b.shortwave_wm2)
     expect(a.humidity_pct).toBe(b.humidity_pct)
+  })
+
+  const answer = (body: unknown) =>
+    fetchMock.mockResolvedValueOnce({ ok: true, status: 200, json: async () => body } as Response)
+
+  it('refuses a 200 in which fewer than three models reported any rain figure', async () => {
+    const hourly = threeModels(2, '2025-06-01')
+    // GEM's columns are there, with nothing in them.
+    for (const key of Object.keys(hourly)) if (key.includes('gem_global')) hourly[key] = Array(24).fill(null)
+    answer({ utc_offset_seconds: 0, hourly })
+    await expect(fetchEnsembleRun(ZERO_LOC)).rejects.toThrow('2 of 4 models')
+  })
+
+  it('refuses a response with no offset, rather than stamping local hours as UTC', async () => {
+    answer({ hourly: threeModels(2, '2025-06-01') })
+    await expect(fetchEnsembleRun(ZERO_LOC)).rejects.toThrow('utc_offset_seconds')
+  })
+
+  it('refuses a run with no temperatures, which would replace a good stored one', async () => {
+    const hourly = threeModels(2, '2025-06-01')
+    for (const key of Object.keys(hourly)) if (key.startsWith('temperature')) delete hourly[key]
+    answer({ utc_offset_seconds: 0, hourly })
+    await expect(fetchEnsembleRun(ZERO_LOC)).rejects.toThrow('no temperatures')
   })
 
   it('throws after exhausting retries on persistent 5xx', async () => {

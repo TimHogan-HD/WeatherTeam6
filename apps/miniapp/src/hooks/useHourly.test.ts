@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
 import { hourlyQuery } from './useHourly.js'
 
-const apiGet = vi.fn((_path: string) => Promise.resolve({}))
+const apiGet = vi.fn((_path: string) => Promise.resolve({ hours: [] as unknown[] }))
 vi.mock('../lib/api.js', () => ({ apiGet: (path: string) => apiGet(path) }))
 
 const ID = '11111111-1111-1111-1111-111111111111'

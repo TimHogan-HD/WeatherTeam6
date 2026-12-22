@@ -4,7 +4,6 @@ import {
   PRECIP_NOUN,
   spanPrecipNoun,
   MEASURABLE_PRECIP_MM,
-  ROCK_LABELS,
   SCORE_LIMIT_LABELS,
   SCORE_MODEL_FACTS,
   clock12,
@@ -15,7 +14,6 @@ import {
   type HourlySample,
   type HourlySeries,
   type PrecipKind,
-  type RockLevel,
   type StripHours,
   type SunHour,
   type UtcOffset,
@@ -47,8 +45,8 @@ export type TodayHour = {
   reading: HourlyReading | null
   /** Crag A's score through `summarizeReadings`. Null is no reading, never 0. */
   score: number | null
-  /** The ensemble mean puts measurable rain in the hour, read from the stamp at its end. */
-  rain: boolean
+  /** The ensemble mean puts measurable rain in the hour, read from the stamp at its end. Null is no figure, never "no rain". */
+  rain: boolean | null
   /** The ensemble's chance of rain in the hour, from the same end stamp as `rain`. Null is no answer. */
   chance: number | null
   /** Rain, snow or a mix by the models, from the same end stamp. Null is unknown (`precipKindOf`). */
@@ -93,7 +91,7 @@ export function todayHours(series: Series, localDate: string, span: StripHours):
   for (let hour = span.from; hour <= span.to; hour++) {
     const ms = startByHour.get(hour)
     if (ms === undefined) {
-      out.push({ hour, startMs: Number.NaN, reading: null, score: null, rain: false, chance: null, kind: null, sample: null, sun: null })
+      out.push({ hour, startMs: Number.NaN, reading: null, score: null, rain: null, chance: null, kind: null, sample: null, sun: null })
       continue
     }
     const reading = readingByMs.get(ms) ?? null
@@ -112,7 +110,7 @@ export function todayHours(series: Series, localDate: string, span: StripHours):
       startMs: ms,
       reading,
       score,
-      rain: rainMm !== null && rainMm >= MEASURABLE_PRECIP_MM,
+      rain: rainMm === null ? null : rainMm >= MEASURABLE_PRECIP_MM,
       chance: byMs.get(ms + HOUR_MS)?.precip_chance_pct ?? null,
       kind: byMs.get(ms + HOUR_MS)?.precip_kind ?? null,
       sample: byMs.get(ms) ?? null,
@@ -288,6 +286,8 @@ export function todayVerdict(input: {
   rainingNow: boolean
   /** What is falling now by the models, for the head's word: snow is not rain (owner, 2026-12-12). Unknown says Raining. */
   fallingKind?: PrecipKind | null
+  /** Every hour left today has a score (`restRead`). False: a missing window may be a missing hour, so "none left" is not said. */
+  restRead?: boolean
   utcOffsetSeconds: UtcOffset
 }): Verdict {
   const { utcOffsetSeconds } = input
@@ -325,7 +325,9 @@ export function todayVerdict(input: {
   if (inside && !input.rainingNow && current) return { head: 'Climbable now', line: span === null ? null : `Good ${span}, ${hours}.` }
   const later =
     window === null
-      ? 'No good hours left today.'
+      ? input.restRead === false
+        ? null
+        : 'No good hours left today.'
       : from === null
         ? `Good for ${hours} later today.`
         : input.nowMs >= fromMs
@@ -347,9 +349,12 @@ export function todayVerdict(input: {
   return { head: cause === null ? 'Not in good hours' : `${cause} now`, line: later }
 }
 
-/** The rock word for the tile and the now row: `Dry`, `Drying`, `Wet`. Null with no reading. */
-export function rockWord(level: RockLevel | null | undefined): string | null {
-  return level == null ? null : ROCK_LABELS[level]
+/**
+ * Whether every column from `fromHour` on has a score. "No good hours left" is
+ * a claim about all of them, so an unread hour takes it away (audit WEB-10).
+ */
+export function restRead(hours: readonly TodayHour[], fromHour: number): boolean {
+  return hours.every((h) => h.hour < fromHour || h.score !== null)
 }
 
 /** The first column at or after `fromHour` whose rock reads dry. Null when none does. */

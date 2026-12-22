@@ -143,7 +143,8 @@ does not carry.
 `routes/LocationList.tsx`, one `LocationCard.tsx` per location (hybrid mockup,
 `listScreen`).
 
-- A crag's row: the name, Dryness and the rock, today's good hours and score, and the hour's
+- A crag's row: the name, Dryness (`Dry, snow on ground` when snow lies at a crag with dry
+  rock, owner 2026-12-22; `Dry, snow` in tiles) and the rock, today's good hours and score, and the hour's
   score large on the right with "now" under it. A city's row carries today's low and high
   and **never asks for conditions** (below, *A city never gets a score*).
 - **The week** (owner 2026-12-06, the WT6 UI Fix mockup's list, `combined.html` `renderList`;

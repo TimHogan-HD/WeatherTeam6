@@ -68,16 +68,26 @@ describe('missing models', () => {
 
   it('names the ones whose one-model re-ask failed', async () => {
     answer((models) => {
-      if (models === 'icon_seamless') return json({ hourly: { time, temperature_2m: [1] } })
-      return models.includes(',') ? json({ hourly: { time, temperature_2m: [1] } }) : json({ reason: 'broken' }, 403)
+      if (models === 'icon_seamless') return json({ utc_offset_seconds: 0, hourly: { time, temperature_2m: [1] } })
+      return models.includes(',') ? json({ utc_offset_seconds: 0, hourly: { time, temperature_2m: [1] } }) : json({ reason: 'broken' }, 403)
     })
     const run = await fetchThermalRun(POINT)
     expect(run.result.models).toEqual([])
     expect(run.missing).toEqual(['gfs_seamless', 'ecmwf_ifs025', 'gem_seamless'])
   })
 
+  it('refuses hours with no offset, and drops only the model whose own answer lacks one', async () => {
+    const hourly = { time, temperature_2m: [1] }
+    answer(() => json({ hourly: { time, temperature_2m_gfs_seamless: [1], temperature_2m_ecmwf_ifs025: [1] } }))
+    await expect(fetchThermalRun(POINT)).rejects.toThrow('utc_offset_seconds')
+    answer((models) => json(models === 'icon_seamless' ? { hourly } : { utc_offset_seconds: -21600, hourly }))
+    const run = await fetchThermalRun(POINT)
+    expect(run.result.utc_offset_seconds).toBe(-21600)
+    expect(run.missing).toEqual(['icon_seamless'])
+  })
+
   it('names one missing column, and none of a full answer', async () => {
-    const columns = (models: string[]) => ({ hourly: { time, ...Object.fromEntries(models.map((m) => [`temperature_2m_${m}`, [1]])) } })
+    const columns = (models: string[]) => ({ utc_offset_seconds: 0, hourly: { time, ...Object.fromEntries(models.map((m) => [`temperature_2m_${m}`, [1]])) } })
     answer(() => json(columns(ALL.slice(1))))
     expect((await fetchThermalRun(POINT)).missing).toEqual(['gfs_seamless'])
     answer(() => json(columns(ALL)))

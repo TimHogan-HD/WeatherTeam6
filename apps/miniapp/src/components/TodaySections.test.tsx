@@ -56,6 +56,44 @@ describe('BeforeYouGo', () => {
     expect(html).not.toContain('chance now')
     expect(html).not.toContain('until ≈')
   })
+
+  describe('an hour with no figure (audit WEB-09)', () => {
+    const tiles = (edit: (h: TodayHour) => TodayHour, nowHour = 10): string =>
+      renderToStaticMarkup(
+        <BeforeYouGo hours={hours().map((h) => edit({ ...h, rain: false }))} nowHour={nowHour} rangeF={null} sinceRealRainText={null} nextRainText={null} />,
+      )
+
+    it('never says None today or Over for rain still to come that is not known', () => {
+      expect(tiles((h) => h)).toContain('None today')
+      const gapAhead = tiles((h) => (h.hour === 15 ? { ...h, rain: null } : h))
+      expect(gapAhead).not.toMatch(/None|Over/)
+      expect(tiles((h) => ({ ...h, rain: h.hour === 15 ? null : h.hour === 8 }))).not.toMatch(/None|Over</)
+      // A gap already behind leaves the hours ahead known.
+      const gapBehind = tiles((h) => (h.hour === 8 ? { ...h, rain: null } : h))
+      expect(gapBehind).toContain('None ahead')
+      expect(gapBehind).not.toContain('None today')
+    })
+
+    it('gives rain no end when the hour after it is unread', () => {
+      expect(tiles((h) => ({ ...h, rain: h.hour === 12 }))).toContain('Until ≈ 1p')
+      const cut = tiles((h) => ({ ...h, rain: h.hour === 13 ? null : h.hour === 12 }))
+      expect(cut).toContain('Still falling at 12p')
+      expect(cut).not.toContain('Until')
+    })
+
+    it('drops “all day” and “from now” for wind, air and rock when an hour is missing', () => {
+      expect(tiles((h) => h)).toContain('mph all day')
+      expect(tiles((h) => (h.hour === 14 ? { ...h, sample: null } : h))).not.toContain('mph all day')
+      const warm = (gap: boolean) => (h: TodayHour) =>
+        gap && h.hour === 14 ? { ...h, sample: null } : { ...h, sample: { temp_c: 15, wind_gust_kmh: 20 } as unknown as HourlySample }
+      expect(tiles(warm(false))).toContain('In your range all day')
+      expect(tiles(warm(true))).not.toContain('In your range')
+      const wet = (gap: boolean) => (h: TodayHour) =>
+        gap && h.hour === 14 ? { ...h, reading: null } : { ...h, reading: { rock: { level: 'wet', qualified: true } } as unknown as HourlyReading }
+      expect(tiles(wet(false))).toContain('Not dry by 7p')
+      expect(tiles(wet(true))).not.toContain('Not dry by')
+    })
+  })
 })
 
 describe('WindowCard', () => {

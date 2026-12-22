@@ -106,9 +106,11 @@ How Crag A scores, and what may feed it.
   never a sum, so totals keep. Measured per day at 0-2 days' lead; a model that did not
   answer an hour is left out of it, never filled from its neighbours. HRRR and NBM are left
   out so a crag abroad gets the same statistic. `readings.rain_models` names the models and
-  the Overview's source line prints them. A thermal run stored
-  without a median reads its own rain whole and names only itself; an hour with fewer than
-  three models is a gap, never a fallback to GFS. **The Precip tab draws the same four
+  the Overview's source line prints them. **A thermal run with
+  no median at all (fewer than three models answered) reads its own rain raised by radar, and
+  scores nothing where radar is missing, so never outside the US** (`loneModelRain`, owner
+  2026-12-22; `scoring-algorithm.md` § Withholding); one hour with fewer than
+  three models inside a median run is a gap, never a fallback to GFS. **The Precip tab draws the same four
   models' median hour by hour** (`recentPrecipMedian`), never `best_match` and never
   smoothed — a chart of past rain keeps its hours. A city's Right now "Last rain", and the
   Precip tab's headline where it draws no drying line (a city, or no rock type), is the last
@@ -128,7 +130,8 @@ How Crag A scores, and what may feed it.
   `MEASURABLE_PRECIP_MM` raises that one hour's rain to at least the rate, before
   `wettingShare` splits off the snow. It adds rain, never removes it. Barn Bluff scored 62 under
   1.5 mm/h because the hour read the median's 0.3 mm. A caller that is not reading now (the
-  trip recorder, the checks) passes no rate. Only a median-carrying run is checked. `readings.rain_radar`
+  trip recorder, the checks) passes no rate. Radar's veto is for a median-carrying run
+  alone; on a lone GFS run radar only adds. `readings.rain_radar`
   is true when radar decided an hour, and the Overview's source line then says
   "checked against NOAA radar". **The Precip tab goes through the same check** (#468,
   `radarCheckedRecent`), applied to its per-hour median; an hour radar changed carries the

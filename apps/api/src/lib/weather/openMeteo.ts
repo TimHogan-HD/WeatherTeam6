@@ -12,17 +12,18 @@ import { logger } from '../logger.js'
 import { DAY_LAST_HOUR } from '../scoring/cragModel.js'
 import { limitedHost, takeSlot } from './requestSlots.js'
 
+/** One local day of the pooled ensemble. A figure no member reported for the whole day is null, never 0. */
 export type DailyForecast = {
   date: string // YYYY-MM-DD
-  precip_mm_p10: number
-  precip_mm_p50: number
-  precip_mm_p90: number
-  temp_c_min: number
-  temp_c_max: number
-  wind_kmh_max: number
-  humidity_pct: number
-  dewpoint_c: number
-  shortwave_wm2: number
+  precip_mm_p10: number | null
+  precip_mm_p50: number | null
+  precip_mm_p90: number | null
+  temp_c_min: number | null
+  temp_c_max: number | null
+  wind_kmh_max: number | null
+  humidity_pct: number | null
+  dewpoint_c: number | null
+  shortwave_wm2: number | null
 }
 
 /** One ensemble model's own view of the same days, and how many members it ran. */
@@ -58,7 +59,7 @@ export type OpenMeteoResult = {
   rewet?: RewetDay[]
   /**
    * The location's offset from UTC, as Open-Meteo resolved it from the
-   * coordinates (`timezone=auto`). `0` when the upstream did not report one.
+   * coordinates (`timezone=auto`). A fetch without one throws (`offsetOf`).
    *
    * Carried out of here because `date` on every `DailyForecast` is now a **local**
    * calendar day, so the caller cannot work out which of them is "today" from
@@ -278,8 +279,9 @@ export function buildDateIndex(times: string[]): Map<string, number[]> {
   return map
 }
 
+/** @throws {RangeError} on an empty array: 0 would read as a dry, freezing day (`percentileOrNull`). */
 export function computePercentile(sorted: number[], p: number): number {
-  if (sorted.length === 0) return 0
+  if (sorted.length === 0) throw new RangeError('computePercentile needs at least one value')
   const idx = (p / 100) * (sorted.length - 1)
   const lo = Math.floor(idx)
   const hi = Math.ceil(idx)
@@ -288,8 +290,8 @@ export function computePercentile(sorted: number[], p: number): number {
   return a + (b - a) * (idx - lo)
 }
 
-function mean(values: number[], fallback: number): number {
-  if (values.length === 0) return fallback
+function mean(values: number[]): number | null {
+  if (values.length === 0) return null
   return values.reduce((a, b) => a + b, 0) / values.length
 }
 
@@ -315,32 +317,16 @@ export function memberArraysFor(
   return allKeys.filter((k) => pattern.test(k)).map((k) => toNullableNumberArray(hourly, k))
 }
 
-/** The value at each member's own daily extreme, one entry per member. */
-function perMemberDaily(
-  arrays: (number | null)[][],
-  indices: number[],
-  reduce: (values: number[]) => number,
-): number[] {
-  const out: number[] = []
+/**
+ * The day's hours of each member that reported **every** one of them. A member
+ * with a gap is left out, as `parseRewetDays` leaves it out: a missing hour is
+ * not 0 mm of rain, and a high read off half a day is not the day's high.
+ */
+function wholeMemberDays(arrays: (number | null)[][], indices: number[]): number[][] {
+  const out: number[][] = []
   for (const vals of arrays) {
-    const dayValues: number[] = []
-    for (const i of indices) {
-      const v = vals[i]
-      if (v !== null && v !== undefined) dayValues.push(v)
-    }
-    if (dayValues.length > 0) out.push(reduce(dayValues))
-  }
-  return out
-}
-
-/** Every hourly value from every member, flattened — for the mean-based fields. */
-function allHourlyValues(arrays: (number | null)[][], indices: number[]): number[] {
-  const out: number[] = []
-  for (const vals of arrays) {
-    for (const i of indices) {
-      const v = vals[i]
-      if (v !== null && v !== undefined) out.push(v)
-    }
+    const day = indices.map((i) => vals[i])
+    if (day.every((v): v is number => v !== null && v !== undefined)) out.push(day)
   }
   return out
 }
@@ -359,11 +345,11 @@ function allHourlyValues(arrays: (number | null)[][], indices: number[]): number
  *
  * Taking the median of each member's own daily extreme is the standard ensemble
  * central estimate and is robust to one wild member. `computePercentile` is
- * reused so the interpolation matches the precipitation quantiles.
+ * reused so the interpolation matches the precipitation quantiles. No member,
+ * no figure: null.
  */
-export function ensembleMedian(perMember: number[], fallback: number): number {
-  if (perMember.length === 0) return fallback
-  return computePercentile([...perMember].sort((a, b) => a - b), 50)
+export function ensembleMedian(perMember: number[]): number | null {
+  return percentileOrNull(perMember, 50)
 }
 
 /** Member arrays for one variable, grouped by the model that produced them. */
@@ -402,30 +388,21 @@ function computeDays(
     // so a genuine multi-model disagreement shows up as lower confidence instead
     // of being hidden behind one model's internal agreement. Called with one
     // model's members it is that model's own spread.
-    const memberDailySums: number[] = arrs.precip.map((vals) =>
-      indices.reduce((acc, i) => acc + (vals[i] ?? 0), 0),
-    )
-    memberDailySums.sort((a, b) => a - b)
-
-    const memberHighs = perMemberDaily(arrs.temp, indices, (v) => Math.max(...v))
-    const memberLows = perMemberDaily(arrs.temp, indices, (v) => Math.min(...v))
-    const memberPeakWinds = perMemberDaily(arrs.wind, indices, (v) => Math.max(...v))
-
-    const humids = allHourlyValues(arrs.humid, indices)
-    const dewpoints = allHourlyValues(arrs.dewpoint, indices)
-    const shortwaves = allHourlyValues(arrs.shortwave, indices)
+    const memberDailySums = wholeMemberDays(arrs.precip, indices).map((v) => v.reduce((a, b) => a + b, 0))
+    const temps = wholeMemberDays(arrs.temp, indices)
+    const winds = wholeMemberDays(arrs.wind, indices)
 
     days.push({
       date,
-      precip_mm_p10: computePercentile(memberDailySums, 10),
-      precip_mm_p50: computePercentile(memberDailySums, 50),
-      precip_mm_p90: computePercentile(memberDailySums, 90),
-      temp_c_min: ensembleMedian(memberLows, 0),
-      temp_c_max: ensembleMedian(memberHighs, 0),
-      wind_kmh_max: ensembleMedian(memberPeakWinds, 0),
-      humidity_pct: mean(humids, 50),
-      dewpoint_c: mean(dewpoints, 0),
-      shortwave_wm2: mean(shortwaves, 0),
+      precip_mm_p10: percentileOrNull(memberDailySums, 10),
+      precip_mm_p50: percentileOrNull(memberDailySums, 50),
+      precip_mm_p90: percentileOrNull(memberDailySums, 90),
+      temp_c_min: ensembleMedian(temps.map((v) => Math.min(...v))),
+      temp_c_max: ensembleMedian(temps.map((v) => Math.max(...v))),
+      wind_kmh_max: ensembleMedian(winds.map((v) => Math.max(...v))),
+      humidity_pct: mean(wholeMemberDays(arrs.humid, indices).flat()),
+      dewpoint_c: mean(wholeMemberDays(arrs.dewpoint, indices).flat()),
+      shortwave_wm2: mean(wholeMemberDays(arrs.shortwave, indices).flat()),
     })
   }
 
@@ -569,10 +546,9 @@ export function parseEnsemble(hourly: Record<string, unknown>): OpenMeteoResult 
    * disagree rather than only that the pooled spread is wide.
    *
    * A model is included only when it yielded members for all six variables.
-   * `computeDays` falls back to 0 / 50 for a variable with no members — correct
-   * for the pooled case, where the alternative is no row at all, but for one
-   * model it would put a fabricated 0 °C high under that model's name. Models
-   * that fail the test are named in `partial_models` instead of vanishing.
+   * A row missing a whole variable would sit beside full ones as if the model
+   * had been read; models that fail the test are named in `partial_models`
+   * instead of vanishing.
    */
   const arraysFor = (entries: ModelArrays[], model: string): (number | null)[][] =>
     entries.find((e) => e.model === model)?.arrays ?? []
@@ -621,18 +597,31 @@ function applyLapseRate(
   const shift = lapseShiftC(cragElevation, modelElevation)
   if (shift === 0) return
   for (const day of days) {
-    day.temp_c_min += shift
-    day.temp_c_max += shift
+    if (day.temp_c_min !== null) day.temp_c_min += shift
+    if (day.temp_c_max !== null) day.temp_c_max += shift
   }
 }
 
 /**
- * Fewest of the four ensemble models a pooled figure may rest on when the
- * four-model request has failed and each model is asked alone. Three, as for
+ * Fewest of the four ensemble models a pooled figure may rest on, whether the
+ * four-model request answered or each model was asked alone. Three, as for
  * the rain median (`MIN_RAIN_MODELS`): one dead model leaves a forecast, two
  * withhold it.
  */
 export const MIN_ENSEMBLE_MODELS = 3
+
+/**
+ * The models with at least one rain figure in a four-model block. A 200 can
+ * carry a model's columns and nothing in them, or drop the model silently.
+ */
+function answeringModels(values: Record<string, unknown>): string[] {
+  const keys = Object.keys(values)
+  return Object.entries(ENSEMBLE_MODEL_SUFFIXES)
+    .filter(([, suffix]) =>
+      memberArraysFor(values, keys, 'precipitation(?:_sum)?', suffix).some((a) => a.some((v) => v !== null)),
+    )
+    .map(([model]) => model)
+}
 
 /** Attempts per model on the one-at-a-time path. The four-model request has already spent its own. */
 const PER_MODEL_ATTEMPTS = 2
@@ -658,8 +647,7 @@ type EnsembleBlockResponse = {
  * `parseOutlook` pool what answered and `model_sources` names only those models.
  * A model whose time axis differs from the first one's is dropped, never aligned.
  *
- * @throws {Error} when the four-model request fails and fewer than
- * `MIN_ENSEMBLE_MODELS` answer alone.
+ * @throws {Error} when fewer than `MIN_ENSEMBLE_MODELS` answered, together or alone.
  */
 export async function fetchEnsembleBlock<T extends EnsembleBlockResponse>(
   buildUrl: (models: string) => URL,
@@ -684,7 +672,17 @@ export async function fetchEnsembleBlock<T extends EnsembleBlockResponse>(
     }
   }
   if (res !== null) {
-    if (res.ok) return (await res.json()) as T
+    if (res.ok) {
+      const raw = (await res.json()) as T
+      const values = raw[block]
+      // No block at all is the caller's to refuse, by name.
+      if (!values || typeof values !== 'object') return raw
+      const answered = answeringModels(values)
+      if (answered.length < MIN_ENSEMBLE_MODELS) {
+        throw new Error(`Open-Meteo ensemble answered with ${answered.length} of ${Object.keys(ENSEMBLE_MODEL_SUFFIXES).length} models`)
+      }
+      return raw
+    }
     const body = await res.text().catch(() => '')
     logger.debug({ statusCode: res.status, body: body.slice(0, 200) }, `[${label}] error response`)
     // A 4xx is our request, not a broken model: every one-model request would get it too.
@@ -743,9 +741,10 @@ export async function fetchEnsembleBlock<T extends EnsembleBlockResponse>(
     used.push(model)
   }
 
-  if (base === null || used.length < MIN_ENSEMBLE_MODELS) {
+  const answered = answeringModels(merged)
+  if (base === null || answered.length < MIN_ENSEMBLE_MODELS) {
     throw new Error(
-      `Open-Meteo ensemble failed (${firstError}); ${used.length} of ${models.length} models answered alone`,
+      `Open-Meteo ensemble failed (${firstError}); ${answered.length} of ${models.length} models answered alone`,
     )
   }
   logger.warn({ firstError, failed, used }, `[${label}] four-model request failed; pooled the models that answered`)
@@ -900,7 +899,7 @@ export async function fetchRecentHourlyPrecip(
     timezone?: unknown
   }
   const hourly = raw.hourly
-  const offset = typeof raw.utc_offset_seconds === 'number' ? raw.utc_offset_seconds : 0
+  const offset = offsetOf(raw)
   const time_zone = zoneOf(raw)
   if (!hourly) return { models: [], utc_offset_seconds: offset, time_zone, from_date: null }
 
@@ -1412,10 +1411,16 @@ async function requestDeterministic(
   }
 }
 
-function offsetOf(body: DeterministicResponse): number {
-  return typeof body.utc_offset_seconds === 'number' && Number.isFinite(body.utc_offset_seconds)
-    ? body.utc_offset_seconds
-    : 0
+/**
+ * The response's offset. **A missing one is an error, never UTC:** every stamp
+ * is local, so a guessed 0 would file each hour of rain and sun hours off.
+ */
+export function offsetOf(body: { utc_offset_seconds?: unknown }): number {
+  const offset = body.utc_offset_seconds
+  if (typeof offset !== 'number' || !Number.isFinite(offset)) {
+    throw new Error('Open-Meteo response carried no utc_offset_seconds')
+  }
+  return offset
 }
 
 function elevationOf(body: DeterministicResponse): number | null {
@@ -1469,7 +1474,8 @@ export async function fetchDeterministicHourly(
     return {
       models: parsed.models,
       unavailable_models: parsed.unavailable,
-      utc_offset_seconds: offsetOf(first.body),
+      // With no hours there is nothing to stamp: the caller counts the models as missing.
+      utc_offset_seconds: parsed.models.some((m) => m.hours.length > 0) ? offsetOf(first.body) : 0,
       time_zone: zoneOf(first.body),
       model_elevation_m: elevationOf(first.body),
       fetched_at,
@@ -1508,11 +1514,19 @@ export async function fetchDeterministicHourly(
       unavailable.push(model)
       continue
     }
-    offset = offsetOf(result.body)
-    time_zone = zoneOf(result.body)
-    elevation = elevationOf(result.body)
     const one = parseDeterministicHourly(result.body.hourly ?? {}, [model])
-    out.push(...one.models)
+    if (one.models.some((m) => m.hours.length > 0)) {
+      try {
+        offset = offsetOf(result.body)
+      } catch (err) {
+        // Its hours cannot be placed, so the model is missing; the others still answer.
+        logger.warn({ model, err: describeError(err) }, '[openMeteo] dropped a one-model answer')
+        continue
+      }
+      time_zone = zoneOf(result.body)
+      elevation = elevationOf(result.body)
+      out.push(...one.models)
+    }
     unavailable.push(...one.unavailable)
   }
 
@@ -1571,12 +1585,8 @@ export type EnsembleHour = {
 export { MEASURABLE_PRECIP_MM }
 
 /**
- * A percentile over the members that actually reported.
- *
- * `computePercentile` answers 0 for an empty array, which past a model's horizon
- * reads as "0 mm of rain, 0 degrees, 0 km/h" rather than "no members left" — the
- * null-as-a-plausible-value defect. This never returns a number it did not
- * compute.
+ * A percentile over the members that actually reported, or null when none did,
+ * as past every model's horizon.
  */
 function percentileOrNull(values: number[], p: number): number | null {
   if (values.length === 0) return null
@@ -1665,8 +1675,9 @@ export type EnsembleRun = {
  * scoring consumes, and the hourly percentiles the charts draw. `collect-runs`
  * stores both, and the forecast reads the stored days (`getEnsembleDaily`).
  *
- * @throws {Error} when the ensemble fails and fewer than `MIN_ENSEMBLE_MODELS`
- * answer alone (`fetchEnsembleBlock`), or the response has no hourly block.
+ * @throws {Error} when fewer than `MIN_ENSEMBLE_MODELS` answered
+ * (`fetchEnsembleBlock`), or the response has no hourly block, no offset or no
+ * temperatures.
  */
 export async function fetchEnsembleRun(location: ForecastLocation): Promise<EnsembleRun> {
   const fetched_at = new Date()
@@ -1678,13 +1689,7 @@ export async function fetchEnsembleRun(location: ForecastLocation): Promise<Ense
   if (!raw.hourly || typeof raw.hourly !== 'object') {
     throw new Error('Open-Meteo ensemble carried no hourly block')
   }
-  // Falls back to 0 (i.e. UTC) rather than guessing. A missing offset with local
-  // day buckets would misidentify "today" by at most one day, never a
-  // fabricated timezone.
-  const offset =
-    typeof raw.utc_offset_seconds === 'number' && Number.isFinite(raw.utc_offset_seconds)
-      ? raw.utc_offset_seconds
-      : 0
+  const offset = offsetOf(raw)
   const time_zone = zoneOf(raw)
   const byDay = { ...raw.hourly, time: wallStamps(raw.hourly['time'], offset, time_zone) }
   const daily = parseEnsemble(byDay)
@@ -1692,6 +1697,10 @@ export async function fetchEnsembleRun(location: ForecastLocation): Promise<Ense
   applyLapseRate(daily.days, location.elevation_m, raw.elevation)
   daily.utc_offset_seconds = offset
   daily.time_zone = time_zone
+  // Stored, this run would stand in for the last good one until the next collection.
+  if (daily.days.every((d) => d.temp_c_max === null)) {
+    throw new Error('Open-Meteo ensemble carried no temperatures')
+  }
 
   return { daily, hours: parseEnsembleHourly(raw.hourly), fetched_at }
 }

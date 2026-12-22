@@ -1,5 +1,5 @@
 import {
-  ROCK_LABELS,
+  rockWords,
   readingNow,
   type HourlyReading,
   type HourlyReadings,
@@ -28,10 +28,9 @@ export function readingAtNow(readings: HourlyReadings | undefined, nowMs: number
   return hour !== null && Math.abs(Date.parse(hour.valid_at) - nowMs) <= NOW_TOLERANCE_MS ? hour : null
 }
 
-/** `Dry`, `Drying` or `Wet` now; `null` when the rock could not be read. */
+/** `Dry`, `Drying` or `Wet` now, with snow on the ground beside `Dry`; `null` when the rock could not be read. */
 export function drynessNow(readings: HourlyReadings | undefined, nowMs: number): string | null {
-  const rock = readingAtNow(readings, nowMs)?.rock ?? null
-  return rock === null ? null : ROCK_LABELS[rock.level]
+  return rockWords(readingAtNow(readings, nowMs), 'short')
 }
 
 export type DryAgain =

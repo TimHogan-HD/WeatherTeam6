@@ -58,7 +58,10 @@ function runHours(
   return out
 }
 
-function model(name: string, hours: RunHour[], rainModels: string[] | null = null): ModelRun {
+/** The models behind an ordinary run's median; null is a run too few of them answered for. */
+const MEDIAN_MODELS = ['gfs_seamless', 'ecmwf_ifs025', 'icon_seamless', 'gem_seamless']
+
+function model(name: string, hours: RunHour[], rainModels: string[] | null = MEDIAN_MODELS): ModelRun {
   return {
     model: name,
     hours,
@@ -391,10 +394,30 @@ describe('the trailing history', () => {
     expect(rain('2026-09-20')).toBe(0)
   })
 
-  it('leaves out a day the run is missing an hour of, rather than summing what is there', () => {
+  it('puts a missing hour back as a gap, so its day has no figures rather than a sum of what is there (S2-02)', () => {
     const hours = runHours(120, 48).filter((h) => h.valid_at.toISOString() !== '2026-09-19T05:00:00.000Z')
     const out = buildHourlyReadings(input({ deterministic: deterministic([model(THERMAL_MODEL, hours)]) }))
-    expect(out.past_days?.map((d) => d.local_date)).toEqual(['2026-09-17', '2026-09-18', '2026-09-20'])
+    const day = out.past_days?.find((d) => d.local_date === '2026-09-19')
+    expect(day).toMatchObject({ rain_mm: null, temp_c_max: null, temp_c_min: null })
+    expect(out.past_days?.find((d) => d.local_date === '2026-09-18')?.rain_mm).toBe(0)
+  })
+
+  it('withholds the rock after an hour the run dropped, which may have held rain (S2-02)', () => {
+    const at = (out: ReturnType<typeof buildHourlyReadings>) => out.hours.find((h) => h.valid_at === '2026-09-21T11:00:00.000Z')
+    const hours = runHours(120, 48)
+    const holed = hours.filter((h) => h.valid_at.toISOString() !== '2026-09-21T10:00:00.000Z')
+    expect(at(buildHourlyReadings(input({ deterministic: deterministic([model(THERMAL_MODEL, hours)]) })))?.rock?.level).toBe('dry')
+    const out = at(buildHourlyReadings(input({ deterministic: deterministic([model(THERMAL_MODEL, holed)]) })))
+    expect(out?.rock).toBeNull()
+    expect(out?.score).toBeNull()
+  })
+
+  it('promises a wait only for short history, never for figures that will not arrive (S2-03)', () => {
+    const reason = (hours: RunHour[]) =>
+      buildHourlyReadings(input({ deterministic: deterministic([model(THERMAL_MODEL, hours)]) })).unavailable_reason
+    expect(reason(runHours(120, 48, { rain_median_mm: null }))).toBe('model_unavailable')
+    expect(reason(runHours(120, 48, { temp_c: null }))).toBe('model_unavailable')
+    expect(reason(runHours(0, 48))).toBe('insufficient_history')
   })
 
   it('withholds a figure when any hour of the day lacks it, never summing past a gap', () => {
@@ -531,10 +554,10 @@ describe('the day window', () => {
    */
   it('counts only the hours not yet over for today', () => {
     const hours = runHours(120, 48).map((h) =>
-      h.valid_at.getTime() >= NOW.getTime() ? { ...h, precip_mm: 3 } : h,
+      h.valid_at.getTime() >= NOW.getTime() ? { ...h, rain_median_mm: 3 } : h,
     )
     const out = buildHourlyReadings(
-      input({ deterministic: deterministic([model(THERMAL_MODEL, hours, null)]) }),
+      input({ deterministic: deterministic([model(THERMAL_MODEL, hours)]) }),
     )
     const today = out.days.find((d) => d.local_date === '2026-09-21')!
     expect(today.window).toBeNull()
@@ -576,14 +599,6 @@ describe('the rain the drying clock reads (issue #209)', () => {
     expect(wetMedian.rain_models).toEqual(RAIN_MODELS)
     // The rock figures still come from one model; only the rain was pooled.
     expect(wetMedian.model).toBe(THERMAL_MODEL)
-  })
-
-  it('reads the run’s own rain whole, and names only it, when the run carries no median', () => {
-    const out = buildHourlyReadings(
-      input({ deterministic: deterministic([model(THERMAL_MODEL, hoursWithRainIn('precip_mm'), null)]) }),
-    )
-    expect(rockAt(out, '2026-09-21T12:00:00.000Z')).not.toBe('dry')
-    expect(out.rain_models).toEqual([THERMAL_MODEL])
   })
 
   /**
@@ -678,16 +693,79 @@ describe('radar overrules the median (owner, 2026-11-02)', () => {
     expect(build(null).rain_radar).toBe(false)
     expect(rockAtNoon(build(radarUpTo(new Date('2026-09-21T06:00:00Z'), 0)))).not.toBe('dry')
   })
+})
 
-  it('never checks a run’s own rain, which the rule was not measured on', () => {
-    const own = runHours(120, 48).map((h) =>
-      h.valid_at.toISOString() === '2026-09-21T10:00:00.000Z' ? { ...h, precip_mm: 6 } : h,
-    )
-    const out = buildHourlyReadings(
-      input({ deterministic: deterministic([model(THERMAL_MODEL, own, null)]), radarRain: radarUpTo(NOW, 0) }),
-    )
-    expect(rockAtNoon(out)).not.toBe('dry')
-    expect(out.rain_radar).toBe(false)
+/**
+ * Fewer than three rain models answered, so the run carries no median (owner,
+ * 2026-12-22): the thermal model's rain corrected by radar, or no score.
+ */
+describe('a run with too few rain models for a median', () => {
+  const HOUR = 3_600_000
+  const NOON = '2026-09-21T12:00:00.000Z'
+  /** Radar for every hour from 120 h back to `lagHours` before now, dry but for `over`. */
+  const radar = (lagHours = 2, over: Record<string, number | null> = {}) => {
+    const m = new Map<number, number | null>()
+    for (let t = NOW.getTime() - 120 * HOUR; t <= NOW.getTime() - lagHours * HOUR; t += HOUR) m.set(t, 0)
+    for (const [iso, mm] of Object.entries(over)) m.set(Date.parse(iso), mm)
+    return m
+  }
+  const rained = (iso: string, mm: number) =>
+    runHours(120, 48, { rain_median_mm: null }).map((h) => (h.valid_at.toISOString() === iso ? { ...h, precip_mm: mm } : h))
+  const dry = runHours(120, 48, { rain_median_mm: null })
+  const build = (hours: RunHour[], radarRain: ReadonlyMap<number, number | null> | null, over: Partial<BuildReadingsInput> = {}) =>
+    buildHourlyReadings(input({ deterministic: deterministic([model(THERMAL_MODEL, hours, null)]), radarRain, ...over }))
+  const at = (out: ReturnType<typeof buildHourlyReadings>, iso: string) => out.hours.find((h) => h.valid_at === iso)
+
+  it('scores from the model and radar together, and names both', () => {
+    const out = build(dry, radar())
+    expect(at(out, NOON)?.score).toBe(100)
+    expect(out.rain_models).toEqual([THERMAL_MODEL])
+    expect(out.rain_radar).toBe(true)
+  })
+
+  it('reads wet rock where radar saw rain the model missed', () => {
+    const out = build(dry, radar(2, { '2026-09-21T09:00:00.000Z': 6 }))
+    expect(at(out, NOON)?.rock?.level).not.toBe('dry')
+    expect(at(out, NOON)?.score).toBeLessThan(100)
+  })
+
+  it('never lets a dry radar take the model’s rain away: that rule was measured on the median', () => {
+    expect(at(build(rained('2026-09-21T09:00:00.000Z', 6), radar()), NOON)?.rock?.level).not.toBe('dry')
+  })
+
+  it('shows no score on any day without radar, and does not promise one', () => {
+    const stale = radar(5)
+    const empty = new Map<number, number | null>()
+    const noCoverage = new Map([...radar()].map(([ms]) => [ms, null] as const))
+    for (const missing of [null, empty, noCoverage, stale]) {
+      const out = build(dry, missing)
+      expect(out.unavailable_reason).toBe('model_unavailable')
+      expect(out.days).toEqual([])
+    }
+    // One missed collection is not a missing radar.
+    expect(build(dry, radar(4)).unavailable_reason).toBeNull()
+  })
+
+  it('withholds after a past hour radar has no value for', () => {
+    const out = build(dry, radar(2, { '2026-09-21T08:00:00.000Z': null }))
+    expect(at(out, '2026-09-21T07:00:00.000Z')?.score).toBe(100)
+    expect(at(out, NOON)?.score).toBeNull()
+  })
+
+  it('reads forecast rain from the model, which radar cannot have seen', () => {
+    const out = build(rained('2026-09-22T09:00:00.000Z', 6), radar())
+    expect(at(out, '2026-09-22T09:00:00.000Z')?.score).toBe(0)
+    expect(at(out, '2026-09-22T08:00:00.000Z')?.score).toBe(100)
+  })
+
+  it('takes radar’s live rate in the hour covering now', () => {
+    const out = build(dry, radar(), { rainNow: { valid_at: NOW.toISOString(), rate_mm_h: 1.5 } })
+    expect(at(out, NOON)?.score).toBe(0)
+  })
+
+  it('leaves a missing hour of the model’s own rain a gap, whatever radar read', () => {
+    const hours = dry.map((h) => (h.valid_at.toISOString() === '2026-09-21T09:00:00.000Z' ? { ...h, precip_mm: null } : h))
+    expect(at(build(hours, radar()), NOON)?.score).toBeNull()
   })
 })
 

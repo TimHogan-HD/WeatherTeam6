@@ -649,6 +649,9 @@ async function run(): Promise<void> {
       rainNow.status === 200 && (rainNow.payload.data === null || rainHere !== undefined),
       `got ${rainNow.status}, ${JSON.stringify(rainNow.payload.data)?.slice(0, 200)}`,
     )
+    // The frame is live even under --replay, so its absence is NOAA's, not a failure. It is said:
+    // a check that did not run must not read as one that passed (audit TST-07).
+    if (rainNow.payload.data === null) console.log('  skip  the card’s rain pill: no recent radar frame to hold it to')
     if (rainNow.payload.data !== null && rainHere !== undefined) {
       const raining = (rainHere.rate_mm_h ?? 0) > 0
       const pills = await page.locator('[data-rain-now]').count()
@@ -1298,6 +1301,9 @@ async function run(): Promise<void> {
     // A score under 100 has something lowering it, and Why it is N names it (Today,
     // version K, 2026-12-09); at 100 there may be none.
     const shownScore = /^\s*(\d+)\s*$/m.exec(hero)?.[1]
+    // On the tape every model answered, so a missing score is ours. Live, it can be upstream's.
+    check('the Overview shows a score', shownScore !== undefined || !REPLAY, hero.replace(/\s+/g, ' ').slice(0, 300))
+    if (shownScore === undefined) console.log('  skip  what is lowering the score: none is shown')
     check(
       'the Overview says what is lowering a shown score',
       shownScore === undefined ||
@@ -1558,15 +1564,22 @@ async function run(): Promise<void> {
       .waitFor({ timeout: 10_000 })
       .then(() => true)
       .catch(() => false)
-    check('the layer menu’s past 24h rain names the span its total covers', rainEnd === null || rainStatus, rainEnd ?? 'no total from IEM')
+    // IEM's answer is on the tape, so without a total under --replay nothing below was checked.
+    if (rainEnd === null && !REPLAY) console.log('  skip  the 24 h rain total: none from IEM')
+    check(
+      'the layer menu’s past 24h rain names the span its total covers',
+      rainEnd === null ? !REPLAY : rainStatus,
+      rainEnd ?? 'no total from IEM',
+    )
     await page.waitForTimeout(4_000)
     const rainLayer = rainEnd === null ? null : `mrms::p24h-${stampOf(rainEnd)}`
     check(
       'and draws that total’s tiles, with its own legend',
-      rainLayer === null ||
-        (radarStamps.has(rainLayer) &&
+      rainLayer === null
+        ? !REPLAY
+        : radarStamps.has(rainLayer) &&
           radarFailures.length === 0 &&
-          (await page.getByRole('button', { name: /^Colour key for rain totals/ }).isVisible())),
+          (await page.getByRole('button', { name: /^Colour key for rain totals/ }).isVisible()),
       `layers ${[...radarStamps].join(',') || 'none'}, expected ${rainLayer ?? 'none'}; ${radarFailures[0] ?? 'no failures'}`,
     )
     await screen('map-rain24', 5)
@@ -2557,6 +2570,34 @@ async function run(): Promise<void> {
       const rockPull = await dragPanel({ x: 240, y: 400 }, { x: 240, y: 700 })
       check('the Crag tab does not pull to refresh', rockPull === '', rockPull)
       await touch.close()
+
+      // 4h. Snow lying at a crag whose rock is dry is said beside the word (owner,
+      // 2026-12-22). The tape's own week may hold neither, so every reading is
+      // rewritten to dry rock with snow among its causes.
+      const snowy = await newContext()
+      await snowy.addInitScript((t) => localStorage.setItem('wt6.session.token', t), session)
+      const sp = await snowy.newPage()
+      await sp.route(/\/api\/v1\/(conditions\/|hourly\/|list$)/, async (route) => {
+        const response = await route.fetch()
+        const body = (await response.text())
+          .replace(/"level":"(wet|drying)"/g, '"level":"dry"')
+          .replace(/"held_back_by":\[[^\]]*\]/g, '"held_back_by":["snow"]')
+        await route.fulfill({ response, body })
+      })
+      const snowSaid = async (name: string, url: string, words: string) => {
+        await sp.goto(url)
+        const said = await sp.getByText(words).first().waitFor({ timeout: 60_000 }).then(() => true, () => false)
+        await sp.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => undefined)
+        const wide = await sp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+        const shot = join(dir, `${String(passed + failed).padStart(2, '0')}-snow-${name}.png`)
+        await sp.screenshot({ path: shot, fullPage: true, timeout: SCREENSHOT_TIMEOUT_MS }).catch(() => undefined)
+        check(`dry rock under snow says so, ${name}  →  ${shot}`, said && wide <= 0, `"${words}" ${said ? 'shown' : 'missing'}, ${wide} px sideways`)
+      }
+      await snowSaid('list', `${WEB}/`, 'Dry, snow on ground')
+      for (const tab of ['overview', 'hourly', 'daily', 'precip']) {
+        await snowSaid(tab, `${WEB}/location/${locationId}?tab=${tab}`, 'Dry, snow')
+      }
+      await snowy.close()
 
       // 5. /conditions failing (#261). A fresh context, so no cached readings,
       // with every /conditions request answered 500. The hero holds its skeleton

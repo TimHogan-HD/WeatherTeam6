@@ -127,6 +127,29 @@ export const ROCK_LABELS: Record<RockLevel, string> = {
   dry: 'Dry',
 };
 
+/** What `rockWords` adds to `Dry`: in full, and where a tile or a one-line row has no room for it. */
+const SNOW_BESIDE_DRY = { full: 'snow on ground', short: 'snow' } as const;
+
+/**
+ * The rock's word for one hour, with the snow lying at the crag beside `Dry`:
+ * `Dry, snow on ground` (owner, 2026-12-22). The face can be dry while the
+ * ledges, the top and the approach are under snow, and `Dry` alone read as
+ * nothing in the way. Words only: the score already counts the snow.
+ *
+ * The snow is the score's own (`held_back_by`), so the word and the points
+ * cannot disagree. An hour with no causes (no score, or an older API) says
+ * `Dry` and nothing about snow either way. `Wet` and `Drying` keep their word.
+ */
+export function rockWords(
+  reading: Pick<HourlyReading, 'rock' | 'held_back_by'> | null | undefined,
+  room: 'full' | 'short' = 'full',
+): string | null {
+  const level = reading?.rock?.level;
+  if (level === undefined) return null;
+  const snow = level === 'dry' && reading?.held_back_by?.includes('snow') === true;
+  return snow ? `${ROCK_LABELS[level]}, ${SNOW_BESIDE_DRY[room]}` : ROCK_LABELS[level];
+}
+
 /**
  * One reading, as a gauge is read: what it measures, and what it says.
  *
@@ -273,8 +296,9 @@ export function heldBackFields(
  *
  * **The score is deliberately not here**; `summarizeReadings` writes it.
  */
-export function readingFields(rock: RockReading | null): ReadingField[] {
-  return rock === null ? [] : [{ label: DRYNESS_LABEL, value: ROCK_LABELS[rock.level] }];
+export function readingFields(reading: Pick<HourlyReading, 'rock' | 'held_back_by'> | null): ReadingField[] {
+  const value = rockWords(reading);
+  return value === null ? [] : [{ label: DRYNESS_LABEL, value }];
 }
 
 /**
@@ -495,7 +519,7 @@ export function summarizeReadings(input: ReadingsSummaryInput): ReadingsSummary 
   }
 
   return {
-    readings: readingFields(rock),
+    readings: readingFields(reading),
     scoreField: score === null ? null : { label: SCORE_LABEL, value: String(score) },
     score,
     // `== null`: an older API omits the field, and `undefined` is not a gap to print.

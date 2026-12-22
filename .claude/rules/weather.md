@@ -27,7 +27,11 @@ Upstream fetches, ensemble statistics, and how runs are stored, read and pruned.
   `fetchEnsembleBlock`: on a 5xx or network failure it asks each model alone, appends
   `ENSEMBLE_MODEL_SUFFIXES` (a one-model response has unsuffixed columns) and pools what
   answered; fewer than `MIN_ENSEMBLE_MODELS` (3) withholds. A 4xx or 429 does not fan out. The
-  sources footer then names the models that answered, from `model_sources`.
+  sources footer then names the models that answered, from `model_sources`. The same three apply
+  to the four-model answer itself: fewer with rain, no UTC offset (`offsetOf`) or no
+  temperatures is refused, so the last good run stays.
+- **A member missing any hour of a day is left out of that day** (`wholeMemberDays`), never
+  summed as 0 mm. A figure no member reported is null, and shows as a dash.
 - **`parseEnsemble` returns `by_model` beside the pooled days, through the same
   `computeDays`.** A model with precipitation but not all six variables goes in
   `partial_models`, never a row.

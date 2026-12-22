@@ -270,10 +270,33 @@ describe('DetailView — the Overview hero', () => {
     const conditions = redRockScore()
     // 13:00-16:00Z is 6am-9am locally, over by 1pm.
     const past = { ...conditions.readings!.today!, window: { ...conditions.readings!.today!.window!, from: `${TODAY}T13:00:00.000Z`, to: `${TODAY}T16:00:00.000Z` } }
-    const html = overview({ conditions: ok({ ...conditions, readings: { ...conditions.readings!, today: past } }) })
+    const scoredTo = (last: number): HourlySeries => ({
+      ...hourlySeries,
+      readings: {
+        ...hourlySeries.readings,
+        unavailable_reason: null,
+        hours: hourlySeries.hours.slice(0, last + 1).map((h) => readingHour(40, { valid_at: h.valid_at })),
+      },
+    })
+    const read = (last: number): string =>
+      overview({ conditions: ok({ ...conditions, readings: { ...conditions.readings!, today: past } }), hourly: scoredTo(last) })
+    const html = read(23)
     expect(visible(hero(html))).toContain('No good hours left today.')
     expect(visible(card(html, 'Your window today'))).toContain('No good hours left')
     expect(visible(html)).not.toMatch(/6 AM|6a–9a/)
+    // WEB-10: the forecast stops at 3 PM, so whether a later hour is good is not known.
+    const cut = read(15)
+    expect(visible(cut)).not.toContain('No good hours left')
+    expect(visible(cut)).not.toMatch(/6 AM|6a–9a/)
+  })
+
+  it('says snow on the ground beside Dry, and only beside Dry (owner, 2026-12-22)', () => {
+    const conditions = redRockScore()
+    const rock = (over: Partial<HourlyReading>) =>
+      visible(hero(overview({ conditions: ok({ ...conditions, readings: { ...conditions.readings!, now: readingHour(58, over) } }) })))
+    expect(rock({ held_back_by: ['snow'] })).toContain('Rock Dry, snow on ground')
+    expect(rock({ held_back_by: ['heat'] })).toContain('Rock Dry Air')
+    expect(rock({ held_back_by: ['wet_rock', 'snow'], rock: { level: 'wet', qualified: true } })).toContain('Rock Wet Air')
   })
 
   describe('radar rain now (#313)', () => {

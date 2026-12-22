@@ -83,6 +83,8 @@ export function TodayChart({
   const x = scale(fromMs, toMs, span.left, span.right)
 
   const scored = hours.some((p) => p.score !== null)
+  // Room for the longest rock word these hours read, `Dry, snow` among them, so the chip never changes width.
+  const rockWidest = [...new Set([...Object.values(ROCK_LABELS), ...hours.flatMap((p) => (p.dryness === null ? [] : [p.dryness]))])]
   const lineColor = (p: ChartHour) => (p.score === null ? chartColorsV2.air : scoreRampColor(p.score))
 
   // "Now" is `readingNow`'s hour, the one the hero prints, so the two cannot disagree.
@@ -138,7 +140,7 @@ export function TodayChart({
           <ReadChip
             large
             hour={isNow ? 'Now' : clock12(selected.hour, 'upper')}
-            items={readItems(selected, scored, lineColor(selected), dew.length > 0, hours.some((p) => p.chancePct !== null))}
+            items={readItems(selected, scored, lineColor(selected), dew.length > 0, hours.some((p) => p.chancePct !== null), rockWidest)}
             at={((x(selected.ms) - span.left) / (span.right - span.left)) * 100}
             span={span}
           />
@@ -284,7 +286,7 @@ export function TodayChart({
  * number under the axis, then air, dew point and chance of rain with their
  * series' dots, then Dryness. A series the chart does not draw is left out.
  */
-function readItems(hour: ChartHour, scored: boolean, airColor: string, hasDew: boolean, hasRain: boolean): ReadoutItem[] {
+function readItems(hour: ChartHour, scored: boolean, airColor: string, hasDew: boolean, hasRain: boolean, rockWidest: readonly string[]): ReadoutItem[] {
   return [
     ...(scored
       ? [
@@ -301,6 +303,6 @@ function readItems(hour: ChartHour, scored: boolean, airColor: string, hasDew: b
     ...(hasRain
       ? [{ label: 'rain', value: hour.chancePct === null ? EM_DASH : `${Math.round(hour.chancePct)}%`, color: colorsV2.rainMark, widest: WIDEST.percent }]
       : []),
-    ...(hour.dryness === null ? [] : [{ label: '', value: hour.dryness, widest: Object.values(ROCK_LABELS) }]),
+    ...(hour.dryness === null ? [] : [{ label: '', value: hour.dryness, widest: rockWidest }]),
   ]
 }

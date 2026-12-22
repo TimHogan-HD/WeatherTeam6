@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   CURRENT_HOUR_TOLERANCE_MS,
+  ROCK_LABELS,
   UNRECORDED_ASPECT_NOTE,
   fieldLine,
   formatLocalHour,
   readingFields,
   readingNow,
   readingsUnavailableLine,
+  rockWords,
   summarizeReadings,
   windowValue,
 } from './readingsCopy.js';
@@ -75,7 +77,23 @@ const printed = (s: ReturnType<typeof summarizeReadings>): string =>
 
 describe('readingFields', () => {
   it('labels the rock reading rather than writing it as a phrase', () => {
-    expect(readingFields(rock())).toEqual([{ label: 'Dryness', value: 'Dry' }]);
+    expect(readingFields({ rock: rock() })).toEqual([{ label: 'Dryness', value: 'Dry' }]);
+  });
+
+  it('says snow on the ground beside Dry, and leaves Wet and Drying alone (owner, 2026-12-22)', () => {
+    expect(readingFields({ rock: rock(), held_back_by: ['cold', 'snow'] })[0]?.value).toBe('Dry, snow on ground');
+    expect(rockWords({ rock: rock(), held_back_by: ['snow'] }, 'short')).toBe('Dry, snow');
+    for (const level of ['wet', 'drying'] as const) {
+      expect(rockWords({ rock: rock({ level }), held_back_by: ['snow'] })).toBe(ROCK_LABELS[level]);
+    }
+  });
+
+  it('says plain Dry when the snow is unknown or only falling, and nothing with no rock', () => {
+    for (const held_back_by of [undefined, null, [], ['snowing' as const]]) {
+      expect(rockWords({ rock: rock(), ...(held_back_by === undefined ? {} : { held_back_by }) })).toBe('Dry');
+    }
+    expect(rockWords({ rock: null, held_back_by: ['snow'] })).toBeNull();
+    expect(rockWords(null)).toBeNull();
   });
 
   it('has nothing to show when the rock could not be read', () => {

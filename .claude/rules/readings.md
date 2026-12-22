@@ -40,7 +40,11 @@ What a reading may say, where it comes from, and what the client may assume of t
   (`packages/types/src/readingsCopy.ts`) is the one implementation; `stateLabel` and
   `summarizeConditions` are deleted.
 - **A reading is a label and a value, never a sentence** (owner decision 2026-09-21):
-  `Dryness: Dry`, then `Score: 100`, from `ReadingField`. Labels
+  `Dryness: Dry`, then `Score: 100`, from `ReadingField`. **Dry rock with snow lying at the
+  crag says so beside the word** (`rockWords`, owner 2026-12-22): `Dry, snow on ground`, or
+  `Dry, snow` in a tile or one-line row. The snow is the score's own (`held_back_by`), and the
+  score does not change. **"None today", "none left" and "all day" need every hour they cover
+  to have been read** (`restRead`, `TodaySections.tsx`); otherwise a dash or nothing. Labels
   live in `readingsCopy.ts`; `fieldLine` punctuates one for text. Caveats are fragments on one
   line. Which inputs a reading came from belongs on the Overview's source line (Right now's
   at a city, under the Hourly link at a crag).

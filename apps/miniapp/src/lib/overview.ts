@@ -1,5 +1,5 @@
 import {
-  DRYNESS_LABEL,
+  rockWords,
   RAIN_SPLIT_MIN_SCORE,
   clock12,
   modelName,
@@ -126,7 +126,7 @@ export function chartWindow(
       chancePct: h.precip_chance_pct,
       windKmh: h.wind_kmh,
       score: summary?.score ?? null,
-      dryness: summary?.readings.find((f) => f.label === DRYNESS_LABEL)?.value ?? null,
+      dryness: rockWords(reading, 'short'),
     })
   }
   out.sort((a, b) => a.ms - b.ms)
@@ -258,7 +258,7 @@ function dayReading(
     score: summary.score,
     window: summary.window?.value ?? null,
     span: summary.window === null ? null : shortSpan(day.window, readings.utcOffsetSeconds),
-    dryness: summary.readings.find((f) => f.label === DRYNESS_LABEL)?.value ?? null,
+    dryness: rockWords(day.best, 'short'),
   }
 }
 

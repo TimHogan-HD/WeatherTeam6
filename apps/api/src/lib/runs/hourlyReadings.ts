@@ -68,9 +68,10 @@ import {
   type TempRangeC,
 } from '../scoring/cragModel.js'
 import { localDateString } from '../weather/openMeteo.js'
-import { MIN_RAIN_MODELS, RAIN_MODELS, radarChecked, wettingShare } from '../weather/rainMedian.js'
+import { MIN_RAIN_MODELS, RAIN_MODELS, loneModelRain, radarChecked, wettingShare } from '../weather/rainMedian.js'
+import { MASS_TAU_HOURS } from '../scoring/rockThermal.js'
 import { buildWallReadings, type ScoringWall } from './wallReadings.js'
-import type { DeterministicRuns, ModelRun } from './latestRuns.js'
+import type { DeterministicRuns, ModelRun, RunHour } from './latestRuns.js'
 
 /**
  * **The one model the thermal layer reads, and it is not a preference.**
@@ -128,7 +129,8 @@ export type BuildReadingsInput = {
   /**
    * NOAA radar rain at the crag, keyed by the hour's end in epoch ms
    * (`loadRadarRain`). Absent or null: outside the US, not stored yet, or the
-   * read failed, and the clock reads the models alone.
+   * read failed. The clock then reads the median alone, or nothing at all when
+   * the run carries no median (`loneModelRain`).
    */
   radarRain?: ReadonlyMap<number, number | null> | null
   /** Radar's live rate at the crag (`toWeatherHours`); absent or null, the hour covering now reads the median. */
@@ -225,15 +227,76 @@ export function liveRainMm(rainNow: RainRateNow | null, nowMs: number): number |
 }
 
 /**
+ * What falls in an hour for Crag A's cap: snow alone or a mix lands snow on the
+ * face; anything else measurable, unknown included, reads as rain (`readings.md`).
+ * Null under `MEASURABLE_PRECIP_MM` of the hour's water after radar's check.
+ */
+function fallingOf(kind: PrecipKind | null, precipMm: number | null): FallingKind | null {
+  if (precipMm === null || !(precipMm >= MEASURABLE_PRECIP_MM)) return null
+  return kind === 'snow' || kind === 'mix' ? 'snow' : 'rain'
+}
+
+/** The sorted hours with every hour missing between the first and the last put back, all its values null. */
+function withGaps(hours: readonly RunHour[]): RunHour[] {
+  const out: RunHour[] = []
+  let next: number | null = null
+  for (const h of hours) {
+    const at = h.valid_at.getTime()
+    for (let t = next ?? at; t < at; t += HOUR_MS) out.push({ ...EMPTY_HOUR, valid_at: new Date(t) })
+    out.push(h)
+    next = at + HOUR_MS
+  }
+  return out
+}
+
+const EMPTY_HOUR: Omit<RunHour, 'valid_at'> = {
+  temp_c: null,
+  dewpoint_c: null,
+  humidity_pct: null,
+  precip_mm: null,
+  wind_kmh: null,
+  wind_gust_kmh: null,
+  wind_dir_deg: null,
+  cloud_pct: null,
+  precip_prob_pct: null,
+  pressure_hpa: null,
+  shortwave_wm2: null,
+  sunshine_s: null,
+  rain_median_mm: null,
+  snow_median_mm: null,
+  snow_depth_m: null,
+}
+
+/**
+ * Why nothing in the window scored. Too short a run for `T_mass` fills in by
+ * itself, so it alone may promise a wait; rain nobody could vouch for, or any
+ * other missing figure, may not (S2-03).
+ */
+function unscoredReason(weather: readonly WeatherHour[]): ReadingsUnavailableReason {
+  const measured = weather.filter((h) => h.air_temp_c !== null)
+  const first = measured[0]
+  const last = measured[measured.length - 1]
+  if (first === undefined || last === undefined) return 'model_unavailable'
+  const spanHours = (Date.parse(last.valid_at) - Date.parse(first.valid_at)) / HOUR_MS + 1
+  return spanHours < 2 * MASS_TAU_HOURS ? 'insufficient_history' : 'model_unavailable'
+}
+
+/**
  * **The drying clock's rain is the global models' median** whenever the
  * run carries one (`lib/weather/rainMedian.ts`, issue #209). An hour the median
- * could not be formed for is a gap, and the clock withholds from it. A run
- * stored before the median existed has none, and reads its own rain whole —
- * never mixed hour by hour, so `rain_models` can name one source.
+ * could not be formed for is a gap, and the clock withholds from it. A run with
+ * no median at all (fewer than `MIN_RAIN_MODELS` answered) reads its own rain
+ * whole, **raised by radar, and withholds everywhere radar should have looked
+ * and did not** (`loneModelRain`, owner 2026-12-22): GFS alone calls wet rock
+ * dry too often to score from. Never mixed hour by hour, so `rain_models` can
+ * name one source.
+ *
+ * **An hour missing from the run is put back as a gap** (S2-02). The clock
+ * walks hours by position, so a dropped one would vanish with its rain.
  *
  * **Radar then overrules the median where it can** (`radarChecked`, owner
- * 2026-11-02): only the median, because that is what `compare:mrms` measured
- * the rule against. `byRadar` says whether any hour was decided by it.
+ * 2026-11-02). Its veto is for the median alone, because that is what
+ * `compare:mrms` measured the rule against. `byRadar` says whether any hour was decided by it.
  *
  * **The hour the screen calls now takes radar's live rate** (2026-12-12). Stored
  * radar lags the clock by about 1.6 hours and `radarChecked` needs two hours
@@ -252,16 +315,6 @@ export function liveRainMm(rainNow: RainRateNow | null, nowMs: number): number |
  * hour, colder snow only caps it. Radar's rate reads snow as its
  * water too, so the split is taken after the rate goes in.
  */
-/**
- * What falls in an hour for Crag A's cap: snow alone or a mix lands snow on the
- * face; anything else measurable, unknown included, reads as rain (`readings.md`).
- * Null under `MEASURABLE_PRECIP_MM` of the hour's water after radar's check.
- */
-function fallingOf(kind: PrecipKind | null, precipMm: number | null): FallingKind | null {
-  if (precipMm === null || !(precipMm >= MEASURABLE_PRECIP_MM)) return null
-  return kind === 'snow' || kind === 'mix' ? 'snow' : 'rain'
-}
-
 export function toWeatherHours(
   model: ModelRun,
   radar: ReadonlyMap<number, number | null> | null,
@@ -271,26 +324,31 @@ export function toWeatherHours(
   const median = model.rain_models !== null
   const radarAt = (ms: number) => radar?.get(ms)
   const liveMm = liveRainMm(rainNow, nowMs)
+  const lone = median ? null : loneModelRain(radar, nowMs)
   // Nearest stamp, the earlier at half past exactly, as `readingNow` breaks the tie.
   const nowStamp = Math.ceil(nowMs / HOUR_MS - 0.5) * HOUR_MS
   let byRadar = false
-  const hours = [...model.hours]
-    .sort((a, b) => a.valid_at.getTime() - b.valid_at.getTime())
+  const hours = withGaps([...model.hours].sort((a, b) => a.valid_at.getTime() - b.valid_at.getTime()))
     .map((h) => {
       let precip_mm = median ? h.rain_median_mm : h.precip_mm
+      if (lone !== null) {
+        const checked = lone(precip_mm, h.valid_at.getTime())
+        precip_mm = checked.precip_mm
+        byRadar ||= checked.byRadar
+      }
       if (median && radar !== null) {
         const checked = radarChecked(precip_mm, h.valid_at.getTime(), radarAt, h.snow_median_mm)
         precip_mm = checked.precip_mm
         byRadar ||= checked.byRadar
       }
-      if (median && liveMm !== null && precip_mm !== null && h.valid_at.getTime() === nowStamp && liveMm > precip_mm) {
+      if (liveMm !== null && precip_mm !== null && h.valid_at.getTime() === nowStamp && liveMm > precip_mm) {
         precip_mm = liveMm
         byRadar = true
       }
       // Snow wets the face as its water (2026-12-16); only rain, and slush above
       // freezing (2026-12-12), zeroes the hour it falls. Radar reads snow as its
       // water too, so the split is taken after radar has had its say.
-      const rain_mm = median && precip_mm !== null ? precip_mm * wettingShare(h.rain_median_mm, h.snow_median_mm, h.temp_c) : precip_mm
+      const rain_mm = precip_mm !== null ? precip_mm * wettingShare(h.rain_median_mm, h.snow_median_mm, h.temp_c) : precip_mm
       return {
         valid_at: h.valid_at.toISOString(),
         air_temp_c: h.temp_c,
@@ -509,10 +567,10 @@ export function buildHourlyReadings(input: BuildReadingsInput): HourlyReadings {
     inWindow.has(localDateString(new Date(h.valid_at), input.utcOffsetSeconds)),
   )
 
-  // `T_mass` refuses a series shorter than its own minimum span, so a run with
-  // no trailing history scores nothing at all. That is a different answer from
-  // "the model says this is a bad day" and it gets its own reason.
-  if (!windowed.some((h) => h.score !== null)) return none('insufficient_history')
+  // `T_mass` refuses a series shorter than its own minimum span, and rain that
+  // could not be vouched for withholds every hour. Neither is "the model says
+  // this is a bad day", and each gets its own reason.
+  if (!windowed.some((h) => h.score !== null)) return none(unscoredReason(weather))
 
   const minScore = input.windowMinScore ?? DEFAULT_WINDOW_MIN_SCORE
   const climbHours = input.climbHours ?? CLIMB_HOURS_DEFAULT

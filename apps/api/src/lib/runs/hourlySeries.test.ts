@@ -556,6 +556,7 @@ describe('buildHourlySeries — a recorded wall never replaces the crag score', 
         dewpoint_c: 5,
         humidity_pct: 20,
         precip_mm: 0,
+        rain_median_mm: 0,
         wind_kmh: 5,
         cloud_pct: 0,
         // Daylight at Las Vegas in September is roughly 13Z-02Z.
@@ -568,7 +569,7 @@ describe('buildHourlySeries — a recorded wall never replaces the crag score', 
     buildHourlySeries({
       locationId: 'loc-1',
       point: LAS_VEGAS,
-      deterministic: runs([model('gfs_seamless', hours)]),
+      deterministic: runs([{ ...model('gfs_seamless', hours), rain_models: ['gfs_seamless', 'ecmwf_ifs025', 'icon_seamless'] }]),
       ensemble: ensRuns([]),
       allModels: false,
       now,
@@ -580,7 +581,7 @@ describe('buildHourlySeries — a recorded wall never replaces the crag score', 
   it('produces identical readings with and without a recorded wall', () => {
     const without = build(null)
     const withWall = build({ lat: 36.13, lon: -115.43, aspectDeg: 0, cliffAngleDeg: -30 })
-    expect(noon(without)?.score).not.toBeNull()
+    expect(noon(without)?.score).toBeGreaterThan(0)
     expect(withWall.readings).toEqual(without.readings)
   })
 

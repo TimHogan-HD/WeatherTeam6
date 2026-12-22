@@ -129,6 +129,9 @@ describe('a place with nothing stored', () => {
       (result as { models: { model: string }[] }).models.some((m) => m.model === THERMAL_MODEL),
     )
     expect(thermalStore?.[2]).not.toBeNull()
-    expect(runs.models.find((m) => m.model === THERMAL_MODEL)?.rain_models).not.toBeNull()
+    const thermalRun = runs.models.find((m) => m.model === THERMAL_MODEL)
+    expect(thermalRun?.rain_models?.length).toBeGreaterThanOrEqual(3)
+    // No model answered snowfall, so its median is unknown, not zero.
+    expect(thermalRun?.hours[0]).toMatchObject({ rain_median_mm: 0, snow_median_mm: null })
   })
 })

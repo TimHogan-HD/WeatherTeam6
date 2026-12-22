@@ -119,6 +119,28 @@ describe('tripDayRows', () => {
     expect(rows.map((r) => r.local_date)).toEqual(['2026-10-02', '2026-10-03'])
   })
 
+  it('records a scored day the outlook did not reach with no weather, rather than 0 mm and 0 degrees', () => {
+    const rows = tripDayRows({
+      locationId: 'loc',
+      now: NOW,
+      ranges: [{ start: '2026-10-02', end: '2026-10-02' }],
+      outlook: { ...OUTLOOK, days: [] },
+      readings: [readingsDay('2026-10-02', 70)],
+      scoredRunFetchedAt: FETCHED,
+      rewet: null,
+    })
+    expect(rows).toEqual([
+      expect.objectContaining({
+        score: 70,
+        temp_c_max: null,
+        temp_c_min: null,
+        members_wet: null,
+        member_count: null,
+        precip_mm_mean: null,
+      }),
+    ])
+  })
+
   it('carries the rewet chance by date, and a gap where it has none', () => {
     const rows = tripDayRows({
       locationId: 'loc',

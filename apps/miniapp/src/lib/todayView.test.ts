@@ -81,6 +81,15 @@ describe('todayHours', () => {
     expect(hours[2]).toMatchObject({ hour: 11, rain: false })
   })
 
+  it('leaves rain unknown, never dry, where the mean or the hour itself is missing (audit WEB-09)', () => {
+    const s = series({ scores: all(80) })
+    const gap = todayHours({ ...s, hours: s.hours.map((h) => (h.valid_at === at(10) ? { ...h, precip_mm_mean: null } : h)) }, DATE, span)
+    expect(gap.map((h) => h.rain)).toEqual([null, false, false, false, false, false])
+    const cut = todayHours({ ...s, hours: s.hours.filter((h) => h.valid_at !== at(12)) }, DATE, span)
+    expect(cut.find((h) => h.hour === 12)?.rain).toBeNull()
+    expect(cut.find((h) => h.hour === 11)?.rain).toBeNull()
+  })
+
   it('takes an hour’s chance of rain from the stamp at its end, as its rain', () => {
     const s = series()
     const hours = todayHours({ ...s, hours: s.hours.map((h) => (h.valid_at === at(10) ? { ...h, precip_chance_pct: 55 } : h)) }, DATE, span)

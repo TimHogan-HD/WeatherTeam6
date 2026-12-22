@@ -228,7 +228,8 @@ export function LocationCard({
       // Daily's words: `good 7a–11p · today 89`. "good", not the mockup's "best": the span is
       // the day's good hours, not the three-hour run its score comes from.
       const span = shortSpan(readings.today?.window ?? null, placeClockOf(readings))
-      third = (
+      // A day with no score was not read: it has no good hours to deny, as the strip's foot has it.
+      third = span === 'None' && dayScore === null ? null : (
         <small style={small}>
           {span === 'None' ? 'no good hours today' : `good ${span.toLowerCase()}`}
           {dayScore === null ? '' : ` · today ${dayScore}`}
