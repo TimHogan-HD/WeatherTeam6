@@ -149,43 +149,47 @@ export const loginAttempts = pgTable(
 // dependent table left off that list turns DELETE /locations/:id into a
 // foreign-key violation — a 500 that only appears once real data exists.
 // `deleteLocation.test.ts` fails until it is on that list or DETACHED_TABLES.
-export const locations = pgTable('locations', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  user_id: uuid('user_id')
-    .notNull()
-    .references(() => users.id),
-  name: text('name').notNull(),
-  lat: numeric('lat').notNull(),
-  lon: numeric('lon').notNull(),
-  elevation_m: numeric('elevation_m'),
-  is_climbing_location: boolean('is_climbing_location').default(false).notNull(),
-  rock_type: rockTypeEnum('rock_type'),
-  /**
-   * A `KNOWN_CRAGS` slug (`packages/types/src/knownCrags.ts`) when this
-   * location sits on a crag whose rock the research has established. **Set, it
-   * means `rock_type` is locked** — written from the research at save time, and
-   * never from a request body. Text rather than an enum because the list lives
-   * in TypeScript and grows without a migration; a slug this build no longer
-   * knows reads as unlocked, not as an error.
-   */
-  known_crag: text('known_crag'),
-  aspect: text('aspect'),
-  cliff_angle: numeric('cliff_angle'),
-  asos_station: text('asos_station'),
-  asos_network: text('asos_network'),
-  nws_office: text('nws_office'),
-  nws_grid_x: integer('nws_grid_x'),
-  nws_grid_y: integer('nws_grid_y'),
-  timezone: text('timezone'),
-  /**
-   * When `check-alerts` last heard NWS answer for this place and stored every
-   * warning it gave. **Null means never checked**, so an empty `weather_alerts`
-   * set cannot be read as "no warnings" for a new place or a stopped schedule.
-   */
-  alerts_checked_at: timestamp('alerts_checked_at', { withTimezone: true }),
-  created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-  updated_at: timestamp('updated_at', { withTimezone: true }),
-})
+export const locations = pgTable(
+  'locations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    user_id: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    name: text('name').notNull(),
+    lat: numeric('lat').notNull(),
+    lon: numeric('lon').notNull(),
+    elevation_m: numeric('elevation_m'),
+    is_climbing_location: boolean('is_climbing_location').default(false).notNull(),
+    rock_type: rockTypeEnum('rock_type'),
+    /**
+     * A `KNOWN_CRAGS` slug (`packages/types/src/knownCrags.ts`) when this
+     * location sits on a crag whose rock the research has established. **Set, it
+     * means `rock_type` is locked** — written from the research at save time, and
+     * never from a request body. Text rather than an enum because the list lives
+     * in TypeScript and grows without a migration; a slug this build no longer
+     * knows reads as unlocked, not as an error.
+     */
+    known_crag: text('known_crag'),
+    aspect: text('aspect'),
+    cliff_angle: numeric('cliff_angle'),
+    asos_station: text('asos_station'),
+    asos_network: text('asos_network'),
+    nws_office: text('nws_office'),
+    nws_grid_x: integer('nws_grid_x'),
+    nws_grid_y: integer('nws_grid_y'),
+    timezone: text('timezone'),
+    /**
+     * When `check-alerts` last heard NWS answer for this place and stored every
+     * warning it gave. **Null means never checked**, so an empty `weather_alerts`
+     * set cannot be read as "no warnings" for a new place or a stopped schedule.
+     */
+    alerts_checked_at: timestamp('alerts_checked_at', { withTimezone: true }),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updated_at: timestamp('updated_at', { withTimezone: true }),
+  },
+  (t) => [index('locations_user_id_idx').on(t.user_id)],
+)
 
 export const trips = pgTable(
   'trips',
@@ -208,6 +212,7 @@ export const trips = pgTable(
     updated_at: timestamp('updated_at', { withTimezone: true }),
   },
   (t) => [
+    index('trips_user_id_idx').on(t.user_id),
     check(
       'trips_climb_hours_paired',
       sql`(${t.climb_first_hour} IS NULL) = (${t.climb_last_hour} IS NULL)`,
@@ -215,16 +220,24 @@ export const trips = pgTable(
   ],
 )
 
-export const tripLocations = pgTable('trip_locations', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  trip_id: uuid('trip_id')
-    .notNull()
-    .references(() => trips.id),
-  location_id: uuid('location_id')
-    .notNull()
-    .references(() => locations.id),
-  created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-})
+export const tripLocations = pgTable(
+  'trip_locations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    trip_id: uuid('trip_id')
+      .notNull()
+      .references(() => trips.id),
+    location_id: uuid('location_id')
+      .notNull()
+      .references(() => locations.id),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    // One row per crag on a trip. The routes drop a repeated id first; this is the backstop.
+    unique('trip_locations_trip_location').on(t.trip_id, t.location_id),
+    index('trip_locations_location_id_idx').on(t.location_id),
+  ],
+)
 
 /**
  * What the forecast said about one trip day at one location, as of one cron
@@ -397,7 +410,10 @@ export const tripRainRecords = pgTable(
     trip_days: integer('trip_days').notNull(),
     high_c_max: doublePrecision('high_c_max'),
   },
-  (t) => [unique('trip_rain_records_trip_location_hour').on(t.trip_id, t.location_id, t.recorded_at)],
+  (t) => [
+    unique('trip_rain_records_trip_location_hour').on(t.trip_id, t.location_id, t.recorded_at),
+    index('trip_rain_records_location_id_idx').on(t.location_id),
+  ],
 )
 
 /**
@@ -455,6 +471,7 @@ export const feedback = pgTable(
   },
   (t) => [
     index('feedback_user_created_idx').on(t.user_id, t.created_at),
+    index('feedback_location_id_idx').on(t.location_id),
     check(
       'feedback_app_has_message',
       sql`${t.kind} <> 'app' OR (${t.message} IS NOT NULL AND length(btrim(${t.message})) > 0)`,
@@ -525,23 +542,27 @@ export const weatherAlerts = pgTable(
   (t) => [unique().on(t.location_id, t.nws_alert_id)],
 )
 
-export const walls = pgTable('walls', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  location_id: uuid('location_id')
-    .notNull()
-    .references(() => locations.id),
-  user_id: uuid('user_id')
-    .notNull()
-    .references(() => users.id),
-  name: text('name').notNull(),
-  aspect_deg: integer('aspect_deg').notNull(),
-  aspect_source: text('aspect_source').notNull(),
-  angle_deg: integer('angle_deg').notNull(),
-  angle_band: text('angle_band').notNull(),
-  route_count: integer('route_count'),
-  created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-  updated_at: timestamp('updated_at', { withTimezone: true }),
-})
+export const walls = pgTable(
+  'walls',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    location_id: uuid('location_id')
+      .notNull()
+      .references(() => locations.id),
+    user_id: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    name: text('name').notNull(),
+    aspect_deg: integer('aspect_deg').notNull(),
+    aspect_source: text('aspect_source').notNull(),
+    angle_deg: integer('angle_deg').notNull(),
+    angle_band: text('angle_band').notNull(),
+    route_count: integer('route_count'),
+    created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updated_at: timestamp('updated_at', { withTimezone: true }),
+  },
+  (t) => [index('walls_location_id_idx').on(t.location_id)],
+)
 
 /**
  * The walls a reader watches for damp (#713, owner 2026-11-29): the Crag tab

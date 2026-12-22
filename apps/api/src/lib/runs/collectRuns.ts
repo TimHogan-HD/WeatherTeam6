@@ -137,7 +137,7 @@ export type CollectSnapshot = CollectResult & {
 }
 
 export type Collection = {
-  /** Settles with the whole collection, as `collectWeatherRuns` returns it. */
+  /** Settles with the whole collection. */
   done: Promise<CollectResult>
   /** The counts so far, safe to call at any moment. */
   snapshot: () => CollectSnapshot
@@ -179,11 +179,10 @@ async function newestFetches(pointKeys: string[]): Promise<Map<string, Map<strin
 
 /**
  * Collect and persist the runs that changed upstream, for every distinct place
- * a location is saved at.
- *
- * Invoked by `POST /api/cron/collect-runs` on an external schedule
- * (cron-job.org). There is no queue in this project and nothing can run on an
- * in-process timer — the API is one serverless function.
+ * a location is saved at, returning the collection while it runs so a caller
+ * with a deadline shorter than it can report how far it got (`POST
+ * /api/cron/collect-runs`, which cron-job.org abandons at 30 s). Each point is
+ * counted into the result the moment it settles, not after the last one.
  *
  * **Only models whose upstream published since our copy are fetched.** The
  * metadata Open-Meteo publishes per dataset is read once for the whole
@@ -202,16 +201,6 @@ async function newestFetches(pointKeys: string[]): Promise<Map<string, Map<strin
  * hours upsert on their primary key, so a retried or overlapping schedule leaves
  * one row per hour rather than duplicates. A confirmation only moves
  * `checked_at` forward.
- */
-export function collectWeatherRuns(now: Date = new Date()): Promise<CollectResult> {
-  return startCollection(now).done
-}
-
-/**
- * Start a collection and return it while it runs, so a caller with a deadline
- * shorter than the collection can report how far it got (`POST
- * /api/cron/collect-runs`, which cron-job.org abandons at 30 s). Each point is
- * counted into the result the moment it settles, not after the last one.
  */
 export function startCollection(now: Date = new Date()): Collection {
   const result: CollectResult = {

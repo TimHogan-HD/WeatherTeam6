@@ -8,7 +8,6 @@ import {
   alertsUnchecked,
   findToday,
   forecastSourceLabel,
-  formatForecastDate,
   sortBySeverity,
 } from './forecast.js'
 
@@ -87,18 +86,6 @@ describe('findToday', () => {
   it('returns null for undefined and empty data', () => {
     expect(findToday(undefined)).toBeNull()
     expect(findToday([])).toBeNull()
-  })
-})
-
-describe('formatForecastDate', () => {
-  it('formats in UTC so the label matches the bucket it came from', () => {
-    // A local-timezone render of 2026-08-25 west of Greenwich shows Aug 24.
-    expect(formatForecastDate('2026-08-25')).toBe('Tue, Aug 25')
-    expect(formatForecastDate('2026-01-01')).toBe('Thu, Jan 1')
-  })
-
-  it('passes an unparseable value through rather than rendering Invalid Date', () => {
-    expect(formatForecastDate('not-a-date')).toBe('not-a-date')
   })
 })
 

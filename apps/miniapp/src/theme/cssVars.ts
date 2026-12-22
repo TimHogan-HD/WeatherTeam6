@@ -79,8 +79,3 @@ export function renderTokenCss(): string {
     `@media (prefers-reduced-transparency: reduce) {\n${block(':root', declarations('glass', glassVars().opaque))}}\n`
   )
 }
-
-/** `var(--wt6-color-good)` etc. — for the rare case a value is needed from TS. */
-export function cssVar(group: string, name: string): string {
-  return `var(${PREFIX}-${group}-${kebab(name)})`
-}

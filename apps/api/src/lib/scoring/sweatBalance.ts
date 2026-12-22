@@ -365,16 +365,3 @@ export function sweatFrictionFactor(wettedness: number | null): number | null {
   if (wettedness === null || !Number.isFinite(wettedness) || wettedness < 0) return null
   return Math.exp(-wettedness)
 }
-
-/**
- * The alternative map — the literal dry fraction of skin, floored at zero.
- *
- * Exported so `compare:scoring` can print it beside the default without keeping
- * a second copy of the arithmetic in a script, which is how the two would drift.
- * **Nothing in the scoring path calls this.**
- */
-export function dryFractionFrictionFactor(wettedness: number | null): number | null {
-  if (wettedness === null || !Number.isFinite(wettedness) || wettedness < 0) return null
-  return Math.max(0, 1 - wettedness)
-}
-

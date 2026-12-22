@@ -141,7 +141,7 @@ describe('fetchAvailability', () => {
     vi.useRealTimers()
   })
 
-  // collectWeatherRuns awaits this before fetches that take up to 45 s, and the
+  // startCollection awaits this before fetches that take up to 45 s, and the
   // two must fit the function's 60 s maxDuration.
   it('gives up on a hung metadata endpoint inside its own short budget', async () => {
     vi.useFakeTimers()

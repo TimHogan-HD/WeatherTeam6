@@ -15,4 +15,3 @@ export const sectCard: CSSProperties = sectionV2
  * section's padding 2px (#644 variant C). It was 22px past a glass card's padding.
  */
 export const bleed: CSSProperties = { margin: '0 -14px' }
-export const keyInset: CSSProperties = { padding: '0 14px' }

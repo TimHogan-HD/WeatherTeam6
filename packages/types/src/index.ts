@@ -6,7 +6,6 @@ import type { ConditionsReadings, RockLevel } from './hourly.js'
 import type { ClimbHours } from './preferences.js'
 import type { SkyDaySummary } from './sky.js'
 
-export * from './scoreComponents.js'
 export * from './units.js'
 export * from './clock.js'
 export * from './placeClock.js'

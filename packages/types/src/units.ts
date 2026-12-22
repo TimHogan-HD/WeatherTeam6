@@ -23,7 +23,6 @@ export const cToF = (c: number): number => (c * 9) / 5 + 32;
 /** The one spelling of the mile; every km and km/h conversion goes through it. */
 export const MI_PER_KM = 0.621371;
 export const kmhToMph = (kmh: number): number => kmh * MI_PER_KM;
-export const mphToKmh = (mph: number): number => mph / MI_PER_KM;
 export const kmToMi = (km: number): number => km * MI_PER_KM;
 export const mmToIn = (mm: number): number => mm / 25.4;
 
@@ -43,9 +42,6 @@ export const formatTempF = (c: number | null): string =>
  * subtraction at the call site.
  */
 export const cToFDelta = (c: number): number => (c * 9) / 5;
-
-export const formatWindMph = (kmh: number | null): string =>
-  kmh === null ? EM_DASH : `${Math.round(kmhToMph(kmh))} mph`;
 
 export const formatHumidity = (pct: number | null): string =>
   pct === null ? EM_DASH : `${Math.round(pct)}%`;

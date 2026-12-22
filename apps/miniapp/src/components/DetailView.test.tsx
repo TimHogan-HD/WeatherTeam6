@@ -1,6 +1,6 @@
 import { renderInRouter } from '../test/renderInRouter.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { FRICTION_MECHANISM, type ScoreLimit } from '@weatherteam6/types'
+import { type ScoreLimit } from '@weatherteam6/types'
 import type {
   Conditions,
   ForecastSnapshot,
@@ -399,8 +399,6 @@ describe('DetailView — the Today sections', () => {
     const titles = [...html.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map((m) => m[1])
     expect(titles).toEqual(['Your window today', 'Best part of the day', 'Before you go'])
     expect(html).not.toMatch(/>Next days<|>Right now<|>Today</)
-    // Friction's estimate note lives on How the score works, on Profile.
-    expect(html).not.toContain(FRICTION_MECHANISM)
     expect(visible(html)).not.toMatch(/Rock vs dew point|drying table/)
     // 48.2 °C is 119 °F; a modelled rock temperature must not print.
     expect(visible(html)).not.toContain('119°')

@@ -59,12 +59,11 @@ through instead of silently diverging. Deriving is not redefining, and that is w
 keeps this inside the architecture rule.
 
 Concretely: do not import `type`, `shadow` or `layout` from `@weatherteam6/design/tokens`
-in a component. Import them from `src/theme/tokens.css.js`. `colors`, `spacing`,
-`radius`, `uvScale` and `units` are plain data and are imported directly.
+in a component. Import them from `src/theme/tokens.css.js`. `colors`, `spacing`
+and `radius` are plain data and are imported directly.
 
-`components` is deliberately **not** pre-converted: some entries mix text and box
-properties, so §0a's "audit per-entry" applies. Use the exported `boxStyle` /
-`textStyle` helpers on the entries you need.
+`components` is deliberately **not** pre-converted: each entry
+is audited as it is used (§0a). `card` is the only one left; convert it with `boxStyle`.
 
 ## Deployment
 

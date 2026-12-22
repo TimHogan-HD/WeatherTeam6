@@ -3,7 +3,6 @@ import { useId, type KeyboardEvent, type PointerEvent, type ReactNode } from 're
 import { chartGlow, colorsV2 } from '@weatherteam6/design/tokens'
 import { typeV2, withOpacity } from '../../theme/tokens.css.js'
 import { formatLocalHour, formatLocalHourShort } from '../../lib/format.js'
-import type { SeriesDatum } from './hourlySeries.js'
 import { StreamIn } from './StreamIn.js'
 import { Steady, WIDEST } from '../Steady.js'
 import { CHART_UNITS } from '../../lib/labelUnits.js'
@@ -44,12 +43,6 @@ export function smoothPath(pts: readonly Pt[]): string {
     d += ` C${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`
   }
   return d
-}
-
-/** A closed band between two curves sharing their x positions. */
-export function ribbonPath(top: readonly Pt[], bottom: readonly Pt[]): string {
-  if (top.length === 0 || bottom.length === 0) return ''
-  return `${smoothPath(top)} L${smoothPath([...bottom].reverse()).slice(1)} Z`
 }
 
 const HOUR_MS = 3_600_000
@@ -124,17 +117,6 @@ export function Tube({ d, stroke, width }: { d: string; stroke: string; width: n
         strokeWidth={1.2}
         transform="translate(0 -1.5)"
       />
-    </>
-  )
-}
-
-/** A range as frosted glass, with a faint edge along its top. */
-export function Frost({ top, bottom, color }: { top: readonly Pt[]; bottom: readonly Pt[]; color: string }) {
-  if (top.length < 2) return null
-  return (
-    <>
-      <path d={ribbonPath(top, bottom)} fill={color} opacity={0.22} data-range="" />
-      <path d={smoothPath(top)} fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth={1} />
     </>
   )
 }
@@ -498,11 +480,6 @@ export function LiquidFrame({
     </svg>
     </>
   )
-}
-
-/** The points of a series' value on a scale, one run per unbroken stretch. */
-export function valueRuns(data: readonly SeriesDatum[], axis: TimeAxis, y: (v: number) => number): Pt[][] {
-  return runsOf(data, (d) => d.value !== null).map((run) => run.map((d) => [axis.x(d.t), y(d.value ?? 0)] as const))
 }
 
 /** A key: a swatch drawn the way its mark is drawn, then its name. */

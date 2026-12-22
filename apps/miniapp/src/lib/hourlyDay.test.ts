@@ -1,41 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { HourlySample } from '@weatherteam6/types'
-import { dayChips, daysOutPhrase, defaultReadHour, dryDay } from './hourlyDay.js'
-
-describe('dryDay', () => {
-  const H = 3_600_000
-  const START = Date.parse('2026-09-28T05:00:00Z')
-  const day = (chances: (number | null)[], mean: number | null = 0) =>
-    chances.map(
-      (c, i) =>
-        ({
-          valid_at: new Date(START + i * H).toISOString(),
-          local_date: '2026-09-28',
-          precip_chance_pct: c,
-          precip_mm_mean: mean,
-        }) as HourlySample,
-    )
-
-  it('is dry only when every hour is 0%', () => {
-    expect(dryDay(day([0, 0, 0]), '2026-09-28')).toBe(true)
-  })
-
-  it('is not dry once any hour has any chance, however small', () => {
-    expect(dryDay(day([0, 1, 0]), '2026-09-28')).toBe(false)
-    expect(dryDay(day([0, 9, 4]), '2026-09-28')).toBe(false)
-  })
-
-  it('is not dry when sub-trace amounts add up past measurable at 0% chance', () => {
-    expect(dryDay(day([0, 0, 0], 0.04), '2026-09-28')).toBe(false)
-    expect(dryDay(day([0, 0, 0], 0.03), '2026-09-28')).toBe(true)
-  })
-
-  it('is not dry when an hour was never read, since that hour could be the wet one', () => {
-    expect(dryDay(day([0, null, 0]), '2026-09-28')).toBe(false)
-    expect(dryDay(day([0, 0, 0], null), '2026-09-28')).toBe(false)
-    expect(dryDay(day([0, 0]), '2026-09-29')).toBe(false)
-  })
-})
+import { dayChips, defaultReadHour, dryHours } from './hourlyDay.js'
 
 describe('defaultReadHour', () => {
   const OFFSET = -5 * 3600
@@ -85,11 +50,37 @@ describe('dayChips', () => {
   })
 })
 
-describe('daysOutPhrase', () => {
-  it('counts from the window’s first day, not the viewer’s clock', () => {
-    expect(daysOutPhrase(days, '2026-09-15')).toBe('today')
-    expect(daysOutPhrase(days, '2026-09-16')).toBe('tomorrow')
-    expect(daysOutPhrase(days, '2026-09-18')).toBe('in 3 days')
-    expect(daysOutPhrase(days, '2026-09-01')).toBeNull()
+describe('dryHours', () => {
+  const H = 3_600_000
+  const START = Date.parse('2026-09-28T05:00:00Z')
+  const day = (chances: (number | null)[], mean: number | null = 0) =>
+    chances.map(
+      (c, i) =>
+        ({
+          valid_at: new Date(START + i * H).toISOString(),
+          local_date: '2026-09-28',
+          precip_chance_pct: c,
+          precip_mm_mean: mean,
+        }) as HourlySample,
+    )
+
+  it('is dry only when every hour is 0%', () => {
+    expect(dryHours(day([0, 0, 0]))).toBe(true)
+  })
+
+  it('is not dry once any hour has any chance, however small', () => {
+    expect(dryHours(day([0, 1, 0]))).toBe(false)
+    expect(dryHours(day([0, 9, 4]))).toBe(false)
+  })
+
+  it('is not dry when sub-trace amounts add up past measurable at 0% chance', () => {
+    expect(dryHours(day([0, 0, 0], 0.04))).toBe(false)
+    expect(dryHours(day([0, 0, 0], 0.03))).toBe(true)
+  })
+
+  it('is not dry when an hour was never read, since that hour could be the wet one', () => {
+    expect(dryHours(day([0, null, 0]))).toBe(false)
+    expect(dryHours(day([0, 0, 0], null))).toBe(false)
+    expect(dryHours([])).toBe(false)
   })
 })

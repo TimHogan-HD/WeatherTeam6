@@ -57,17 +57,6 @@ export function rockTypeLabel(rockType: string): string {
   return LABELS[rockType as RockType] ?? rockType
 }
 
-/**
- * The same label, lowercased for mid-sentence use — "basalt (flow top) still
- * drying".
- *
- * Not `toLowerCase()` at each call site, because that is the kind of thing one
- * caller does and the other forgets.
- */
-export function rockTypeLabelInline(rockType: string): string {
-  return rockTypeLabel(rockType).toLowerCase()
-}
-
 export type RockTypeGroup = {
   readonly family: string
   readonly options: readonly { readonly value: RockType; readonly label: string }[]

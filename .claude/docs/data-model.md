@@ -50,6 +50,8 @@ sensor_readings           -- the owner's Govee thermometer, one row per online r
 
 ## Notes the schema does not carry
 
+- **Every foreign key is indexed, or named with a reason** in `foreignKeyIndexes.test.ts`;
+  Postgres does not index one by itself. `trip_locations` holds a crag once per trip.
 - **`locations.cliff_angle` runs opposite to climbers:** 0 vertical, 90 flat slab, negative
   overhanging. The API speaks `wall_angle_deg = -cliff_angle` (`wallAngle.ts`).
 - **`walls.angle_deg` is degrees from vertical**, and `aspect_deg` is the facing direction, 0-359.
