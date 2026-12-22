@@ -30,6 +30,7 @@ import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton, sectionV2 } from '../theme/styles.js'
 import { CardStack } from './CardStack.js'
 import { formatTempDeg } from '../lib/format.js'
+import { isCurrentHour, readingTime } from '../lib/asOf.js'
 import { FLIP_ATTR } from '../lib/flip.js'
 import { CRAG_FLY_ATTR } from '../lib/cragFly.js'
 import { findToday } from '../lib/forecast.js'
@@ -255,7 +256,10 @@ function Hero({ props, now }: { props: OverviewTabProps; now: Now | null }) {
     )
   }
 
-  const at = now.readingAt === null ? null : formatLocalHour(now.readingAt, now.utcOffsetSeconds)
+  const at = now.readingAt === null ? null : readingTime(now.readingAt, now.utcOffsetSeconds, clock)
+  // The rock and the walls are the reading's own hour, and nothing beside them names it:
+  // once that hour is past they are a gap, since the air and rain beside them move on.
+  const current = now.readingAt === null || isCurrentHour(now.readingAt, clock)
   const reading = now.conditions.readings?.now ?? null
   // Rain in the hour covering now, by the same rule as the window's runs (`todayView.ts`).
   const nowCol =
@@ -285,7 +289,7 @@ function Hero({ props, now }: { props: OverviewTabProps; now: Now | null }) {
     utcOffsetSeconds: now.utcOffsetSeconds,
   })
   const facts: { label: string; value: string; color?: string }[] = [
-    { label: 'Rock', value: now.dryness ?? EM_DASH },
+    { label: 'Rock', value: (current ? now.dryness : null) ?? EM_DASH },
     { label: 'Air', value: hour?.temp_c == null ? EM_DASH : formatTempF(hour.temp_c) },
     { label: 'Wind', value: hour?.wind_kmh == null ? EM_DASH : `${mph(hour.wind_kmh)} mph` },
     // The hour's chance, from the stamp at its end (`weather.md`), as Hourly's row reads it.
@@ -312,7 +316,7 @@ function Hero({ props, now }: { props: OverviewTabProps; now: Now | null }) {
           </span>
         ))}
       </p>
-      {location === undefined || now.readingAt === null || walls.length === 0 ? null : (
+      {location === undefined || now.readingAt === null || !current || walls.length === 0 ? null : (
         <WallLineRow
           key={location.id}
           walls={walls}
@@ -501,7 +505,7 @@ function TodayBody({ props, now }: { props: OverviewTabProps; now: Now | null })
           : null
     day = (
       <>
-        <Card title="Your window today" aside={now === null ? null : window === null ? 'No good hours left' : `Good ${shortSpan(window, now.utcOffsetSeconds)}`}>
+        <Card title="Your window today" aside={now === null || now.conditions.readings?.today == null ? null : window === null ? 'No good hours left' : `Good ${shortSpan(window, now.utcOffsetSeconds)}`}>
           <WindowCard hours={hours} nowHour={nowHour} sunMin={skyDay?.sun_min ?? null} summary={skyDay?.summary ?? null} />
         </Card>
         <Card title="Best part of the day" aside="Each part's worst hour">

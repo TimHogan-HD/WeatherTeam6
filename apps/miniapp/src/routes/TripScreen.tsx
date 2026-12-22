@@ -25,7 +25,8 @@ import { DEFAULT_PREFERENCES } from '@weatherteam6/types'
 import { TripLookBackGrid, TripLookBackView } from '../components/trips/TripLookBack.js'
 import { hourlyQuery } from '../hooks/useHourly.js'
 import { alertsQuery } from '../hooks/useWeather.js'
-import { alertsUnchecked } from '../lib/forecast.js'
+import { DataAge } from '../components/DataAge.js'
+import { alertsFailed, alertsUnchecked } from '../lib/forecast.js'
 import { AlertBanner } from '../components/Alerts.js'
 import { useLocations } from '../hooks/useLocations.js'
 import { forgetTrip, useDeleteTrip, useTrip, useTripForecast, useTripSummary, useTripTrend } from '../hooks/useTrips.js'
@@ -102,7 +103,7 @@ export function TripScreen() {
       name: byId.get(id)?.name ?? 'Crag',
       alerts: a?.data ?? [],
       // A failed check is said, never read as "no warnings" (defect class 2).
-      retry: a?.isError === true ? () => void a.refetch() : null,
+      retry: a !== undefined && alertsFailed(a) ? () => void a.refetch() : null,
       unchecked: a?.data !== undefined && alertsUnchecked(byId.get(id)?.alerts_checked_at, now),
       utcOffsetSeconds: hourly[ids.indexOf(id)]?.data?.utc_offset_seconds ?? null,
     }
@@ -112,7 +113,7 @@ export function TripScreen() {
   const isCrag = (id: string): boolean => byId.get(id)?.is_climbing_location !== false
   const scoresFailed = (id: string): (() => void) | null => {
     const h = hourly[ids.indexOf(id)]
-    return h?.isError === true ? () => void h.refetch() : null
+    return h?.isLoadingError === true ? () => void h.refetch() : null
   }
 
   const single = ids.length === 1 ? ids[0] : undefined
@@ -146,7 +147,7 @@ export function TripScreen() {
   const outlookQuery = (id: string): QueryState<TripOutlook | undefined> => ({
     data: findOutlook(id),
     isPending: forecast.isPending,
-    isError: forecast.isError,
+    isError: forecast.isLoadingError,
     refetch: () => void forecast.refetch(),
   })
 
@@ -155,7 +156,7 @@ export function TripScreen() {
     return {
       data: trend.data === undefined ? undefined : { points: series?.points ?? [], days: series?.days ?? null },
       isPending: trend.isPending,
-      isError: trend.isError,
+      isError: trend.isLoadingError,
       refetch: () => void trend.refetch(),
     }
   }
@@ -180,14 +181,14 @@ export function TripScreen() {
   const body =
     trip.isPending ? (
       <Skeleton height={200} />
-    ) : trip.isError ? (
+    ) : trip.isLoadingError ? (
       <InlineError message="Couldn't load this trip." onRetry={() => void trip.refetch()} />
     ) : over && focus !== null ? (
       <TripLookBackView
         summary={{
           data: summary.data === undefined ? undefined : (summary.data.find((s) => s.locationId === focus)?.days ?? []),
           isPending: summary.isPending,
-          isError: summary.isError,
+          isError: summary.isLoadingError,
           refetch: () => void summary.refetch(),
         }}
         trend={trendFor(focus)}
@@ -204,7 +205,7 @@ export function TripScreen() {
         summary={{
           data: summary.data,
           isPending: summary.isPending,
-          isError: summary.isError,
+          isError: summary.isLoadingError,
           refetch: () => void summary.refetch(),
         }}
         names={new Map(ids.map((id) => [id, byId.get(id)?.name ?? 'Crag']))}
@@ -224,7 +225,7 @@ export function TripScreen() {
       />
     ) : forecast.isPending ? (
       <Skeleton height={220} />
-    ) : forecast.isError ? (
+    ) : forecast.isLoadingError ? (
       <GuideCard title={null}>
         <InlineError message="Couldn't load the trip forecast." onRetry={() => void forecast.refetch()} />
       </GuideCard>
@@ -249,6 +250,7 @@ export function TripScreen() {
         feedbackLocationId={focus}
       />
       <div style={{ ...stack(spacing.listGapLg), padding: `0 ${spacing.sectionGap}px`, paddingBottom: navClearance }}>
+        <DataAge />
         {over ? null : <TripAlerts crags={(focus === null ? ids : [focus]).map(alertsFor)} now={now} />}
         {body}
         {t === undefined ? null : (
