@@ -76,6 +76,26 @@ function webManifestPlugin(): Plugin {
 }
 
 /**
+ * Publishes the commit this build came from at `/version.json`, which the
+ * `release` workflow reads to see that a release went live
+ * (`.github/scripts/check-live.mjs`). Null anywhere but Vercel. The service
+ * worker never keeps it: `shellFiles` takes `assets/` alone.
+ */
+function versionPlugin(): Plugin {
+  return {
+    name: 'wt6-version',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'version.json',
+        source: JSON.stringify({ commit: process.env['VERCEL_GIT_COMMIT_SHA'] || null }),
+      })
+    },
+  }
+}
+
+/**
  * Writes `sw.js` beside the built page, listing the build's own files (see
  * `src/theme/serviceWorker.ts`). After the bundle is written, so the finished
  * `index.html` is part of the version. Build only: `main.tsx` registers it only
@@ -94,7 +114,7 @@ function serviceWorkerPlugin(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [tokenCssPlugin(), webManifestPlugin(), serviceWorkerPlugin(), react()],
+  plugins: [tokenCssPlugin(), webManifestPlugin(), versionPlugin(), serviceWorkerPlugin(), react()],
   build: {
     outDir: 'dist',
     sourcemap: true,

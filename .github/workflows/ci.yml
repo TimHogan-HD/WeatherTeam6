@@ -6,16 +6,22 @@ on:
   push:
     branches: [main]
   pull_request:
+  # "Run workflow" on `main`, for a commit that has no result: GitHub starts
+  # nothing for a merge made by GITHUB_TOKEN (dependabot-automerge.yml), and
+  # `release` refuses a commit without a green `ci`.
+  workflow_dispatch:
 
-# A second push to a branch cancels the run still going for the first.
 # Read-only token. Nothing in this workflow writes to the repository, and the
 # default token scope depends on a repo setting that can change underneath it.
 permissions:
   contents: read
 
+# A second push to a PR cancels the run still going for the first. On `main`
+# each commit is its own group, so every one keeps its result and can be
+# released: sharing a group would drop the waiting run even without the cancel.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   ci:

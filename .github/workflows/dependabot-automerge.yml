@@ -10,7 +10,8 @@ name: Dependabot auto-merge
 # - drizzle-*: a 0.x minor can change generated migrations.
 #
 # A merge made by GITHUB_TOKEN starts no workflow, so `ci` does not re-run on
-# `main` for these merges. The PR's own `ci` run is the check.
+# `main` for these merges. The PR's own `ci` run is the check. To release such
+# a commit while it is main's latest, run the CI workflow on `main` first.
 on:
   pull_request:
     types: [opened, reopened, synchronize]
