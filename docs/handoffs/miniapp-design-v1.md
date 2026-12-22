@@ -89,7 +89,8 @@ route list is `App.tsx`; `vercel.json` rewrites every path to `index.html`.
   alone, then its dot alone, and the name returns as the map zooms in. The higher score keeps
   its name first (`lib/pinLabels.ts`). The pin's button reads its name and score aloud at every level.
 - **Everything but `/login` and `/join` is inside `RequireAuth`.** It redirects on the
-  token being gone, never on a status it saw; `api.ts` is the one place a 401 clears it.
+  token being gone, never on a status it saw; `api.ts` is the one place a 401 clears it,
+  and only while the token refused is still the one signed in.
 - **Back is per route** (`src/lib/backTarget.ts`, a pure function overloaded per route, so
   a new action is a type error rather than a control that does nothing). A blanket "go to
   `/`" is wrong: the save form and browse steps are state inside `/add`, not navigations.
@@ -519,6 +520,8 @@ is a property of a saved location, not a precondition for saving one.
      (`BrowseAreas.tsx`, `GET /climbing-areas/:state[/:areaId]`). Levels are state inside
      `/add`; Back steps up one.
    - A long-press on the map arrives here as `?lat=&lon=`.
+   - Naming a place any other way (typing a search, browsing, coordinates) drops a location
+     still being read or named, so a late answer never replaces the place picked.
 2. **Save** (`SaveBar.tsx`): the name, editable, pre-filled; a **Climbing area** toggle,
    default **off**; behind it a **rock type** picker grouped by family, defaulting to *not
    sure*; Save. Save opens the location's own screen (§2). There is no preview: it could
@@ -597,7 +600,10 @@ crags as a grid. The data rules are `trips.md`; this is the screen.
     *Whole trip*: the trip total per recording as bars with range whiskers, the warmest high
     as a line, x the recording time ("Forecast made on →"), with change chips. Before any
     recording: "Trend starts after the next forecast update."
-  - "Edit trip"; "Delete trip", then "Tap again to delete" (no `confirm()`).
+  - "Edit trip"; "Delete trip", then "Tap again to delete" (no `confirm()`). "Remove location"
+    on a crag works the same way (`useSecondTap`): a tap within 0.6 s of the first is the
+    same double tap and does nothing, and after 5 s, or on leaving the tab or crag, it asks
+    from the start.
 - **With several crags**, the Conditions list's form (`TripCrags`): a picker of the trip's
   days (a dot on a day some crag scores 60 or more), then a row per crag for the picked day,
   best first, each with its hour strip and the same line as a one-crag row; a crag whose

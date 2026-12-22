@@ -16,6 +16,7 @@ import { detailTabOf, effectiveClimbHours } from '@weatherteam6/types'
 import { useAlerts, useConditions, useForecast, useRainGauges, useRainNow, useRiverGauges, useSoil, useVisits } from '../hooks/useWeather.js'
 import { useHourly } from '../hooks/useHourly.js'
 import { useNow } from '../hooks/useNow.js'
+import { useSecondTap } from '../hooks/useSecondTap.js'
 import { useRecentPrecip } from '../hooks/useRecentPrecip.js'
 import { useWalls } from '../hooks/useWalls.js'
 import { useGuidebook } from '../hooks/useGuidebook.js'
@@ -28,6 +29,7 @@ import { defaultReadHour } from '../lib/hourlyDay.js'
 import { InlineError, Skeleton } from '../components/States.js'
 import { PullToRefresh } from '../components/PullToRefresh.js'
 import { Dock } from '../components/Dock.js'
+import { Steady } from '../components/Steady.js'
 import { SlimHeader } from '../components/SlimHeader.js'
 import { findToday } from '../lib/forecast.js'
 import { flipSource, flyFrom, type FlipRect } from '../lib/flip.js'
@@ -206,16 +208,23 @@ export function LocationDetail() {
   )
 
   const remove = useDeleteLocation()
-  // Armed for one crag: the switcher keeps this screen mounted, and a remove armed on one
-  // place must not carry to the next, where a single tap would delete it.
-  const [armedFor, setArmedFor] = useState<string | null>(null)
-  const confirmingDelete = armedFor !== null && armedFor === id
   const removingHere = remove.variables === id
+  // The crag on screen when the delete answers, which the switcher may have
+  // changed since it was sent: only the removed crag's own screen has to close.
+  const openId = useRef(id)
+  useLayoutEffect(() => {
+    openId.current = id
+  }, [id])
 
   const onDelete = useCallback(() => {
     if (id === undefined) return
-    remove.mutate(id, { onSuccess: () => void navigate('/', { replace: true }) })
+    remove.mutate(id, {
+      onSuccess: () => {
+        if (openId.current === id) void navigate('/', { replace: true })
+      },
+    })
   }, [id, remove, navigate])
+  const removeTap = useSecondTap(`${id ?? ''}/${activeTab}`, onDelete)
 
   // When the runs behind the readings and charts were last confirmed current —
   // the stalest of them, never this client's own fetch time.
@@ -352,10 +361,13 @@ export function LocationDetail() {
                 width: 'auto',
                 padding: `${spacing.cellPad}px ${spacing.sectionGap}px`,
               }}
-              onClick={confirmingDelete ? onDelete : () => setArmedFor(id ?? null)}
+              onClick={removeTap.tap}
               disabled={remove.isPending}
             >
-              {remove.isPending && removingHere ? 'Removing…' : confirmingDelete ? 'Tap again to remove' : 'Remove location'}
+              {/* It goes back by itself after a few seconds, so it holds its width: nothing beside it moves. */}
+              <Steady widest="Tap again to remove">
+                {remove.isPending && removingHere ? 'Removing…' : removeTap.armed ? 'Tap again to remove' : 'Remove location'}
+              </Steady>
             </button>
           </div>
         </>
