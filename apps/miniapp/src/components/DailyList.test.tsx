@@ -414,6 +414,11 @@ describe('DailyList — why a low day scores low (owner, 2026-12-15)', () => {
     return render(<DailyList days={[day(DATES[0])]} readings={readings([d])} hours={series.hours} sky={[]} series={series} />)
   }
 
+  it('prints the day’s high and low beside its score (owner, 2026-12-21)', () => {
+    const html = row(45, ['cold'])
+    expect(html).toMatch(/data-high-low=""[\s\S]*>68<[\s\S]*\/50°/)
+  })
+
   it('names the cause beside the stats under 60, and says nothing at 60', () => {
     expect(row(45, ['cold'])).toMatch(/ · Reason <span data-day-reason="" data-day-reason-tone="cold"[^>]*>Cold</)
     expect(row(60, ['cold'])).not.toContain('data-day-reason')

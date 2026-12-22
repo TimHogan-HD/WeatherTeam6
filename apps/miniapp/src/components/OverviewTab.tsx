@@ -80,8 +80,8 @@ import { RockNowRow } from './RockNowRow.js'
  * Today, Next days, Right now.
  *
  * **At a crag: "should I go, and when?"** The hero shows one score, the hour
- * covering now ("Score at 2pm"), beside a verdict from the readings, then Rock,
- * Air, Wind and Rain now and the sun and shade walls line (#445). Below it:
+ * covering now ("Score at 2pm"), beside a verdict from the readings, then Air
+ * (largest), Rock, Wind and Rain now and the sun and shade walls line (#445). Below it:
  * Your window today (runs of hours named by their own cause, with a sun lane),
  * Best part of the day, Before you go, Why it is N (the causes, biggest first,
  * never a penalty size) and the link to Hourly over the sources line. No week:
@@ -300,9 +300,10 @@ function Hero({ props, now }: { props: OverviewTabProps; now: Now | null }) {
     utcOffsetSeconds: now.utcOffsetSeconds,
     restRead: rest,
   })
-  const facts: { label: string; value: string; color?: string }[] = [
+  const facts: { label: string; value: string; color?: string; lead?: boolean }[] = [
+    // First and largest: the air is the reading looked for after the score (owner, 2026-12-21).
+    { label: 'Air', value: hour?.temp_c == null ? EM_DASH : formatTempF(hour.temp_c), lead: true },
     { label: 'Rock', value: (current ? now.dryness : null) ?? EM_DASH },
-    { label: 'Air', value: hour?.temp_c == null ? EM_DASH : formatTempF(hour.temp_c) },
     { label: 'Wind', value: hour?.wind_kmh == null ? EM_DASH : `${mph(hour.wind_kmh)} mph` },
     // The hour's chance, from the stamp at its end (`weather.md`), as Hourly's row reads it.
     { label: 'Rain', value: nowChance == null ? EM_DASH : formatHumidity(nowChance), color: colorsV2.rain },
@@ -320,11 +321,11 @@ function Hero({ props, now }: { props: OverviewTabProps; now: Now | null }) {
           {verdict.line === null ? null : <p style={{ ...typeV2.lead, fontSize: '14px', color: colorsV2.txt2, margin: '5px 0 0', textWrap: 'pretty' }}>{verdict.line}</p>}
         </div>
       </div>
-      <p style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 16px', margin: '14px 0 0', ...typeV2.lead, fontSize: '14px', color: colorsV2.txtMuted }}>
+      <p style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '4px 16px', margin: '14px 0 0', ...typeV2.lead, fontSize: '14px', color: colorsV2.txtMuted }}>
         {facts.map((f) => (
           <span key={f.label}>
             {f.label}
-            <b style={{ ...typeV2.whyFigure, fontSize: '17px', color: f.color ?? colorsV2.txt1, marginLeft: '5px', fontVariantNumeric: 'tabular-nums' }}>{f.value}</b>
+            <b style={{ ...typeV2.whyFigure, fontSize: f.lead === true ? '30px' : '17px', lineHeight: f.lead === true ? '32px' : undefined, color: f.color ?? colorsV2.txt1, marginLeft: '5px', fontVariantNumeric: 'tabular-nums' }}>{f.value}</b>
           </span>
         ))}
       </p>

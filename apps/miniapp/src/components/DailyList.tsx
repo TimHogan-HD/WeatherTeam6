@@ -12,6 +12,7 @@ import { StripKey, StripScale } from './charts/StripKey.js'
 import { localHour, markScore } from '../lib/listWeek.js'
 import { Sect } from './charts/liquid.js'
 import { AboutNote } from './AboutNote.js'
+import { HIGH_LOW_COLUMN, HighLow, highLowSpoken } from './HighLow.js'
 import { dayLowReason, type DayReasonTone } from '../lib/dayReason.js'
 
 /**
@@ -136,10 +137,10 @@ const rowGrid: CSSProperties = {
   textAlign: 'left',
 }
 
-/** A crag's row: the day, its hours, its score; the stats line runs under the strip and score. */
+/** A crag's row: the day, its hours, its high and low, its score; the stats line runs under the strip and score. */
 const stripGrid: CSSProperties = {
   ...rowGrid,
-  gridTemplateColumns: '58px minmax(0, 1fr) 40px',
+  gridTemplateColumns: `58px minmax(0, 1fr) ${HIGH_LOW_COLUMN} 40px`,
   // The strip close to its stats line (owner, 2026-12-07: dead space around the charts), with
   // room between days now the page has it (owner, 2026-12-07: "can be more spread out").
   rowGap: '6px',
@@ -207,6 +208,7 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
           <div style={{ ...stripGrid, padding: '0 0 2px', borderBottom: 'none' }}>
             <span />
             <StripScale span={hoursSpan} />
+            <span style={{ ...typeV2.daySmall, textAlign: 'right' }}>high/low</span>
             <span />
           </div>
         </>
@@ -271,6 +273,7 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
                   selectedHour={day.forecast_date === todayDate && readings !== null ? litHour(marks, readings.utcOffsetSeconds) : null}
                 />
               </span>
+              <HighLow highC={day.temp_c_max} lowC={day.temp_c_min} style={{ alignSelf: 'end', lineHeight: '30px' }} />
               <b
                 data-day-score=""
                 style={{
@@ -369,7 +372,7 @@ export function DailyList({ days, readings, hours, sky, onSelectDay, drawableDat
             </>
           )
           const spoken = stripContent !== null
-            ? `${[name, date].filter((s) => s !== '').join(' ')}: ${d.score === null ? 'no score' : `score ${d.score}`}${d.score === null || d.span === null ? '' : d.span === 'None' ? ', no good hours' : `, good ${d.span}`}${d.dryness === null ? '' : `, rock ${d.dryness}`}${sun === null ? '' : sun.gap ? ', sun unknown' : `, sun ${sun.value}${sun.differ ? ', forecasts differ' : ''}`}${reason === null ? '' : `, held back by ${reason.words.toLowerCase()}`}`
+            ? `${[name, date].filter((s) => s !== '').join(' ')}: ${d.score === null ? 'no score' : `score ${d.score}`}, ${highLowSpoken(day.temp_c_max, day.temp_c_min)}${d.score === null || d.span === null ? '' : d.span === 'None' ? ', no good hours' : `, good ${d.span}`}${d.dryness === null ? '' : `, rock ${d.dryness}`}${sun === null ? '' : sun.gap ? ', sun unknown' : `, sun ${sun.value}${sun.differ ? ', forecasts differ' : ''}`}${reason === null ? '' : `, held back by ${reason.words.toLowerCase()}`}`
             : `${[name, date].filter((s) => s !== '').join(' ')}: ${!crag ? '' : d.score === null ? 'no score, ' : `score ${d.score}, `}low ${formatTempDeg(day.temp_c_min)}, high ${formatTempDeg(day.temp_c_max)}, ${chance === null ? `chance of ${dayNoun} unknown` : `${chance}% chance of ${dayNoun}`}${!crag || d.score === null || d.span === null ? '' : d.span === 'None' ? ', no good hours' : `, good ${d.span}`}${!crag || d.dryness === null ? '' : `, rock ${d.dryness}`}${sun === null ? '' : sun.gap ? ', sun unknown' : `, sun ${sun.value}${sun.differ ? ', forecasts differ' : ''}`}`
           const grid = stripContent === null ? rowGrid : stripGrid
           const style = { ...step, ...(i === rows.length - 1 ? { ...grid, borderBottom: 'none' } : grid) }

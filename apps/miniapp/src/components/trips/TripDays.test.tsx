@@ -53,6 +53,16 @@ describe('TripRain', () => {
   })
 })
 
+describe('high and low beside the score (owner, 2026-12-21)', () => {
+  it('draws each day’s own on one crag’s rows, and a dash where the outlook has no day', () => {
+    const html = renderInRouter(<TripDays crag={crag(outlook([{ ...day('2026-10-03', 0), temp_c_max: 20 }]))} span={SPAN} onOpenDay={() => {}} />)
+    const figures = html.split('data-high-low=""').slice(1)
+    expect(figures).toHaveLength(2)
+    expect(figures[0]).toContain('>68<')
+    expect(figures[1]).not.toContain('>68<')
+  })
+})
+
 describe('TripCrags', () => {
   it('says which crag’s forecast or scores failed, never a blank row that reads as fine', () => {
     const html = renderInRouter(

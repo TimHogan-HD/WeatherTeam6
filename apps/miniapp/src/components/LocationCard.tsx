@@ -28,6 +28,7 @@ import { cardSummary } from '../lib/locationList.js'
 import { scoreRampColor } from './charts/chartStyle.js'
 import { InlineError, Skeleton } from './States.js'
 import { FadeIn } from './FadeIn.js'
+import { HIGH_LOW_COLUMN, HighLow } from './HighLow.js'
 import { RainNowPill } from './RainNowPill.js'
 import { RollingFigure, usePreviousFigure } from './RollingFigure.js'
 import { Steady, WIDEST } from './Steady.js'
@@ -37,8 +38,9 @@ import { CRAG_FLY_ATTR, CRAG_FLY_ID_ATTR, flyingCragId } from '../lib/cragFly.js
 /**
  * One crag as a row of the Conditions list, in the hybrid look
  * (`docs/handoffs/design-mockups/weatherteam6-hybrid.html`, `listScreen`): the
- * name, Dryness and the rock, today's good hours and score, and the hour's
- * score large on the right with "now" under it. Radar's "Raining" pill, when
+ * name, Dryness and the rock, today's good hours and score, the picked
+ * day's high and low (`HighLow`), and the hour's score large on the right with
+ * "now" under it. Radar's "Raining" pill, when
  * there is one, closes the text column (#313).
  *
  * **The conditions call is skipped entirely for a non-climbing location.** A
@@ -172,9 +174,12 @@ export function LocationCard({
         ? nowHour
         : null
   const pickedLabel = picked === null || conditionsData?.forecast_date == null ? null : shortDay(picked.local_date, conditionsData.forecast_date)
+  // The picked day's high and low, joined on the crag's own date.
+  const pickedDate = picked?.local_date ?? (day === 0 ? (today?.forecast_date ?? null) : null)
+  const pickedWeather = pickedDate === null ? null : (forecastData?.find((d) => d.forecast_date === pickedDate) ?? null)
   const strip =
     picked === null || picked.marks === null || offset === null ? null : (
-      <span data-list-strip={picked.local_date} style={{ gridColumn: '2 / 4', display: 'flex', flexDirection: 'column', gap: '3px' }}>
+      <span data-list-strip={picked.local_date} style={{ gridColumn: '2 / 5', display: 'flex', flexDirection: 'column', gap: '3px' }}>
         <DayStrip marks={picked.marks} height={22} selectedHour={stripHour} />
         {/* Each card's own hours (owner, 2026-12-07): a scale above the list sat too far from most strips. */}
         <StripScale span={marksSpan([picked.marks])} ends />
@@ -269,7 +274,7 @@ export function LocationCard({
       style={{
         ...rise,
         display: 'grid',
-        gridTemplateColumns: '30px minmax(0, 1fr) auto 10px',
+        gridTemplateColumns: '30px minmax(0, 1fr) auto auto 10px',
         columnGap: '12px',
         // Tight between the text and the strip (owner, 2026-12-07: dead space around the charts).
         rowGap: '6px',
@@ -326,6 +331,20 @@ export function LocationCard({
           precipKind={readings?.now?.precip_kind}
         />}
       </span>
+      {!location.is_climbing_location ? (
+        <span />
+      ) : loading ? (
+        // The figure's own width while it loads, so the name beside it never reflows.
+        <span style={{ width: HIGH_LOW_COLUMN }} />
+      ) : (
+        // On the score's own lines, so the two figures and their labels sit level.
+        <HighLow
+          highC={pickedWeather?.temp_c_max ?? null}
+          lowC={pickedWeather?.temp_c_min ?? null}
+          label
+          style={{ width: HIGH_LOW_COLUMN, fontSize: '24px', lineHeight: typeV2.listScore.lineHeight }}
+        />
+      )}
       {location.is_climbing_location ? (
         <RowScore
           locationId={location.id}
