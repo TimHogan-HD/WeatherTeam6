@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { colorsV2 } from '@weatherteam6/design/tokens'
-import { rainNowCardText, rainNowHeroText, rainNowIsCurrent, type PrecipKind, type RainNow } from '@weatherteam6/types'
+import { rainNowCardText, rainNowHeroText, rainNowIsCurrent, type PrecipKind, type RainNow, type UtcOffset } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
 import { useNow } from '../hooks/useNow.js'
 
@@ -23,7 +23,7 @@ export function RainNowPill({
   rainNow: RainNow | null | undefined
   locationId: string
   /** The place's offset; null prints the pill without the radar time. */
-  utcOffsetSeconds: number | null
+  utcOffsetSeconds: UtcOffset | null
   size: 'card' | 'hero'
   /** What is falling by the models (`HourlyReading.precip_kind`); radar alone says rain. */
   precipKind?: PrecipKind | null | undefined

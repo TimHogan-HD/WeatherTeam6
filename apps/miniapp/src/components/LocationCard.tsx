@@ -8,6 +8,8 @@ import {
   skyDayIcon,
   summarizeReadings,
   type Location,
+  placeClockOf,
+  placeClockOrNull,
 } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
 import { useAlerts, useConditions, useForecast, useRainNow } from '../hooks/useWeather.js'
@@ -110,7 +112,7 @@ export function LocationCard({
   const conditionsData = conditionsAsOf(shown === null ? conditions.data : shown.conditions, now)
   const forecastData = forecastAsOf(
     shown === null ? forecast.data : shown.forecast,
-    localToday(now, conditionsData?.readings?.utc_offset_seconds ?? hourly.data?.utc_offset_seconds),
+    localToday(now, placeClockOrNull(conditionsData?.readings ?? hourly.data)),
   )
 
   const [settledAtMount] = useState(settled)
@@ -129,7 +131,7 @@ export function LocationCard({
       : summarizeReadings({
           reading: readings.today?.best ?? null,
           window: null,
-          utcOffsetSeconds: readings.utc_offset_seconds,
+          utcOffsetSeconds: placeClockOf(readings),
           unavailableReason: readings.unavailable_reason,
         }).score
   // "now" only while the hour read still covers now; after that, the hour itself.
@@ -138,7 +140,7 @@ export function LocationCard({
   const readLabel =
     current || readAt === null || readings === undefined
       ? 'now'
-      : (readingTime(readAt, readings.utc_offset_seconds, now, 'upper') ?? EM_DASH)
+      : (readingTime(readAt, placeClockOf(readings), now, 'upper') ?? EM_DASH)
   const dryness = summary?.readings.find((f) => f.label === DRYNESS_LABEL)?.value ?? null
   const rock = location.rock_type == null || location.rock_type === 'unknown' ? null : rockTypeLabel(location.rock_type)
   const alert = alertsData === undefined ? undefined : sortBySeverity(alertsData)[0]
@@ -157,7 +159,7 @@ export function LocationCard({
   // for a city, a failed reading, or an older API: the row keeps its old line.
   const week = location.is_climbing_location ? cragWeek(conditionsData) : null
   const picked = week?.[day] ?? null
-  const offset = readings?.utc_offset_seconds ?? null
+  const offset = placeClockOrNull(readings)
   const nowHour = offset === null ? null : localHour(now, offset)
   const stripHour =
     day !== 0
@@ -225,7 +227,7 @@ export function LocationCard({
     } else if (summary?.window != null && readings !== undefined) {
       // Daily's words: `good 7a–11p · today 89`. "good", not the mockup's "best": the span is
       // the day's good hours, not the three-hour run its score comes from.
-      const span = shortSpan(readings.today?.window ?? null, readings.utc_offset_seconds)
+      const span = shortSpan(readings.today?.window ?? null, placeClockOf(readings))
       third = (
         <small style={small}>
           {span === 'None' ? 'no good hours today' : `good ${span.toLowerCase()}`}
@@ -318,7 +320,7 @@ export function LocationCard({
         {day !== 0 ? null : <RainNowPill
           rainNow={rainNow.data}
           locationId={location.id}
-          utcOffsetSeconds={readings?.utc_offset_seconds ?? hourly.data?.utc_offset_seconds ?? null}
+          utcOffsetSeconds={placeClockOrNull(readings ?? hourly.data)}
           size="card"
           precipKind={readings?.now?.precip_kind}
         />}

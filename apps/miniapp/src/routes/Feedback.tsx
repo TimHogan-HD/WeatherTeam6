@@ -34,6 +34,7 @@ import {
   type GuidebookRoute,
   type GuidebookSubWall,
   type GuidebookWall,
+  placeClockOrNull,
 } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton, brandButton, sectionV2, choicePill, fieldV2, quietButton, row, stack } from '../theme/styles.js'
@@ -183,7 +184,7 @@ function ForecastCheckForm({
     span === null || !readingSettled
       ? null
       : feedbackSnapshotFor(spanReading(hourly.data, span.fromMs, span.untilMs), span.fromMs, span.untilMs)
-  const snapshotHour = snapshot === null ? null : localHourLabel(snapshot.valid_at, hourly.data?.utc_offset_seconds)
+  const snapshotHour = snapshot === null ? null : localHourLabel(snapshot.valid_at, placeClockOrNull(hourly.data))
 
   const missing = missingAnswer(stops, verdict)
   const ready =

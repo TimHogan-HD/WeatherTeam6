@@ -7,7 +7,7 @@
  * "best wall in sun" and "best wall in shade" (`sunShadeAt`, `sunShadeOnDay`
  * in `packages/types`).
  */
-import type { ClimbHours, RockType, SunWall, WallDay, WallHour, WallReadings } from '@weatherteam6/types'
+import type { ClimbHours, RockType, SunWall, UtcOffset, WallDay, WallHour, WallReadings } from '@weatherteam6/types'
 import type { WeatherHour } from '../scoring/hourlyConditions.js'
 import {
   dayRepresentative,
@@ -30,7 +30,7 @@ export type WallReadingsInput = {
   walls: readonly ScoringWall[]
   rockType: RockType
   dates: readonly string[]
-  utcOffsetSeconds: number
+  utcOffsetSeconds: UtcOffset
   now: Date
   climbHours: ClimbHours
   range?: TempRangeC

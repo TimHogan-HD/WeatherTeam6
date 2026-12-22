@@ -1,3 +1,4 @@
+import { type UtcOffset } from '@weatherteam6/types'
 import { colors, colorsV2, spacing } from '@weatherteam6/design/tokens'
 import type { WeatherAlert } from '@weatherteam6/types'
 import { type, typeV2 } from '../theme/tokens.css.js'
@@ -36,7 +37,7 @@ export function AlertBanner({
 }: {
   alerts: readonly WeatherAlert[]
   unchecked?: boolean
-  utcOffsetSeconds?: number | null
+  utcOffsetSeconds?: UtcOffset | null
   now: number
 }) {
   if (alerts.length === 0 && !unchecked) return null
@@ -51,7 +52,7 @@ export function AlertBanner({
   )
 }
 
-function AlertCard({ alert, utcOffsetSeconds, now }: { alert: WeatherAlert; utcOffsetSeconds: number | null; now: number }) {
+function AlertCard({ alert, utcOffsetSeconds, now }: { alert: WeatherAlert; utcOffsetSeconds: UtcOffset | null; now: number }) {
   const until = alertUntil(alert.ends ?? null, utcOffsetSeconds, now)
   const description = alertParagraphs(alert.description)
   const instruction = alertParagraphs(alert.instruction ?? null)

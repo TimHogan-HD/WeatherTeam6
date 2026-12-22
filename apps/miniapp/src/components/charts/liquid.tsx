@@ -1,3 +1,4 @@
+import { type UtcOffset } from '@weatherteam6/types'
 import { useId, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { chartGlow, colorsV2 } from '@weatherteam6/design/tokens'
 import { typeV2, withOpacity } from '../../theme/tokens.css.js'
@@ -401,7 +402,7 @@ export function LiquidFrame({
   axis: TimeAxis
   /** The hours that can be read. */
   instants: readonly number[]
-  utcOffsetSeconds: number
+  utcOffsetSeconds: UtcOffset
   nowMs: number
   read: { ms: number | null; onRead: (ms: number) => void }
   /** No reading rule and no now rule: a chart with nothing on it to read. */

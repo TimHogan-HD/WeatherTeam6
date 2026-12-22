@@ -4,7 +4,7 @@
  * hours of a model nothing on the list uses.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:list-reads
  *
  * It stores its own forecast runs, so unlike `check:list` it needs no upstream
@@ -27,6 +27,7 @@
 
 import { parseNumericRequired, type ApiResponse, type ListResponse } from '@weatherteam6/types'
 import type { DailyForecast, EnsembleHour, HourlyPoint } from '../lib/weather/openMeteo.js'
+import { requireCheckDatabase } from './checkDatabase.js'
 
 const PORT = 3098
 const BASE = `http://127.0.0.1:${PORT}/api/v1`
@@ -73,10 +74,8 @@ function hourAt(t: number, warmBy: number, from: number): HourlyPoint {
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error('\nMissing DATABASE_URL — the Neon pooled connection string.\n')
-    process.exit(2)
-  }
+  await requireCheckDatabase()
+
   process.env['API_SHARED_SECRET'] = 'local-acceptance-check'
   process.env['AUTH_TOKEN_SECRET'] = TOKEN_SECRET
   process.env['LOG_LEVEL'] ??= 'error'
@@ -166,6 +165,7 @@ async function run(): Promise<void> {
         })),
         unavailable_models: [],
         utc_offset_seconds: OFFSET_S,
+        time_zone: null,
         model_elevation_m: 0,
         fetched_at: now,
       })
@@ -212,7 +212,7 @@ async function run(): Promise<void> {
           model_member_counts: { gfs_seamless: 31 },
         }
       })
-      await storeEnsembleRun(key, { daily: { days, model_sources: ['gfs_seamless'], utc_offset_seconds: OFFSET_S }, hours, fetched_at: now })
+      await storeEnsembleRun(key, { daily: { days, model_sources: ['gfs_seamless'], utc_offset_seconds: OFFSET_S, time_zone: null }, hours, fetched_at: now })
       await db.insert(radarRainHours).values(
         span(thisHour - 5 * HOUR_MS, 5).map((t) => ({ cell_key: radarKeyFor(point), valid_at: new Date(t), precip_mm: 0 })),
       )

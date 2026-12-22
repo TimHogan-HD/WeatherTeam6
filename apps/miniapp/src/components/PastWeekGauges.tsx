@@ -14,7 +14,8 @@ import { dayLabel, type HourCell, type PrecipDay } from '../lib/precipHistory.js
  * Every figure is the tab's own past-week series (the four models' median,
  * checked against radar), so the day totals add up to the This week tile. A
  * date the response skipped is an empty gauge with a dash, never a dry `0`; an
- * hour it skipped is hatched, and an hour still ahead today is a faint stub.
+ * hour it skipped is hatched, an hour still ahead today is a faint stub, and
+ * the hour the clocks jump over in spring is left empty.
  * **A rain bar covers the hour before its stamp** (`miniapp-patterns`), so the
  * axis marks each hour at its bar's right edge.
  */
@@ -134,7 +135,7 @@ export function PastWeekGauges({ days, grid, today }: { days: readonly PrecipDay
             const wet = mm > 0
             return (
               <span key={i} style={{ position: 'relative', flex: 1, height: '100%', ...(c.state === 'missing' ? { background: MISSING, borderRadius: 3 } : {}) }}>
-                {c.state === 'missing' ? null : (
+                {c.state === 'missing' || c.state === 'skipped' ? null : (
                   <i
                     style={{
                       position: 'absolute',

@@ -4,7 +4,7 @@
  * `GET /trips/:tripId/summary`.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:record-trips
  *   npm run check:record-trips -- --record   # also write every upstream answer to its tape
  *   npm run check:record-trips -- --replay   # answer upstream calls from the tape
@@ -34,6 +34,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gunzipSync, gzipSync } from 'node:zlib'
+import { requireCheckDatabase } from './checkDatabase.js'
 import type { ApiResponse, TripOutlook, TripSummary, TripTrend } from '@weatherteam6/types'
 import type { Tape } from './upstreamTape.js'
 
@@ -89,13 +90,7 @@ function isoDay(now: Date, offsetDays: number): string {
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error(
-      '\nMissing DATABASE_URL — the Neon pooled connection string.' +
-        '\nNeon dashboard > project > Connect. Vercel will not reveal its copy.\n',
-    )
-    process.exit(2)
-  }
+  await requireCheckDatabase()
 
   process.env['API_SHARED_SECRET'] = SHARED_SECRET
   process.env['AUTH_TOKEN_SECRET'] = TOKEN_SECRET

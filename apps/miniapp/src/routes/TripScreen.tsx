@@ -12,6 +12,9 @@ import {
   type Location,
   type TripOutlook,
   type WeatherAlert,
+  type UtcOffset,
+  placeClockOf,
+  placeClockOrNull,
 } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton, navClearance, row, stack } from '../theme/styles.js'
@@ -58,7 +61,7 @@ export function dayReadingsFor(hourly: { data: HourlySeries | undefined }): DayR
   if (hourly.data === undefined || readings === undefined || readings.unavailable_reason !== null) return null
   return {
     days: readings.days,
-    utcOffsetSeconds: hourly.data.utc_offset_seconds,
+    utcOffsetSeconds: placeClockOf(hourly.data),
   }
 }
 
@@ -118,7 +121,7 @@ export function TripScreen() {
       // A failed check is said, never read as "no warnings" (defect class 2).
       retry: a !== undefined && alertsFailed(a) ? () => void a.refetch() : null,
       unchecked: a?.data !== undefined && alertsUnchecked(byId.get(id)?.alerts_checked_at, now),
-      utcOffsetSeconds: hourly[ids.indexOf(id)]?.data?.utc_offset_seconds ?? null,
+      utcOffsetSeconds: placeClockOrNull(hourly[ids.indexOf(id)]?.data),
     }
   }
 
@@ -337,7 +340,7 @@ export type TripAlertsCrag = {
   /** NWS was not asked about this crag lately (`alertsUnchecked`). */
   unchecked?: boolean
   /** The crag's offset from `/hourly`, for a warning's end time; null withholds it. */
-  utcOffsetSeconds?: number | null
+  utcOffsetSeconds?: UtcOffset | null
 }
 
 /**

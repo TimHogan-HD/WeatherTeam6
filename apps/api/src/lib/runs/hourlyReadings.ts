@@ -32,6 +32,8 @@
  * `computeLiveForecast`.
  */
 import {
+  wallHourAt,
+  type UtcOffset,
   CLIMB_HOURS_DEFAULT,
   MEASURABLE_PRECIP_MM,
   RAIN_SPLIT_MIN_SCORE,
@@ -101,7 +103,7 @@ export type BuildReadingsInput = {
   deterministic: DeterministicRuns
   /** The local dates the published series covers, in order. */
   dates: readonly string[]
-  utcOffsetSeconds: number
+  utcOffsetSeconds: UtcOffset
   rockType: RockType
   /**
    * The location itself — Crag A places its eight walls here. There is no
@@ -363,7 +365,7 @@ function yesterdayHours(past: ReturnType<typeof pastHours>, firstDate: string | 
 function pastDays(
   past: ReturnType<typeof pastHours>,
   weather: readonly WeatherHour[],
-  utcOffsetSeconds: number,
+  utcOffsetSeconds: UtcOffset,
   climbHours: ClimbHours,
 ): PastReadingsDay[] {
   // A past day's rain is its rain, as the screen names it; the snow in it is not called rain.
@@ -374,7 +376,7 @@ function pastDays(
   const days: PastReadingsDay[] = []
   for (const [local_date, hours] of byDate) {
     const localHour = (p: (typeof hours)[number]): number =>
-      new Date(Date.parse(p.hour.valid_at) + utcOffsetSeconds * 1000).getUTCHours()
+      wallHourAt(Date.parse(p.hour.valid_at), utcOffsetSeconds) ?? NaN
     // Whole: midnight to 23:00 with every hour between, whatever a clock change makes of the count.
     const first = hours[0]
     const last = hours[hours.length - 1]

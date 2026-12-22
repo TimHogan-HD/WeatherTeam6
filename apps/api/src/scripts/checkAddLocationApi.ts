@@ -2,7 +2,7 @@
  * Acceptance check for the add-location API (Task 5a, `miniapp-design-v1.md` §12.3).
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:add-location
  *
  * Why this exists as a script rather than a test: `POST /locations` and
@@ -21,13 +21,13 @@
  * step fails partway through.
  *
  * `DEFAULT_USER_ID` is optional: without it the seeded user is read from the
- * `users` table. Vercel marks its copy of these variables sensitive and will not
- * reveal them, so Neon's dashboard is the source for `DATABASE_URL`.
+ * `users` table.
  *
  * console rather than the logger is deliberate — this is an operator-facing CLI,
  * and its output is the result.
  */
 
+import { requireCheckDatabase } from './checkDatabase.js'
 import type { ForecastSnapshot, Location, ApiResponse, ReverseGeocode } from '@weatherteam6/types'
 
 // Runtime imports are deferred into run(): `../db/index.js` throws at import
@@ -114,13 +114,7 @@ async function resolveSeededUser(db: Db): Promise<string | null> {
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error(
-      '\nMissing DATABASE_URL — the Neon pooled connection string.' +
-        '\nNeon dashboard > project > Connect. Vercel will not reveal its copy.\n',
-    )
-    process.exit(2)
-  }
+  await requireCheckDatabase()
 
   process.env['API_SHARED_SECRET'] = SECRET
   // requireApiAuth fails closed on BOTH auth secrets — an unset AUTH_TOKEN_SECRET

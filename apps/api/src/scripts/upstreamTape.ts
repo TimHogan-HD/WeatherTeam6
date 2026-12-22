@@ -52,12 +52,43 @@ const EPOCH_SEC = /(?<![\d.])\d{10}(?!\d)/g
 
 // A point picked on the map lands wherever the zoom animation settled, a little
 // different each run (#403), so the place-naming calls key on ~1 km, not the
-// exact fix. Only those two: a forecast keeps its exact point.
+// exact fix. Only those two: a forecast keeps its exact point. A cell has edges,
+// and a click that settles beside one lands in the next cell: `nearestPlace`.
 const NAMES_A_POINT = /nominatim\.openstreetmap\.org\/reverse|\/v1\/elevation\?/
 const COORD = /([?&](?:lat|lon|latitude|longitude)=)(-?\d+\.\d+)/g
 
 function roundPoint(key: string): string {
   return NAMES_A_POINT.test(key) ? key.replace(COORD, (_, name: string, v: string) => `${name}${Number(v).toFixed(2)}`) : key
+}
+
+/** How far a replayed click may be from the recorded one and still be the same place, km. */
+const SAME_PLACE_KM = 2
+
+function pointOf(key: string): { lat: number; lon: number } | null {
+  const found: Partial<Record<'lat' | 'lon', number>> = {}
+  for (const [, name, v] of key.matchAll(COORD)) found[name!.includes('lat') ? 'lat' : 'lon'] = Number(v)
+  return found.lat === undefined || found.lon === undefined ? null : { lat: found.lat, lon: found.lon }
+}
+
+/**
+ * The recording of the same place-naming call nearest to `key`'s point, or
+ * undefined when none is within `SAME_PLACE_KM`. Rounding alone failed runs at
+ * random: the map's click settles near 45.415, so one run asked for 45.41 and
+ * the next for 45.42, which the tape did not hold.
+ */
+function nearestPlace(key: string, entries: TapeEntry[]): TapeEntry | undefined {
+  if (!NAMES_A_POINT.test(key)) return undefined
+  const at = pointOf(key)
+  if (at === null) return undefined
+  const call = key.replace(COORD, '$1')
+  let best: { entry: TapeEntry; km: number } | undefined
+  for (const entry of entries) {
+    const p = pointOf(entry.key)
+    if (p === null || entry.key.replace(COORD, '$1') !== call) continue
+    const km = 111.2 * Math.hypot(p.lat - at.lat, (p.lon - at.lon) * Math.cos((at.lat * Math.PI) / 180))
+    if (km <= SAME_PLACE_KM && (best === undefined || km < best.km)) best = { entry, km }
+  }
+  return best?.entry
 }
 
 // A clock time after a date in a URL (`T00%3A02%3A01.799Z`): a window "the last 15 days to
@@ -227,7 +258,7 @@ export function replayingFetch(realFetch: typeof fetch, tape: Tape, today: strin
       misses.add(url)
       return new Response('not on the tape', { status: 404 })
     }
-    const entry = byKey.get(key) ?? byKey.get(shiftInstants(key, 1)) ?? byKey.get(shiftInstants(key, -1))
+    const entry = byKey.get(key) ?? byKey.get(shiftInstants(key, 1)) ?? byKey.get(shiftInstants(key, -1)) ?? nearestPlace(url, tape.entries)
     if (!entry) {
       misses.add(url)
       return new Response('not on the tape', { status: 404 })

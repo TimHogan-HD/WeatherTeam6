@@ -35,6 +35,7 @@ function result(series: Record<string, (number | null)[]>): DeterministicResult 
     })),
     unavailable_models: [],
     utc_offset_seconds: -18000,
+    time_zone: null,
     model_elevation_m: null,
     fetched_at: new Date('2026-09-25T12:00:00Z'),
   }
@@ -196,6 +197,7 @@ describe('recentPrecipMedian', () => {
         ),
       })),
       utc_offset_seconds: -18000,
+      time_zone: null,
       from_date: '2026-09-25',
     }
   }
@@ -319,6 +321,7 @@ describe('radarCheckedRecent: the Precip tab reads the radar-checked rain the cl
   const recent = (mm: number[], snowfall_cm = 0) => ({
     hours: mm.map((precip_mm, i) => ({ valid_at_local: local(i), precip_mm, rain_mm: precip_mm, snowfall_cm })),
     utc_offset_seconds: OFFSET,
+    time_zone: null,
     from_date: '2026-11-01',
     models: ['ecmwf_ifs025', 'gfs_global', 'icon_global', 'gem_global'],
   })

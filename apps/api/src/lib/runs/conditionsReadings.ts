@@ -66,7 +66,7 @@ export const READINGS_UNAVAILABLE: ConditionsReadings = {
 }
 
 export function toConditionsReadings(
-  series: Pick<HourlySeries, 'readings' | 'utc_offset_seconds' | 'checked_at' | 'hours' | 'sky'>,
+  series: Pick<HourlySeries, 'readings' | 'utc_offset_seconds' | 'time_zone' | 'checked_at' | 'hours' | 'sky'>,
   todayStr: string,
   now: Date,
   /** The reader's climbing hours: the strips draw them plus one hour each side (owner, 2026-12-07). */
@@ -81,6 +81,7 @@ export function toConditionsReadings(
     // The location's own clock, carried with the readings rather than looked up
     // beside them — it is what the window's times are rendered against.
     utc_offset_seconds: series.utc_offset_seconds,
+    time_zone: series.time_zone ?? null,
     now: readingNow(readings.hours, now.getTime()),
     today: readings.days.find((d) => d.local_date === todayStr) ?? null,
     checked_at: series.checked_at ?? null,

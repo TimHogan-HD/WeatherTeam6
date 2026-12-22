@@ -13,6 +13,8 @@ import {
   type RiverGaugeReading,
   type SoilReading,
   type Visit,
+  type UtcOffset,
+  wallTimeAt,
 } from '@weatherteam6/types'
 import { typeV2, withOpacity } from '../theme/tokens.css.js'
 import { stack } from '../theme/styles.js'
@@ -91,7 +93,7 @@ export type GaugesCardProps = {
   /** The crag's today, `YYYY-MM-DD`. */
   today: string
   /** The crag's clock. */
-  utcOffsetSeconds: number
+  utcOffsetSeconds: UtcOffset
   nowMs: number
 }
 
@@ -245,7 +247,7 @@ function RainPanel({
   models: ReadonlyMap<string, ModelDay>
   today: string
   visits: readonly Visit[]
-  utcOffsetSeconds: number
+  utcOffsetSeconds: UtcOffset
 }) {
   if (rain.isPending) return <Skeleton height={RAIN_LOADING_H} />
   if (rain.isError || rain.data === undefined) {
@@ -443,7 +445,7 @@ function RiverPanel({
 }: {
   river: NonNullable<GaugesCardProps['river']>
   visits: readonly Visit[]
-  utcOffsetSeconds: number
+  utcOffsetSeconds: UtcOffset
   nowMs: number
 }) {
   if (river.isError) return <InlineError message="Couldn't load the river gauge." />
@@ -465,7 +467,7 @@ function RiverReading({
 }: {
   reading: RiverGaugeReading
   visits: readonly Visit[]
-  utcOffsetSeconds: number
+  utcOffsetSeconds: UtcOffset
   nowMs: number
 }) {
   const state = riverState(reading, nowMs)
@@ -520,7 +522,7 @@ function RiverChart({
 }: {
   reading: RiverGaugeReading
   visits: readonly Visit[]
-  utcOffsetSeconds: number
+  utcOffsetSeconds: UtcOffset
   nowMs: number
 }) {
   const model = riverChartModel(reading.points, reading.reachable_at_or_below_ft, nowMs)
@@ -624,7 +626,7 @@ function GroundPanel({
 }: {
   soil: GaugeQuery<SoilReading | null>
   visits: readonly Visit[]
-  utcOffsetSeconds: number
+  utcOffsetSeconds: UtcOffset
   nowMs: number
 }) {
   if (soil.isPending) return <Skeleton height={RAIN_LOADING_H} />
@@ -850,7 +852,7 @@ function GroundChart({
 }: {
   data: SoilReading
   visits: readonly Visit[]
-  utcOffsetSeconds: number
+  utcOffsetSeconds: UtcOffset
   nowMs: number
 }) {
   const model = groundChartModel(data.points, data.rain_days, utcOffsetSeconds, nowMs)
@@ -981,9 +983,9 @@ function visitsIn(visits: readonly Visit[], fromMs: number, toMs: number): Shown
 }
 
 /** `Nov 8` on the crag's clock. */
-function chartDay(utcOffsetSeconds: number): (ms: number) => string {
+function chartDay(utcOffsetSeconds: UtcOffset): (ms: number) => string {
   return (ms) =>
-    new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(ms + utcOffsetSeconds * 1000)
+    wallTimeAt(ms, utcOffsetSeconds)?.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) ?? EM_DASH
 }
 
 /**
@@ -1051,16 +1053,19 @@ function Visits({
   visits: GaugesCardProps['visits']
   river: readonly RiverGaugeReading[] | undefined
   soil: SoilReading | null
-  utcOffsetSeconds: number
+  utcOffsetSeconds: UtcOffset
 }) {
   if (visits === undefined) return null
   if (visits.isError) return <p style={typeV2.note}>Couldn&rsquo;t load your visits, so none are marked.</p>
   const list = visits.data ?? []
   if (list.length === 0) return null
   const dateOf = (iso: string) =>
-    new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(
-      Date.parse(iso) + utcOffsetSeconds * 1000,
-    )
+    wallTimeAt(Date.parse(iso), utcOffsetSeconds)?.toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'UTC',
+    }) ?? EM_DASH
   // Closed by default (owner, 2026-11-12): the marks on the charts carry the
   // dates, and the descriptions open on demand at the foot of the card.
   return (

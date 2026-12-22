@@ -1,4 +1,4 @@
-import type { FrictionLevel, ReadingsDay, RockLevel } from '@weatherteam6/types'
+import { placeClockOf, type FrictionLevel, type ReadingsDay, type RockLevel } from '@weatherteam6/types'
 import { localDateString, type RewetDay } from '../weather/openMeteo.js'
 import type { Outlook } from '../weather/ensembleOutlook.js'
 import { tripDayCount } from './tripOutlook.js'
@@ -50,7 +50,7 @@ export function tripDayRows(input: {
   scoredRunFetchedAt: Date | null
   rewet: RewetDay[] | null
 }): TripDayRow[] {
-  const today = localDateString(input.now, input.outlook.utc_offset_seconds)
+  const today = localDateString(input.now, placeClockOf(input.outlook))
   const recorded_at = recordingHour(input.now)
   const outlookByDate = new Map(input.outlook.days.map((d) => [d.local_date, d]))
   const rewetByDate = new Map((input.rewet ?? []).map((d) => [d.local_date, d]))

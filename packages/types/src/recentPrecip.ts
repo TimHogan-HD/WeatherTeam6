@@ -74,7 +74,10 @@ export type RecentPrecipHour = {
 
 export type RecentPrecip = {
   readonly hours: readonly RecentPrecipHour[]
+  /** The one offset every `valid_at_local` in the response is stamped with, whatever the clock read that day. */
   readonly utc_offset_seconds: number
+  /** The place's IANA zone, for the clock an hour was really on. Null or absent: only the offset is known. */
+  readonly time_zone?: string | null
   /**
    * The oldest local date the window covers, so a caller knows what a miss
    * means: no rain *in this window* rather than no rain ever.

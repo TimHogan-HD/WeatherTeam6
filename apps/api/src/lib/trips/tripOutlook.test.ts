@@ -18,7 +18,7 @@ function day(local_date: string, temp_c_max: number | null): OutlookDay {
 }
 
 function outlook(dates: string[], member_precip: (number | null)[][]): Outlook {
-  return { utc_offset_seconds: -18000, dates, member_precip, days: dates.map((d) => day(d, 10)) }
+  return { utc_offset_seconds: -18000, time_zone: null, dates, member_precip, days: dates.map((d) => day(d, 10)) }
 }
 
 describe('tripRainTotal', () => {
