@@ -21,7 +21,9 @@
     "check:ci-scripts": "node --test .github/scripts/scripts.test.mjs",
     "check:lint": "eslint .claude/hooks .github/scripts scripts eslint.config.mjs --max-warnings 0",
     "check:crag-facts": "node scripts/check-crag-facts.mjs",
+    "check:cold-start": "node apps/api/scripts/check-cold-start.mjs",
     "check:icons": "node apps/miniapp/scripts/check-icons.mjs",
+    "check:web-chunks": "node apps/miniapp/scripts/check-web-chunks.mjs",
     "wait:pr": "node .claude/hooks/wait-pr.mjs"
   },
   "devDependencies": {

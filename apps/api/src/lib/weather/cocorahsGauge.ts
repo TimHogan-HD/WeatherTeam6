@@ -1,5 +1,5 @@
 import { GAUGE_MAX_KM, haversineKm } from './asosGauge.js'
-import { COCORAHS_STATIONS } from './cocorahsStations.js'
+import { cocorahsStations } from './cocorahsStations.js'
 import { FETCH_BUDGET_MS, fetchWithRetry } from './openMeteo.js'
 
 /**
@@ -28,7 +28,7 @@ export const VOLUNTEER_CANDIDATES = 3
  */
 export const AFTERNOON_READING_HOUR = 13
 
-type StationRow = (typeof COCORAHS_STATIONS)[number]
+type StationRow = ReturnType<typeof cocorahsStations>[number]
 
 export type VolunteerGauge = { station: string; distance_km: number }
 
@@ -36,7 +36,7 @@ export type VolunteerGauge = { station: string; distance_km: number }
 export function nearestVolunteerGauges(
   lat: number,
   lon: number,
-  stations: readonly StationRow[] = COCORAHS_STATIONS,
+  stations: readonly StationRow[] = cocorahsStations(),
 ): VolunteerGauge[] {
   const near: VolunteerGauge[] = []
   for (const [station, sLat, sLon] of stations) {

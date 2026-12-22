@@ -37,7 +37,7 @@ error for it. The server refuses any screen name that is not a route pattern. An
 browser (`navigator.webdriver`, as in the nightly `check:ui`) reports nothing, so test runs
 never land in the log; `check:usage` covers the endpoint instead.
 
-Volume is small: a few rows each time someone opens the app. That is far inside Neon's 512 MB
+Volume is small: a few rows each time someone opens the app. That is far inside Neon's 1 GB
 cap at this many accounts, so nothing prunes it.
 
 ## Who has been using the app

@@ -32,8 +32,7 @@ function endpoint(path: string): string {
   return `${base}${API_PREFIX}${path}`
 }
 
-function authHeaders(): Record<string, string> {
-  const token = getToken()
+function authHeaders(token: string | null): Record<string, string> {
   return token === null ? {} : { Authorization: `Session ${token}` }
 }
 
@@ -87,15 +86,18 @@ async function request<T>(
   init: JsonRequestInit,
   authenticated: boolean = true,
 ): Promise<T> {
+  const sentWith = getToken()
   const res = await fetch(endpoint(path), {
     ...init,
-    headers: { ...(authenticated ? authHeaders() : {}), ...init.headers },
+    headers: { ...(authenticated ? authHeaders(sentWith) : {}), ...init.headers },
   })
 
   const body = await readBody(res)
 
   if (!res.ok) {
-    if (authenticated && res.status === 401) clearToken()
+    // Only the token it was sent with: a late 401 from the last session says
+    // nothing about the one signed in since.
+    if (authenticated && res.status === 401 && getToken() === sentWith) clearToken()
     throw new ApiError(res.status, body?.error ?? `Request failed with ${res.status}`)
   }
   if (body === null) {

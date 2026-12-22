@@ -110,6 +110,21 @@ describe('TripTrendChart', () => {
     expect(rects[1]).not.toContain('data-partial')
     expect(rects[1]).not.toContain('fill="none"')
     expect(html).toContain('Hollow bars cover part of the trip.')
+    // Totals over different days are never read out as a change.
+    expect(html).toContain('Trip rain now 0.20 inches.')
+  })
+
+  it('reads out the first total beside the newest when both covered the same days', () => {
+    const rain_span = { first: '2026-10-08', last: '2026-10-10', days: 3 }
+    const html = renderToStaticMarkup(
+      <TripTrendChart
+        points={[
+          { ...point('2026-10-01T12:00:00Z', 2.54, 15), rain_span },
+          { ...point('2026-10-02T12:00:00Z', 5.08, 15), rain_span },
+        ]}
+      />,
+    )
+    expect(html).toContain('Trip rain 0.10 inches, now 0.20.')
   })
 })
 

@@ -1,6 +1,7 @@
 import { and, eq, gte, inArray, lt, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { locations, radarRainHours } from '../../db/schema.js'
+import { batchReads } from '../batchReads.js'
 import { describeError } from '../http.js'
 import { logger } from '../logger.js'
 import { fetchQpeHour, inMrmsGrid, publishedQpeHours } from '../weather/mrmsQpe.js'
@@ -143,6 +144,19 @@ export async function collectRadarRain(now: Date = new Date()): Promise<RadarCol
   return result
 }
 
+const storedRadarHours = batchReads(async (cellKeys, at) => {
+  const rows = await db
+    .select({ cell_key: radarRainHours.cell_key, valid_at: radarRainHours.valid_at, precip_mm: radarRainHours.precip_mm })
+    .from(radarRainHours)
+    .where(and(inArray(radarRainHours.cell_key, cellKeys), gte(radarRainHours.valid_at, new Date(at))))
+  const byCell = new Map<string, Map<number, number | null>>()
+  for (const r of rows) {
+    const cell = byCell.get(r.cell_key) ?? new Map<number, number | null>()
+    byCell.set(r.cell_key, cell.set(r.valid_at.getTime(), r.precip_mm))
+  }
+  return byCell
+})
+
 /**
  * The stored radar rain at a place, keyed by the hour's end in epoch ms, or
  * **null when the place is outside the grid or the read failed**. Either way
@@ -152,16 +166,8 @@ export async function collectRadarRain(now: Date = new Date()): Promise<RadarCol
 export async function loadRadarRain(p: LatLon, now: Date = new Date()): Promise<ReadonlyMap<number, number | null> | null> {
   if (!Number.isFinite(p.lat) || !Number.isFinite(p.lon) || !inMrmsGrid(p)) return null
   try {
-    const rows = await db
-      .select({ valid_at: radarRainHours.valid_at, precip_mm: radarRainHours.precip_mm })
-      .from(radarRainHours)
-      .where(
-        and(
-          eq(radarRainHours.cell_key, radarKeyFor(p)),
-          gte(radarRainHours.valid_at, new Date(now.getTime() - RADAR_RETENTION_MS)),
-        ),
-      )
-    return new Map(rows.map((r) => [r.valid_at.getTime(), r.precip_mm]))
+    // A cell with no rows is an empty map, not null: the read worked and nothing is stored.
+    return (await storedRadarHours(radarKeyFor(p), now.getTime() - RADAR_RETENTION_MS)) ?? new Map()
   } catch (err) {
     logger.warn({ err: describeError(err) }, '[radarRain] read failed; models only')
     return null

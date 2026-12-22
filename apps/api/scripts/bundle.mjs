@@ -18,10 +18,32 @@
 // **A failure here never fails the deploy.** It removes any stale bundle and
 // exits 0, and `api/index.ts` then serves the unbundled source and logs that it
 // did: slower cold starts, never a blocked deploy or a bundle from older code.
-import { rmSync } from 'node:fs'
+import { readFileSync, rmSync } from 'node:fs'
 import process from 'node:process'
 
 const OUT = 'bundle/app.mjs'
+
+/**
+ * Packs each generated table (`export const x = once((): T => [ …rows… ])`,
+ * one JSON row a line) as one JSON string, parsed on first use. The source
+ * keeps typed rows that diff line by line; the bundle keeps ~2 MB of literals
+ * out of what the engine parses on every cold start (audit PERF-02, measured
+ * locally 2026-12-22: start-up CPU about 310 ms before, 220 ms after). A file
+ * it cannot read is bundled as it stands, and `npm run check:cold-start` fails.
+ */
+const packTables = {
+  name: 'pack-tables',
+  setup(build) {
+    build.onLoad({ filter: /(climbingAreas[A-Z][a-z]|guidebookMn|asosStations|cocorahsStations)\.ts$/ }, ({ path }) => {
+      const source = readFileSync(path, 'utf8').replaceAll('\r\n', '\n')
+      const contents = source.replace(/ = once\(\(\): [^\n]+ => \[\n([\s\S]*),\n\]\)\n$/, (_, rows) => {
+        const json = JSON.stringify(JSON.parse(`[${rows}]`))
+        return ` = once(() => JSON.parse(${JSON.stringify(json)}))\n`
+      })
+      return { contents, loader: 'ts' }
+    })
+  },
+}
 
 try {
   const { build } = await import('esbuild')
@@ -36,6 +58,7 @@ try {
     // our functions. A source map would be parsed on every cold start.
     minify: false,
     external: ['ws'],
+    plugins: [packTables],
     banner: {
       js: "import { createRequire as __wt6CreateRequire } from 'node:module'; const require = __wt6CreateRequire(import.meta.url);",
     },

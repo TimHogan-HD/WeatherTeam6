@@ -92,6 +92,9 @@ const JOIN_USERNAME = `zz-ui-join-${STAMP}`
 /** A test user this old is from a run that stopped before its cleanup. */
 const STALE_HOURS = 2
 
+/** Past `SAME_GESTURE_MS` (`apps/miniapp/src/lib/secondTap.ts`), so the next tap counts as a second one. */
+const SAME_GESTURE_WAIT_MS = 800
+
 /** Taylors Falls: a known crag (locked rock type) with guidebook coverage, so every tab renders. */
 const CRAG = { name: `ZZ UI check — Taylors Falls ${STAMP}`, lat: 45.3955, lon: -92.6616 }
 
@@ -1967,7 +1970,12 @@ async function run(): Promise<void> {
           renamed,
         `at ${page.url()} with ${JSON.stringify(edited.payload.data)}`,
       )
-      await page.getByRole('button', { name: 'Delete trip' }).click()
+      // A double tap is one gesture: it arms the button and deletes nothing.
+      await page.getByRole('button', { name: 'Delete trip' }).dblclick()
+      const tripArmed = await page.getByRole('button', { name: 'Tap again to delete' }).isVisible()
+      await page.waitForTimeout(SAME_GESTURE_WAIT_MS)
+      const kept = await api<null>('GET', `/trips/${oneCragTripId}`, token)
+      check('a double tap on Delete trip only asks for a second tap', tripArmed && kept.status === 200, `armed ${tripArmed}; the trip answered ${kept.status}`)
       await page.getByRole('button', { name: 'Tap again to delete' }).click()
       await page.waitForURL((u) => u.pathname === '/trips', { timeout: 15_000 }).catch(() => undefined)
       const gone = await api<null>('GET', `/trips/${oneCragTripId}`, token)
@@ -1983,9 +1991,53 @@ async function run(): Promise<void> {
       if (del.status === 200) tripIds.splice(tripIds.indexOf(id), 1)
     }
     if (secondLocationId !== null) {
-      const del = await api<null>('DELETE', `/locations/${secondLocationId}`, token)
-      check('the second crag, with its trip records, deletes cleanly', del.status === 200, `got ${del.status}`)
-      if (del.status === 200) secondLocationId = null
+      // Removed through the screen. A double tap only arms it, a change of tab
+      // or a few seconds disarm it, and a delete that answers after the reader
+      // has switched crags leaves them on the crag they switched to.
+      const removedId = secondLocationId
+      const deletes: string[] = []
+      const onDelete = (r: { method(): string; url(): string }) => {
+        if (r.method() === 'DELETE') deletes.push(r.url())
+      }
+      page.on('request', onDelete)
+      await page.goto(`${WEB}/location/${removedId}?tab=daily`)
+      const removeButton = page.getByRole('button', { name: 'Remove location' })
+      const armedButton = page.getByRole('button', { name: 'Tap again to remove' })
+      await removeButton.waitFor({ timeout: 30_000 })
+      await removeButton.dblclick()
+      const cragArmed = await armedButton.isVisible()
+      await page.waitForTimeout(SAME_GESTURE_WAIT_MS)
+      check('a double tap on Remove location only asks for a second tap', cragArmed && deletes.length === 0, `armed ${cragArmed}; ${deletes.length} deletes sent`)
+      await screen('crag-remove-armed', 5)
+      await removeButton.waitFor({ timeout: 10_000 }).catch(() => undefined)
+      check('left alone, it stops asking', (await removeButton.count()) === 1 && (await armedButton.count()) === 0)
+      await removeButton.click()
+      await armedButton.waitFor({ timeout: 5_000 })
+      await page.getByRole('tab', { name: 'Hourly' }).click()
+      await removeButton.waitFor({ timeout: 2_000 }).catch(() => undefined)
+      check('a change of tab disarms it', (await removeButton.count()) === 1)
+
+      let release: () => void = () => undefined
+      const held = new Promise<void>((r) => (release = r))
+      const removal = `${API}/api/v1/locations/${removedId}`
+      await page.route(removal, async (route) => {
+        if (route.request().method() === 'DELETE') await held
+        await route.continue()
+      })
+      await removeButton.click()
+      await page.waitForTimeout(SAME_GESTURE_WAIT_MS)
+      const answered = page.waitForResponse((r) => r.url() === removal && r.request().method() === 'DELETE', { timeout: 30_000 }).catch(() => null)
+      await armedButton.click()
+      await page.getByRole('group', { name: 'Saved places' }).getByRole('button', { name: CRAG.name }).click()
+      await page.waitForURL((u) => u.pathname === `/location/${locationId}`, { timeout: 10_000 }).catch(() => undefined)
+      release()
+      const status = (await answered)?.status() ?? null
+      check('the second crag, with its trip records, deletes cleanly', status === 200, `got ${status}`)
+      if (status === 200) secondLocationId = null
+      await page.waitForTimeout(1_000)
+      check('and leaves the reader on the crag they switched to meanwhile', new URL(page.url()).pathname === `/location/${locationId}`, page.url())
+      await page.unroute(removal)
+      page.off('request', onDelete)
     }
 
     // 3b. The location editor (scoring Phase 4b). The crag is a known crag, so
@@ -2066,6 +2118,40 @@ async function run(): Promise<void> {
     check('with no weather preview on it', noPreview)
     await screen('add-location-crag', 5)
     await page.getByRole('button', { name: 'Back', exact: true }).click()
+
+    // 4b′. A lookup that answers after another place was named must not replace it:
+    // Save would store the fix's coordinates under a place the reader never chose.
+    let releaseName: () => void = () => undefined
+    const nameHeld = new Promise<void>((r) => (releaseName = r))
+    const reverseUrl = /\/geocode\/reverse/
+    await page.route(reverseUrl, async (route) => {
+      await nameHeld
+      await route.continue()
+    })
+    const finding = page.getByText('Finding the place…')
+    await page.getByRole('button', { name: 'Use my current location' }).click()
+    await finding.waitFor({ timeout: 20_000 })
+    // One letter: enough to start a search, too short to ask upstream for one.
+    await page.getByLabel('Search for a place').fill('T')
+    await finding.waitFor({ state: 'detached', timeout: 5_000 }).catch(() => undefined)
+    check('typing a search drops a location still being named', (await finding.count()) === 0)
+    await page.getByLabel('Search for a place').fill('')
+    await page.getByRole('button', { name: 'Enter coordinates instead' }).click()
+    await page.getByLabel('Name').fill('Picked by hand')
+    await page.getByLabel('Latitude').fill('45.1')
+    await page.getByLabel('Longitude').fill('-93.1')
+    await page.getByRole('button', { name: 'Use my current location' }).click()
+    await finding.waitFor({ timeout: 20_000 })
+    await page.getByRole('button', { name: 'Next' }).click()
+    const named = page.waitForResponse(reverseUrl, { timeout: 20_000 }).catch(() => null)
+    releaseName()
+    const lateStatus = (await named)?.status() ?? null
+    await page.waitForTimeout(500)
+    const keptTitle = await page.getByRole('heading', { level: 1 }).innerText()
+    check('a late answer leaves the place picked meanwhile alone', keptTitle === 'Picked by hand' && lateStatus === 200, `title "${keptTitle}"; the lookup answered ${lateStatus}`)
+    await page.unroute(reverseUrl)
+    await page.getByRole('button', { name: 'Back', exact: true }).click()
+    await page.getByRole('button', { name: 'Search by name instead' }).click()
 
     // 4c. Anywhere else, named by OpenStreetMap: a point in Edina, MN. Saving
     // lands on the new location's own screen.

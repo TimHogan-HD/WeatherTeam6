@@ -19,6 +19,8 @@ const REUSE_MS = 2 * 60_000
 
 type Frame = { validAt: Date; file: Buffer; fetchedAt: number }
 let cached: Frame | null = null
+/** The download under way, so a second request on this instance waits for it instead of fetching the file again. */
+let pending: Promise<Frame | null> | null = null
 /**
  * Points already read from the cached frame. A crag's screen asks for its rate
  * three times (the pill, `/conditions` and `/hourly`, whose hour covering now
@@ -72,6 +74,14 @@ async function newestKey(now: Date): Promise<string | null> {
 
 async function latestFrame(now: Date): Promise<Frame | null> {
   if (cached !== null && now.getTime() - cached.fetchedAt < REUSE_MS) return cached
+  // Cleared however it ends, so a failure is asked again rather than remembered.
+  pending ??= fetchLatestFrame(now).finally(() => {
+    pending = null
+  })
+  return pending
+}
+
+async function fetchLatestFrame(now: Date): Promise<Frame | null> {
   const key = await newestKey(now)
   const validAt = key === null ? null : validTimeOfKey(key)
   if (key === null || validAt === null) return null
@@ -132,6 +142,7 @@ export async function fetchRainRates(points: readonly LatLon[], now: Date = new 
 /** Tests only. */
 export function clearRainRateCache(): void {
   cached = null
+  pending = null
   readPoints = null
 }
 

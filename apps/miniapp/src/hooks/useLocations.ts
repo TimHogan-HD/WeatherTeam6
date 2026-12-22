@@ -1,8 +1,9 @@
-import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient, type UseQueryResult } from '@tanstack/react-query'
 import { apiDelete, apiGet, apiPatch, apiPost } from '../lib/api.js'
 import type { CreateLocationInput, Location, UpdateLocationInput } from '@weatherteam6/types'
 import { getToken } from '../lib/authToken.js'
 import { rememberLocations, rememberedLocations } from '../lib/rememberedLocations.js'
+import { invalidateTrips } from './useTrips.js'
 
 export const locationKeys = {
   all: ['locations'] as const,
@@ -88,6 +89,17 @@ export function useUpdateLocation(id: string) {
 }
 
 /**
+ * What the cache still holds about a crag just removed. The API takes it out of
+ * every trip too (`deleteLocationCascade`), so the trips are asked for again:
+ * a cached one listed a crag that no longer exists for up to half an hour.
+ */
+export function forgetLocation(queryClient: QueryClient, id: string): void {
+  queryClient.removeQueries({ queryKey: locationKeys.one(id) })
+  void queryClient.invalidateQueries({ queryKey: locationKeys.all })
+  void invalidateTrips(queryClient)
+}
+
+/**
  * Unsave. A save flow without this is a trap — one mistyped search result would
  * be permanent.
  */
@@ -95,9 +107,6 @@ export function useDeleteLocation() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => apiDelete(`/locations/${id}`),
-    onSuccess: (_data, id) => {
-      queryClient.removeQueries({ queryKey: locationKeys.one(id) })
-      void queryClient.invalidateQueries({ queryKey: locationKeys.all })
-    },
+    onSuccess: (_data, id) => forgetLocation(queryClient, id),
   })
 }

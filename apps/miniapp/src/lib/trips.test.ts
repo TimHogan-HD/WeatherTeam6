@@ -12,6 +12,7 @@ import {
   outlookState,
   planAgainDraft,
   rainChangeChip,
+  rainCompared,
   splitTrips,
   tripDates,
   tripDayTiles,
@@ -161,21 +162,58 @@ describe('trendMarks', () => {
   })
 })
 
+/** A point over the trip days `first` to `last` of October. */
+function over(recorded_at: string, first: number, last: number, extra: Partial<TripTrendPoint> = {}): TripTrendPoint {
+  const iso = (d: number) => `2026-10-${String(d).padStart(2, '0')}`
+  const span = { first: iso(first), last: iso(last), days: last - first + 1 }
+  return point(recorded_at, { days_covered: span.days, rain_span: span, high_span: span, ...extra })
+}
+
 describe('change chips', () => {
   it('compare the newest point with the oldest that covered the same days', () => {
     const points = [
-      point('2026-09-30T12:00:00Z', { days_covered: 2, mean_mm: 1, high_c_max: 10 }),
-      point('2026-10-01T12:00:00Z', { mean_mm: 8.636, high_c_max: 14 }),
-      point('2026-10-02T12:00:00Z', { mean_mm: 4.572, high_c_max: 16.8 }),
+      over('2026-09-30T12:00:00Z', 8, 9, { mean_mm: 1, high_c_max: 10 }),
+      over('2026-10-01T12:00:00Z', 8, 10, { mean_mm: 8.636, high_c_max: 14 }),
+      over('2026-10-02T12:00:00Z', 8, 10, { mean_mm: 4.572, high_c_max: 16.8 }),
     ]
     expect(rainChangeChip(points)).toBe('Rain: down 0.16 in')
     expect(highChangeChip(points)).toBe('High: up 5°')
   })
 
   it('withhold a change across coverage, or from one point', () => {
-    const across = [point('2026-10-01T12:00:00Z', { days_covered: 2 }), point('2026-10-02T12:00:00Z')]
+    const across = [over('2026-10-01T12:00:00Z', 8, 9), over('2026-10-02T12:00:00Z', 8, 10)]
     expect(rainChangeChip(across)).toBeNull()
-    expect(highChangeChip([point('2026-10-02T12:00:00Z')])).toBeNull()
+    expect(highChangeChip([over('2026-10-02T12:00:00Z', 8, 10)])).toBeNull()
+  })
+
+  it('never set the trip’s first day against its last (WEB-08)', () => {
+    // A dry warm first day and a wet cold last one, each forecast never changing.
+    // Entering the forecast range and ending both cover one day of three.
+    const points = [
+      over('2026-09-23T12:00:00Z', 8, 8, { mean_mm: 0, high_c_max: 20 }),
+      over('2026-09-24T12:00:00Z', 8, 9, { mean_mm: 0, high_c_max: 20 }),
+      over('2026-09-25T12:00:00Z', 8, 10, { mean_mm: 20, high_c_max: 20 }),
+      over('2026-10-09T12:00:00Z', 9, 10, { mean_mm: 20, high_c_max: 15 }),
+      over('2026-10-10T12:00:00Z', 10, 10, { mean_mm: 20, high_c_max: 5 }),
+    ]
+    expect(rainChangeChip(points)).toBeNull()
+    expect(highChangeChip(points)).toBeNull()
+    expect(rainCompared(points)).toBeNull()
+  })
+
+  it('are withheld when the API does not say which days a point covered', () => {
+    const unknown = [point('2026-10-01T12:00:00Z'), point('2026-10-02T12:00:00Z', { mean_mm: 9, high_c_max: 20 })]
+    expect(rainChangeChip(unknown)).toBeNull()
+    expect(highChangeChip(unknown)).toBeNull()
+  })
+
+  it('compare each figure over its own days', () => {
+    const points = [
+      over('2026-10-01T12:00:00Z', 8, 10, { high_c_max: 14 }),
+      over('2026-10-02T12:00:00Z', 8, 10, { rain_span: null, high_c_max: 14 }),
+    ]
+    expect(rainChangeChip(points)).toBeNull()
+    expect(highChangeChip(points)).toBe('High: no change')
   })
 })
 
