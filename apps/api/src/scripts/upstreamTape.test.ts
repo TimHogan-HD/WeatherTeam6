@@ -95,6 +95,39 @@ describe('tapeKey', () => {
   })
 })
 
+describe('a click that settles beside a cell edge', () => {
+  const elevation = (lat: string, lon = '-92.6616') => `https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`
+  const reverse = (lat: string) => `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=-92.6616&format=jsonv2`
+  const tape: Tape = {
+    recordedOn: '2026-10-26',
+    entries: [
+      { key: elevation('45.40', '-92.66'), status: 200, contentType: null, body: 'south' },
+      { key: elevation('45.41', '-92.66'), status: 200, contentType: null, body: 'crag' },
+      { key: reverse('45.41'), status: 200, contentType: null, body: 'place' },
+    ],
+  }
+  const play = async (url: string) => {
+    const misses = new Set<string>()
+    const res = await replayingFetch(fetch, tape, '2026-10-26', misses)(url)
+    return { body: await res.text(), status: res.status, misses: misses.size }
+  }
+
+  it('finds the same recording from either side of the edge', async () => {
+    // The two sides round to 45.41 and 45.42; only 45.41 is on the tape.
+    expect(await play(elevation('45.41499'))).toEqual({ body: 'crag', status: 200, misses: 0 })
+    expect(await play(elevation('45.41506'))).toEqual({ body: 'crag', status: 200, misses: 0 })
+    expect(await play(reverse('45.41506').replace('-92.6616', '-92.66506'))).toMatchObject({ body: 'place', misses: 0 })
+  })
+
+  it('still misses a place the tape does not hold, and another call at the same place', async () => {
+    expect(await play(elevation('45.4350'))).toMatchObject({ status: 404, misses: 1 })
+    expect(await play(elevation('45.41506', '-92.70'))).toMatchObject({ status: 404, misses: 1 })
+    expect(await play(`${reverse('45.41506')}&zoom=5`)).toMatchObject({ status: 404, misses: 1 })
+    // A forecast is asked for an exact point, so a near one is not its answer.
+    expect(await play('https://api.open-meteo.com/v1/forecast?latitude=45.41&longitude=-92.66')).toMatchObject({ status: 404, misses: 1 })
+  })
+})
+
 describe('shiftBody', () => {
   const recorded = '2026-10-21'
 

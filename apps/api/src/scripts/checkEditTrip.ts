@@ -2,7 +2,7 @@
  * Acceptance check for `PATCH /trips/:tripId`.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:edit-trip
  *
  * Why a script: the edit is one transaction across `trips`, `trip_locations`
@@ -19,6 +19,7 @@
  * `checkDeleteTrip.ts`.
  */
 
+import { requireCheckDatabase } from './checkDatabase.js'
 import type { ApiResponse, Location, Trip } from '@weatherteam6/types'
 
 const PORT = 3097
@@ -73,10 +74,7 @@ async function call<T>(
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error('\nMissing DATABASE_URL — the Neon pooled connection string.\n')
-    process.exit(2)
-  }
+  await requireCheckDatabase()
   process.env['API_SHARED_SECRET'] = SECRET
   process.env['AUTH_TOKEN_SECRET'] = TOKEN_SECRET
   process.env['LOG_LEVEL'] ??= 'warn'

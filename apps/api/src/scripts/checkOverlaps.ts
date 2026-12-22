@@ -2,7 +2,7 @@
  * Acceptance check for writes that meet on one trip or one crag.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:overlaps
  *
  * Why a script: every rule here is a row lock, which only Postgres can show.
@@ -25,6 +25,7 @@
  */
 
 import type { ApiResponse, TripTrend } from '@weatherteam6/types'
+import { requireCheckDatabase } from './checkDatabase.js'
 
 const PORT = 3092
 const BASE = `http://127.0.0.1:${PORT}/api/v1`
@@ -52,10 +53,8 @@ function check(label: string, ok: boolean, detail = ''): void {
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error('\nMissing DATABASE_URL — the Neon pooled connection string.\n')
-    process.exit(2)
-  }
+  await requireCheckDatabase()
+
   process.env['API_SHARED_SECRET'] = 'local-acceptance-check'
   process.env['AUTH_TOKEN_SECRET'] = TOKEN_SECRET
   process.env['LOG_LEVEL'] ??= 'warn'

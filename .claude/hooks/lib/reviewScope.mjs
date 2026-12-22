@@ -17,20 +17,25 @@ export const FULL = { mode: 'full', model: 'claude-opus-5-6', maxTurns: 40 }
 export const INCREMENTAL = { mode: 'incremental', model: 'claude-sonnet-5-6', maxTurns: 20 }
 /**
  * A full review that does not need Opus (2026-11-10): a Dependabot bump, or a
- * diff that changes no code — only Markdown and images. Of 40 runs measured
+ * diff that changes no code or rules — only other Markdown and images. Of 40 runs measured
  * that week, Dependabot full reviews averaged $0.30 on Opus for a lockfile and
  * a version string. Any code file in the diff, or a diff that cannot be read,
  * keeps the Opus review.
  */
 export const LIGHT = { mode: 'full', model: 'claude-sonnet-5-6', maxTurns: 20 }
 
+/**
+ * Markdown that sessions and the reviewer itself act on is not prose: a changed
+ * rule changes what every later review accepts, so it keeps the Opus review.
+ */
+const RULES = /(^|\/)(CLAUDE|AGENTS)\.md$|(^|\/)\.claude\//i
 const NO_CODE = /\.(md|png|jpe?g|gif|webp|svg)$/i
 
 /** True when the PR needs no Opus pass: a Dependabot PR, or no code in the diff. */
 export function isLightReview({ author, changedFiles }) {
   if (/^dependabot\[bot\]$/i.test(String(author ?? ''))) return true
   if (!Array.isArray(changedFiles) || changedFiles.length === 0) return false
-  return changedFiles.every((f) => NO_CODE.test(String(f)))
+  return changedFiles.every((f) => NO_CODE.test(String(f)) && !RULES.test(String(f)))
 }
 
 /**

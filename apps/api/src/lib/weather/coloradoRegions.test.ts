@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { coClimbingAreas } from './climbingAreasCo.js'
+import { repoRoot } from '../../testing/repoRoot.js'
 import { resolveRockType } from '../locations/resolveRockType.js'
 
 /**
@@ -20,7 +22,7 @@ type Regions = {
 }
 
 const MAP = JSON.parse(
-  readFileSync(new URL('../../../../../.claude/docs/colorado-regions.json', import.meta.url), 'utf8'),
+  readFileSync(join(repoRoot(), '.claude/docs/colorado-regions.json'), 'utf8'),
 ) as Regions
 
 const BY_ID = new Map(coClimbingAreas().map((a) => [a.uuid, a]))

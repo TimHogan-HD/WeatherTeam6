@@ -3,7 +3,7 @@
  * `DELETE /locations/:id`.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:feedback
  *
  * Why a script: the parser is unit-tested in `parseFeedback.test.ts`, but what
@@ -20,6 +20,7 @@
  * console rather than the logger is deliberate — the output is the result.
  */
 
+import { requireCheckDatabase } from './checkDatabase.js'
 import type { ApiResponse, Feedback, Location } from '@weatherteam6/types'
 
 const PORT = 3097
@@ -84,13 +85,7 @@ async function resolveSeededUser(db: Db): Promise<string | null> {
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error(
-      '\nMissing DATABASE_URL — the Neon pooled connection string.' +
-        '\nNeon dashboard > project > Connect. Vercel will not reveal its copy.\n',
-    )
-    process.exit(2)
-  }
+  await requireCheckDatabase()
 
   process.env['API_SHARED_SECRET'] = SECRET
   process.env['AUTH_TOKEN_SECRET'] ??= 'local-acceptance-token-secret'

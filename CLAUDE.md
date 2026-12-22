@@ -32,9 +32,10 @@ Root scripts are in `package.json`. The one you would not guess:
 npm run build --workspace=packages/types --workspace=packages/design   # must run before consuming workspaces typecheck
 ```
 
-From `apps/api`, against a real database (`DATABASE_URL` set **in the shell**, no `.env` file):
+From `apps/api`, against a database (`DATABASE_URL` set **in the shell**, no `.env` file):
 
 ```bash
+npm run db:local            # a throwaway local Postgres for the checks; prints the variables to set
 npm run db:seed             # seed the user + 3 locations
 npm run user:add            # create or reset an account (friends normally join by the owner's invite link)
 npm run check:conditions    # GET /conditions composition — the strongest check here
@@ -44,7 +45,7 @@ npm run feedback -- resolve <id>...   # mark items acted on
 npm run sensors:import -- <export.csv>   # load a Govee app export (the thermometer is Bluetooth; phone time, Central by default)
 ```
 
-The other `check:*` scripts in `apps/api/package.json` run against the real database; the script under `src/scripts/` says what each covers.
+The other `check:*` scripts in `apps/api/package.json` run against Postgres; the script under `src/scripts/` says what each covers. **Every one refuses production unless `CHECK_DATABASE=production` is set for that command** (owner, 2026-12-22, `checkDatabase.ts`): a cloud session's `DATABASE_URL` is production, and the checks write rows. Set it only when the owner asks for a check of production itself.
 
 **When a merged change answers a feedback item, resolve it** — open feedback is the to-do list the owner reads in the app.
 
@@ -83,7 +84,7 @@ Do not create a `.env` file at all — set variables in the shell for the one co
   2. When the work is finished, mark it ready (`gh pr ready <n>`) and arm auto-merge (`gh pr merge <n> --auto --squash --delete-branch`). A PR already green and mergeable cannot be armed, and an armed one can sit green without merging (#513, #520); merge either directly (squash). In the cloud every `gh pr` subcommand fails with 403 (GraphQL): use `gh api` REST there, or GitHub MCP tools where the session has them, as the session's own GitHub instructions describe.
   3. End the turn. GitHub merges when both checks pass. A red check or a conflict wakes a cloud session through its PR subscription; locally, run `npm run wait:pr` in the background before ending the turn so its exit wakes you. Either way a red check is yours to fix. A full CI log runs to thousands of lines, so when you would otherwise read one, the `ci-triage` agent reads it and returns only the root failure; a failure whose cause is already in the check's summary or a PR comment needs no agent.
   Only the PR for your own branch is yours: others belong to other sessions, and you act on one only when the user asks. If the user asks you to pause mid-change, `touch .claude/.wip` and delete it when work resumes; it expires after 12 hours.
-- **A check nothing runs is not a check.** CI runs every root-level `check:*` script and the `apps/api` checks that need only Postgres; a new such check goes on that list in `ci.yml`. `npm run check:hooks` fails if `.claude/settings.json` registers a hook no scenario exercises. `main` requires both `ci` and `review`, set only by GitHub Actions and enforced for admins too, so fix the red check rather than routing around it. `review` fails on the reviewer's blocking findings; clear one by fixing it, or by replying on its inline comment with why it is not a defect and re-running the job. Advisory findings do not block: fix the ones that are right in the same PR, or reply why not. A PR that edits `claude-review.yml` passes `review` unreviewed, so keep such a PR to the workflow alone.
+- **A check nothing runs is not a check.** CI runs every root-level `check:*` script and the `apps/api` checks that need only Postgres; a new one in `apps/api/package.json` joins by itself, and is left out only by name, with a reason, in `.github/scripts/database-checks.mjs`. `npm run check:hooks` fails if `.claude/settings.json` registers a hook no scenario exercises. `main` requires both `ci` and `review`, set only by GitHub Actions and enforced for admins too, so fix the red check rather than routing around it. `review` fails on the reviewer's blocking findings; clear one by fixing it, or by replying on its inline comment with why it is not a defect and re-running the job. Advisory findings do not block: fix the ones that are right in the same PR, or reply why not. A PR that edits `claude-review.yml` passes `review` unreviewed, so keep such a PR to the workflow alone.
 
 ## Reference Docs
 
@@ -121,15 +122,16 @@ Run `/review-checklist` once, before opening a PR. The CI `review` reads the dif
 
 - Exercise the real path before calling something complete: an endpoint that calls an external API is run and its response read; one that touches the database is run against the database.
 - `npm run test` cannot cover database behaviour — Vitest mocks `fetch` and never connects. A flow that can only fail against real Postgres gets a `check:*` script under `apps/api/src/scripts/`; `check:add-location` is the worked example.
-- Run the API locally against the real database when you need to (no `.env`):
-  ```powershell
+- Run a check against a local database (no `.env`). `db:local` needs Postgres's own programs, which the cloud container has, and stays in the foreground, so run it in the background:
+  ```bash
   cd apps/api
-  $env:DATABASE_URL = "<Neon pooled connection string>"   # keep the quotes: the string contains &
+  npm run db:local            # deleted when it stops; prints the next line
+  export DATABASE_URL="postgres://postgres:local-only@127.0.0.1:5499/postgres" CHECK_UI_WS_PROXY=localhost:5488
   npm run check:add-location
   ```
   `DEFAULT_USER_ID` is optional; the seeded user is `00000000-0000-0000-0000-000000000001`.
 - `npm run check:ui` (from `apps/api`) is the UI harness: every screen in Chromium at the owner's 480×1000, failing on page errors, console errors, API responses ≥ 400 and sideways scroll. It does not judge how a screen looks, so open the screenshots it prints. For interaction it does not cover, extend the script; its header covers the flags and the replay tape.
-- **`check:ui` runs replayed on every PR that touches the app, inside `ci`** (owner, 2026-12-15, reversing 2026-10-26's "not on PRs"), and `ui.yml` replays it nightly, opening an issue on failure. Replay answers every upstream call from `apps/api/src/scripts/fixtures/check-ui-tape.json.gz` (MRMS radar aside), so a red run is our code, never Open-Meteo's: the nightly ran live until then and was red 28 nights in 47, two in five of them upstream. **A UI change updates the check's steps in the same PR.** A change that asks upstream something new fails "every upstream call was on the tape": re-record (empty database, `--record`; `checkUi.ts`'s header) and commit the tape. Locally it needs Postgres behind Neon's wsproxy, as `ci.yml` sets up; foreground (timeout 600000, ~4 minutes replayed, ~10 live). A failure is yours until shown otherwise. `-- --sweep` removes test users left by stopped runs; do it without asking.
+- **`check:ui` runs replayed on every PR that touches the app, inside `ci`** (owner, 2026-12-15, reversing 2026-10-26's "not on PRs"), and `ui.yml` replays it nightly, opening an issue on failure. Replay answers every upstream call from `apps/api/src/scripts/fixtures/check-ui-tape.json.gz` (MRMS radar aside) and every outside request the browser makes (fonts, map tiles) from `browserTape.ts`, so a red run is our code, never Open-Meteo's: the nightly ran live until then and was red 28 nights in 47, two in five of them upstream. **A UI change updates the check's steps in the same PR.** A change that asks upstream something new fails "every upstream call was on the tape": re-record (empty database, `--record`; `checkUi.ts`'s header) and commit the tape. Locally it runs on `db:local`; foreground (timeout 600000, ~4 minutes replayed, ~10 live). A failure is yours until shown otherwise. `-- --sweep` removes test users left by stopped runs; do it without asking on a local database. Any left in production (from runs before the guard) wait for the owner to ask, as § Commands says.
 - `npm run test:mutation --workspace=apps/api` takes ~64 minutes on CI (2026-10-21) and runs weekly there; the owner will stop a local run. Run it on demand only when a survivor would change a decision.
 - State plainly what was and was not verified.
 

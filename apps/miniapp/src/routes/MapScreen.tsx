@@ -246,7 +246,7 @@ export function MapScreen() {
     (fix: Fix) => {
       if (map === null) return
       const draw = () => {
-        map.getSource<GeoJSONSource>(POSITION_SOURCE)?.setData(positionFeatures(fix.lon, fix.lat, fix.accuracy_m))
+        void map.getSource<GeoJSONSource>(POSITION_SOURCE)?.setData(positionFeatures(fix.lon, fix.lat, fix.accuracy_m))
       }
       if (map.isStyleLoaded()) draw()
       else map.once('load', draw)

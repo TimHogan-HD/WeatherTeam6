@@ -2,7 +2,7 @@
  * Acceptance check for `compare:checks`, on rows it seeds.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:compare-checks
  *
  * Why a script: the arithmetic is unit-tested in `checkScores.test.ts`, but the
@@ -14,6 +14,7 @@
  * console rather than the logger is deliberate: the output is the result.
  */
 import type { FeedbackAppReadings } from '@weatherteam6/types'
+import { requireCheckDatabase } from './checkDatabase.js'
 
 const PREFIX = 'ZZ compare-checks'
 const HOUR = 3_600_000
@@ -28,10 +29,7 @@ function check(label: string, ok: boolean, detail = ''): void {
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error('\nMissing DATABASE_URL — the Neon pooled connection string (Neon dashboard > project > Connect).\n')
-    process.exit(2)
-  }
+  await requireCheckDatabase()
   const { inArray, sql } = await import('drizzle-orm')
   const { db, pool } = await import('../db/index.js')
   const { feedback, users } = await import('../db/schema.js')
