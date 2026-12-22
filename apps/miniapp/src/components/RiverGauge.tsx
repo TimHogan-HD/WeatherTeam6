@@ -1,5 +1,5 @@
 import { colors, colorsV2, spacing } from '@weatherteam6/design/tokens'
-import { riverState, type RiverGaugeReading } from '@weatherteam6/types'
+import { riverState, type RiverGaugeReading, type UtcOffset } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
 import { alertSurface, sectionV2, stack } from '../theme/styles.js'
 import { overviewLine, overviewShows } from '../lib/riverGauge.js'
@@ -17,7 +17,7 @@ export function RiverOverviewLines({
 }: {
   readings: readonly RiverGaugeReading[]
   nowMs: number
-  utcOffsetSeconds: number | null
+  utcOffsetSeconds: UtcOffset | null
 }) {
   const shown = readings.filter((r) => overviewShows(riverState(r, nowMs)))
   if (shown.length === 0) return null

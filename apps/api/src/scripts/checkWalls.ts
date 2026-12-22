@@ -89,7 +89,7 @@ async function run(): Promise<void> {
     process.exitCode = 1
     return
   }
-  const ensemble = ens ?? { hours: [], utc_offset_seconds: 0, fetched_at: null, checked_at: null }
+  const ensemble = ens ?? { hours: [], utc_offset_seconds: 0, time_zone: null, fetched_at: null, checked_at: null }
   const now = new Date()
   const build = (knownCrag: string | null) => {
     const scoring = scoringLocationFor({ ...loc, known_crag: knownCrag })

@@ -253,6 +253,30 @@ describe('fetchEnsembleRun — daily figures', () => {
     expect(calledUrl).toContain('shortwave_radiation')
   })
 
+  it('sums a day past a clock change over that day\'s own hours', async () => {
+    const time = Array.from({ length: 48 }, (_, i) => new Date(Date.parse('2027-03-13T00:00Z') + i * 3_600_000).toISOString().slice(0, 16))
+    // 23:00 on Friday's clock is midnight on 15 March, a day this answer does not hold.
+    const rain = time.map((t) => (t === '2027-03-14T22:00' ? 2 : t === '2027-03-14T23:00' ? 7 : 0))
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        utc_offset_seconds: -6 * 3600,
+        timezone: 'America/Chicago',
+        hourly: { time, precipitation_ncep_gefs_seamless: rain },
+      }),
+    } as Response)
+
+    const { daily, hours } = await fetchEnsembleRun(ZERO_LOC)
+    expect(daily.time_zone).toBe('America/Chicago')
+    expect(daily.days.map((d) => [d.date, d.precip_mm_p50])).toEqual([
+      ['2027-03-13', 0],
+      ['2027-03-14', 2],
+    ])
+    // The hours keep the stamps as sent: that is what turns them into instants.
+    expect(hours[hours.length - 1]?.valid_at_local).toBe('2027-03-14T23:00')
+  })
+
   it('returns parsed OpenMeteoResult on success', async () => {
     const mockHourly = buildSyntheticHourly(3, '2025-06-01')
     fetchMock.mockResolvedValueOnce({

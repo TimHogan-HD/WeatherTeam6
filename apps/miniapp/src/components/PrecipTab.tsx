@@ -17,6 +17,8 @@ import {
   type RockType,
   type SoilReading,
   type Visit,
+  type UtcOffset,
+  wallDateAt,
 } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
 import { row, stack } from '../theme/styles.js'
@@ -30,6 +32,9 @@ import {
   rockByStamp,
   type PrecipEvent,
   fallingAtEnd,
+  wallStamp,
+  wallHours,
+  recentClock,
 } from '../lib/precipHistory.js'
 import { dryAgain, drynessNow, type DryAgain } from '../lib/rockReadings.js'
 import { hoursAhead } from '../lib/next48.js'
@@ -87,10 +92,10 @@ export type PrecipTabProps = {
    * Absent for a city, and until `/hourly` answers — the tab then shows the
    * rain alone, never a row of "no reading".
    */
-  rock?: { readings: HourlyReadings | undefined; utcOffsetSeconds: number }
+  rock?: { readings: HourlyReadings | undefined; utcOffsetSeconds: UtcOffset }
   /** `/hourly`'s hours, for the next 48 hours and each day. Empty while it loads. */
   hours: readonly HourlySample[]
-  utcOffsetSeconds: number | null
+  utcOffsetSeconds: UtcOffset | null
   /**
    * The rain gauges near the place (#479): observed rain beside the models'.
    * Absent, or answered with no gauge in reach, draws no card.
@@ -161,7 +166,9 @@ export function PrecipTab({
   if (recent.data === undefined) return null
 
   const data = recent.data
-  const days = precipDays(data.hours)
+  // On the crag's own clock, for everything that names a day or an hour.
+  const shownHours = wallHours(data)
+  const days = precipDays(shownHours)
   if (days.length === 0) {
     // The call answered with no hours — a gap in the record, not a dry week.
     return <p style={typeV2.body}>No precipitation history for this location yet.</p>
@@ -169,9 +176,9 @@ export function PrecipTab({
 
   const source = recentPrecipSource(data.models, data.rain_radar)
   const summary = precipSummary(data, now)
-  const grid = hourGrid(days, data.hours)
-  const offset = Number.isFinite(data.utc_offset_seconds) ? data.utc_offset_seconds : 0
-  const today = new Date(now + offset * 1000).toISOString().slice(0, 10)
+  const offset = recentClock(data)
+  const grid = hourGrid(days, shownHours, offset)
+  const today = wallDateAt(now, offset) ?? ''
   // The Gauges card (#589): a Rain tab while gauges may be in reach, a River tab
   // at a crag with a river gauge; no card when neither.
   const rainShown = gauges !== undefined && (gauges.data === undefined || hasGauges(gauges.data))
@@ -181,8 +188,9 @@ export function PrecipTab({
   const shownKinds = [rainShown, riverShown, groundShown].filter(Boolean).length
   /** `today 1pm`, `Mon 1pm`. */
   const when = (validAtLocal: string) => {
-    const label = dayLabel(validAtLocal, today)
-    return `${label === 'Today' ? 'today' : label} ${clockOf(validAtLocal)}`
+    const at = wallStamp(validAtLocal, data)
+    const label = dayLabel(at, today)
+    return `${label === 'Today' ? 'today' : label} ${clockOf(at)}`
   }
 
   const { lastWet, hoursSinceWet, lastWetEvent, lastReal, hoursSinceReal, lastRealEvent } = summary
@@ -214,9 +222,9 @@ export function PrecipTab({
       ? `Radar saw ${formatPrecipIn(overrule.addedMm)} more than the models.`
       : null,
   ].filter((s): s is string => s !== null)
-  const todayHours = data.hours.filter((h) => h.valid_at_local.slice(0, 10) === today)
+  const todayHours = shownHours.filter((h) => h.valid_at_local.slice(0, 10) === today)
   const todayWet = todayHours.filter((h) => h.precip_mm > 0).length
-  const rockMap = rock === undefined ? null : rockByStamp(rock.readings, rock.utcOffsetSeconds)
+  const rockMap = rock === undefined ? null : rockByStamp(rock.readings, data.utc_offset_seconds)
   // Said once for the tab, as every surface does, when any rock state shown
   // could have read differently with the wall's aspect recorded.
   const aspectNote =
@@ -324,7 +332,7 @@ export function PrecipTab({
                     {...(riverShown && river !== undefined ? { river } : {})}
                     {...(visits === undefined ? {} : { visits })}
                     {...(groundShown && soil !== undefined ? { soil } : {})}
-                    models={modelDays(data.hours)}
+                    models={modelDays(shownHours, offset)}
                     today={today}
                     utcOffsetSeconds={offset}
                     nowMs={now}
@@ -357,10 +365,10 @@ export function PrecipTab({
 }
 
 /** When the rock is dry again, as a tile. A gap is a dash, never `Now`. */
-function dryAgainTile(again: DryAgain | null, utcOffsetSeconds: number, today: string): Stat {
+function dryAgainTile(again: DryAgain | null, utcOffsetSeconds: UtcOffset, today: string): Stat {
   if (again === null) return { label: 'Dry again', value: EM_DASH, note: 'no rock reading' }
   if (again.kind === 'now') return { label: 'Dry again', value: 'Now', note: 'rock is dry', color: colorsV2.goodInk }
-  const localDate = (ms: number) => new Date(ms + utcOffsetSeconds * 1000).toISOString().slice(0, 10)
+  const localDate = (ms: number) => wallDateAt(ms, utcOffsetSeconds) ?? ''
   if (again.kind === 'not-in-forecast') {
     return { label: 'Dry again', value: 'Not yet', note: `not by ${dayLabel(localDate(again.throughMs), today)}` }
   }

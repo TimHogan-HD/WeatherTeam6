@@ -7,6 +7,7 @@ import {
   selectModelByCoverage,
   windowDates,
 } from './hourlySeries.js'
+import { placeClock, placeClockOf, wallHourAt } from '@weatherteam6/types'
 import type { DeterministicRuns, EnsembleRunHour, EnsembleRuns, ModelRun, RunHour } from './latestRuns.js'
 
 /**
@@ -70,11 +71,11 @@ function model(name: string, hours: RunHour[], shared: boolean | null = false): 
 }
 
 function runs(models: ModelRun[], fetchedAt: Date | null = new Date('2026-09-08T12:00:00Z')): DeterministicRuns {
-  return { models, unavailable_models: [], utc_offset_seconds: PDT, fetched_at: fetchedAt, checked_at: fetchedAt }
+  return { models, unavailable_models: [], utc_offset_seconds: PDT, time_zone: null, fetched_at: fetchedAt, checked_at: fetchedAt }
 }
 
 function ensRuns(hours: EnsembleRunHour[], fetchedAt: Date | null = new Date('2026-09-08T12:00:00Z')): EnsembleRuns {
-  return { hours, utc_offset_seconds: PDT, fetched_at: fetchedAt, checked_at: fetchedAt }
+  return { hours, utc_offset_seconds: PDT, time_zone: null, fetched_at: fetchedAt, checked_at: fetchedAt }
 }
 
 describe('hourHasModelData', () => {
@@ -168,6 +169,18 @@ describe('windowDates', () => {
   it('rolls over a month boundary through Date rather than string arithmetic', () => {
     const dates = windowDates(new Date('2026-09-30T18:00:00Z'), PDT, 3)
     expect(dates).toEqual(['2026-09-30', '2026-10-01', '2026-10-02'])
+  })
+
+  it('names each date once when the clocks change inside the window, late at night', () => {
+    const chicago = placeClock(-6 * 3600, 'America/Chicago')
+    // 11:30 PM CST on 13 March 2027: a 24-hour step from here lands past midnight.
+    expect(windowDates(new Date('2027-03-14T05:30:00Z'), chicago, 3)).toEqual(['2027-03-13', '2027-03-14', '2027-03-15'])
+    // 12:30 AM CDT on 1 November 2026: a 24-hour step lands on 1 November again.
+    expect(windowDates(new Date('2026-11-01T05:30:00Z'), placeClock(-5 * 3600, 'America/Chicago'), 3)).toEqual([
+      '2026-11-01',
+      '2026-11-02',
+      '2026-11-03',
+    ])
   })
 
   it('returns WINDOW_DAYS entries by default', () => {
@@ -360,7 +373,7 @@ describe('buildHourlySeries', () => {
     const series = buildHourlySeries({
       locationId: 'loc-1',
       point: LAS_VEGAS,
-      deterministic: { models: [], unavailable_models: [], utc_offset_seconds: 0, fetched_at: null, checked_at: null },
+      deterministic: { models: [], unavailable_models: [], utc_offset_seconds: 0, time_zone: null, fetched_at: null, checked_at: null },
       ensemble: ensRuns([ens({ valid_at: at, temp_c_p50: 24 })]),
       allModels: false,
       now,
@@ -456,6 +469,46 @@ describe('buildHourlySeries — rain, snow or a mix on each hour', () => {
   })
 })
 
+describe('buildHourlySeries — a clock change inside the window', () => {
+  const zoned = (offset: number, first: string, hours: number, zone: string | null, now: string) => {
+    const from = Date.parse(first)
+    const m = model('gfs_seamless', Array.from({ length: hours }, (_, i) => det({ valid_at: new Date(from + i * HOUR_MS), temp_c: 10 })))
+    return buildHourlySeries({
+      locationId: 'loc-1',
+      point: { lat: 43.4, lon: -89.7 },
+      deterministic: { ...runs([m]), utc_offset_seconds: offset, time_zone: zone },
+      ensemble: ensRuns([]),
+      allModels: false,
+      now: new Date(now),
+      scoring: null,
+    })
+  }
+  const perDay = (s: ReturnType<typeof zoned>) => {
+    const n: Record<string, number> = {}
+    for (const h of s.hours) n[h.local_date] = (n[h.local_date] ?? 0) + 1
+    return n
+  }
+
+  it('gives 14 March 2027 its 23 hours and names 8 AM on both sides of the change', () => {
+    // Asked on the 12th, so the one offset sent is CST.
+    const s = zoned(-6 * 3600, '2027-03-12T06:00:00Z', 24 * 7, 'America/Chicago', '2027-03-12T18:00:00Z')
+    expect(perDay(s)).toMatchObject({ '2027-03-13': 24, '2027-03-14': 23, '2027-03-15': 24 })
+    const eights = s.hours.filter((h) => wallHourAt(Date.parse(h.valid_at), placeClockOf(s)) === 8).map((h) => h.valid_at)
+    expect(eights.slice(0, 3)).toEqual(['2027-03-12T14:00:00.000Z', '2027-03-13T14:00:00.000Z', '2027-03-14T13:00:00.000Z'])
+  })
+
+  it('gives 1 November 2026 its 25 hours', () => {
+    const s = zoned(-5 * 3600, '2026-10-30T05:00:00Z', 24 * 7, 'America/Chicago', '2026-10-30T18:00:00Z')
+    expect(perDay(s)).toMatchObject({ '2026-10-31': 24, '2026-11-01': 25, '2026-11-02': 24 })
+  })
+
+  it('reads a run stored without a zone on its one offset, as before', () => {
+    const s = zoned(-6 * 3600, '2027-03-12T06:00:00Z', 24 * 7, null, '2027-03-12T18:00:00Z')
+    expect(s.time_zone).toBeNull()
+    expect(perDay(s)).toMatchObject({ '2027-03-14': 24, '2027-03-15': 24 })
+  })
+})
+
 describe('buildHourlySeries — offset selection', () => {
   const now = new Date('2026-09-08T18:00:00Z')
 
@@ -471,10 +524,11 @@ describe('buildHourlySeries — offset selection', () => {
         models: [model('gfs_seamless', [det({ valid_at: at, temp_c: 11 })])],
         unavailable_models: [],
         utc_offset_seconds: 0,
+        time_zone: null,
         fetched_at: null,
         checked_at: null,
       },
-      ensemble: { hours: [], utc_offset_seconds: 3600, fetched_at: null, checked_at: null },
+      ensemble: { hours: [], utc_offset_seconds: 3600, time_zone: null, fetched_at: null, checked_at: null },
       allModels: false,
       now,
       scoring: null,

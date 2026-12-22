@@ -161,8 +161,15 @@ export type HourlyDay = {
 
 export type HourlySeries = {
   location_id: string
-  /** Seconds to add to a UTC instant to get the location's wall clock. */
+  /** Seconds to add to a UTC instant to get the location's wall clock today. */
   utc_offset_seconds: number
+  /**
+   * The place's IANA zone, as Open-Meteo resolved it. **Read local times through
+   * `placeClockOf`**, which asks the zone for each instant: `utc_offset_seconds`
+   * is today's offset, an hour off past a clock change. Null when the stored run
+   * predates it, absent from an older API: then the one offset is all there is.
+   */
+  time_zone?: string | null
   /**
    * When the run was fetched from upstream — **not** a model initialisation time.
    * Null when no run carried one.
@@ -554,6 +561,8 @@ export type ConditionsReadings = {
    * the wrong hours — issue #33's exact shape.
    */
   utc_offset_seconds: number
+  /** `HourlySeries.time_zone`, with the same rule. */
+  time_zone?: string | null
   /**
    * The hour covering now, **server-chosen** by the shared `readingNow` rule.
    * Null when the run does not reach this moment — which is a gap, not a calm

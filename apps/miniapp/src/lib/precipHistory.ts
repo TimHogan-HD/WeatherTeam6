@@ -1,10 +1,15 @@
 import {
   REWETTING_PRECIP_MM,
   clock12,
+  localMidnight,
+  offsetSecondsAt,
+  placeClock,
+  wallTimeAt,
   type HourlyReadings,
   type RecentPrecip,
   type RecentPrecipHour,
   type RockReading,
+  type UtcOffset,
 } from '@weatherteam6/types'
 
 /**
@@ -15,8 +20,9 @@ import {
  * surface shows no rock at all rather than a row of "no reading".
  *
  * Keyed on the same `YYYY-MM-DDTHH:mm` local stamps the precipitation hours
- * carry: both come off Open-Meteo's hour axis, and the readings' UTC instants
- * are shifted by `/hourly`'s own offset (issue #33), never the viewer's.
+ * carry, so `utcOffsetSeconds` is **that response's** fixed offset
+ * (`/recent-precip`'s), never `/hourly`'s or the viewer's (#33): the two can
+ * have been fetched on either side of a clock change.
  */
 export function rockByStamp(
   readings: HourlyReadings | undefined,
@@ -56,6 +62,40 @@ const HOUR_MS = 60 * 60 * 1000
  * storm is a lull, and splitting there lists one afternoon as two events.
  */
 const MAX_LULL_HOURS = 1
+
+/**
+ * The clock the precipitation hours are **shown** on. Their stamps are not on
+ * it: `/recent-precip` stamps every hour with the one offset in force when it
+ * answered, so an hour before a clock change is stamped an hour off (measured
+ * 2026-12-22). Lengths of time are right on the stamps as sent, since they step
+ * evenly; a date or an hour printed goes through `wallHours` or `wallStamp`.
+ */
+export function recentClock(recent: Pick<RecentPrecip, 'utc_offset_seconds' | 'time_zone'>): UtcOffset {
+  return placeClock(fixedOffset(recent), recent.time_zone)
+}
+
+function fixedOffset(recent: Pick<RecentPrecip, 'utc_offset_seconds'>): number {
+  return Number.isFinite(recent.utc_offset_seconds) ? recent.utc_offset_seconds : 0
+}
+
+/** One sent stamp, on the place's own clock. A stamp that cannot be read comes back as sent. */
+export function wallStamp(validAtLocal: string, recent: Pick<RecentPrecip, 'utc_offset_seconds' | 'time_zone'>): string {
+  const wall = wallTimeAt(localMs(validAtLocal) - fixedOffset(recent) * 1000, recentClock(recent))
+  return wall === null ? validAtLocal : wall.toISOString().slice(0, 16)
+}
+
+/** Every hour stamped on the place's own clock: 23 on the day it springs forward, two at 1 AM on the day it falls back. */
+export function wallHours(recent: Pick<RecentPrecip, 'hours' | 'utc_offset_seconds' | 'time_zone'>): RecentPrecipHour[] {
+  return recent.hours.map((h) => ({ ...h, valid_at_local: wallStamp(h.valid_at_local, recent) }))
+}
+
+/** Stamps the date holds: 24, or 23 or 25 where the clock changes. */
+export function hoursInDay(ymd: string, clock: UtcOffset): number {
+  const next = new Date(Date.parse(`${ymd}T00:00:00Z`) + 24 * HOUR_MS)
+  const from = localMidnight(ymd, clock)
+  const to = Number.isFinite(next.getTime()) ? localMidnight(next.toISOString().slice(0, 10), clock) : null
+  return from === null || to === null ? 24 : Math.round((to - from) / HOUR_MS)
+}
 
 /** `YYYY-MM-DDTHH:mm` local, as a sortable number. The `Z` is a device, not a claim about UTC. */
 function localMs(validAtLocal: string): number {
@@ -177,25 +217,56 @@ export function precipDays(hours: readonly RecentPrecipHour[]): PrecipDay[] {
 /**
  * One cell of the day-by-hour grid. `ahead` is an hour after the window's
  * newest stamp — today's hours still to come; `missing` is an hour inside the
- * window the response did not carry. Neither is a dry hour.
+ * window the response did not carry; `skipped` is the hour the clocks jump over
+ * in spring, which never happened. None is a dry hour.
  */
 export type HourCell =
   | { state: 'value'; hour: RecentPrecipHour }
   | { state: 'missing' }
+  | { state: 'skipped' }
   | { state: 'ahead' }
 
-/** 24 cells per day in `days`, stamped `00:00`–`23:00` on that date. */
-export function hourGrid(days: readonly PrecipDay[], hours: readonly RecentPrecipHour[]): HourCell[][] {
-  const byStamp = new Map(hours.map((h) => [h.valid_at_local, h]))
+/** Two hours on one stamp, as one: the 1 AM the clocks repeat in autumn. What either cannot say, neither does. */
+function bothHours(a: RecentPrecipHour, b: RecentPrecipHour): RecentPrecipHour {
+  const sum = (x: number | null | undefined, y: number | null | undefined) => (x == null || y == null ? undefined : x + y)
+  const rain = sum(a.rain_mm, b.rain_mm)
+  const snow = sum(a.snowfall_cm, b.snowfall_cm)
+  return {
+    valid_at_local: a.valid_at_local,
+    precip_mm: a.precip_mm + b.precip_mm,
+    ...(rain === undefined ? {} : { rain_mm: rain }),
+    ...(snow === undefined ? {} : { snowfall_cm: snow }),
+  }
+}
+
+/** 24 cells per day in `days`, stamped `00:00`–`23:00` on that date. `hours` are `wallHours`' on `clock`. */
+export function hourGrid(days: readonly PrecipDay[], hours: readonly RecentPrecipHour[], clock: UtcOffset): HourCell[][] {
+  const byStamp = new Map<string, RecentPrecipHour>()
+  for (const h of hours) {
+    const same = byStamp.get(h.valid_at_local)
+    byStamp.set(h.valid_at_local, same === undefined ? h : bothHours(same, h))
+  }
   const newest = hours[hours.length - 1]?.valid_at_local ?? ''
   return days.map((d) =>
     Array.from({ length: 24 }, (_, i): HourCell => {
       const stamp = `${d.localDate}T${String(i).padStart(2, '0')}:00`
       const hour = byStamp.get(stamp)
       if (hour !== undefined) return { state: 'value', hour }
+      if (skipped(stamp, clock)) return { state: 'skipped' }
       return stamp > newest ? { state: 'ahead' } : { state: 'missing' }
     }),
   )
+}
+
+/** Whether the clocks jump over this wall time: no instant reads as it. */
+function skipped(stamp: string, clock: UtcOffset): boolean {
+  if (typeof clock === 'number') return false
+  const wall = localMs(stamp)
+  // A change moves the clock by at most a few hours, so the offsets either side of it are the only ones in play.
+  return [wall - 24 * HOUR_MS, wall + 24 * HOUR_MS].every((near) => {
+    const at = wall - offsetSecondsAt(near, clock) * 1000
+    return wallTimeAt(at, clock)?.getTime() !== wall
+  })
 }
 
 export type PrecipSummary = {
@@ -238,9 +309,9 @@ export function precipSummary(recent: RecentPrecip, nowMs: number): PrecipSummar
   const lastReal = hours[lastRealIndex] ?? null
   const lastWet = hours[lastWetIndex] ?? null
 
-  // The stamps are the location's wall clock; so is this, shifted by the
-  // response's own offset (issue #33) — never the viewer's timezone.
-  const offset = Number.isFinite(recent.utc_offset_seconds) ? recent.utc_offset_seconds : 0
+  // The stamps are on the response's one fixed offset, so now is put on it too
+  // (issue #33): both sides of the subtraction, whatever the clocks have done.
+  const offset = fixedOffset(recent)
   const localNow = nowMs + offset * 1000
   const since = (h: RecentPrecipHour | null) =>
     h === null ? null : Math.max(0, Math.floor((localNow - localMs(h.valid_at_local)) / HOUR_MS))

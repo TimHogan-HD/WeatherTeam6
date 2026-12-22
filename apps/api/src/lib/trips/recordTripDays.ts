@@ -1,6 +1,6 @@
 import { eq, gte, sql } from 'drizzle-orm'
-import { parseNumeric, parseNumericRequired } from '@weatherteam6/types'
-import type { ClimbHours, HourlySeries, PastReadingsDay, ReadingsDay } from '@weatherteam6/types'
+import { placeClockOf, parseNumeric, parseNumericRequired } from '@weatherteam6/types'
+import type { ClimbHours, HourlySeries, PastReadingsDay, ReadingsDay, UtcOffset } from '@weatherteam6/types'
 import { db } from '../../db/index.js'
 import {
   locations,
@@ -172,7 +172,7 @@ async function readTripReadings(
   point: { lat: number; lon: number; elevation_m: number | null },
   dated: RecordedTrip[],
   now: Date,
-): Promise<{ days: ReadingsDay[]; pastDays: PastReadingsDay[]; utcOffsetSeconds: number; fetchedAt: Date | null }> {
+): Promise<{ days: ReadingsDay[]; pastDays: PastReadingsDay[]; utcOffsetSeconds: UtcOffset; fetchedAt: Date | null }> {
   const reader = await readerScoringFor(location.user_id)
   const read: { hours: ClimbHours; series: HourlySeries }[] = []
   // In turn rather than together: a location with no stored run fetches and
@@ -209,7 +209,7 @@ async function readTripReadings(
       dated,
       reader.climbHours,
     ),
-    utcOffsetSeconds: first.series.utc_offset_seconds,
+    utcOffsetSeconds: placeClockOf(first.series),
     fetchedAt: fetchedAt ? new Date(fetchedAt) : null,
   }
 }
