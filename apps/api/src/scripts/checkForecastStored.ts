@@ -48,6 +48,7 @@ async function run(): Promise<void> {
   const { eq, count } = await import('drizzle-orm')
   const { db, pool } = await import('../db/index.js')
   const { weatherRuns } = await import('../db/schema.js')
+  const { placeClockOf } = await import('@weatherteam6/types')
   const { fetchEnsembleRun, localDateString } = await import('../lib/weather/openMeteo.js')
   const { storeEnsembleRun, deleteRunsForPoint } = await import('../lib/runs/storeRun.js')
   const { getEnsembleDaily } = await import('../lib/runs/latestRuns.js')
@@ -81,6 +82,11 @@ async function run(): Promise<void> {
     )
     check('the same models are named', isDeepStrictEqual(stored.model_sources, live.daily.model_sources))
     check('the same offset, so the same "today"', stored.utc_offset_seconds === live.daily.utc_offset_seconds)
+    check(
+      'Open-Meteo named the zone, and it came back from storage',
+      live.daily.time_zone !== null && stored.time_zone === live.daily.time_zone,
+      `${String(live.daily.time_zone)} stored as ${String(stored.time_zone)}`,
+    )
 
     const forecast = await computeLiveForecast(
       {
@@ -92,7 +98,7 @@ async function run(): Promise<void> {
       now,
     )
     check('the calculation on top did not fetch the ensemble either', (await runsAtPoint()) === 1)
-    const today = localDateString(now, live.daily.utc_offset_seconds)
+    const today = localDateString(now, placeClockOf(live.daily))
     check('its today is the location’s today', forecast.todayStr === today, `${forecast.todayStr} vs ${today}`)
     const byDate = new Map(live.daily.days.map((d) => [d.date, d]))
     const carried = forecast.snapshots.every((s) => {

@@ -152,6 +152,7 @@ async function run(): Promise<void> {
       ],
       unavailable_models: ['ncep_hrrr_conus'],
       utc_offset_seconds: -25200,
+      time_zone: 'America/Los_Angeles',
       model_elevation_m: 1147,
       fetched_at: fetchedAt,
     })
@@ -244,6 +245,7 @@ async function run(): Promise<void> {
       ],
       unavailable_models: [],
       utc_offset_seconds: -25200,
+      time_zone: 'America/Los_Angeles',
       model_elevation_m: 1147,
       fetched_at: fetchedAt,
     })
@@ -269,7 +271,7 @@ async function run(): Promise<void> {
 
     console.log('\nStoring an ensemble run')
     const ens = await storeEnsembleRun(adHocKey, {
-      daily: { days: [], model_sources: [], utc_offset_seconds: -25200 },
+      daily: { days: [], model_sources: [], utc_offset_seconds: -25200, time_zone: 'America/Los_Angeles' },
       hours: [
         {
           valid_at_local: hour(0),
@@ -357,6 +359,8 @@ async function run(): Promise<void> {
 
     console.log('\nReading the freshest run back — what a panel renders from')
     const fresh = await loadStoredDeterministic(adHocKey, new Date(Date.now() - 60 * 60 * 1000))
+    // An hour past a clock change is read on this zone, not on the run's one offset.
+    check('the zone reads back', fresh?.time_zone === 'America/Los_Angeles', String(fresh?.time_zone))
     check('the stored batch came back', fresh !== null)
     check(
       'the fetch time is the run’s own, not now',
@@ -387,6 +391,7 @@ async function run(): Promise<void> {
     )
 
     const ensRead = await loadStoredEnsemble(adHocKey, new Date(Date.now() - 60 * 60 * 1000))
+    check('the ensemble run keeps its zone too', ensRead?.time_zone === 'America/Los_Angeles', String(ensRead?.time_zone))
     check('the ensemble run came back too', ensRead !== null)
     check(
       'the wet count survives the read',
@@ -434,6 +439,7 @@ async function run(): Promise<void> {
       ],
       unavailable_models: [],
       utc_offset_seconds: -25200,
+      time_zone: null,
       model_elevation_m: 1147,
       fetched_at: laterAt,
     }, { models: RAIN_MODELS_STORED, byLocal: new Map([[hour(0), 0.3]]), snowByLocal: new Map([[hour(0), 0.1]]) })
@@ -535,7 +541,7 @@ async function run(): Promise<void> {
     console.log('\nA run inside the retention window survives the prune')
     const recentAt = new Date(Date.now() - 60 * 60 * 1000)
     const young = await storeEnsembleRun(adHocKey, {
-      daily: { days: [], model_sources: [], utc_offset_seconds: 0 },
+      daily: { days: [], model_sources: [], utc_offset_seconds: 0, time_zone: null },
       hours: [
         {
           valid_at_local: hour(0),
@@ -590,6 +596,7 @@ async function run(): Promise<void> {
       ],
       unavailable_models: [],
       utc_offset_seconds: 0,
+      time_zone: null,
       model_elevation_m: null,
       fetched_at: new Date(),
     })

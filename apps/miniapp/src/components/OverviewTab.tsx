@@ -25,6 +25,9 @@ import {
   type ReadingsSummary,
   type RainNow,
   type RecentPrecip,
+  type UtcOffset,
+  placeClockOf,
+  placeClockOrNull,
 } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton, sectionV2 } from '../theme/styles.js'
@@ -49,7 +52,7 @@ import {
   shortSpan,
   sourceParts,
 } from '../lib/overview.js'
-import { formatSince, precipDays, precipSummary } from '../lib/precipHistory.js'
+import { formatSince, precipDays, precipSummary, wallStamp, wallHours } from '../lib/precipHistory.js'
 import { breakdownRows, type BreakdownRow } from '../lib/scoreBreakdown.js'
 import { liveWindow, todayHours, todayVerdict } from '../lib/todayView.js'
 import { wallDayPair, type WallDayPair } from '../lib/wallLine.js'
@@ -149,7 +152,7 @@ type Now = {
   summary: ReadingsSummary
   dryness: string | null
   readingAt: string | null
-  utcOffsetSeconds: number
+  utcOffsetSeconds: UtcOffset
   conditions: Conditions
 }
 
@@ -158,7 +161,7 @@ function readNow(props: OverviewTabProps): Now | null {
   if (data == null || data.readings === undefined) return null
   const r = data.readings
   const summary = summarizeReadings({
-    utcOffsetSeconds: r.utc_offset_seconds,
+    utcOffsetSeconds: placeClockOf(r),
     unavailableReason: r.unavailable_reason,
     reading: r.now,
     window: r.today?.window ?? null,
@@ -168,7 +171,7 @@ function readNow(props: OverviewTabProps): Now | null {
     summary,
     dryness: summary.readings.find((f) => f.label === DRYNESS_LABEL)?.value ?? null,
     readingAt: r.now?.valid_at ?? null,
-    utcOffsetSeconds: r.utc_offset_seconds,
+    utcOffsetSeconds: placeClockOf(r),
     conditions: data,
   }
 }
@@ -185,17 +188,17 @@ function Hero({ props, now }: { props: OverviewTabProps; now: Now | null }) {
       <RainNowPill
         rainNow={props.rainNow}
         locationId={location.id}
-        utcOffsetSeconds={props.conditions?.data?.readings?.utc_offset_seconds ?? hourly.data?.utc_offset_seconds ?? null}
+        utcOffsetSeconds={placeClockOrNull(props.conditions?.data?.readings ?? hourly.data)}
         size="hero"
         precipKind={props.conditions?.data?.readings?.now?.precip_kind}
       />
     )
 
   const summary = recentPrecip === undefined ? null : precipSummary(recentPrecip, clock)
-  const lastRain = summary === null || recentPrecip === undefined ? null : lastRainText(summary, precipDays(recentPrecip.hours).length)
+  const lastRain = summary === null || recentPrecip === undefined ? null : lastRainText(summary, precipDays(wallHours(recentPrecip)).length)
   // Rain on its way can already read Wet (#402); it is not said while rain is falling now.
   const rainDue =
-    hourly.data === undefined || lastRain === 'Now' ? null : rainDueText(hourly.data.hours, clock, hourly.data.utc_offset_seconds)
+    hourly.data === undefined || lastRain === 'Now' ? null : rainDueText(hourly.data.hours, clock, placeClockOf(hourly.data))
   const today = findToday(forecast.data)
   if (!props.isClimbingLocation) {
     // A city has no score: the hour's air temperature takes the figure, and the day's labelled high and low sit beside it.
@@ -604,7 +607,7 @@ function NextDaysCard({ props }: { props: OverviewTabProps }) {
     isClimbingLocation && hourly.data !== undefined
       ? {
           days: hourly.data.readings?.days ?? [],
-          utcOffsetSeconds: hourly.data.utc_offset_seconds,
+          utcOffsetSeconds: placeClockOf(hourly.data),
         }
       : null,
     6,
@@ -726,9 +729,10 @@ function RightNowCard({ props }: { props: OverviewTabProps }) {
   const { recentPrecip, hourly, todayDate } = props
   const series = hourly.data
   const summary = recentPrecip === undefined ? null : precipSummary(recentPrecip, now)
-  const lastText = summary === null || recentPrecip === undefined ? null : lastRainText(summary, precipDays(recentPrecip.hours).length)
+  const lastText = summary === null || recentPrecip === undefined ? null : lastRainText(summary, precipDays(wallHours(recentPrecip)).length)
   const event = summary?.lastWetEvent ?? null
-  const lastDate = summary?.lastWet?.valid_at_local.slice(0, 10) ?? null
+  const lastDate =
+    summary?.lastWet == null || recentPrecip === undefined ? null : wallStamp(summary.lastWet.valid_at_local, recentPrecip).slice(0, 10)
 
   let last: Figure['value'] = EM_DASH
   let lastNote: string | null = null
@@ -753,7 +757,7 @@ function RightNowCard({ props }: { props: OverviewTabProps }) {
     if (next.kind === 'likely') {
       // Stamped at the end of the hour it falls in, so it starts an hour before its stamp (as `rainDueText`).
       const startMs = Date.parse(next.from_valid_at) - 3_600_000
-      const from = Number.isFinite(startMs) ? formatLocalHour(new Date(startMs).toISOString(), series.utc_offset_seconds) : null
+      const from = Number.isFinite(startMs) ? formatLocalHour(new Date(startMs).toISOString(), placeClockOf(series)) : null
       nextValue = shortDay(next.local_date, todayDate)
       nextNote = [`${next.chancePct}%`, from === null ? null : `from ${from}`].filter((s): s is string => s !== null).join(' · ')
     } else if (next.kind === 'none') {

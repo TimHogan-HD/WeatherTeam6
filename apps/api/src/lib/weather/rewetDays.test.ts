@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseRewetDays } from './openMeteo.js'
+import { parseRewetDays, wallStamps } from './openMeteo.js'
 
 const DAY = '2026-10-24'
 const TIMES = Array.from({ length: 24 }, (_, h) => `${DAY}T${String(h).padStart(2, '0')}:00`)
@@ -55,7 +55,46 @@ describe('parseRewetDays', () => {
     expect(parseRewetDays({ time: half, precipitation_gem_global_ensemble: half.map(() => 9) })).toEqual([])
   })
 
+  it('keeps a day the clocks change on, on the hours it really had', () => {
+    const at = (date: string, n: number) =>
+      Array.from({ length: n }, (_, i) => new Date(Date.parse(`${date}T00:00Z`) + i * 3_600_000).toISOString().slice(0, 16))
+    // Sent on CST throughout, asked on 13 March. 18:00 CST on the 14th is 7 PM CDT, past the window.
+    const spring = at('2027-03-13', 72)
+    const wet = (stamp: string) => spring.map((t) => (t === stamp ? 5 : 0))
+    const days = parseRewetDays({
+      time: wallStamps(spring, -6 * 3600, 'America/Chicago'),
+      precipitation_gem_global_ensemble: wet('2027-03-14T18:00'),
+      precipitation_member01_gem_global_ensemble: wet('2027-03-14T17:00'),
+    })
+    expect(days.map((d) => [d.local_date, d.members_rewet, d.member_count])).toEqual([
+      ['2027-03-13', 0, 2],
+      ['2027-03-14', 1, 2],
+      ['2027-03-15', 0, 2],
+    ])
+    const autumn = at('2026-10-31', 72)
+    const fall = parseRewetDays({
+      time: wallStamps(autumn, -5 * 3600, 'America/Chicago'),
+      precipitation_gem_global_ensemble: autumn.map(() => 0),
+    })
+    expect(fall.map((d) => d.local_date)).toEqual(['2026-10-31', '2026-11-01', '2026-11-02'])
+  })
+
   it('ignores a model the ensemble does not pool', () => {
     expect(parseRewetDays({ time: TIMES, precipitation_ukmo_global_ensemble: rainAt(12, 9) })).toEqual([])
+  })
+})
+
+describe('wallStamps', () => {
+  it('moves the stamps past a change onto the new clock and drops the hour that leaves the last date', () => {
+    expect(wallStamps(['2027-03-14T01:00', '2027-03-14T02:00', '2027-03-14T22:00', '2027-03-14T23:00'], -6 * 3600, 'America/Chicago')).toEqual([
+      '2027-03-14T01:00',
+      '2027-03-14T03:00',
+      '2027-03-14T23:00',
+      '',
+    ])
+  })
+
+  it('leaves the stamps as sent when no zone was named', () => {
+    expect(wallStamps(['2027-03-14T02:00'], -6 * 3600, null)).toEqual(['2027-03-14T02:00'])
   })
 })

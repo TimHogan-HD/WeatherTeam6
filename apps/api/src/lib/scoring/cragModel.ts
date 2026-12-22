@@ -43,6 +43,8 @@ import {
   type ScoreLimit,
   type SunWall,
   sunOnWallAt,
+  type UtcOffset,
+  wallHourAt,
 } from '@weatherteam6/types'
 import { MAX_HOURS, MIN_HOURS } from './dryingModel.js'
 import {
@@ -803,9 +805,9 @@ function finish(
 }
 
 /** Whether an hour's stamp falls in the reader's climbing hours, local, inclusive: the hours a day is read from. */
-export function inClimbHours(validAt: string, utcOffsetSeconds: number, climbHours: ClimbHours): boolean {
-  const lh = new Date(Date.parse(validAt) + utcOffsetSeconds * 1000).getUTCHours()
-  return lh >= climbHours.first && lh <= climbHours.last
+export function inClimbHours(validAt: string, utcOffsetSeconds: UtcOffset, climbHours: ClimbHours): boolean {
+  const lh = wallHourAt(Date.parse(validAt), utcOffsetSeconds)
+  return lh !== null && lh >= climbHours.first && lh <= climbHours.last
 }
 
 /**
@@ -816,7 +818,7 @@ export function inClimbHours(validAt: string, utcOffsetSeconds: number, climbHou
  */
 export function dayRepresentative<H extends HourlyConditions>(
   dayHours: readonly H[],
-  utcOffsetSeconds: number,
+  utcOffsetSeconds: UtcOffset,
   climbHours: ClimbHours = CLIMB_HOURS_DEFAULT,
 ): H | null {
   const inDay = dayHours.filter((h) => inClimbHours(h.valid_at, utcOffsetSeconds, climbHours))

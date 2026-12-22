@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { HourlyReadings, RecentPrecipHour } from '@weatherteam6/types'
+import { type HourlyReadings, type RecentPrecip, type RecentPrecipHour } from '@weatherteam6/types'
 import {
+  clockOf,
   dayLabel,
   formatSince,
   hourGrid,
@@ -9,7 +10,10 @@ import {
   precipEvents,
   precipSummary,
   radarOverrule,
+  recentClock,
   rockByStamp,
+  wallHours,
+  wallStamp,
 } from './precipHistory.js'
 
 describe('rockByStamp', () => {
@@ -107,7 +111,7 @@ describe('precipDays', () => {
 describe('hourGrid', () => {
   it('lays each date out as 24 stamps, telling a skipped hour from one still to come', () => {
     const hours = [h('2026-09-22T00:00', 0), h('2026-09-22T02:00', 1.2), h('2026-09-22T03:00', 0)]
-    const [row] = hourGrid(precipDays(hours), hours)
+    const [row] = hourGrid(precipDays(hours), hours, -6 * 3600)
     expect(row).toHaveLength(24)
     expect(row?.[0]).toEqual({ state: 'value', hour: hours[0] })
     // 01:00 sits inside the window with no hour behind it: a gap, not dry.
@@ -116,6 +120,74 @@ describe('hourGrid', () => {
     // After the newest stamp the hours have not happened yet.
     expect(row?.[4]).toEqual({ state: 'ahead' })
     expect(row?.[23]).toEqual({ state: 'ahead' })
+  })
+})
+
+describe('a week the clocks change in', () => {
+  const HOUR = 3_600_000
+  /** `n` hours from `firstUtc`, stamped as Open-Meteo does: on one offset throughout. */
+  function answer(firstUtc: string, n: number, offsetHours: number, wetUtc: Record<string, number>, zone: string | null = 'America/Chicago'): RecentPrecip {
+    const from = Date.parse(firstUtc)
+    const hours = Array.from({ length: n }, (_, i) => {
+      const utc = new Date(from + i * HOUR).toISOString().slice(0, 16)
+      return h(new Date(from + (i + offsetHours) * HOUR).toISOString().slice(0, 16), wetUtc[utc] ?? 0)
+    })
+    return { hours, utc_offset_seconds: offsetHours * 3600, time_zone: zone, from_date: null, models: [] } as unknown as RecentPrecip
+  }
+
+  it('shows an hour before the spring change on the clock it fell on, read after the change', () => {
+    // Asked on 15 March (CDT, UTC-5) about rain at 05:00Z on 14 March, 11 PM CST on the 13th.
+    const recent = answer('2027-03-13T06:00', 60, -5, { '2027-03-14T05:00': 3 })
+    const wet = recent.hours.find((x) => x.precip_mm > 0)!
+    expect(wet.valid_at_local).toBe('2027-03-14T00:00')
+    expect(wallStamp(wet.valid_at_local, recent)).toBe('2027-03-13T23:00')
+    expect(clockOf(wallStamp(wet.valid_at_local, recent))).toBe('11pm')
+    expect(precipDays(wallHours(recent)).map((d) => [d.localDate, d.totalMm])).toEqual([
+      ['2027-03-13', 3],
+      ['2027-03-14', 0],
+      ['2027-03-15', 0],
+    ])
+    // Without the zone the answer reads as it was sent.
+    expect(wallStamp(wet.valid_at_local, { ...recent, time_zone: null })).toBe('2027-03-14T00:00')
+  })
+
+  it('keeps a seven-day window seven days, with totals that add up, in the week after the spring change', () => {
+    // Read on 15 March: the first sent stamp, 9 March 00:00, fell at 11 PM on the 8th, and it was wet.
+    const recent = answer('2027-03-09T05:00', 6 * 24 + 12, -5, { '2027-03-09T05:00': 4, '2027-03-12T18:00': 1 })
+    expect(recent.hours[0]?.valid_at_local).toBe('2027-03-09T00:00')
+    const days = precipDays(wallHours(recent))
+    expect(days.map((d) => d.localDate)).toEqual(['09', '10', '11', '12', '13', '14', '15'].map((d) => `2027-03-${d}`))
+    const { totalMm, wetHours } = precipSummary(recent, Date.parse('2027-03-15T17:00:00Z'))
+    expect({ totalMm, wetHours }).toEqual({ totalMm: 1, wetHours: 1 })
+    expect(days.reduce((sum, d) => sum + (d.totalMm ?? 0), 0)).toBe(totalMm)
+    // Without the zone there is nothing to move, so every hour stays.
+    expect(precipSummary({ ...recent, time_zone: null }, Date.parse('2027-03-15T17:00:00Z')).totalMm).toBe(5)
+  })
+
+  it('leaves the hour the clocks jump over empty, and calls no hour that day missing', () => {
+    const recent = answer('2027-03-14T06:00', 24, -5, {})
+    const shown = wallHours(recent)
+    const [row] = hourGrid(precipDays(shown), shown, recentClock(recent))
+    expect(row?.[2]).toEqual({ state: 'skipped' })
+    expect(row?.filter((c) => c.state === 'value')).toHaveLength(23)
+    expect(row?.some((c) => c.state === 'missing')).toBe(false)
+  })
+
+  it('adds the two 1 AMs in autumn into one cell, so no rain is lost from the day', () => {
+    // 06:00Z is 1 AM CDT and 07:00Z is 1 AM CST.
+    const recent = answer('2026-11-01T05:00', 26, -6, { '2026-11-01T06:00': 1, '2026-11-01T07:00': 2 })
+    const shown = wallHours(recent)
+    const days = precipDays(shown)
+    const [row] = hourGrid(days, shown, recentClock(recent))
+    const cell = row?.[1]
+    expect(cell?.state === 'value' ? cell.hour.precip_mm : null).toBe(3)
+    expect(days[0]).toEqual({ localDate: '2026-11-01', totalMm: 3 })
+    expect(row?.every((c) => c.state === 'value')).toBe(true)
+  })
+
+  it('counts the hours since rain that passed, not the ones the clock shows', () => {
+    const recent = answer('2027-03-13T06:00', 60, -5, { '2027-03-14T05:00': 3 })
+    expect(precipSummary(recent, Date.parse('2027-03-14T15:00:00Z')).hoursSinceReal).toBe(10)
   })
 })
 

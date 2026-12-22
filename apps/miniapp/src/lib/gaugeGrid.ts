@@ -1,4 +1,4 @@
-import { EM_DASH, TRACE_IN, formatPrecipIn, mmToIn, type RainGaugeReadings } from '@weatherteam6/types'
+import { EM_DASH, TRACE_IN, formatPrecipIn, mmToIn, type RainGaugeReadings, type UtcOffset, wallDateAt } from '@weatherteam6/types'
 import { missingLabel, type GaugeSide, type ModelDay } from './gaugeLines.js'
 
 /**
@@ -169,7 +169,6 @@ export function sideNote(s: GaugeSide): string {
 }
 
 /** An instant's local date on the crag's clock (`YYYY-MM-DD`), or null if unreadable. */
-export function localDateOf(iso: string, utcOffsetSeconds: number): string | null {
-  const ms = Date.parse(iso)
-  return Number.isFinite(ms) ? new Date(ms + utcOffsetSeconds * 1000).toISOString().slice(0, 10) : null
+export function localDateOf(iso: string, utcOffsetSeconds: UtcOffset): string | null {
+  return wallDateAt(Date.parse(iso), utcOffsetSeconds)
 }

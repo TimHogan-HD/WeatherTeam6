@@ -1,4 +1,4 @@
-import type { OutlookDay } from '@weatherteam6/types'
+import { placeClock, type OutlookDay } from '@weatherteam6/types'
 import {
   ENSEMBLE_MODEL_SUFFIXES,
   ENSEMBLE_URL,
@@ -8,6 +8,7 @@ import {
   lapseShiftC,
   localDateString,
   memberArraysFor,
+  zoneOf,
   type ForecastLocation,
 } from './openMeteo.js'
 
@@ -16,6 +17,8 @@ export const OUTLOOK_DAYS = 16
 
 export type Outlook = {
   utc_offset_seconds: number
+  /** The place's IANA zone, or null when the upstream did not name one. */
+  time_zone: string | null
   days: OutlookDay[]
   /** Every local date the response carried, reached or not. `member_precip` rows align to it. */
   dates: string[]
@@ -27,11 +30,12 @@ export type Outlook = {
   member_precip: (number | null)[][]
 }
 
-export type ParsedOutlook = Omit<Outlook, 'utc_offset_seconds'>
+export type ParsedOutlook = Omit<Outlook, 'utc_offset_seconds' | 'time_zone'>
 
 type OutlookResponse = {
   elevation?: number
   utc_offset_seconds?: number
+  timezone?: unknown
   daily?: Record<string, unknown>
 }
 
@@ -50,6 +54,9 @@ function definedAt(arrays: (number | null)[][], i: number): number[] {
  * Each variable is read over the members that reported it on that day, because the
  * four models reach different horizons (ICON about 7.5 days, ECMWF 15). A day no
  * member reached is left out rather than written as zeros.
+ *
+ * **Past a clock change these days start an hour off the place's own midnight:**
+ * Open-Meteo sums them itself with today's offset and sends no hours to regroup.
  *
  * `shiftC` moves the temperatures to the crag's elevation (`lapseShiftC`).
  */
@@ -134,9 +141,11 @@ export async function fetchOutlook(location: ForecastLocation, now: Date): Promi
     throw new Error('Open-Meteo ensemble outlook carried no utc_offset_seconds')
   }
 
-  const today = localDateString(now, offset)
+  const time_zone = zoneOf(raw)
+  const today = localDateString(now, placeClock(offset, time_zone))
   return {
     utc_offset_seconds: offset,
+    time_zone,
     ...parseOutlook(raw.daily, today, lapseShiftC(location.elevation_m, raw.elevation)),
   }
 }

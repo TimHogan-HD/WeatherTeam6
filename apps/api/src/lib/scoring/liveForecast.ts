@@ -1,4 +1,4 @@
-import type { ForecastSnapshot } from '@weatherteam6/types'
+import { placeClockOf, type ForecastSnapshot } from '@weatherteam6/types'
 import { localDateString, type ForecastLocation } from '../weather/openMeteo.js'
 import { getEnsembleDaily, type EnsembleDaily } from '../runs/latestRuns.js'
 import type { locations } from '../../db/schema.js'
@@ -58,9 +58,9 @@ export async function computeLiveForecast(
   /**
    * "Today" is the **location's** calendar day, not UTC (issue #33). The
    * ensemble request sets `timezone=auto`, so `day.date` is a local date and
-   * `utc_offset_seconds` is what Open-Meteo resolved for these coordinates.
+   * the clock is what Open-Meteo resolved for these coordinates.
    */
-  const todayStr = localDateString(now, forecast.utc_offset_seconds)
+  const todayStr = localDateString(now, placeClockOf(forecast))
 
   const snapshots: ForecastSnapshot[] = [...forecast.days]
     .sort((a, b) => a.date.localeCompare(b.date))

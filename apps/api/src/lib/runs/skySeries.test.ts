@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { placeClock, wallHourAt } from '@weatherteam6/types'
 import {
   buildSkySeries,
   CLOUDY_MAX_SUN_MIN,
@@ -50,7 +51,7 @@ function model(name: string, hours: RunHour[]): ModelRun {
 }
 
 function runs(models: ModelRun[]): DeterministicRuns {
-  return { models, unavailable_models: [], utc_offset_seconds: PDT, fetched_at: null, checked_at: null }
+  return { models, unavailable_models: [], utc_offset_seconds: PDT, time_zone: null, fetched_at: null, checked_at: null }
 }
 
 /**
@@ -170,6 +171,21 @@ describe('buildSkySeries', () => {
     // The 07:00 stamp covers 06:00–07:00, inside which the sun rises; the geometric sunset falls just before 19:00.
     expect(lit[0]).toBe(7)
     expect(lit[lit.length - 1]).toBe(19)
+  })
+
+  it('holds the 23 hours of 14 March 2027 and the 25 of 1 November 2026, daylight on the new clock', () => {
+    const lit = (date: string, midnight: string, offset: number) => {
+      const from = Date.parse(midnight)
+      const hours = Array.from({ length: 30 }, (_, i) => ({ ...hour(0, 0), valid_at: new Date(from + (i + 1) * HOUR_MS) }))
+      const clock = placeClock(offset, 'America/Chicago')
+      const { sun } = buildSkySeries({ deterministic: runs([model('gfs_seamless', hours)]), dates: [date], utcOffsetSeconds: clock, lat: 43.4, lon: -89.7 })
+      const day = sun.filter((h) => h.daylight).map((h) => wallHourAt(Date.parse(h.valid_at), clock))
+      return [sun.length, day[0], day[day.length - 1]]
+    }
+    // Sunrise is about 7:10 AM CDT and sunset just before 7 PM; a stamp closes its hour.
+    expect(lit('2027-03-14', '2027-03-14T06:00:00Z', -6 * 3600)).toEqual([23, 8, 19])
+    // About 6:35 AM and 4:50 PM CST.
+    expect(lit('2026-11-01', '2026-11-01T05:00:00Z', -5 * 3600)).toEqual([25, 7, 17])
   })
 
   it('reads the thermal model, names it, and totals the day', () => {

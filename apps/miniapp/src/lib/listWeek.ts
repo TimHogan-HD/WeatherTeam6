@@ -5,6 +5,9 @@ import {
   type Conditions,
   type ReadingsDay,
   type StripMark,
+  type UtcOffset,
+  placeClockOf,
+  wallHourAt,
 } from '@weatherteam6/types'
 
 /**
@@ -55,16 +58,15 @@ export function cragWeek(conditions: Conditions | null | undefined): ListDay[] |
       score: summarizeReadings({
         reading: d.best,
         window: null,
-        utcOffsetSeconds: readings.utc_offset_seconds,
+        utcOffsetSeconds: placeClockOf(readings),
         unavailableReason: readings.unavailable_reason,
       }).score,
     }))
 }
 
 /** The local hour of a UTC instant on the location's clock. Null for an unreadable instant. */
-export function localHour(ms: number, utcOffsetSeconds: number): number | null {
-  if (!Number.isFinite(ms) || !Number.isFinite(utcOffsetSeconds)) return null
-  return new Date(ms + utcOffsetSeconds * 1000).getUTCHours()
+export function localHour(ms: number, utcOffsetSeconds: UtcOffset): number | null {
+  return wallHourAt(ms, utcOffsetSeconds)
 }
 
 /** The score of one hour of a strip; null for rain, dark, an unread hour, or an hour not drawn. */

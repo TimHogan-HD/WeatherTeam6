@@ -1,4 +1,4 @@
-import { MEASURABLE_PRECIP_MM, readingNow, type HourlyDay, type HourlySample } from '@weatherteam6/types'
+import { MEASURABLE_PRECIP_MM, readingNow, type HourlyDay, type HourlySample, type UtcOffset, wallHourAt } from '@weatherteam6/types'
 import { dayIsDrawable } from '../components/charts/hourlySeries.js'
 import { formatWeekday } from './forecast.js'
 
@@ -65,7 +65,7 @@ const NOON = 12
 export function defaultReadHour(
   hours: readonly HourlySample[],
   localDate: string,
-  utcOffsetSeconds: number,
+  utcOffsetSeconds: UtcOffset,
   nowMs: number,
 ): number | null {
   const dayHours = hours.filter((h) => h.local_date === localDate)
@@ -76,7 +76,7 @@ export function defaultReadHour(
   if (day.length === 0) return null
   const current = readingNow(dayHours, nowMs)
   if (current !== null && readingNow(hours, nowMs) === current) return Date.parse(current.valid_at)
-  const noon = day.find((ms) => new Date(ms + utcOffsetSeconds * 1000).getUTCHours() === NOON)
+  const noon = day.find((ms) => wallHourAt(ms, utcOffsetSeconds) === NOON)
   return noon ?? day[0]!
 }
 

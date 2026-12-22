@@ -1,5 +1,5 @@
 import type { ForecastSnapshot, WeatherAlert } from '@weatherteam6/types'
-import { clock12, hour12, isSevereAlert, meridiem } from '@weatherteam6/types'
+import { clock12, hour12, isSevereAlert, meridiem, type UtcOffset, wallTimeAt } from '@weatherteam6/types'
 
 /**
  * The row for today, or `null` when the feed starts at tomorrow.
@@ -142,23 +142,20 @@ const DAY_MS = 24 * 60 * 60 * 1000
  */
 export function alertUntil(
   ends: string | null | undefined,
-  utcOffsetSeconds: number | null,
+  utcOffsetSeconds: UtcOffset | null,
   now: number,
 ): string | null {
-  if (ends == null || utcOffsetSeconds === null || !Number.isFinite(utcOffsetSeconds) || !Number.isFinite(now)) {
-    return null
-  }
+  if (ends == null || utcOffsetSeconds === null) return null
   const at = Date.parse(ends)
-  if (!Number.isFinite(at)) return null
-
-  const shift = utcOffsetSeconds * 1000
-  const local = new Date(at + shift)
+  const local = wallTimeAt(at, utcOffsetSeconds)
+  const localNow = wallTimeAt(now, utcOffsetSeconds)
+  if (local === null || localNow === null) return null
   const h = local.getUTCHours()
   const m = local.getUTCMinutes()
   const time = m === 0 ? clock12(h, 'upper') : `${hour12(h)}:${String(m).padStart(2, '0')}${meridiem(h, 'upper')}`
 
-  const dayOf = (t: number): number => Math.floor((t + shift) / DAY_MS)
-  const daysAhead = dayOf(at) - dayOf(now)
+  const dayOf = (wall: Date): number => Math.floor(wall.getTime() / DAY_MS)
+  const daysAhead = dayOf(local) - dayOf(localNow)
   const day =
     daysAhead === 0
       ? ''

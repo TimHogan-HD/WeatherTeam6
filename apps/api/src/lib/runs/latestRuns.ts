@@ -1,3 +1,4 @@
+import { placeClockOf } from '@weatherteam6/types'
 import { and, asc, desc, eq, gte, inArray, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { weatherEnsembleHours, weatherRunHours, weatherRuns } from '../../db/schema.js'
@@ -20,6 +21,7 @@ import type { RainMedian } from '../weather/rainMedian.js'
 import { fetchForecastOnlyRuns, fetchThermalRun, type FetchedRuns } from './deterministicFetch.js'
 import { THERMAL_MODEL } from './hourlyReadings.js'
 import { pointKeyForPlace } from './pointKey.js'
+import { zoneFromColumn } from './runZone.js'
 import { ENSEMBLE_RUN_MODEL, storeDeterministicRun, storeEnsembleRun } from './storeRun.js'
 
 /**
@@ -106,6 +108,8 @@ export type DeterministicRuns = {
    */
   readonly unavailable_models: readonly string[]
   readonly utc_offset_seconds: number
+  /** The place's IANA zone; null when no run carried one, and the offset is then all there is. */
+  readonly time_zone: string | null
   /**
    * The **oldest** `fetched_at` across `models` — **not** a model initialization
    * time. Models are fetched only when upstream changes, so this is routinely
@@ -132,6 +136,8 @@ export type EnsembleRunHour = Omit<EnsembleHour, 'valid_at_local' | 'members_wet
 export type EnsembleRuns = {
   readonly hours: readonly EnsembleRunHour[]
   readonly utc_offset_seconds: number
+  /** The place's IANA zone; null when no run carried one, and the offset is then all there is. */
+  readonly time_zone: string | null
   readonly fetched_at: Date | null
   readonly checked_at: Date | null
 }
@@ -149,6 +155,7 @@ type StoredRunRow = {
   shared: boolean | null
   rain_models: string[] | null
   offset: number
+  time_zone: string | null
   fetched_at: Date
   checked_at: Date
 }
@@ -171,6 +178,7 @@ function newestRuns(kind: 'deterministic' | 'ensemble'): (pointKey: string, at: 
         shared: weatherRuns.precip_prob_is_shared,
         rain_models: weatherRuns.rain_models,
         offset: weatherRuns.utc_offset_seconds,
+        raw: weatherRuns.raw,
         fetched_at: weatherRuns.fetched_at,
         checked_at: checkedAt,
       })
@@ -185,7 +193,7 @@ function newestRuns(kind: 'deterministic' | 'ensemble'): (pointKey: string, at: 
       .orderBy(weatherRuns.point_key, weatherRuns.model, desc(weatherRuns.fetched_at))
 
     // A raw `sql` column comes back as the driver's string, not a Date.
-    return groupBy(rows, (r) => r.point_key, ({ point_key: _point, ...r }) => ({ ...r, checked_at: new Date(r.checked_at) }))
+    return groupBy(rows, (r) => r.point_key, ({ point_key: _point, raw, ...r }) => ({ ...r, time_zone: zoneFromColumn(raw), checked_at: new Date(r.checked_at) }))
   })
 }
 const newestDeterministic = newestRuns('deterministic')
@@ -312,6 +320,7 @@ export async function loadStoredDeterministic(
     // shown for it, which is what the panel says.
     unavailable_models: DETERMINISTIC_MODELS.filter((m) => !present.has(m)),
     utc_offset_seconds: runs[0]?.offset ?? 0,
+    time_zone: runs.find((r) => r.time_zone !== null)?.time_zone ?? null,
     fetched_at: oldest(runs.map((r) => r.fetched_at)),
     checked_at: oldest(runs.map((r) => r.checked_at)),
   }
@@ -412,6 +421,7 @@ export async function getDeterministicRuns(
     models,
     unavailable_models: DETERMINISTIC_MODELS.filter((m) => !present.has(m)),
     utc_offset_seconds: answered?.result.utc_offset_seconds ?? 0,
+    time_zone: answered?.result.time_zone ?? null,
     fetched_at: oldest(models.map((m) => m.fetched_at)),
     checked_at: oldest(models.map((m) => m.checked_at)),
   }
@@ -455,6 +465,7 @@ export async function loadStoredEnsemble(
   return {
     hours: (await ensembleHours(run.id, NO_BOUND)) ?? [],
     utc_offset_seconds: run.offset,
+    time_zone: run.time_zone,
     fetched_at: run.fetched_at,
     checked_at: run.checked_at,
   }
@@ -520,11 +531,17 @@ export async function getEnsembleRuns(
     hours.push({ valid_at, ...values })
   }
 
-  return { hours, utc_offset_seconds: offset, fetched_at: run.fetched_at, checked_at: run.fetched_at }
+  return {
+    hours,
+    utc_offset_seconds: offset,
+    time_zone: run.daily.time_zone,
+    fetched_at: run.fetched_at,
+    checked_at: run.fetched_at,
+  }
 }
 
-/** What `computeLiveForecast` reads from the ensemble: the pooled days, who made them, and the offset. */
-export type EnsembleDaily = Pick<OpenMeteoResult, 'days' | 'model_sources' | 'utc_offset_seconds' | 'rewet'>
+/** What `computeLiveForecast` reads from the ensemble: the pooled days, who made them, and the place's clock. */
+export type EnsembleDaily = Pick<OpenMeteoResult, 'days' | 'model_sources' | 'utc_offset_seconds' | 'time_zone' | 'rewet'>
 
 /**
  * Every number a stored day must carry. A `Record` so a field added to
@@ -596,6 +613,7 @@ const newestEnsembleDaily = batchReads(async (pointKeys, at) => {
       point_key: weatherRuns.point_key,
       daily: weatherRuns.ensemble_daily,
       offset: weatherRuns.utc_offset_seconds,
+      raw: weatherRuns.raw,
       checked_at: checkedAt,
     })
     .from(weatherRuns)
@@ -618,7 +636,10 @@ async function loadStoredEnsembleDaily(
   if (!row) return null
   const parsed = parseStoredDaily(row.daily)
   if (parsed === null) return null
-  return { daily: { ...parsed, utc_offset_seconds: row.offset }, checked_at: new Date(row.checked_at) }
+  return {
+    daily: { ...parsed, utc_offset_seconds: row.offset, time_zone: zoneFromColumn(row.raw) },
+    checked_at: new Date(row.checked_at),
+  }
 }
 
 /**
@@ -681,5 +702,5 @@ export async function getStoredRewet(point: ForecastLocation, now: Date = new Da
 
 function startsOn(daily: EnsembleDaily, now: Date): boolean {
   const first = daily.days.reduce((min, d) => (d.date < min ? d.date : min), daily.days[0]?.date ?? '')
-  return first === localDateString(now, daily.utc_offset_seconds)
+  return first === localDateString(now, placeClockOf(daily))
 }

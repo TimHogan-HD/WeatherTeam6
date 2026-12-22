@@ -1,4 +1,12 @@
-import { MEASURABLE_PRECIP_MM, REWETTING_PRECIP_MM, type RecentPrecipHour } from '@weatherteam6/types'
+import {
+  MEASURABLE_PRECIP_MM,
+  REWETTING_PRECIP_MM,
+  isTimeZone,
+  placeClock,
+  wallTimeAt,
+  type RecentPrecipHour,
+  type UtcOffset,
+} from '@weatherteam6/types'
 import { describeError } from '../http.js'
 import { logger } from '../logger.js'
 import { DAY_LAST_HOUR } from '../scoring/cragModel.js'
@@ -56,6 +64,8 @@ export type OpenMeteoResult = {
    * `new Date()` alone — see issue #33.
    */
   utc_offset_seconds: number
+  /** The IANA zone the coordinates are in (`zoneOf`), or null when the upstream did not name one. */
+  time_zone: string | null
 }
 
 export type ForecastLocation = {
@@ -69,6 +79,7 @@ type EnsembleResponse = {
   longitude: number
   elevation?: number
   utc_offset_seconds?: number
+  timezone?: unknown
   hourly: Record<string, unknown>
 }
 
@@ -427,8 +438,8 @@ const REWET_LAST_STAMP = DAY_LAST_HOUR
 
 /**
  * Reduce per-member hourly precipitation, stamped in local time
- * (`YYYY-MM-DDTHH:mm`), to one `RewetDay` per local day. A day no member
- * covered in full is left out rather than written as 0 of 0.
+ * (`YYYY-MM-DDTHH:mm`, through `wallStamps`), to one `RewetDay` per local day. A
+ * day no member covered in full is left out rather than written as 0 of 0.
  */
 export function parseRewetDays(hourly: Record<string, unknown>): RewetDay[] {
   const times: unknown[] = Array.isArray(hourly['time']) ? hourly['time'] : []
@@ -437,10 +448,11 @@ export function parseRewetDays(hourly: Record<string, unknown>): RewetDay[] {
     memberArraysFor(hourly, keys, 'precipitation', suffix),
   )
 
+  const hourAt = (i: number): number => Number(String(times[i]).slice(11, 13))
   const windowByDate = new Map<string, number[]>()
   times.forEach((t, i) => {
     if (typeof t !== 'string' || t.length < 13) return
-    const hour = Number(t.slice(11, 13))
+    const hour = hourAt(i)
     if (hour < REWET_FIRST_STAMP || hour > REWET_LAST_STAMP) return
     const date = t.slice(0, 10)
     windowByDate.set(date, [...(windowByDate.get(date) ?? []), i])
@@ -448,8 +460,12 @@ export function parseRewetDays(hourly: Record<string, unknown>): RewetDay[] {
 
   const days: RewetDay[] = []
   for (const [local_date, indices] of windowByDate) {
-    // A day the response cut short is not a whole window.
-    if (indices.length !== REWET_LAST_STAMP - REWET_FIRST_STAMP + 1) continue
+    // A day the response cut short is not a whole window. Counted by its ends and
+    // by having no hour missing between them, because a day the clocks change on
+    // has an hour fewer or an hour more.
+    const [first, last] = [indices[0]!, indices[indices.length - 1]!]
+    const whole = hourAt(first) === REWET_FIRST_STAMP && hourAt(last) === REWET_LAST_STAMP
+    if (!whole || last - first + 1 !== indices.length) continue
     let member_count = 0
     let members_rewet = 0
     for (const values of members) {
@@ -567,10 +583,10 @@ export function parseEnsemble(hourly: Record<string, unknown>): OpenMeteoResult 
     })
   }
 
-  // Offset is filled in by the caller, which is the only place the envelope is
+  // Offset and zone are filled in by the caller, which is the only place the envelope is
   // visible. `parseEnsemble` is given `hourly` alone so it stays directly
   // testable against a fixture.
-  return { days, model_sources, by_model, partial_models, utc_offset_seconds: 0 }
+  return { days, model_sources, by_model, partial_models, utc_offset_seconds: 0, time_zone: null }
 }
 
 /** °C to add to the upstream's temperatures to move them to the crag's own elevation. */
@@ -606,6 +622,7 @@ const PER_MODEL_ATTEMPTS = 2
 type EnsembleBlockResponse = {
   elevation?: number
   utc_offset_seconds?: number
+  timezone?: unknown
   hourly?: Record<string, unknown>
   daily?: Record<string, unknown>
 }
@@ -730,32 +747,58 @@ function buildEnsembleUrl(location: ForecastLocation, models: string): URL {
    * This requested `timezone=UTC` until 2026-08-26, so every daily bucket was a
    * UTC day: for anywhere in the Americas "today" rolled over in the late
    * afternoon local time and the screen relabelled tomorrow's high as today's.
-   * `timezone=auto` makes Open-Meteo bucket the hourly series into the
-   * location's own calendar days and report `utc_offset_seconds` back.
+   * `timezone=auto` makes Open-Meteo stamp the hourly series in the location's
+   * own time and report `utc_offset_seconds` and `timezone` back.
    *
-   * `auto` rather than the stored `locations.timezone` deliberately: it needs no
-   * timezone database in-process, and it works for a location saved without one
-   * (a GPS fix or hand-entered coordinates).
+   * `auto` rather than the stored `locations.timezone` deliberately: it works for
+   * a location saved without one (a GPS fix or hand-entered coordinates).
    */
   url.searchParams.set('timezone', 'auto')
   return url
 }
 
 /**
- * The location's current calendar date, given its offset from UTC.
+ * The zone Open-Meteo resolved the coordinates to, or null.
  *
- * Shifting the epoch and then reading the **UTC** date of the shifted instant is
- * what makes this correct without a timezone database: it is exactly what
- * Open-Meteo did to bucket the hourly series, so the string this returns matches
- * one of the `date` values in the same response.
+ * **Every stamp in a response carries one offset, today's, even past a clock
+ * change** (measured 2026-12-22), so `localTimeToUtc` turns a stamp into the
+ * right instant with `utc_offset_seconds` alone, and the zone is what says which
+ * local hour and day that instant is.
  */
-export function localDateString(now: Date, utcOffsetSeconds: number): string {
+export function zoneOf(body: { timezone?: unknown }): string | null {
+  return isTimeZone(body.timezone) ? body.timezone : null
+}
+
+/**
+ * A response's hour stamps moved onto the clock the place really keeps, for
+ * grouping hours into days. Never use the result as an instant: in autumn an
+ * hour repeats.
+ *
+ * The one hour this pushes past the response's last date (spring) comes back
+ * empty and joins no day, so it cannot become a day of its own.
+ */
+export function wallStamps(times: unknown, utcOffsetSeconds: number, timeZone: string | null): string[] {
+  const stamps = toStringArray(times)
+  if (timeZone === null) return stamps
+  const clock = placeClock(utcOffsetSeconds, timeZone)
+  const dates = new Set(stamps.map((s) => s.slice(0, 10)))
+  return stamps.map((s) => {
+    const at = localTimeToUtc(s, utcOffsetSeconds)
+    const wall = at === null ? '' : (wallTimeAt(at.getTime(), clock)?.toISOString().slice(0, 16) ?? '')
+    return dates.has(wall.slice(0, 10)) ? wall : ''
+  })
+}
+
+/**
+ * The location's calendar date at an instant. Shifts the epoch and reads the
+ * **UTC** date of the result.
+ */
+export function localDateString(now: Date, utcOffsetSeconds: UtcOffset): string {
   // A non-finite offset would make the shifted Date invalid and `toISOString()`
   // throw — or, if it were merely sliced, put the literal "Invalid Date" into a
   // forecast_date comparison. Treat anything unusable as UTC: that is the old
   // behaviour, which is wrong by at most a day, rather than a crash.
-  const offset = Number.isFinite(utcOffsetSeconds) ? utcOffsetSeconds : 0
-  return new Date(now.getTime() + offset * 1000).toISOString().slice(0, 10)
+  return (wallTimeAt(now.getTime(), utcOffsetSeconds) ?? now).toISOString().slice(0, 10)
 }
 
 // ---------------------------------------------------------------------------
@@ -770,6 +813,7 @@ export type { RecentPrecip, RecentPrecipHour } from '@weatherteam6/types'
 export type RecentPrecipByModel = {
   readonly models: readonly { readonly model: string; readonly hours: readonly RecentPrecipHour[] }[]
   readonly utc_offset_seconds: number
+  readonly time_zone: string | null
   readonly from_date: string | null
 }
 
@@ -835,10 +879,12 @@ export async function fetchRecentHourlyPrecip(
   const raw = (await res.json()) as {
     hourly?: Record<string, unknown>
     utc_offset_seconds?: unknown
+    timezone?: unknown
   }
   const hourly = raw.hourly
   const offset = typeof raw.utc_offset_seconds === 'number' ? raw.utc_offset_seconds : 0
-  if (!hourly) return { models: [], utc_offset_seconds: offset, from_date: null }
+  const time_zone = zoneOf(raw)
+  if (!hourly) return { models: [], utc_offset_seconds: offset, time_zone, from_date: null }
 
   const times = toStringArray(hourly['time'])
   // A single-model response leaves its columns unsuffixed; several label theirs.
@@ -871,6 +917,7 @@ export async function fetchRecentHourlyPrecip(
   return {
     models: perModel,
     utc_offset_seconds: offset,
+    time_zone,
     from_date: times[0]?.slice(0, 10) ?? null,
   }
 }
@@ -1045,6 +1092,8 @@ export type DeterministicResult = {
    */
   unavailable_models: string[]
   utc_offset_seconds: number
+  /** See `zoneOf`. */
+  time_zone: string | null
   /** The elevation Open-Meteo resolved for the point — one value for the whole request, not per model. */
   model_elevation_m: number | null
   /**
@@ -1056,6 +1105,7 @@ export type DeterministicResult = {
 
 type DeterministicResponse = {
   utc_offset_seconds?: number
+  timezone?: unknown
   elevation?: number
   hourly?: Record<string, unknown>
 }
@@ -1065,10 +1115,10 @@ type DeterministicResponse = {
  * real UTC instant.
  *
  * Open-Meteo returns `2026-09-01T12:00` with no zone: parsing it directly is
- * implementation-defined, and parsing it as UTC is wrong by the offset. Reading
- * it as UTC and then subtracting the offset is the exact inverse of what
- * `localDateString` does, so a value stored through here and a day bucketed by
- * Open-Meteo describe the same instant.
+ * implementation-defined, and parsing it as UTC is wrong by the offset. **The
+ * offset is the response's own `utc_offset_seconds`, never its zone:** the whole
+ * response is stamped with that one number, so this is exact across a clock
+ * change, where the zone would repeat an hour.
  *
  * Returns null rather than an `Invalid Date` for an unparseable string — a
  * malformed slot is a gap, and a gap that becomes the epoch is a fabricated
@@ -1384,6 +1434,7 @@ export async function fetchDeterministicHourly(
   const empty = {
     models: [] as ModelHourly[],
     utc_offset_seconds: 0,
+    time_zone: null,
     model_elevation_m: null,
     fetched_at,
   }
@@ -1401,6 +1452,7 @@ export async function fetchDeterministicHourly(
       models: parsed.models,
       unavailable_models: parsed.unavailable,
       utc_offset_seconds: offsetOf(first.body),
+      time_zone: zoneOf(first.body),
       model_elevation_m: elevationOf(first.body),
       fetched_at,
     }
@@ -1428,6 +1480,7 @@ export async function fetchDeterministicHourly(
   const out: ModelHourly[] = []
   const unavailable: string[] = []
   let offset = 0
+  let time_zone: string | null = null
   let elevation: number | null = null
 
   for (const entry of settled) {
@@ -1438,6 +1491,7 @@ export async function fetchDeterministicHourly(
       continue
     }
     offset = offsetOf(result.body)
+    time_zone = zoneOf(result.body)
     elevation = elevationOf(result.body)
     const one = parseDeterministicHourly(result.body.hourly ?? {}, [model])
     out.push(...one.models)
@@ -1449,6 +1503,7 @@ export async function fetchDeterministicHourly(
     models: out,
     unavailable_models: unavailable,
     utc_offset_seconds: offset,
+    time_zone,
     model_elevation_m: elevation,
     fetched_at,
   }
@@ -1605,16 +1660,20 @@ export async function fetchEnsembleRun(location: ForecastLocation): Promise<Ense
   if (!raw.hourly || typeof raw.hourly !== 'object') {
     throw new Error('Open-Meteo ensemble carried no hourly block')
   }
-  const daily = parseEnsemble(raw.hourly)
-  daily.rewet = parseRewetDays(raw.hourly)
-  applyLapseRate(daily.days, location.elevation_m, raw.elevation)
   // Falls back to 0 (i.e. UTC) rather than guessing. A missing offset with local
   // day buckets would misidentify "today" by at most one day, never a
   // fabricated timezone.
-  daily.utc_offset_seconds =
+  const offset =
     typeof raw.utc_offset_seconds === 'number' && Number.isFinite(raw.utc_offset_seconds)
       ? raw.utc_offset_seconds
       : 0
+  const time_zone = zoneOf(raw)
+  const byDay = { ...raw.hourly, time: wallStamps(raw.hourly['time'], offset, time_zone) }
+  const daily = parseEnsemble(byDay)
+  daily.rewet = parseRewetDays(byDay)
+  applyLapseRate(daily.days, location.elevation_m, raw.elevation)
+  daily.utc_offset_seconds = offset
+  daily.time_zone = time_zone
 
   return { daily, hours: parseEnsembleHourly(raw.hourly), fetched_at }
 }

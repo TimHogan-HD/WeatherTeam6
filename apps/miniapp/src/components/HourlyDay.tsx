@@ -12,6 +12,7 @@ import {
   type ClimbHours,
   type HourlySeries,
   type RangeF,
+  placeClockOf,
 } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton } from '../theme/styles.js'
@@ -610,7 +611,7 @@ function HourTiles({ h, hours, scale, rangeF, showScore }: { h: Hour; hours: rea
 
 export function HourlyDay({ series, selectedDate, onSelectDate, readMs, onRead, showScore, climbHours, rangeF }: HourlyDayProps) {
   const now = useNow()
-  const offset = series.utc_offset_seconds
+  const offset = placeClockOf(series)
   const { rows, scale, good, noGood } = hourRows(series, selectedDate, { showScore }, (w) => windowValue(w, offset))
   const byMs = new Map(rows.map((r) => [r.ms, r]))
   const hours: Hour[] = todayHours(series, selectedDate, stripHours(climbHours)).map((t) => ({ t, r: byMs.get(t.startMs) ?? null }))
