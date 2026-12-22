@@ -47,8 +47,8 @@ vi.mock('../../db/index.js', () => ({ db, pool: {} }))
 vi.mock('../preferences/preferences.js', () => ({
   readerScoringFor: async () => ({ climbHours: { first: 8, last: 20 } }),
 }))
-const getHourlySeries = vi.fn()
-vi.mock('../runs/fetchHourlySeries.js', () => ({ getHourlySeries }))
+const getScoredSeries = vi.fn()
+vi.mock('../runs/fetchHourlySeries.js', () => ({ getScoredSeries }))
 const getStoredRewet = vi.fn()
 vi.mock('../runs/latestRuns.js', () => ({ getStoredRewet }))
 const fetchOutlook = vi.fn()
@@ -86,9 +86,11 @@ function tripAt(id: string, hours: [number, number] | null = null): Record<strin
 }
 
 const series = (fetchedAt: string, unavailable: string | null = null) => ({
-  utc_offset_seconds: -21600,
-  models: [{ model: 'gfs_seamless', fetched_at: fetchedAt }],
-  readings: { model: 'gfs_seamless', unavailable_reason: unavailable, days: [], past_days: [] },
+  readingsFetchedAt: new Date(fetchedAt),
+  series: {
+    utc_offset_seconds: -21600,
+    readings: { model: 'gfs_seamless', unavailable_reason: unavailable, days: [], past_days: [] },
+  },
 })
 
 beforeEach(() => {
@@ -96,7 +98,7 @@ beforeEach(() => {
   tripRows = [tripAt('a')]
   written = []
   fetchOutlook.mockResolvedValue({ days: [], dates: [], utc_offset_seconds: -21600 })
-  getHourlySeries.mockResolvedValue(series('2026-12-22T12:00:00.000Z'))
+  getScoredSeries.mockResolvedValue(series('2026-12-22T12:00:00.000Z'))
   getStoredRewet.mockResolvedValue(null)
   fetchGaugeDays.mockResolvedValue([{ local_date: '2026-12-21' }])
   fetchVolunteerReports.mockResolvedValue([])
@@ -114,7 +116,7 @@ describe('recordTripDays', () => {
   })
 
   it('writes nothing for a location whose readings are unavailable', async () => {
-    getHourlySeries.mockResolvedValue(series('2026-12-22T12:00:00.000Z', 'no_run'))
+    getScoredSeries.mockResolvedValue(series('2026-12-22T12:00:00.000Z', 'no_run'))
     const result = await recordTripDays(NOW)
     expect(written).toEqual([])
     expect(result.failed).toEqual(['a'])
@@ -122,11 +124,11 @@ describe('recordTripDays', () => {
 
   it('writes nothing when two trips’ hours were scored from different runs', async () => {
     tripRows = [tripAt('a', [6, 10]), { ...tripAt('a', [12, 18]), start: '2026-12-27', end: '2026-12-28' }]
-    getHourlySeries
+    getScoredSeries
       .mockResolvedValueOnce(series('2026-12-22T06:00:00.000Z'))
       .mockResolvedValueOnce(series('2026-12-22T12:00:00.000Z'))
     const result = await recordTripDays(NOW)
-    expect(getHourlySeries).toHaveBeenCalledTimes(2)
+    expect(getScoredSeries).toHaveBeenCalledTimes(2)
     expect(written).toEqual([])
     expect(result.failed).toEqual(['a'])
   })

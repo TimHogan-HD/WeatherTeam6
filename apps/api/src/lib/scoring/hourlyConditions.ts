@@ -10,10 +10,8 @@
  * Its readings reach `GET /hourly/:id` and `GET /conditions/:id`, the bot's
  * panel and the Mini App, through `summarizeReadings` in `packages/types`.
  * `stateLabel` and the ladder it drove are deleted; `SCORE_BANDS` survives as
- * the colour rungs. The five-component scorer still runs and is rendered
- * nowhere — Phase 5 deletes it.
- * `npm run compare:scoring --workspace=apps/api` is where the two can be
- * compared side by side.
+ * the colour rungs. The five-component scorer went on 2026-10-01. The score on
+ * screen is Crag A's (`cragModel.ts`), not the one computed here.
  *
  * ## The shape, and why it makes a veto unnecessary
  *
@@ -43,8 +41,7 @@
  * and sweat on the hand — genuinely improve as it gets colder. Numb fingers are
  * real and are not in this model; they are a property of the climber, not the
  * rock. The old scorer docked 12 points below −5 °C from a band nobody measured
- * (`scoring-findings.md` §4). **This is a reviewable gap, printed by
- * `compare:scoring` as its own row**, not an oversight — if the answer is that
+ * (`scoring-findings.md` §4). **This is a reviewable gap**, not an oversight — if the answer is that
  * cold should cost something, it needs a mechanism rather than a band.
  *
  * **There is no `upcoming_rain` component.** Deleted rather than reweighted, per
@@ -87,11 +84,7 @@ export type Friction = { level: FrictionLevel; condensing: boolean; qualified: b
  * Weights on the two factors. **A judgement call, recorded as one**, in the same
  * register as `RAMP_EXPONENT`.
  *
- * `0.55 / 0.45` is the handoff's default and **Open Question 1 is decided at the
- * Phase 2 stop, not here.** `compare:scoring` prints this split beside
- * `0.50/0.50` and `0.65/0.35` over the same scenarios so the choice is made
- * looking at what each does to 104 °F, to a damp wall in great friction and to a
- * mediocre day.
+ * `0.55 / 0.45` is the handoff's default, its Open Question 1.
  */
 export const DEFAULT_WEIGHTS = { wetness: 0.55, friction: 0.45 } as const
 
@@ -107,10 +100,7 @@ export type ScoreWeights = { wetness: number; friction: number }
  * Renner, GJI, read at first hand). `1` restores the pre-#137 linear ramp and
  * below 1 inverts the finding into something worse.
  *
- * It is a second copy of `conditionsScore.ts`'s constant rather than an import
- * because that module is deleted in Phase 5 and this one outlives it. The two
- * agreeing today is asserted by `hourlyConditions.test.ts`; when v1 goes, so
- * does the assertion, and this becomes the only copy.
+ * The only copy: the five-component scorer that had its own is deleted.
  */
 export const WETNESS_RAMP_EXPONENT = 2
 
@@ -132,8 +122,7 @@ export const CONDENSATION_CLEAR_MARGIN_C = 2
  * **Judgement calls, and they are the words rather than the number** — the
  * factor is what the score is built from, and these only decide which of four
  * labels a surface prints. Chosen so an ordinary settled day reads `great`, a
- * warm sunny one `fair`, and a wall at its dew point `poor`. `compare:scoring`
- * prints the factor beside the label so a boundary can be argued about.
+ * warm sunny one `fair`, and a wall at its dew point `poor`.
  */
 export const FRICTION_BANDS = { fair: 0.35, good: 0.6, great: 0.85 } as const
 
@@ -146,9 +135,7 @@ export const FRICTION_BANDS = { fair: 0.35, good: 0.6, great: 0.85 } as const
  * wet from any rain that reaches it. 0.5 mm in an hour is visible rain.
  *
  * The consequence is that the v2 rock reading resets on showers the v1 one
- * ignored, which reads wetter. That is the safe direction and it is the correct
- * one, but it is a change worth seeing rather than discovering:
- * `compare:scoring` says so in its notes.
+ * ignored, which reads wetter. That is the safe direction and the correct one.
  *
  * The value lives in `packages/types` as `REWETTING_PRECIP_MM`, because the
  * Precip tab draws the same line for "the last real rain".
@@ -344,8 +331,8 @@ export type HourConditionsInput = {
  * these up silently; one built by naming its fields cannot pick them up by
  * accident. See `.claude/rules/architecture.md`.
  *
- * They exist because `compare:scoring` and `compare:hourly-v2` have to be able
- * to show the workings, and because a null here is how Phase 3 tells "the model
+ * They exist because `compare:hourly-v2` has to be able to
+ * show the workings, and because a null here is how Phase 3 tells "the model
  * declined to answer" from "the model answered badly".
  */
 export type HourlyDiagnostics = {

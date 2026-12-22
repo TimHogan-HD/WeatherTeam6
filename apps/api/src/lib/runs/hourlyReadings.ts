@@ -225,6 +225,16 @@ export function liveRainMm(rainNow: RainRateNow | null, nowMs: number): number |
 }
 
 /**
+ * What falls in an hour for Crag A's cap: snow alone or a mix lands snow on the
+ * face; anything else measurable, unknown included, reads as rain (`readings.md`).
+ * Null under `MEASURABLE_PRECIP_MM` of the hour's water after radar's check.
+ */
+function fallingOf(kind: PrecipKind | null, precipMm: number | null): FallingKind | null {
+  if (precipMm === null || !(precipMm >= MEASURABLE_PRECIP_MM)) return null
+  return kind === 'snow' || kind === 'mix' ? 'snow' : 'rain'
+}
+
+/**
  * **The drying clock's rain is the global models' median** whenever the
  * run carries one (`lib/weather/rainMedian.ts`, issue #209). An hour the median
  * could not be formed for is a gap, and the clock withholds from it. A run
@@ -252,16 +262,6 @@ export function liveRainMm(rainNow: RainRateNow | null, nowMs: number): number |
  * hour, colder snow only caps it. Radar's rate reads snow as its
  * water too, so the split is taken after the rate goes in.
  */
-/**
- * What falls in an hour for Crag A's cap: snow alone or a mix lands snow on the
- * face; anything else measurable, unknown included, reads as rain (`readings.md`).
- * Null under `MEASURABLE_PRECIP_MM` of the hour's water after radar's check.
- */
-function fallingOf(kind: PrecipKind | null, precipMm: number | null): FallingKind | null {
-  if (precipMm === null || !(precipMm >= MEASURABLE_PRECIP_MM)) return null
-  return kind === 'snow' || kind === 'mix' ? 'snow' : 'rain'
-}
-
 export function toWeatherHours(
   model: ModelRun,
   radar: ReadonlyMap<number, number | null> | null,

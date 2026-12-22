@@ -176,7 +176,7 @@ async function run(): Promise<void> {
               lon: parseNumericRequired(location.lon),
               elevation_m: parseNumeric(location.elevation_m),
             },
-            { allModels: false, now, scoring },
+            { now, scoring },
           ).catch((err: unknown) => {
             // The route catches here too — a failed hourly run must not cost
             // the reader the weather. The difference is that the route renders

@@ -279,7 +279,7 @@ async function run(): Promise<void> {
       const at = new Date()
       const series = await getHourlySeries(
         { id, lat: parseNumericRequired(row.lat), lon: parseNumericRequired(row.lon), elevation_m: null },
-        { allModels: false, now: at, scoring },
+        { now: at, scoring },
       )
       const today = localDateString(at, OFFSET_S)
       const full = JSON.stringify([toConditionsReadings(series, today, at, scoring.climbHours), skyToday(series, today)])

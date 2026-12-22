@@ -81,7 +81,8 @@ The detail (tokens, invites, the login cap, CORS, how `createApp` hardens Expres
 - **Every location id a caller supplies is checked against `req.userId`** — in the path, in
   a body (`POST /trips`'s `cragIds`, `POST /walls`'s `locationId`, `PUT /wall-watches/:locationId`), or as the key of a table
   without `user_id` (`GET /alerts/:locationId` over `weather_alerts`). A 404, never a 403;
-  `check:auth` covers it.
+  `check:auth` covers it. A route with the id in its path uses `ownedLocation` or `ownedTrip`
+  (`lib/owned.ts`), which send the 404 themselves; an id from a body uses `findOwnedLocation`.
 - **A router mounted outside `/api/v1` reads `req.userId` as `undefined`** through a type
   that says it cannot be (defect class 8). Mount inside the gate.
 
@@ -106,8 +107,9 @@ The detail (tokens, invites, the login cap, CORS, how `createApp` hardens Expres
 Nothing runs on an in-process schedule. Scoring and recent rainfall are computed live per
 request; scheduled work is `/api/cron/*` on cron-job.org (`background-work` skill).
 
-- **`/api/cron/check-alerts` collects and never delivers** — there is no notification channel
-  (owner's parked decision). Keep it scheduled: the stored rows are the warnings every crag
+- **`/api/cron/check-alerts` collects and never delivers** — there is no notification channel.
+  **Push alerts are parked** (2026-12-22, on #313 too, settling its 2026-10-26 comment that
+  chose Web Push). Keep it scheduled: the stored rows are the warnings every crag
   screen shows. **No alert withholds a score, and no score waits for alerts** (owner,
   2026-10-29): `summarizeReadings` takes no alert input, and a warning sits beside the
   number (`AlertBanner` on the crag and trip screens, the list card; a map pin carries the

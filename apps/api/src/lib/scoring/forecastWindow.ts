@@ -3,9 +3,9 @@ import type { ForecastSnapshot } from '@weatherteam6/types'
 export type ForecastWindow = 'pre' | 'early' | 'decision'
 
 /**
- * The forecast-window state machine from `.claude/rules/architecture.md`:
- * >14 days out is climatological only, 7-14 is low-confidence, <7 is the full
- * decision window. Computed at read time from the date pair, never stored.
+ * Labels a day by how far out it is: under 7 days is the full decision window,
+ * 7-14 is low-confidence, past 14 is the outlook's far end. There are no climate
+ * normals (`.claude/rules/scoring.md` § State machine). Computed at read time from the date pair, never stored.
  *
  * Lives here rather than in a route file so the labelling is testable apart
  * from GET /forecast/:locationId.

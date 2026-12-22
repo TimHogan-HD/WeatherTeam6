@@ -103,7 +103,7 @@ misses most problems in inline styles. A clean result here says little.
 ## 5. Candidates on the current screens
 
 Built on 2026-10-01, from the owner's picks: tabular figures, taller location tabs, the
-sliding tab underline and day-chip fill, the growing Measurements panel, the calmer pill,
+sliding tab underline and day-chip fill, the growing Measurements panel (since removed), the calmer pill,
 the press shrink, pull-to-refresh with the scores' freshness, and a changed score rolling.
 Still open, to show as variants (§6):
 

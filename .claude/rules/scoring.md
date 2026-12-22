@@ -6,7 +6,7 @@ paths:
   - "apps/api/src/lib/weather/rainMedian.ts"
   - "apps/api/src/routes/{hourly,conditions,preferences}.ts"
   - "packages/types/src/{conditionsCopy,dryingWindow,feedback,hourly,knownCrags,preferences,rainNowCopy,readingsCopy,recentPrecip,rockGuide,sun,sunWallsData,units,wallSunShade}*"
-  - "apps/miniapp/src/components/{DailyList,DryingClock,LocationCard,OverviewTab,Precip,Rock,ScoreExplainer,Settings,WallsCard,WallPage,WallSunShade}*"
+  - "apps/miniapp/src/components/{DailyList,DryingComet,LocationCard,OverviewTab,Precip,Rock,ScoreExplainer,Settings,WallsCard,WallPage,WallSunShade}*"
   - "apps/miniapp/src/components/{charts,trips}/**"
   - "apps/miniapp/src/components/guidebook/parts*"
   - "apps/miniapp/src/lib/{feedback,mapPins,overview,precipHistory,preferencesForm,rockReadings,scoreBreakdown,slimHeader,sunOnWall,trips,cragWalls,wallLine}*"

@@ -13,8 +13,7 @@
  * other constant in `rockThermal.ts` and the honest answer is always "run it and
  * look". Deliberately offline, deterministic and clock-free — no database, no
  * network. It is not a `check:*` script because it has no pass/fail: it is a
- * report, and its output *is* the result. Same standing as
- * `compare:scoring`.
+ * report, and its output *is* the result.
  *
  * **Nothing here is calibrated.** Every figure is the model talking about
  * itself. It orders days; it does not measure them.

@@ -23,7 +23,6 @@ function location(over: Partial<Location> = {}): Location {
     rock_type: 'sandstone',
     aspect: 'N',
     cliff_angle: 8,
-    asos_station: 'KVGT',
     timezone: 'America/Los_Angeles',
     is_climbing_location: true,
     created_at: '2026-08-01T00:00:00.000Z',
