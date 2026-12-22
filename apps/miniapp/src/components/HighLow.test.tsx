@@ -19,6 +19,13 @@ describe('HighLow', () => {
     expect(shown(null, null)).toBe('—')
   })
 
+  it('reserves the room of a 100° high and of two ends below zero, so no day moves the row', () => {
+    const html = renderToStaticMarkup(<HighLow highC={7.2} lowC={-1.7} />)
+    const reserved = [...html.matchAll(/<span data-steady-sizer=""[^>]*>([^<]*)</g)].map((m) => m[1])
+    expect(reserved).toEqual(['100/88°', '-28/-28°'])
+    expect(shown(-23.3, -28.9)).toBe('-10/-20°')
+  })
+
   it('speaks both ends, unknown where there is none', () => {
     expect(highLowSpoken(7.2, null)).toBe('high 45°, low unknown')
   })

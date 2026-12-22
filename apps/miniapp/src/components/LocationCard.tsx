@@ -342,7 +342,7 @@ export function LocationCard({
           highC={pickedWeather?.temp_c_max ?? null}
           lowC={pickedWeather?.temp_c_min ?? null}
           label
-          style={{ width: HIGH_LOW_COLUMN, fontSize: '24px', lineHeight: typeV2.listScore.lineHeight }}
+          style={{ width: HIGH_LOW_COLUMN, lineHeight: typeV2.listScore.lineHeight }}
         />
       )}
       {location.is_climbing_location ? (

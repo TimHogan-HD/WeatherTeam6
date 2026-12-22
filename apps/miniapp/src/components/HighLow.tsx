@@ -5,8 +5,13 @@ import { typeV2 } from '../theme/tokens.css.js'
 import { formatTempDeg } from '../lib/format.js'
 import { Steady } from './Steady.js'
 
-/** Wide enough for `100/88°`, so the figure ends at the same x on every row. */
-export const HIGH_LOW_COLUMN = '68px'
+/**
+ * The widest pairs a day prints: a three-digit high, and both ends below zero. At
+ * `lineFigure`'s 22 px they measure 70 and 73 px, so every row holds them in one
+ * column and the figure ends at the same x.
+ */
+const WIDEST_PAIR = ['100/88°', '-28/-28°'] as const
+export const HIGH_LOW_COLUMN = '76px'
 
 /** `45/29°` as spoken: "high 45°, low 29°"; "unknown" where the forecast has no figure. */
 export function highLowSpoken(highC: number | null, lowC: number | null): string {
@@ -25,7 +30,7 @@ export function HighLow({ highC, lowC, label = false, style }: { highC: number |
   const high = formatTempDeg(highC).replace('°', '')
   return (
     <span data-high-low="" style={{ ...typeV2.lineFigure, display: 'block', textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', ...style }}>
-      <Steady widest="88/88°" align="end">
+      <Steady widest={WIDEST_PAIR} align="end">
         {none ? (
           <span style={{ color: colorsV2.txtMuted }}>{EM_DASH}</span>
         ) : (
