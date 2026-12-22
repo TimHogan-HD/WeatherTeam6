@@ -342,6 +342,12 @@ describe('lastRainText', () => {
   const NOW = Date.parse('2026-09-30T10:00:00Z')
   const text = (r: RecentPrecip) => lastRainText(precipSummary(r, NOW), precipDays(r.hours).length)
 
+  it('says Now for rain in the newest hour, and not from an answer held since', () => {
+    const wet = recent({ '2026-09-30T05:00': 1 })
+    expect(text(wet)).toBe('Now')
+    expect(lastRainText(precipSummary(wet, NOW + 3 * 3_600_000), 2)).toBe('3h ago')
+  })
+
   it('counts from the hour the rain ended, not the end of its day', () => {
     // 1 mm in one hour clears the real-rain line but not the old drying
     // model's 2 mm day, which is why the Overview no longer reads that model.

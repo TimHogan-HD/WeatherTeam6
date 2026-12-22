@@ -630,6 +630,23 @@ export async function getEnsembleDaily(point: ForecastLocation, now: Date = new 
   return run.daily
 }
 
+/**
+ * The rewet days of the ensemble run `collect-runs` stored for a point, or null
+ * when none was checked inside `STORED_MODEL_MAX_AGE_MINUTES`. **Never
+ * fetches:** the trip recorder's caller must not wait on an upstream for a
+ * figure no screen shows. A run fetched before local midnight still serves,
+ * because each day is read by its own date.
+ *
+ * @throws {Error} when the read itself fails.
+ */
+export async function getStoredRewet(point: ForecastLocation, now: Date = new Date()): Promise<RewetDay[] | null> {
+  const loaded = await loadStoredEnsembleDaily(
+    pointKeyForPlace(point),
+    cutoffFrom(now, STORED_MODEL_MAX_AGE_MINUTES),
+  )
+  return loaded?.daily.rewet ?? null
+}
+
 function startsOn(daily: EnsembleDaily, now: Date): boolean {
   const first = daily.days.reduce((min, d) => (d.date < min ? d.date : min), daily.days[0]?.date ?? '')
   return first === localDateString(now, daily.utc_offset_seconds)

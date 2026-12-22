@@ -55,7 +55,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ApiResponse, ListResponse, Location, RainNow } from '@weatherteam6/types'
-import type { Page } from 'playwright'
+import type { Page, Route } from 'playwright'
 import type { Tape } from './upstreamTape.js'
 
 const API_PORT = 3096
@@ -2303,6 +2303,120 @@ async function run(): Promise<void> {
       await fp.screenshot({ path: errorShot, fullPage: true })
       check(`a failing /conditions offers a retry  →  ${errorShot}`, gaveUp)
       await failing.close()
+
+      // 6. What was loaded stays, dated (audit WEB-01 to WEB-04, 2026-12-22). The
+      // page's clock is moved, never the server's, and every refresh meanwhile is
+      // answered 500, so nothing new is asked upstream.
+      const heldTrip = await api<{ id: string }>('POST', '/trips', session, {
+        name: `${PREFIX} held`,
+        startDate: isoDayFromNow(1),
+        endDate: isoDayFromNow(2),
+        cragIds: locationId === null ? [] : [locationId],
+      })
+      const heldTripId = heldTrip.payload.data?.id ?? null
+      check('POST /trips creates the trip to edit', heldTrip.status === 201 && heldTripId !== null, `got ${heldTrip.status}`)
+      const heldCtx = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2 })
+      await heldCtx.addInitScript((t) => localStorage.setItem('wt6.session.token', t), session)
+      await heldCtx.route(RADAR_TILES, (route) =>
+        route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from(BLANK_PNG, 'base64') }),
+      )
+      const everyCall = `${API}/api/v1/**`
+      const refuse = (route: Route) =>
+        route.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          headers: { 'access-control-allow-origin': '*' },
+          body: JSON.stringify({ data: null, error: 'forced by check:ui', status: 500 }),
+        })
+      const hp = await heldCtx.newPage()
+      await hp.clock.install()
+      // The phone locks, time passes, the app comes back.
+      const comeBack = async (after: string) => {
+        await hp.clock.fastForward(after)
+        await hp.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+      }
+      const heldLine = hp.locator('[data-data-age="failed"]')
+      const heldText = async (age: RegExp) => {
+        await heldLine.filter({ hasText: age }).filter({ hasText: 'Tap to retry' }).waitFor({ timeout: 30_000 }).catch(() => undefined)
+        return (await heldLine.innerText({ timeout: 1_000 }).catch(() => '(no line)')).trim()
+      }
+      const heldShot = async (name: string) => {
+        const path = join(dir, `${String(passed + failed).padStart(2, '0')}-${name}.png`)
+        await hp.screenshot({ path, fullPage: true })
+        return path
+      }
+      const hero = hp.locator('[data-hero]')
+      const heroScore = hero.getByText(/^Score at /)
+
+      const conditionsBack = hp.waitForResponse((res) => res.request().method() === 'GET' && res.url().includes(`/conditions/${locationId}`) && res.ok(), { timeout: 60_000 })
+      await hp.goto(`${WEB}/location/${locationId}?tab=overview`)
+      const scoredAt = Date.parse(
+        ((await (await conditionsBack).json()) as { data: { readings: { now: { valid_at: string } } } }).data.readings.now.valid_at,
+      )
+      // The score names its weekday once the crag's day is no longer the scored hour's, so
+      // what to expect depends on when this runs. The hour is the API's own: it reads the
+      // nearest one, which late in the evening is already tomorrow's.
+      const cragDay = (ms: number) => new Date(ms).toLocaleDateString('en-US', { timeZone: 'America/Chicago', weekday: 'short' })
+      const scoreHead = async () => {
+        const day = cragDay(scoredAt)
+        const today = cragDay(await hp.evaluate(() => Date.now()))
+        return new RegExp(`Score at ${day === today ? '' : `${day} `}\\d+[ap]m`)
+      }
+      await heroScore.waitFor({ timeout: 60_000 })
+      await hp.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => undefined)
+      check('a fresh crag says nothing about its age', (await hp.locator('[data-data-age]').count()) === 0)
+      await heldCtx.route(everyCall, refuse)
+      await comeBack('02:00:00')
+      const twoHours = await heldText(/2 h ago/)
+      const earlier = await hero.innerText()
+      check(
+        `a failed refresh keeps the score and says how old it is  →  ${await heldShot('held-2h')}`,
+        /^Couldn’t update\. From 2 h ago\. Tap to retry\.$/.test(twoHours) && (await scoreHead()).test(earlier) && !/Couldn't load conditions/.test(earlier),
+        `${twoHours} | ${earlier.replace(/\s+/g, ' ')}`,
+      )
+      check('a score two hours old is not headlined as now', !/Climbable now/.test(earlier), earlier.replace(/\s+/g, ' '))
+
+      await comeBack('22:00:00')
+      const nextDay = await heldText(/(1 d|2[34] h) ago/)
+      const hours = await hero.innerText()
+      check(
+        `the next day, yesterday’s score carries its day  →  ${await heldShot('held-next-day')}`,
+        (await scoreHead()).test(hours) && !/Climbable now/.test(hours),
+        `${nextDay} | ${hours.replace(/\s+/g, ' ')}`,
+      )
+
+      await heldCtx.unroute(everyCall, refuse)
+      await heldLine.click()
+      const cleared = await heldLine.waitFor({ state: 'detached', timeout: 60_000 }).then(() => true, () => false)
+      check('one tap refreshes every part and the line goes', cleared)
+
+      if (heldTripId !== null) {
+        await hp.goto(`${WEB}/trips/${heldTripId}/edit`)
+        const nameField = hp.getByRole('textbox').first()
+        await nameField.fill('Kept through a failure')
+        await hp.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => undefined)
+        await heldCtx.route(everyCall, refuse)
+        const refused = hp.waitForResponse((r) => r.url().startsWith(API) && r.status() === 500, { timeout: 20_000 }).then(() => true, () => false)
+        await comeBack('02:00:00')
+        const asked = await refused
+        // Past the retries, where the form used to be replaced by an error.
+        await hp.waitForTimeout(8_000)
+        const kept = await nameField.inputValue({ timeout: 1_000 }).catch(() => '(the form is gone)')
+        check('an unsaved trip edit survives a failed refresh', asked && kept === 'Kept through a failure', asked ? kept : 'no refresh was asked for')
+        await heldCtx.unroute(everyCall, refuse)
+      }
+
+      await hp.goto(`${WEB}/`)
+      const heldCard = hp.getByRole('button', { name: new RegExp(CRAG.name) }).first()
+      await heldCard.waitFor({ timeout: 60_000 }).catch(() => undefined)
+      await hp.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => undefined)
+      await heldCtx.setOffline(true)
+      const offLine = hp.locator('[data-data-age="offline"]')
+      const saysOffline = await offLine.waitFor({ timeout: 10_000 }).then(() => true, () => false)
+      check(`losing the network says Offline and keeps the list  →  ${await heldShot('offline-list')}`, saysOffline && (await heldCard.isVisible()))
+      await heldCtx.setOffline(false)
+      check('and the line goes when it is back', await offLine.waitFor({ state: 'detached', timeout: 10_000 }).then(() => true, () => false))
+      await heldCtx.close()
     }
   } finally {
     finishing = true

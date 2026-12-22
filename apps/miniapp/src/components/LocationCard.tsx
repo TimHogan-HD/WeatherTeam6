@@ -18,7 +18,8 @@ import { OTHER_DAY_HOUR, cragWeek, localHour, markScore, marksSpan } from '../li
 import { DayStrip } from './charts/DayStrip.js'
 import { StripScale } from './charts/StripKey.js'
 import { SkyIcon } from './Icons.js'
-import { ALERTS_UNCHECKED_LINE, alertsUnchecked, findToday, sortBySeverity } from '../lib/forecast.js'
+import { conditionsAsOf, forecastAsOf, isCurrentHour, localToday, readingTime } from '../lib/asOf.js'
+import { ALERTS_UNCHECKED_LINE, alertsFailed, alertsUnchecked, findToday, sortBySeverity } from '../lib/forecast.js'
 import { prefetchDetail } from '../lib/prefetchDetail.js'
 import { formatTempRangeF } from '../lib/format.js'
 import { cardSummary } from '../lib/locationList.js'
@@ -105,9 +106,12 @@ export function LocationCard({
     !forecast.isPending && !alerts.isPending && !(location.is_climbing_location && conditions.isPending)
   // Whole or not at all — see `RememberedCard`.
   const shown = remembered !== undefined && !settled ? remembered : null
-  const forecastData = shown === null ? forecast.data : shown.forecast
   const alertsData = shown === null ? alerts.data : shown.alerts
-  const conditionsData = shown === null ? conditions.data : shown.conditions
+  const conditionsData = conditionsAsOf(shown === null ? conditions.data : shown.conditions, now)
+  const forecastData = forecastAsOf(
+    shown === null ? forecast.data : shown.forecast,
+    localToday(now, conditionsData?.readings?.utc_offset_seconds ?? hourly.data?.utc_offset_seconds),
+  )
 
   const [settledAtMount] = useState(settled)
   const appear = (node: ReactNode) => (settledAtMount || shown !== null ? node : <FadeIn>{node}</FadeIn>)
@@ -128,6 +132,13 @@ export function LocationCard({
           utcOffsetSeconds: readings.utc_offset_seconds,
           unavailableReason: readings.unavailable_reason,
         }).score
+  // "now" only while the hour read still covers now; after that, the hour itself.
+  const readAt = readings?.now?.valid_at ?? null
+  const current = readAt === null || isCurrentHour(readAt, now)
+  const readLabel =
+    current || readAt === null || readings === undefined
+      ? 'now'
+      : (readingTime(readAt, readings.utc_offset_seconds, now, 'upper') ?? EM_DASH)
   const dryness = summary?.readings.find((f) => f.label === DRYNESS_LABEL)?.value ?? null
   const rock = location.rock_type == null || location.rock_type === 'unknown' ? null : rockTypeLabel(location.rock_type)
   const alert = alertsData === undefined ? undefined : sortBySeverity(alertsData)[0]
@@ -198,9 +209,9 @@ export function LocationCard({
   let third: ReactNode = null
   if (location.is_climbing_location) {
     // Dryness is now's: on another day it would read as that day's, so only the rock stays.
-    const parts = [day !== 0 || dryness === null ? null : `${DRYNESS_LABEL}: ${dryness}`, rock].filter((s): s is string => s !== null)
+    const parts = [day !== 0 || dryness === null || !current ? null : `${DRYNESS_LABEL}: ${dryness}`, rock].filter((s): s is string => s !== null)
     second = parts.length === 0 ? null : <small style={small}>{parts.join(' · ')}</small>
-    if (shown === null && conditions.isError) {
+    if (shown === null && conditions.isLoadingError) {
       third = (
         <RowControl>
           <InlineError message="Couldn't load conditions." onRetry={() => void conditions.refetch()} />
@@ -222,7 +233,7 @@ export function LocationCard({
         </small>
       )
     }
-  } else if (shown === null && forecast.isError) {
+  } else if (shown === null && forecast.isLoadingError) {
     third = (
       <RowControl>
         <InlineError message="Couldn't load weather." onRetry={() => void forecast.refetch()} />
@@ -235,7 +246,7 @@ export function LocationCard({
   // Alerts outrank everything, so the alert line takes the place of the day's line.
   // A warning NWS was not asked about lately is as unknown as a failed call.
   const alertLine =
-    shown === null && alerts.isError ? (
+    shown === null && alertsFailed(alerts) ? (
       <small style={{ ...small, color: colorsV2.txtMuted }}>Alerts unavailable</small>
     ) : alert !== undefined ? (
       <small style={{ ...small, color: colors.fair }}>{alert.event}</small>
@@ -300,7 +311,7 @@ export function LocationCard({
               {second}
               {alertLine}
               {/* A failed load keeps its Retry under an alert; only the day's line gives way to it. */}
-              {alertLine !== null && summary?.window != null && !(shown === null && conditions.isError) ? null : third}
+              {alertLine !== null && summary?.window != null && !(shown === null && conditions.isLoadingError) ? null : third}
             </>,
           )
         )}
@@ -316,7 +327,7 @@ export function LocationCard({
         <RowScore
           locationId={location.id}
           score={loading ? undefined : day === 0 ? (summary?.score ?? null) : markScore(picked?.marks ?? null, OTHER_DAY_HOUR)}
-          under={day === 0 ? 'now' : '1 PM'}
+          under={day === 0 ? readLabel : '1 PM'}
         />
       ) : (
         <span />

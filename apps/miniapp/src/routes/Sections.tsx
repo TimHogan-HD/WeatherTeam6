@@ -4,6 +4,7 @@ import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton, headerBand, navClearance, quietButton, row, stack } from '../theme/styles.js'
 import { clearToken } from '../lib/authToken.js'
 import { FeedbackButton } from '../components/FeedbackButton.js'
+import { OfflineLine } from '../components/DataAge.js'
 import { Settings } from '../components/Settings.js'
 import { InviteCard } from '../components/InviteCard.js'
 import { EveryonesFeedbackCard } from '../components/EveryonesFeedbackCard.js'
@@ -26,6 +27,7 @@ export function SectionScreen({ title, action, children }: { title: string; acti
         {action}
       </header>
       <div style={{ ...stack(spacing.listGapLg), padding: `0 ${spacing.sectionGap}px`, paddingBottom: navClearance }}>
+        <OfflineLine />
         {children}
       </div>
     </main>

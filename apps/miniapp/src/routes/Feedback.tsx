@@ -244,7 +244,7 @@ function ForecastCheckForm({
   }
 
   if (locations.isPending) return <SkeletonCards count={1} height={240} />
-  if (locations.isError) {
+  if (locations.isLoadingError) {
     return <InlineError message="Couldn't load your locations." onRetry={() => void locations.refetch()} />
   }
   if (crags.length === 0) {
@@ -305,7 +305,7 @@ function ForecastCheckForm({
         <Field label="The app said">
           {!readingSettled ? (
             <span style={typeV2.body}>Loading the app’s reading…</span>
-          ) : hourly.isError ? (
+          ) : hourly.isLoadingError ? (
             // A failed fetch is not "the app had no reading" — say which it was.
             <span style={typeV2.body}>Couldn’t load the app’s reading. You can still save.</span>
           ) : snapshot === null ? (
@@ -729,7 +729,7 @@ function History() {
   const list = useFeedbackList()
   const resolve = useResolveFeedback()
   if (list.isPending) return <SkeletonCards count={2} height={80} />
-  if (list.isError) return <InlineError message="Couldn't load your feedback." onRetry={() => void list.refetch()} />
+  if (list.isLoadingError) return <InlineError message="Couldn't load your feedback." onRetry={() => void list.refetch()} />
   if (list.data.length === 0) return null
   return (
     <section style={{ ...sectionV2, ...stack(spacing.listGapLg) }} aria-label="Open feedback">

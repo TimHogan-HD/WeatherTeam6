@@ -451,6 +451,13 @@ describe('DetailView — Why it is N', () => {
     expect(text).not.toMatch(/\d+ (pts|points)/)
   })
 
+  it('is gone once the score’s hour is past, so no ease behind the reader is a forecast', () => {
+    vi.setSystemTime(NOW + 4 * HOUR_MS)
+    const text = visible(overview(held()))
+    expect(text).toContain('Earlier score')
+    expect(text).not.toMatch(/Why it is|Eases/)
+  })
+
   it('omits an eases the run does not reach', () => {
     const text = visible(card(overview(held()), 'Why it is 58'))
     expect(text).toContain('Cold')
