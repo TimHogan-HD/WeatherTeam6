@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CLIMB_HOURS_DEFAULT, TEMP_RANGE_DEFAULT_F, fToC, type SetupPreview } from '@weatherteam6/types'
+import { CLIMB_HOURS_DEFAULT, SCORE_MODEL_FACTS, TEMP_RANGE_DEFAULT_F, fToC, type SetupPreview } from '@weatherteam6/types'
 import { buildSetupPreview, parsePreviewQuery, type PreviewDraft } from './setupPreview.js'
 
 const DEFAULTS: PreviewDraft = {
@@ -75,6 +75,12 @@ describe('buildSetupPreview: the example week', () => {
   it('the default score never moves with the draft', () => {
     const p = buildSetupPreview(draft({ first: 5, last: 23, lowF: 0, highF: 85 }))
     expect(p.days.map((d) => d.default_score)).toEqual(scores(base))
+  })
+
+  it('scores no hour of falling rain above what the live app gives one (S2-05)', () => {
+    const raining = base.days.flatMap((d) => d.hours).filter((h) => (h.precip_mm ?? 0) > 0)
+    expect(raining.length).toBeGreaterThan(0)
+    for (const h of raining) expect(h.score ?? 100).toBeLessThanOrEqual(SCORE_MODEL_FACTS.fallingMaxScore)
   })
 
   it('hours carry the rain that makes Monday wet, and none on the dry days', () => {

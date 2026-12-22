@@ -696,7 +696,7 @@ describe('DetailView — a non-climbing location', () => {
     const html = overview({ isClimbingLocation: false, location: { ...redRock, is_climbing_location: false, rock_type: null } })
     const text = visible(html)
     expect(html).not.toContain('>58<')
-    expect(text).not.toMatch(/Dryness|Score breakdown|drying|How the score works/)
+    expect(text).not.toMatch(/Dryness|Why it is|drying|How the score works/)
     // The hour's air takes the figure, with the day's high and low beside it.
     expect(text).toContain('Air now')
     expect(text).toContain('High 103° · Low 79°')

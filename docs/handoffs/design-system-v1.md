@@ -79,9 +79,9 @@ Mockups draw a phone frame **390 px** wide (CLAUDE.md § Rules); the owner's pho
 Two rules the client added that belong here now:
 
 - **A reading is a label and a value, never a sentence.** `Dryness: Dry`,
-  `Score: 100`. (No `Friction` word since 2026-10-05; its causes are in Score breakdown.) A fluent sentence claims a confidence an estimate has not earned.
+  `Score: 100`. (No `Friction` word since 2026-10-05; its causes are in Why it is N.) A fluent sentence claims a confidence an estimate has not earned.
 - **Write like a weather app** (owner, 2026-10-02). Standard weather words over coined
-  labels ("Last rain", not "Last real rain"; "Range", not "8 in 10 runs"; "Score breakdown",
+  labels ("Last rain", not "Last real rain"; "Range", not "8 in 10 runs"; "Why it is 58",
   not "Held back by"). A caveat is said **once** — in the Measurements disclosure and on How
   the score works — not repeated on every card ("estimated, not measured", "not a gauge").
   A rule is defined once, where it is explained, never re-explained inline ("each hour under

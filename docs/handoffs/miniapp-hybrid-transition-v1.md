@@ -50,7 +50,8 @@ the mockup are sample data. Only the crag names are real.
   app bar, icon over word; see `miniapp-design-v1.md`.)
 - **Header.** The large Overview score shrinks into a slim sticky header when you leave
   Overview, and the header follows the tab: the best day on Daily, the hour being read on
-  Hourly, today's chance of rain on Precip, the margin above dew point on Rock.
+  Hourly, today's chance of rain on Precip, the margin above dew point on Rock
+  (the hour's score since 2026-12-22, on Crag).
 - **Hourly.** There are four charts, all scrubbed together:
   - temperature, with humidity on its own right-hand scale
   - rain chance and amount on one chart
@@ -75,7 +76,8 @@ the mockup are sample data. Only the crag names are real.
   whatever point I select should be visible inside the chart"). Above each plot a chip
   names the hour and the figures that chart draws at it: air, dew point and humidity; chance
   and amount; wind and gusts. It slides with the read line and covers no mark. The figures
-  are the drawn series' own (the ensemble median for air and wind), and the slim header's
+  are the drawn series' own (the ensemble median for air and wind; since 2026-12-22 the score's
+  own `temp_c` and `wind_kmh`, as Today prints), and the slim header's
   line now reads the same medians, so the screen prints one air and one wind for the hour
   (it read the deterministic columns before, and showed 47° above a chart reading 50°).
   A gap is a dash; a dry day's rain card has no chip.
@@ -214,8 +216,8 @@ drops one is a regression:
    `SCORE_MODEL_FACTS.condensationClearMarginC` (2 °C, printed 3.6°F). The slim header on Rock
    is now that same margin now, `rock above dew`, with Dryness under the name; it was air
    minus dew point, which would sit over a chart drawing something else. (Since #713 the
-   Rock tab is the Crag tab and its figure is air above dew again, the Condensation chart's
-   own series; since #728 it has no line under the name, because the Rock card under it
+   Rock tab is the Crag tab and its figure was air above dew again, the Condensation chart's
+   own series, until 2026-12-22, when the hour's score replaced it; since #728 it has no line under the name, because the Rock card under it
    says the Dryness. Since #730, the WT6 UI Fix Crag tab, the Drying card, the Condensation
    chart and `RockReadings.tsx` are gone; the Crag tab carries no air, dew or drying
    figures.) The Overview's

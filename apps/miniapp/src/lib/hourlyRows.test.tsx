@@ -9,8 +9,10 @@ import {
   type ReadingsDay,
   type SunHour,
 } from '@weatherteam6/types'
-import { HourlyDay, defaultHour, type Hour } from '../components/HourlyDay.js'
+import { HourlyDay, darkWord, defaultHour, type Hour } from '../components/HourlyDay.js'
 import { HOUR_MS } from '../components/charts/hourlySeries.js'
+import { formatTempDeg } from './format.js'
+import { todayHours } from './todayView.js'
 import { compass, hourRows, rowInches, scaleTop } from './hourlyRows.js'
 
 /**
@@ -28,20 +30,21 @@ function hour(h: number, over: Partial<HourlySample> = {}): HourlySample {
   return {
     valid_at: at(h),
     local_date: h < 24 ? DAY_1 : DAY_2,
-    temp_c: null,
+    // Apart from the median on purpose: the rows print this one (decision 6).
+    temp_c: 15,
     dewpoint_c: 5,
     humidity_pct: 60,
     precip_mm: null,
-    wind_kmh: null,
+    wind_kmh: 16,
     wind_gust_kmh: 30,
     wind_dir_deg: 270,
     cloud_pct: null,
     pressure_hpa: null,
     temp_c_p10: 12,
-    temp_c_p50: 15,
+    temp_c_p50: 17,
     temp_c_p90: 19,
     wind_kmh_p10: null,
-    wind_kmh_p50: 16,
+    wind_kmh_p50: 24,
     wind_kmh_p90: null,
     precip_mm_mean: 0,
     precip_mm_p10: null,
@@ -96,7 +99,7 @@ const scored = (hours = twoDays, days: ReadingsDay[] = [readingsDay(DAY_1, 80)])
 describe('hourRows — which sample a figure comes from', () => {
   it('reads rain, chance and sun from the stamp at the hour’s end, and the rest at its start', () => {
     const hours = twoDays.map((h, i) =>
-      i === 7 ? { ...h, precip_mm_mean: 2.54, precip_chance_pct: 70, temp_c_p50: 10 } : h,
+      i === 7 ? { ...h, precip_mm_mean: 2.54, precip_chance_pct: 70, temp_c: 10 } : h,
     )
     const sun: SunHour[] = [{ valid_at: at(7), local_date: DAY_1, daylight: true, sun_min: 25, shortwave_wm2: 300, cloud_pct: 40 }]
     const { rows } = hourRows(series(hours, { sky: { model: 'gfs_seamless', hours: [], sun, days: [] } }), DAY_1, CITY, label)
@@ -125,13 +128,25 @@ describe('hourRows — which sample a figure comes from', () => {
   })
 
   it('keeps every gap a null, never a zero', () => {
-    const gaps = twoDays.map((h) => ({ ...h, temp_c_p50: null, wind_kmh_p50: null, wind_gust_kmh: null, humidity_pct: null, precip_chance_pct: null, precip_mm_mean: null }))
+    const gaps = twoDays.map((h) => ({ ...h, temp_c: null, wind_kmh: null, wind_gust_kmh: null, humidity_pct: null, precip_chance_pct: null, precip_mm_mean: null }))
     const r = hourRows(series(gaps), DAY_1, CITY, label).rows[3]!
     expect([r.tempF, r.windMph, r.gustMph, r.humidityPct, r.chancePct, r.rainIn, r.sunMin, r.daylight]).toEqual([null, null, null, null, null, null, null, null])
   })
 
-  it('never puts the gust under the median it sits over', () => {
-    const calm = twoDays.map((h) => ({ ...h, wind_kmh_p50: 32, wind_gust_kmh: 16 }))
+  it('prints the score’s own air and wind, the pair Today’s hours print, with the likely range beside it', () => {
+    const { rows, scale } = hourRows(series(twoDays.map((h, i) => (i === 13 ? { ...h, temp_c: 25 } : h))), DAY_1, CITY, label)
+    // 25 °C is over the range’s top of 19 °C: the figure stays the score’s, and the scale makes room.
+    expect(rows[13]).toMatchObject({ tempF: 77, windMph: 10, lowF: 54, highF: 66 })
+    expect(scale.highF).toBeGreaterThanOrEqual(77)
+    // Today prints its hour's sample through `formatTempDeg`: the same hours, the same figures.
+    const mixed = series(twoDays.map((h, i) => ({ ...h, temp_c: i * 0.7 - 4 })))
+    const today = todayHours(mixed, DAY_1, { from: 0, to: 23 }).map((t) => formatTempDeg(t.sample?.temp_c ?? null))
+    expect(today).toHaveLength(24)
+    expect(hourRows(mixed, DAY_1, CITY, label).rows.map((r) => `${r.tempF}°`)).toEqual(today)
+  })
+
+  it('never puts the gust under the wind it sits over', () => {
+    const calm = twoDays.map((h) => ({ ...h, wind_kmh: 32, wind_gust_kmh: 16 }))
     expect(hourRows(series(calm), DAY_1, CITY, label).rows[0]).toMatchObject({ windMph: 20, gustMph: 20 })
   })
 
@@ -250,7 +265,7 @@ describe('HourlyDay — on screen', () => {
     expect(render(series(full, sky), false, Date.parse(at(37)))).not.toContain('data-gap')
     // No sun answered at all is a dashed lane, never an empty one.
     expect(render(series(full), false, Date.parse(at(37)))).toContain('data-gap')
-    const gaps = full.map((h) => (h.local_date === DAY_2 ? { ...h, temp_c_p50: null } : h))
+    const gaps = full.map((h) => (h.local_date === DAY_2 ? { ...h, temp_c: null } : h))
     const html = render(series(gaps, sky), false, Date.parse(at(37)))
     expect(html).toContain('>—<')
     expect(html).toContain('data-gap')
@@ -263,8 +278,26 @@ describe('HourlyDay — on screen', () => {
 
   it('names the model only for the figures it answered', () => {
     const html = render(series(full), false, Date.parse(at(37)))
-    expect(html).toContain('dew point, gusts and wind direction are')
+    expect(html).toContain('Temperature, humidity, dew point, wind and gusts are GFS’s.')
+    // Only a crag has a score to tie them to, and only when that model is the score's.
+    expect(html).not.toContain('the model the score uses')
+    const crag = scored(full)
+    expect(render(crag, true)).toContain('wind and gusts are GFS’s, the model the score uses.')
+    expect(render({ ...crag, readings: { ...crag.readings!, model: 'other' } }, true)).not.toContain('the model the score uses')
+    expect(render({ ...crag, model: null }, true)).not.toContain('Temperature, humidity')
     expect(html).not.toContain('sunlight on flat ground: the lane')
+  })
+})
+
+describe('darkWord', () => {
+  const h = (hr: number, daylight: boolean | null): Hour =>
+    ({ t: { hour: hr, sun: daylight === null ? null : { daylight } }, r: null }) as unknown as Hour
+  const hours = [h(5, false), h(6, null), h(7, true), h(12, true), h(20, false)]
+
+  it('tells the dark before dawn from the dark after sunset, and guesses neither', () => {
+    expect(darkWord(hours, 5)).toBe('before sunrise')
+    expect(darkWord(hours, 20)).toBe('after sunset')
+    expect(darkWord([h(5, false), h(6, null)], 5)).toBe('the sun is down')
   })
 })
 

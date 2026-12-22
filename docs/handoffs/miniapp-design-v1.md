@@ -88,6 +88,8 @@ route list is `App.tsx`; `vercel.json` rewrites every path to `index.html`.
   its dot. Where a pin's name and score would overlap another chip or dot, it shows its score
   alone, then its dot alone, and the name returns as the map zooms in. The higher score keeps
   its name first (`lib/pinLabels.ts`). The pin's button reads its name and score aloud at every level.
+- **A layer whose pictures fail says so** (WEB-05, 2026-12-22): "Radar didn’t load", or "Radar: part missing",
+  takes the place of the frame’s time, and the colour key goes with an empty layer. A blank map read as no rain.
 - **Everything but `/login` and `/join` is inside `RequireAuth`.** It redirects on the
   token being gone, never on a status it saw; `api.ts` is the one place a 401 clears it,
   and only while the token refused is still the one signed in.
@@ -175,8 +177,8 @@ does not carry.
   location, not one view of it.
 - The large Overview score shrinks into a slim sticky header off the Overview, and the header
   follows the tab: the best day on Daily, the hour being read on Hourly, today's chance of
-  rain on Precip, the air's spread over its dew point on Crag (#436: never the rock's
-  modelled margin, which prints nowhere as a figure).
+  rain on Precip, the score of the hour it is on Crag, named by that hour (audit decision 9,
+  2026-12-22; before it, the air's spread over its dew point, a figure no score uses).
 - **The reader orders each tab's cards** on this device (`CardStack.tsx`; rules in
   `readings.md`).
 
@@ -247,7 +249,7 @@ thirds of the scale, a soft column behind the hour read; owner, 2026-12-12: each
 owner 2026-12-10, its tile minutes); the score bar carries a faint tick between hours of one
 run (owner, 2026-12-10: so it does not read as one pastel stick); one slider covers the bar and
 lanes (drag, or arrows/Home/End), and the slim header follows the hour read. "At <hour>"
-then gives that hour's tiles: Rock (a city: Cloud), Air with its likely range against the
+then gives that hour's tiles: Rock (a city: Cloud), Air (the score's own, as Today prints it) with the models' likely range against the
 reader's, Humidity with dew point, Wind with gusts and direction, Rain, Sun. A gap is a dash
 or a dashed lane, never zero. Night hours outside the span are not drawn (Precip has the next
 48 hours). `readings.md` and `weather.md` hold which series a figure may come from and which
@@ -602,7 +604,8 @@ crags as a grid. The data rules are `trips.md`; this is the screen.
     left), a hollow and a filled dot for the high (°F, right), and the change under the day.
     *Whole trip*: the trip total per recording as bars with range whiskers, the warmest high
     as a line, x the recording time ("Forecast made on →"), with change chips. Before any
-    recording: "Trend starts after the next forecast update."
+    recording: "Trend starts after the next forecast update.", or, for a trip the forecast has
+    not reached, "Trend starts once the forecast opens 15 Oct."
   - "Edit trip"; "Delete trip", then "Tap again to delete" (no `confirm()`). "Remove location"
     on a crag works the same way (`useSecondTap`): a tap within 0.6 s of the first is the
     same double tap and does nothing, and after 5 s, or on leaving the tab or crag, it asks

@@ -1447,8 +1447,30 @@ async function run(): Promise<void> {
       `layers ${[...radarStamps].join(',') || 'none'}, expected ${rainLayer ?? 'none'}; ${radarFailures[0] ?? 'no failures'}`,
     )
     await screen('map-rain24', 5)
-    await pickLayer('Off')
+
+    // WEB-05: radar whose tiles fail draws the empty map a dry day draws, so it says so and
+    // takes its colour key away. A blank tile beside it (every step above) says nothing.
     page.off('response', watchRadar)
+    await page.route(RADAR_TILES, (route) => route.abort())
+    await pickLayer('Radar')
+    const saysFailed = await page
+      .getByRole('slider', { name: 'Radar time' })
+      .and(page.locator('[aria-valuetext*="pictures didn’t load"]'))
+      .waitFor({ timeout: 20_000 })
+      .then(() => true)
+      .catch(() => false)
+    check(
+      'radar whose tiles fail says it didn’t load, with no colour key over the empty map',
+      saysFailed &&
+        (await page.getByText('Radar didn’t load').filter({ visible: true }).count()) > 0 &&
+        (await page.getByRole('button', { name: /^Colour key/ }).count()) === 0,
+      (await page.getByRole('slider', { name: 'Radar time' }).getAttribute('aria-valuetext').catch(() => null)) ?? 'no slider',
+    )
+    // The tiles refused here are the step's own; anything else it logged still counts.
+    problems = problems.filter((p) => !/^console error: .*(ERR_FAILED|AJAXError|Failed to fetch)/.test(p))
+    await screen('map-radar-failed', 5)
+    await page.unroute(RADAR_TILES)
+    await pickLayer('Off')
     const radarOff = await page
       .getByRole('button', { name: /^Colour key/ })
       .waitFor({ state: 'detached', timeout: 5_000 })

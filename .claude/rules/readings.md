@@ -146,9 +146,10 @@ What a reading may say, where it comes from, and what the client may assume of t
   slider uses `spanPrecipLabel` over the whole day, so it never changes in place. Still saying rain: a city's
   Last/Next rain, Trips' rain over the trip, and Daily's strips (near-freezing ticks).
 - **A figure printed beside a chart is the series the chart draws.** Hourly's hero and tiles print
-  the ensemble medians (`temp_c_p50`, `wind_kmh_p50`; gusts as `max(wind_gust_kmh, p50)`,
-  through `hourRows`), so Hourly's lanes (drawn from the same rows) and a city's figure in its slim header use
-  those too. On
+  the air and wind the score reads (`temp_c`, `wind_kmh`, through `hourAir`; gusts never under the wind), as
+  Today does, so Hourly's lanes (drawn from the same rows) and a city's figure in its slim header use
+  those too, and the ensemble's p10 to p90 stands beside the air as its likely range (audit decision 6,
+  2026-12-22: Today said 41° and Hourly 47° for one hour). A missing `temp_c` is a gap, never the median. On
   2026-10-20 the header printed deterministic `temp_c` (47°) over a chart reading 50°.
   Before adding a figure near a chart, grep which field the chart plots.
 - **An axis is checked on the screenshot, not the test.** `niceTicks` (`lib/chartTicks.ts`)

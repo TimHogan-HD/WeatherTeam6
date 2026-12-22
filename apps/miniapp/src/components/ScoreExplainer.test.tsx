@@ -1,5 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { DRYING_HOURS_CAVEAT, WHY_TITLE } from '@weatherteam6/types'
+import { DryingComet } from './DryingComet.js'
 import { ScoreExplainer, ScoreExplainerParts, SCORE_EXPLAINER_ID, SCORE_EXPLAINER_PATH } from './ScoreExplainer.js'
 import { bestRun, dryingSpan } from './ScoreExplainerCharts.js'
 
@@ -24,6 +26,8 @@ describe('ScoreExplainer', () => {
     expect(html).toContain('best 3 hours in a row inside your climbing hours, 8am to 6pm unless you change them on Profile')
     expect(html).toContain('scoring 60 or more')
     expect(html).toContain('0.4&quot; or more needs the')
+    // Decision 8: today loses its score while climbing hours are left, so it says when.
+    expect(html).toContain('once fewer than 3 climbing hours are left it has no score (from 5pm on those hours)')
   })
 
   it('picks the crag’s own rock out of the drying chart, adding it when it is not an example', () => {
@@ -35,6 +39,21 @@ describe('ScoreExplainer', () => {
   it('names no rock as the crag’s on Profile, or for an unknown rock', () => {
     expect(renderToStaticMarkup(<ScoreExplainer rangeF={null} />)).not.toContain('(here)')
     expect(renderToStaticMarkup(<ScoreExplainerParts rangeF={null} rockType="unknown" />)).not.toContain('(here)')
+  })
+
+  it('names the crag’s own card by the title that card prints (UX-06)', () => {
+    const html = renderToStaticMarkup(<ScoreExplainer rangeF={null} />)
+    expect(html).toContain(`${WHY_TITLE}, on a crag’s Today tab`)
+    expect(html).not.toContain('Score breakdown')
+  })
+
+  it('says beside the drying hours that nobody has measured them, as the Precip tab does (UX-05)', () => {
+    expect(renderToStaticMarkup(<ScoreExplainer rangeF={null} />)).toContain(DRYING_HOURS_CAVEAT)
+    for (const hours of [null, 12]) {
+      const comet = renderToStaticMarkup(<DryingComet hours={hours} rockType="granite" dryness="Dry" noRealRain="No real rain" />)
+      expect(comet).toMatch(new RegExp(`aria-label="[^"]*${DRYING_HOURS_CAVEAT}"`))
+      expect(comet.split(DRYING_HOURS_CAVEAT)).toHaveLength(3)
+    }
   })
 
   it('is the anchor the measurements panel links to', () => {
