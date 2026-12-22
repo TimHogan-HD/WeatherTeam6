@@ -2584,9 +2584,10 @@ async function run(): Promise<void> {
           .replace(/"held_back_by":\[[^\]]*\]/g, '"held_back_by":["snow"]')
         await route.fulfill({ response, body })
       })
+      // Visible only: `Steady` keeps a hidden copy of the widest words beside the real ones.
       const snowSaid = async (name: string, url: string, words: string) => {
         await sp.goto(url)
-        const said = await sp.getByText(words).first().waitFor({ timeout: 60_000 }).then(() => true, () => false)
+        const said = await sp.getByText(words).filter({ visible: true }).first().waitFor({ timeout: 60_000 }).then(() => true, () => false)
         await sp.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => undefined)
         const wide = await sp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
         const shot = join(dir, `${String(passed + failed).padStart(2, '0')}-snow-${name}.png`)

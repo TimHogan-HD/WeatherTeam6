@@ -1521,6 +1521,7 @@ export async function fetchDeterministicHourly(
       } catch (err) {
         // Its hours cannot be placed, so the model is missing; the others still answer.
         logger.warn({ model, err: describeError(err) }, '[openMeteo] dropped a one-model answer')
+        unavailable.push(model)
         continue
       }
       time_zone = zoneOf(result.body)
