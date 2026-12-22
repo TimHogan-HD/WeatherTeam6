@@ -1,5 +1,5 @@
-import { and, eq, inArray } from 'drizzle-orm'
-import type { ClimbHours, UpdateTripInput } from '@weatherteam6/types'
+import { and, asc, eq, inArray } from 'drizzle-orm'
+import { tripTooLong, type ClimbHours, type UpdateTripInput } from '@weatherteam6/types'
 import { db } from '../../db/index.js'
 import { locations, tripLocations, tripRainRecords, trips } from '../../db/schema.js'
 import { MAX_NAME_LENGTH, isIsoDate, isUuid } from '../http.js'
@@ -69,6 +69,7 @@ export type UpdateTripResult =
   | { status: 'trip_not_found' }
   | { status: 'location_not_found' }
   | { status: 'bad_dates' }
+  | { status: 'too_long' }
 
 /**
  * Apply a patch to one of the caller's trips, in one transaction.
@@ -79,6 +80,10 @@ export type UpdateTripResult =
  * points go with it. `trip_day_records` is per crag and day, not per trip, and
  * is never touched here. New climbing hours keep every point: a rain total
  * does not depend on them.
+ *
+ * **Edits to one trip take turns**, on the trip's row lock, and each writes only
+ * the fields it was sent: a rename that overlapped a change of dates used to put
+ * the old dates back.
  */
 export async function updateTrip(userId: string, tripId: string, patch: TripPatch): Promise<UpdateTripResult> {
   return db.transaction(async (tx) => {
@@ -88,19 +93,32 @@ export async function updateTrip(userId: string, tripId: string, patch: TripPatc
         .from(trips)
         .where(and(eq(trips.id, tripId), eq(trips.user_id, userId)))
         .limit(1)
+        .for('update')
     )[0]
     if (!current) return { status: 'trip_not_found' }
 
     const start = patch.startDate ?? current.start_date
     const end = patch.endDate ?? current.end_date
     if (end < start) return { status: 'bad_dates' }
+    const saved = { startDate: current.start_date, endDate: current.end_date }
+    if (tripTooLong({ startDate: start, endDate: end }, saved)) return { status: 'too_long' }
 
-    if (patch.cragIds !== undefined) {
-      const owned = await tx
-        .select({ id: locations.id })
-        .from(locations)
-        .where(and(inArray(locations.id, patch.cragIds), eq(locations.user_id, userId)))
-      if (owned.length !== patch.cragIds.length) return { status: 'location_not_found' }
+    const before = (
+      await tx.select({ location_id: tripLocations.location_id }).from(tripLocations).where(eq(tripLocations.trip_id, tripId))
+    ).map((r) => r.location_id)
+
+    // Every crag the edit adds, keeps or drops is held until it commits, before
+    // any of its rows is touched: `deleteLocationCascade` clears the same rows
+    // from the other side, and the two could otherwise wait on each other.
+    const held = await tx
+      .select({ id: locations.id, user_id: locations.user_id })
+      .from(locations)
+      .where(inArray(locations.id, [...new Set([...before, ...(patch.cragIds ?? [])])]))
+      .orderBy(asc(locations.id))
+      .for('key share')
+    const owned = new Set(held.filter((l) => l.user_id === userId).map((l) => l.id))
+    if (patch.cragIds !== undefined && !patch.cragIds.every((id) => owned.has(id))) {
+      return { status: 'location_not_found' }
     }
 
     const updated = (
@@ -109,8 +127,8 @@ export async function updateTrip(userId: string, tripId: string, patch: TripPatc
         .set({
           ...(patch.name !== undefined ? { name: patch.name } : {}),
           ...(patch.climbHours !== undefined ? climbHourColumns(patch.climbHours) : {}),
-          start_date: start,
-          end_date: end,
+          ...(patch.startDate !== undefined ? { start_date: patch.startDate } : {}),
+          ...(patch.endDate !== undefined ? { end_date: patch.endDate } : {}),
           updated_at: new Date(),
         })
         .where(eq(trips.id, tripId))
@@ -123,11 +141,7 @@ export async function updateTrip(userId: string, tripId: string, patch: TripPatc
     }
 
     if (patch.cragIds !== undefined) {
-      const before = await tx
-        .select({ location_id: tripLocations.location_id })
-        .from(tripLocations)
-        .where(eq(tripLocations.trip_id, tripId))
-      const removed = before.map((r) => r.location_id).filter((id) => !patch.cragIds?.includes(id))
+      const removed = before.filter((id) => !patch.cragIds?.includes(id))
       if (removed.length > 0) {
         await tx
           .delete(tripRainRecords)

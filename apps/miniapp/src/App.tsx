@@ -11,9 +11,7 @@ import {
 } from 'react-router-dom'
 import { createQueryClient } from './lib/queryClient.js'
 import { pageCommitted } from './hooks/useNavigate.js'
-import { getToken, subscribeToToken } from './lib/authToken.js'
-import { forgetLocations } from './lib/rememberedLocations.js'
-import { forgetCards } from './lib/rememberedCards.js'
+import { forgetOnTokenChange } from './lib/sessionCache.js'
 import { useAuthToken } from './hooks/useAuth.js'
 import { AddLocation } from './routes/AddLocation.js'
 import { LocationDetail } from './routes/LocationDetail.js'
@@ -70,24 +68,8 @@ const TripEdit = lazy(() => loadTrips().then((m) => ({ default: m.TripEdit }), (
 const TripScreen = lazy(() => loadTripScreen().then((m) => ({ default: m.TripScreen }), () => ({ default: () => <ScreenFailed title="Trip" /> })))
 const Feedback = lazy(() => loadFeedback().then((m) => ({ default: m.Feedback }), () => ({ default: () => <ScreenFailed title="Feedback" /> })))
 
-/**
- * Cached responses outlive the session that fetched them. Two partners sharing
- * a household tablet: the second one signs in and sees the first one's crags on
- * the list for as long as the cache lives — with their own valid token, so
- * nothing 401s and nothing refetches.
- *
- * Subscribed here at module scope rather than in an effect inside `RequireAuth`.
- * The component that notices the token is gone is also the component being
- * unmounted by the redirect, and whether its cleanup wins that race is a
- * question about React's effect ordering rather than about this app. The store
- * outlives every screen, so this cannot be missed.
- */
-subscribeToToken(() => {
-  if (getToken() !== null) return
-  queryClient.clear()
-  forgetLocations()
-  forgetCards()
-})
+// At module scope, not in an effect: see `lib/sessionCache.ts`.
+forgetOnTokenChange(queryClient)
 
 /**
  * Client-side routes only — list, detail, add, login and feedback, the

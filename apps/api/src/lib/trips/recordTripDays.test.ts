@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { tripDayGauges, tripDayOutcomes, tripDayRecords, tripRainRecords } from '../../db/schema.js'
+import { locations, tripDayGauges, tripDayOutcomes, tripDayRecords, tripRainRecords, trips } from '../../db/schema.js'
 
 /**
  * What the trip recorder refuses to save, and what may not hold its save up
@@ -9,7 +9,7 @@ import { tripDayGauges, tripDayOutcomes, tripDayRecords, tripRainRecords } from 
 
 const NOW = new Date('2026-12-22T13:10:00Z')
 
-let tripRows: unknown[] = []
+let tripRows: Record<string, unknown>[] = []
 /** Every table written, in order. */
 let written: unknown[] = []
 const insert = (table: unknown) => ({
@@ -19,10 +19,29 @@ const insert = (table: unknown) => ({
     },
   }),
 })
+/** What the save rereads under its locks: the trips, the crag, and the trips it is still on. All unchanged. */
+const reread = (table: unknown): unknown[] =>
+  table === trips
+    ? tripRows.map((r) => ({ id: r.tripId, start: r.start, end: r.end }))
+    : table === locations
+      ? [{ id: 'still here' }]
+      : tripRows.map((r) => ({ trip_id: r.tripId }))
+const tx = {
+  insert,
+  select: () => ({
+    from: (table: unknown) => ({
+      where: () =>
+        Object.assign(Promise.resolve(reread(table)), {
+          orderBy: () => ({ for: async () => reread(table) }),
+          for: async () => reread(table),
+        }),
+    }),
+  }),
+}
 const db = {
   select: () => ({ from: () => ({ innerJoin: () => ({ innerJoin: () => ({ where: async () => tripRows }) }) }) }),
   insert,
-  transaction: async (work: (tx: { insert: typeof insert }) => Promise<void>) => work({ insert }),
+  transaction: async (work: (t: typeof tx) => Promise<unknown>) => work(tx),
 }
 vi.mock('../../db/index.js', () => ({ db, pool: {} }))
 vi.mock('../preferences/preferences.js', () => ({
@@ -39,7 +58,7 @@ vi.mock('../weather/asosGauge.js', () => ({ nearestGauge: () => ({ station: 'RGK
 const fetchVolunteerReports = vi.fn()
 vi.mock('../weather/cocorahsGauge.js', () => ({ nearestVolunteerGauges: () => [{ station: 'WI-PC-38' }], fetchVolunteerReports }))
 vi.mock('./tripDayRows.js', async (importOriginal) => ({ ...(await importOriginal<object>()), tripDayRows: vi.fn(() => [{}, {}]) }))
-vi.mock('./tripRainRows.js', () => ({ tripRainRows: () => [{}] }))
+vi.mock('./tripRainRows.js', () => ({ tripRainRows: ({ trips: [first] }: { trips: { id: string }[] }) => [{ trip_id: first?.id }] }))
 vi.mock('./tripOutcomeRows.js', () => ({ OUTCOME_DAYS: 3, tripOutcomeRows: () => [{ local_date: '2026-12-21' }] }))
 
 const { GAUGES_DONE_BY_MS, recordTripDays } = await import('./recordTripDays.js')

@@ -4,6 +4,7 @@ import {
   tripDateList,
   tripDayLookBacks,
   localDateAt,
+  trendPointSpans,
   tripDayTrends,
   withCheckIns,
   withGaugeDays,
@@ -204,6 +205,45 @@ describe('localDateAt', () => {
   it('falls back to the longitude’s offset without a gauge zone', () => {
     expect(localDateAt(new Date('2026-10-11T00:30:00Z'), null, -92.5)).toBe('2026-10-10')
     expect(localDateAt(new Date('2026-10-10T23:30:00Z'), null, 10)).toBe('2026-10-11')
+  })
+})
+
+describe('trendPointSpans', () => {
+  const HOUR = new Date('2026-10-04T12:00:00Z')
+  const day = (local_date: string, over: Partial<DayWeatherRecord> = {}): DayWeatherRecord => ({
+    local_date,
+    recorded_at: HOUR,
+    precip_mm_mean: 1,
+    temp_c_max: 10,
+    ...over,
+  })
+  const point = { recorded_at: HOUR, days_covered: 2, high_c_max: 10 }
+
+  it('dates a point by the day records of its own firing', () => {
+    const records = [
+      day('2026-10-06'),
+      day('2026-10-05'),
+      day('2026-10-04', { recorded_at: new Date('2026-10-04T06:00:00Z') }),
+    ]
+    const span = { first: '2026-10-05', last: '2026-10-06', days: 2 }
+    expect(trendPointSpans(point, records)).toEqual({ rain_span: span, high_span: span })
+  })
+
+  it('counts a day for each figure only where the record carries that figure', () => {
+    const records = [day('2026-10-04', { precip_mm_mean: null }), day('2026-10-05'), day('2026-10-06', { temp_c_max: null })]
+    expect(trendPointSpans(point, records)).toEqual({
+      rain_span: { first: '2026-10-05', last: '2026-10-06', days: 2 },
+      high_span: { first: '2026-10-04', last: '2026-10-05', days: 2 },
+    })
+  })
+
+  it('withholds a span the records do not bear out, or a figure the point does not carry', () => {
+    expect(trendPointSpans(point, [day('2026-10-05')]).rain_span).toBeNull()
+    expect(trendPointSpans(point, [])).toEqual({ rain_span: null, high_span: null })
+    expect(trendPointSpans({ ...point, days_covered: null, high_c_max: null }, [day('2026-10-05')])).toEqual({
+      rain_span: null,
+      high_span: null,
+    })
   })
 })
 

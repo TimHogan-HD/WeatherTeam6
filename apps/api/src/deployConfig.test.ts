@@ -196,7 +196,8 @@ describe('the web app’s content security policy', () => {
     expect(csp().get('connect-src')).toEqual([
       "'self'",
       'https://tiles.openfreemap.org',
-      'https://s3.amazonaws.com',
+      // The one bucket, not the host: a bare host is every bucket anyone owns.
+      'https://s3.amazonaws.com/elevation-tiles-prod/',
       'https://mesonet.agron.iastate.edu',
     ])
     expect(csp().get('worker-src')).toEqual(["'self'", 'blob:'])

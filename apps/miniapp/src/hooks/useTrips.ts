@@ -13,6 +13,20 @@ export const tripKeys = {
   summary: (id: string) => [TRIP_SUMMARY_KEY, id] as const,
 }
 
+/** Everything cached about any trip: which crags it has, their outlooks, trends and summaries. */
+const TRIP_ROOTS = new Set<unknown>([
+  tripKeys.all[0],
+  tripKeys.one('')[0],
+  tripKeys.forecast('')[0],
+  tripKeys.trend('')[0],
+  TRIP_SUMMARY_KEY,
+])
+
+/** Marks every cached trip answer stale, for a change that can reach any of them. */
+export function invalidateTrips(queryClient: QueryClient): Promise<void> {
+  return queryClient.invalidateQueries({ predicate: (q) => TRIP_ROOTS.has(q.queryKey[0]) })
+}
+
 export function useTrips(): UseQueryResult<Trip[]> {
   return useQuery({ queryKey: tripKeys.all, queryFn: () => apiGet<Trip[]>('/trips') })
 }

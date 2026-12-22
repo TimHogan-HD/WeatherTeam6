@@ -10,7 +10,7 @@ import { authenticateUser } from '../lib/auth/credentials.js'
 import { MAX_CODE_LENGTH, redeemInvite } from '../lib/auth/invites.js'
 import {
   admitLoginAttempt,
-  attemptKeyFor,
+  attemptLaneFor,
   clearLoginAttempts,
   mintDeviceToken,
 } from '../lib/auth/loginThrottle.js'
@@ -117,8 +117,8 @@ authRouter.post('/login', async (req: Request, res: Response) => {
   }
 
   try {
-    const attemptKey = attemptKeyFor(username, device, secret)
-    if (!(await admitLoginAttempt(attemptKey))) {
+    const lane = await attemptLaneFor(username, device, secret)
+    if (!(await admitLoginAttempt(lane))) {
       // Same answer for a known and an unknown username, so the cap is not a
       // username oracle either.
       logger.warn({ path: req.path }, '[auth] login throttled')
@@ -139,7 +139,7 @@ authRouter.post('/login', async (req: Request, res: Response) => {
       return
     }
 
-    await clearLoginAttempts(attemptKey)
+    await clearLoginAttempts(lane)
     logger.info({ userId }, '[auth] login succeeded')
     await sendToken(res, userId, username, secret)
   } catch (err) {
@@ -163,7 +163,7 @@ async function sendToken(res: Response, userId: string, username: string, secret
     data: {
       token,
       expires_at: new Date(exp * 1000).toISOString(),
-      device: mintDeviceToken(username, secret),
+      device: mintDeviceToken(username, ver, secret),
     },
     error: null,
     status: 200,

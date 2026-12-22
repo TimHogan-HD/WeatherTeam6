@@ -5,7 +5,7 @@ import { barPath } from '../charts/DayStrip.js'
 import { chartColors, chartColorsV2, BAR_MIN_H, BAR_RADIUS, LINE_W, WHISKER_W } from '../charts/chartStyle.js'
 import { extent, linearScale, linePath, padExtent } from '../charts/geometry.js'
 import { niceTicks } from '../../lib/chartTicks.js'
-import { dateLabel, deviceToday, trendMarks } from '../../lib/trips.js'
+import { dateLabel, deviceToday, rainCompared, trendMarks } from '../../lib/trips.js'
 
 const VIEW_W = 420
 const VIEW_H = 204
@@ -76,13 +76,16 @@ export function TripTrendChart({ points }: { points: readonly TripTrendPoint[] }
       })
 
   const lastRain = last.rainMm === null ? null : mmToIn(last.rainMm)
-  const firstRain = first.rainMm === null ? null : mmToIn(first.rainMm)
+  // Two totals are read out together only when both cover the same days, as the chips are.
+  const rain = rainCompared(points)
   const lastHigh = highsF[highsF.length - 1] ?? null
   const label =
     `Forecast trend over ${marks.length} ${marks.length === 1 ? 'recording' : 'recordings'}.` +
-    (firstRain !== null && lastRain !== null
-      ? ` Trip rain ${firstRain.toFixed(2)} inches, now ${lastRain.toFixed(2)}.`
-      : '') +
+    (rain !== null
+      ? ` Trip rain ${mmToIn(rain.first).toFixed(2)} inches, now ${mmToIn(rain.last).toFixed(2)}.`
+      : lastRain !== null
+        ? ` Trip rain now ${lastRain.toFixed(2)} inches.`
+        : '') +
     (lastHigh !== null ? ` Warmest high now ${Math.round(lastHigh)} degrees.` : '') +
     (marks.some((m) => m.partial) ? ' Hollow bars cover part of the trip.' : '')
 
