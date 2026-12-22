@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Two saved places. The locations read is held open by `locationsGate` so a
 // snapshot can be taken before the points are known.
@@ -22,16 +22,19 @@ const db = {
 }
 vi.mock('../../db/index.js', () => ({ db, pool: {} }))
 
+// What each point's plan asks for: the ensemble alone unless a test says so.
+let planned: string[] = ['ensemble']
 vi.mock('../weather/modelMetadata.js', () => ({
   fetchAvailability: async () => ({ runs: new Map(), unreadable: [] }),
-  planCollection: () => ({ fetch: ['ensemble'], confirm: [] }),
+  planCollection: () => ({ fetch: planned, confirm: [] }),
   staleSources: () => [],
 }))
+const fetchThermalRun = vi.fn()
 vi.mock('./deterministicFetch.js', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   FORECAST_ONLY_MODELS: [],
   fetchForecastOnlyRuns: vi.fn(),
-  fetchThermalRun: vi.fn(),
+  fetchThermalRun,
 }))
 
 // Each point's ensemble fetch settles only when the test says so, keyed by
@@ -44,9 +47,11 @@ vi.mock('../weather/openMeteo.js', async (importOriginal) => ({
       ensembleGates.set(point.lat, { resolve: () => resolve({ fake: true }), reject })
     }),
 }))
+const storeDeterministicRun = vi.fn()
+const storeEnsembleRun = vi.fn(async (): Promise<{ hours: number } | null> => ({ hours: 48 }))
 vi.mock('./storeRun.js', () => ({
-  storeDeterministicRun: vi.fn(),
-  storeEnsembleRun: async () => ({ hours: 48 }),
+  storeDeterministicRun,
+  storeEnsembleRun,
   confirmRuns: async () => 0,
 }))
 
@@ -148,6 +153,72 @@ describe('request and rate-limit counts (#600)', () => {
     expect(result.failed).toEqual([])
     expect(result.fetches).toEqual({ thermal: 0, forecastOnly: 0, ensemble: 2 })
     expect(result.rateLimited).toEqual({ thermal: 0, forecastOnly: 0, ensemble: 0 })
+  })
+})
+
+describe('an answer that stored nothing without throwing (W3-03)', () => {
+  const run = (missing: string[]) => ({ result: { models: [], unavailable_models: [] }, rain: null, missing })
+  const KEYS = [/^pt:44/, /^pt:45/]
+
+  beforeEach(() => {
+    ensembleGates.clear()
+  })
+  afterEach(() => {
+    planned = ['ensemble']
+    storeEnsembleRun.mockImplementation(async () => ({ hours: 48 }))
+  })
+
+  async function collect(): Promise<Awaited<ReturnType<typeof startCollection>['done']>> {
+    const c = startCollection(new Date('2026-12-22T09:00:00Z'))
+    releaseLocations()
+    await settle()
+    ensembleGates.forEach((g) => g.resolve())
+    return c.done
+  }
+  const expectPoints = (keys: string[]): void => {
+    expect([...keys].sort()).toEqual(KEYS.map((k) => expect.stringMatching(k) as string))
+  }
+
+  it('fails the whole point when it was all the point asked for', async () => {
+    planned = ['gfs_seamless']
+    fetchThermalRun.mockResolvedValue(run(['gfs_seamless', 'icon_seamless']))
+    storeDeterministicRun.mockResolvedValue([])
+    const result = await collect()
+    expectPoints(result.failed)
+    expect(result.runsStored).toBe(0)
+  })
+
+  it('names the point in deterministicFailed when the ensemble was stored', async () => {
+    planned = ['gfs_seamless', 'ensemble']
+    fetchThermalRun.mockResolvedValue(run(['gfs_seamless']))
+    storeDeterministicRun.mockResolvedValue([])
+    const result = await collect()
+    expectPoints(result.deterministicFailed)
+    expect(result.failed).toEqual([])
+    expect(result.runsStored).toBe(2)
+  })
+
+  it('names it when GFS was stored but a rain model was lost', async () => {
+    planned = ['gfs_seamless']
+    fetchThermalRun.mockResolvedValue(run(['icon_seamless']))
+    storeDeterministicRun.mockResolvedValue([{ hours: 336 }])
+    const result = await collect()
+    expectPoints(result.deterministicFailed)
+    expect(result.failed).toEqual([])
+    expect(result.hoursStored).toBe(672)
+  })
+
+  it('is clean when nothing was missing, even with nothing to store', async () => {
+    planned = ['gfs_seamless']
+    fetchThermalRun.mockResolvedValue(run([]))
+    storeDeterministicRun.mockResolvedValue([])
+    const result = await collect()
+    expect([...result.failed, ...result.deterministicFailed]).toEqual([])
+  })
+
+  it('counts an ensemble that came back but was not stored', async () => {
+    storeEnsembleRun.mockResolvedValue(null)
+    expectPoints((await collect()).failed)
   })
 })
 
