@@ -1,5 +1,5 @@
 import type { Guidebook, GuidebookRoute, GuidebookWall } from '@weatherteam6/types'
-import { MN_GUIDEBOOK, MN_GUIDEBOOK_DATE } from './guidebookMn.js'
+import { mnGuidebook, MN_GUIDEBOOK_DATE } from './guidebookMn.js'
 import { GUIDEBOOK_OVERLAY, type OverlayArea } from './guidebookOverlay.js'
 
 /** One OpenBeta area as `guidebookMn.ts` stores it, routes already in the response's shape. */
@@ -206,7 +206,7 @@ let overlaid: SnapshotArea[] | null = null
 
 /** The areas every request reads: the Minnesota snapshot with the overlay applied, built once per process. */
 export function guidebookAreas(): readonly SnapshotArea[] {
-  overlaid ??= applyOverlay(MN_GUIDEBOOK, GUIDEBOOK_OVERLAY).areas
+  overlaid ??= applyOverlay(mnGuidebook(), GUIDEBOOK_OVERLAY).areas
   return overlaid
 }
 

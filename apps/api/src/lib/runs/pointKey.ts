@@ -4,8 +4,8 @@
  * **A run belongs to a place, not to a saved location.** Open-Meteo's answer
  * depends only on the coordinates and the elevation it was asked for, so two
  * users who save the same crag would otherwise store the same six models and
- * 143 ensemble members twice. On Neon's 512 MB free tier that duplication is the
- * difference between a few climbing partners fitting and not (measured
+ * 143 ensemble members twice. On Neon's free tier (1 GB a project) that duplication is
+ * the difference between a few climbing partners fitting and not (measured
  * 2026-09-28: 218 MB for four locations).
  *
  * **The spelling is built here and nowhere else.** A second call site that

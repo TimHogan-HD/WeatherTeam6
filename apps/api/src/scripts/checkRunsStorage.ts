@@ -7,7 +7,7 @@
  *
  * **Read-only. Deletes nothing, writes nothing, fetches nothing upstream.**
  *
- * Written on 2026-09-10, when production reached Neon's 512 MB project cap and
+ * Written on 2026-09-10, when production reached Neon's project cap (512 MB then, 1 GB now) and
  * every write began failing with `could not extend file`. Two questions were
  * unanswerable from outside the database and both matter before touching
  * retention again:
@@ -79,7 +79,7 @@ async function run(): Promise<void> {
   `)
   const sizeRow = (dbSize.rows[0] ?? {}) as Row
   const totalMb = num(sizeRow['bytes']) / 1_048_576
-  console.log(`  Database total: ${str(sizeRow['pretty'])}  (Neon free tier caps a project at 512 MB)`)
+  console.log(`  Database total: ${str(sizeRow['pretty'])}  (Neon free tier caps a project at 1 GB)`)
   if (totalMb > 460) console.log('  ** At or near the cap — writes will be rejected. **')
   console.log('')
 

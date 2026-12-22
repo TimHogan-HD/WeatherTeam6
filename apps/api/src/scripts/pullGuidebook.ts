@@ -174,13 +174,14 @@ async function main() {
     ' * CC0 (github.com/OpenBeta/climbing-data); credited because the app names every source.',
     ` * ${areas.length} areas, ${routes} routes.`,
     ' */',
+    "import { once } from '../once.js'",
     "import type { SnapshotArea } from './guidebook.js'",
     '',
     `export const MN_GUIDEBOOK_DATE = '${date}'`,
     '',
-    'export const MN_GUIDEBOOK: readonly SnapshotArea[] = [',
+    'export const mnGuidebook = once((): readonly SnapshotArea[] => [',
     ...areas.map((a) => `  ${JSON.stringify(a)},`),
-    ']',
+    '])',
     '',
   ].join('\n')
 

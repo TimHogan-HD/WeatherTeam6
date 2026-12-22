@@ -16,7 +16,7 @@ disable-model-invocation: true
   (`architecture.md` indexes them). A finding against a written owner decision is a finding
   only with a concrete case that breaks; name the rule it touches and let the owner decide.
 - **Expected load:** the owner plus a few climbing partners. The API is one Vercel
-  function (`maxDuration: 60`), Postgres is Neon under a 512 MB cap, Open-Meteo rate-limits
+  function (`maxDuration: 60`), Postgres is Neon under a 1 GB cap, Open-Meteo rate-limits
   shared runs, and cron-job.org drives `/api/cron/*`. Judge scale against that, not
   against many users.
 - **This repo's defect classes come first.** Under "Bug", look hardest for

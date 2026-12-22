@@ -56,7 +56,13 @@ so check the result at once. A session has no Neon API key to take a snapshot; k
 additive (new nullable or defaulted columns, relaxed checks) so a bad one is fixed forward.
 
 **`DELETE` does not free space.** `TRUNCATE` reclaims it; `VACUUM FULL` needs as much free space
-as the table and cannot run at the 512 MB cap.
+as the table and cannot run at the cap.
+
+**The free plan's limits** ([Neon](https://neon.com/docs/introduction/plans), read 2026-12-22): 1 GB of
+storage a project, up from 512 MB; 100 CU-hours of compute a month; 5 GB of transfer a month.
+Over the storage cap every write fails; over the compute or transfer allowance the database is
+suspended until the month turns. Stored forecasts stay at 2 days (audit decision 19, 2026-12-22): the added
+room is spare, not a reason to keep more.
 
 **`drizzle-kit generate` needs no database**, only a non-empty `DATABASE_URL`.
 
@@ -88,12 +94,18 @@ exists, and never echo it. `AUTH_TOKEN_SECRET` is not among them; a local run ge
 throwaway. `VERCEL_TOKEN` is team-scoped and reaches `https://api.vercel.com` with no `teamId`;
 it is how env vars get set, because the Vercel MCP's `projectEnvVars` 403s.
 
-**cron-job.org** calls all six routes (checked 2026-12-15): `check-alerts` and
-`collect-sensors` every 30 minutes, `collect-runs` at :00 and :30, `collect-radar` at :15,
-`prune-runs` at :45, and `record-trips` every six hours. A cloud session reads each job's
-history through `api.cron-job.org` (`/jobs`, `/jobs/<id>/history`). `collect-sensors` needs
-`GOVEE_API_KEY` on this project and answers 503 without it; a thermometer Govee's cloud reports
-offline is `offline` in a 200 and stores nothing.
+**cron-job.org** calls all six routes (checked 2026-12-22): `check-alerts` and
+`collect-runs` at :00 and :30, `collect-sensors` at :01 and :31, `collect-radar` and `prune-runs`
+at :02, and `record-trips` at :10 every six hours.
+
+**Keep the jobs bunched just after :00 and :30** (2026-12-22, PERF-01). Neon stays awake for 5 minutes
+after the last query and bills that time, so a job in a slot of its own costs a wake-up of its own.
+Estimated, before anyone opens the app: 39 to 41 of the month's 100 CU-hours bunched, against 64 to 66
+spread through the hour (94 to 97 with the thermometer online). A new job goes in one of the two bunches.
+
+A cloud session reads each job's history through `api.cron-job.org` (`/jobs`,
+`/jobs/<id>/history`). `collect-sensors` needs `GOVEE_API_KEY` on this project and answers 503
+without it; a thermometer Govee's cloud reports offline is `offline` in a 200 and stores nothing.
 
 **A job that saved nothing because something failed answers 500** (2026-12-22), with its counts
 still in `data` and the reason in `error`. Before that a day-long outage answered 200 throughout.
@@ -125,14 +137,14 @@ the oldest copies first; the rest are `ensembleDeferred` and go next time, which
 runs twice an hour. The first day of counts showed the ceiling: of 13 ensembles in one burst, 3
 ended on Open-Meteo's per-minute limit in 19 of 21 hours, and of 3, none. Raise the cap only
 against a day of replies with `rateLimited.ensemble` at 0. Two runs reach 16 places an hour; past
-that, add a run (:15 is taken by `collect-radar`, so :20 and :40) rather than raise the cap.
+that, add a run rather than raise the cap, and count its wake-ups first (above).
 
 **`check-alerts` followed** (2026-12-15). One slow NWS point held a run to 29.8 s, and
 cron-job.org reported six of seven calls failed that evening while every location was stamped.
 Its reply counts `locations` and `checked`, and names the locations NWS gave no answer for
 (`unavailable`) and those whose warnings could not be stored (`failed`).
 
-**`prune-runs` runs hourly (at :45), not daily.** cron-job.org gives up on a call after 30 s.
+**`prune-runs` runs hourly (at :02), not daily.** cron-job.org gives up on a call after 30 s.
 Once a day, a prune deleted a whole day of runs in one call: 7.6 s on 2026-11-27, then over 30 s
 on 2026-11-28, and cron-job.org reported a timeout. Run hourly, each call deletes about an hour
 of runs. A call that overruns does no harm: each batch commits on its own, and the next call

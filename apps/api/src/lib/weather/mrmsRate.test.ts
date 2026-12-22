@@ -114,6 +114,25 @@ describe('fetchRainRates', () => {
     expect(fetchMock).toHaveBeenCalledTimes(4)
   })
 
+  // A list and a crag's screen opened together each fetched the ~1 MB file (PERF-06).
+  it('downloads the file once for two requests at the same time', async () => {
+    fetchMock.mockImplementation(async (input) =>
+      new URL(String(input)).searchParams.has('prefix') ? answer(200, listing([key('211800')])) : answer(200),
+    )
+    read.mockReturnValue([0.5, 0, 0])
+    const both = await Promise.all([fetchRainRates(POINTS, NOW), fetchRainRates(POINTS, NOW)])
+    expect(both.map((r) => r?.ratesMmH)).toEqual([[0.5, 0, 0], [0.5, 0, 0]])
+    expect(fetchMock.mock.calls.filter((c) => !String(c[0]).includes('list-type'))).toHaveLength(1)
+  })
+
+  it('asks again after a shared download fails', async () => {
+    fetchMock.mockResolvedValueOnce(answer(403))
+    await expect(Promise.all([fetchRainRates(POINTS, NOW), fetchRainRates(POINTS, NOW)])).resolves.toEqual([null, null])
+    fetchMock.mockResolvedValueOnce(answer(200, listing([key('211800')]))).mockResolvedValueOnce(answer(200))
+    read.mockReturnValue([0.5, 0, 0])
+    await expect(fetchRainRates(POINTS, NOW)).resolves.not.toBeNull()
+  })
+
   it('decodes a point once per frame, and again on a new frame', async () => {
     fetchMock
       .mockResolvedValueOnce(answer(200, listing([key('211800')])))
