@@ -2598,6 +2598,15 @@ async function run(): Promise<void> {
       for (const tab of ['overview', 'hourly', 'daily', 'precip']) {
         await snowSaid(tab, `${WEB}/location/${locationId}?tab=${tab}`, 'Dry, snow')
       }
+      const snowTrip = await api<{ id: string }>('POST', '/trips', session, {
+        name: `${PREFIX} snow`,
+        startDate: isoDayFromNow(1),
+        endDate: isoDayFromNow(2),
+        cragIds: locationId === null ? [] : [locationId],
+      })
+      const snowTripId = snowTrip.payload.data?.id ?? null
+      check('POST /trips creates the trip under snow', snowTrip.status === 201 && snowTripId !== null, `got ${snowTrip.status}`)
+      if (snowTripId !== null) await snowSaid('trip', `${WEB}/trips/${snowTripId}`, 'Dry, snow')
       await snowy.close()
 
       // 5. /conditions failing (#261). A fresh context, so no cached readings,

@@ -123,8 +123,9 @@ Upstream fetches, ensemble statistics, and how runs are stored, read and pruned.
   read by `getEnsembleDaily`), not a second live fetch per request: `parseEnsemble`'s output
   from the request the hours came from, so the figures and the score cannot differ from a live
   fetch's. Under the rule above, **plus one: the run must start on the location's today** — a
-  run fetched before local midnight reaches one day less far. A stored day with any gap fetches
-  live; it never reaches the score as a number. Daily figures are **never rebuilt from
+  run fetched before local midnight reaches one day less far. A stored day missing a
+  field, or holding a non-finite number, fetches live. A stored null is a figure no member
+  reported: it is served as the gap it is, never as a number. Daily figures are **never rebuilt from
   `weather_ensemble_hours`** — the median of member maxima is not the max of hourly medians,
   and humidity is not stored there. `npm run check:forecast-stored` holds the round trip.
 - **`weather_run_hours` and `weather_ensemble_hours` key off `run_id`**; `pruneWeatherRuns`

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { colors } from '@weatherteam6/design/tokens'
-import type { OutlookDay, ReadingsDay, TripOutlook } from '@weatherteam6/types'
+import type { OutlookDay, ReadingsDay, ScoreLimit, TripOutlook } from '@weatherteam6/types'
 import { renderInRouter } from '../../test/renderInRouter.js'
 import { TripCrags, TripDays, TripRain, buildTripCrag } from './TripDays.js'
 
@@ -70,7 +70,7 @@ describe('TripCrags', () => {
 })
 
 describe('the Good hours', () => {
-  const scored = (window: ReadingsDay['window']): string => {
+  const scored = (window: ReadingsDay['window'], held_back_by: ScoreLimit[] = []): string => {
     const day: ReadingsDay = {
       local_date: '2026-10-03',
       window,
@@ -81,6 +81,7 @@ describe('the Good hours', () => {
         score: 60,
         t_surface_c: 12,
         condensation_margin_c: 4,
+        held_back_by,
       },
     }
     const one = buildTripCrag({
@@ -97,5 +98,10 @@ describe('the Good hours', () => {
     const none = scored(null)
     expect(none).toContain('>None<')
     expect(none).not.toContain(`color:${colors.good}`)
+  })
+
+  it('say the snow beside dry rock in the row’s short words, as Daily does', () => {
+    expect(scored(null, ['snow'])).toContain('>Dry, snow<')
+    expect(scored(null)).not.toContain('snow')
   })
 })
