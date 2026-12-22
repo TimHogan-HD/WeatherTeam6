@@ -7,7 +7,9 @@ name: release
 #
 # It only ever moves `production` forward along `main`: a plain push, never a
 # force, so a commit that is not ahead of the current release is refused. A
-# bad release is undone by Vercel's Instant Rollback, then fixed forward.
+# bad release is undone by Vercel's Instant Rollback, then fixed forward. After
+# a rollback Vercel holds every new release until one is promoted by hand, so
+# the last step checks that the live sites serve this one.
 #
 # The push uses the `RELEASE_TOKEN` secret, not `GITHUB_TOKEN`: GitHub refuses
 # any ref update that brings in a change to `.github/workflows/` from a token
@@ -33,6 +35,7 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Require the release token
         env:
@@ -64,7 +67,7 @@ jobs:
           if git rev-parse --verify --quiet origin/production >/dev/null; then
             current=$(git rev-parse origin/production)
             if [ "$current" = "$sha" ]; then
-              echo "::error::$sha is already released."
+              echo "::error::$sha is already on production. If the live site is older, promote its deployment in Vercel (apps/api/README.md, Two channels)."
               exit 1
             fi
             if ! git merge-base --is-ancestor "$current" "$sha"; then
@@ -78,8 +81,8 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "range=$range" >> "$GITHUB_OUTPUT"
 
-      # `ci` runs on every push to main; a release waits for it to have passed
-      # on exactly this commit.
+      # A release needs `ci` to have passed on exactly this commit. A Dependabot
+      # merge has no run of its own; the CI workflow can be run on main by hand.
       - name: Require a green ci on it
         env:
           GH_TOKEN: ${{ github.token }}
@@ -89,7 +92,7 @@ jobs:
           conclusion=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${SHA}/check-runs?check_name=ci&per_page=100" \
             --jq '[.check_runs[] | select(.app.slug == "github-actions")] | sort_by(.completed_at) | last | .conclusion // "none"')
           if [ "$conclusion" != "success" ]; then
-            echo "::error::ci on $SHA is '$conclusion', not success."
+            echo "::error::ci on $SHA is '$conclusion', not success. If it never ran and this is main's latest, run the CI workflow on main (Actions, CI, Run workflow), then release again."
             exit 1
           fi
 
@@ -101,9 +104,19 @@ jobs:
           set -euo pipefail
           git push origin "$SHA:refs/heads/production"
           {
-            echo "## Released \`${SHA:0:7}\` to production"
+            echo "## Moved production to \`${SHA:0:7}\`"
             echo
             echo "Vercel builds each project whose files changed. What this release adds:"
             echo
             git log --format='- %s (%h)' "$RANGE" -- | head -100
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check that it is live
+        env:
+          SHA: ${{ steps.pick.outputs.sha }}
+          API_URL: https://weather-team6-api.vercel.app
+          WEB_URL: https://weatherteam6.vercel.app
+        run: |
+          set -euo pipefail
+          node .github/scripts/check-live.mjs
+          printf '\nBoth live sites serve it.\n' >> "$GITHUB_STEP_SUMMARY"

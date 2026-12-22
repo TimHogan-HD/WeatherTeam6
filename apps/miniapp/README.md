@@ -93,7 +93,8 @@ The deployed app no longer needs CORS: it calls its own address. The API's CORS 
 (`apps/api/src/lib/cors.ts`) still matters for the dev server, which calls the API directly. `https://weatherteam6.vercel.app`
 and `http://localhost:5173` are in the default list.
 
-There are no preview deployments: Vercel builds `main` only (`git.deploymentEnabled`).
+There are no PR previews: Vercel builds `main` and `production` only (`git.deploymentEnabled`;
+the two channels are in `apps/api/README.md` § Vercel).
 Drive the UI locally instead (`npm run check:ui`).
 
 **Speed Insights** (Vercel, added 2026-11-14 while the team is on Pro) reports load and tap

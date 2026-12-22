@@ -16,17 +16,39 @@ devDependencies, and the root postinstall that builds the shared packages dies w
 intentionally empty `public/`; without it, deploys fail with "No Output Directory named public
 found".
 
-**Two channels: beta from `main`, production from `production`** (2026-12-20). Each project's
-Production Branch (Settings, Environments, Production, Branch Tracking) is `production`, so a
-push to `main` is a preview deployment, served at the project's `-beta` domain, which is assigned
-to the `main` branch (Settings, Domains): `weatherteam6-beta.vercel.app` and
-`weather-team6-api-beta.vercel.app`. Those are project domains, so Vercel Authentication
-(`all_except_custom_domains`) leaves them open like production's; every other preview URL stays
-behind it. The web app's `vercel.json` sends `/api` from the beta host to the beta API and from
-any other host to production's. The `release` workflow moves `production` forward to a commit on
-`main` whose `ci` passed; rolling back is Vercel's Instant Rollback, then a fix forward. Preview
-environment variables are the beta's: `DATABASE_URL` there must be production's, and
-`API_SHARED_SECRET` differs (below).
+**Two channels: beta from `main`, production from `production`** (2026-12-20). **Not active until
+the owner finishes the setup in #635**: on 2026-12-22 there was no `production` branch, both beta
+addresses answered 404, and every merge to `main` went live. It is active when
+`https://weather-team6-api-beta.vercel.app/health` and `https://weatherteam6-beta.vercel.app`
+both answer 200. The rest of this section describes it once set up. Each project's Production Branch (Settings, Environments, Production,
+Branch Tracking) is `production`, so a push to `main` is a preview deployment, served at the
+project's `-beta` domain, which is assigned to the `main` branch (Settings, Domains):
+`weatherteam6-beta.vercel.app` and `weather-team6-api-beta.vercel.app`. The web app's
+`vercel.json` sends `/api` from the beta host to the beta API and from any other host to
+production's. The `release` workflow moves `production` forward to a commit on `main` whose `ci`
+passed, then waits until both live sites serve it. Preview environment variables are the beta's:
+`DATABASE_URL` there must be production's, and `API_SHARED_SECRET` differs (below).
+
+**Each beta domain needs a Deployment Protection Exception**, or it asks for a Vercel login. Both
+projects use Standard Protection (`all_except_custom_domains`), which
+[protects every domain except production domains](https://vercel.com/docs/deployment-protection),
+and a domain assigned to `main` is a preview domain (read from Vercel's docs 2026-12-22, untested
+until the domains exist). In each project: Settings, Deployment Protection,
+[Deployment Protection Exceptions](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/deployment-protection-exceptions),
+Add Domain. The web app's beta calls the API's, so both need it.
+
+**Rolling back is Vercel's Instant Rollback, then a fix forward, then a promotion by hand.** After
+a rollback Vercel [stops giving new production deployments the domains](https://vercel.com/docs/instant-rollback),
+so the next release builds but friends stay on the old version. Release the fix, then on each
+rolled-back project's production deployment choose Manage, the newest deployment, Confirm; that
+also turns automatic promotion back on. The `release` workflow's last step
+(`.github/scripts/check-live.mjs`) fails while a live site serves anything else, by comparing the
+commit in the API's `/health` and the web app's `/version.json` with the released one. Both read
+`VERCEL_GIT_COMMIT_SHA`, so system environment variables must stay enabled in both projects.
+
+**A release needs a green `ci` on that exact commit.** GitHub starts no run for a Dependabot
+auto-merge. If such a commit is main's latest, run the CI workflow on `main` (Actions, CI, Run
+workflow), then release.
 
 **Deploys are limited on purpose.** The Hobby plan allows 100 deployments a day; on 2026-09-30 a
 morning of PRs spent them all (59 on unused previews) and the last fix could not ship until the
@@ -64,8 +86,8 @@ as the table and cannot run at the 512 MB cap.
 
 The API is `https://weather-team6-api.vercel.app`; `/health` is the unauthenticated probe.
 
-**A fresh merge is not a deploy, and not a release.** A merge reaches the beta; production
-changes only when the `release` workflow moves `production`. Check the deployment's state, target
+**A fresh merge is not a deploy, and not a release.** Once the two channels are set up (§ Vercel;
+until then a merge goes to production), a merge reaches the beta and production changes only when the `release` workflow moves `production`. Check the deployment's state, target
 and commit before probing either. Env vars apply to new deployments only.
 
 **An unauthenticated 401 proves only that the gate is shut.** Every `/api/v1/*` path 401s
