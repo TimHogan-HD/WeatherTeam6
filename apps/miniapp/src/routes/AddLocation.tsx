@@ -237,7 +237,7 @@ export function AddLocation() {
             />
             <SearchResults
               pending={geocode.isFetching}
-              error={geocode.isError}
+              error={geocode.isLoadingError}
               results={geocode.data}
               queried={debouncedQuery.trim() !== ''}
               onRetry={() => void geocode.refetch()}

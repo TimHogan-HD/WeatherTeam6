@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useLocation as useRouterLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useNavigate } from '../hooks/useNavigate.js'
 import { colors, motion, spacing } from '@weatherteam6/design/tokens'
@@ -28,10 +28,12 @@ import { dayIsDrawable, firstDrawableDay } from '../components/charts/hourlySeri
 import { defaultReadHour } from '../lib/hourlyDay.js'
 import { InlineError, Skeleton } from '../components/States.js'
 import { PullToRefresh } from '../components/PullToRefresh.js'
+import { DataAge } from '../components/DataAge.js'
 import { Dock } from '../components/Dock.js'
 import { Steady } from '../components/Steady.js'
 import { SlimHeader } from '../components/SlimHeader.js'
-import { findToday } from '../lib/forecast.js'
+import { alertsFailed, findToday } from '../lib/forecast.js'
+import { conditionsAsOf, forecastAsOf, hourlyAsOf, localToday } from '../lib/asOf.js'
 import { flipSource, flyFrom, type FlipRect } from '../lib/flip.js'
 import { slimFigure } from '../lib/slimHeader.js'
 import { useEdgeSwipeBack } from '../hooks/useEdgeSwipeBack.js'
@@ -102,7 +104,14 @@ export function LocationDetail() {
   // only kept while the window still covers it** — the window rolls forward as
   // runs are collected, and holding a day that dropped out leaves both charts
   // saying "no hourly forecast for this day".
-  const days = hourly.data?.days ?? []
+  //
+  // What the screen reads, from the crag's current day: an answer held past
+  // midnight there never calls yesterday today (`lib/asOf.ts`).
+  const hourlyData = useMemo(() => hourlyAsOf(hourly.data, now), [hourly.data, now])
+  const conditionsData = useMemo(() => conditionsAsOf(conditions.data, now), [conditions.data, now])
+  const today = localToday(now, hourlyData?.utc_offset_seconds ?? conditionsData?.readings?.utc_offset_seconds)
+  const forecastData = useMemo(() => forecastAsOf(forecast.data, today), [forecast.data, today])
+  const days = hourlyData?.days ?? []
   const stillDrawable =
     selectedDate !== null && days.some((d) => d.local_date === selectedDate && dayIsDrawable(d))
   const openDate = stillDrawable ? selectedDate : firstDrawableDay(days)
@@ -232,7 +241,7 @@ export function LocationDetail() {
 
   const content = location.isPending ? (
     <Skeleton height={200} />
-  ) : location.isError ? (
+  ) : location.isLoadingError ? (
     <InlineError message="Couldn't load this location." onRetry={() => void location.refetch()} />
   ) : (
     <>
@@ -240,24 +249,24 @@ export function LocationDetail() {
         isClimbingLocation={location.data.is_climbing_location}
         rangeF={range === null ? null : { low: range.lowF, high: range.highF }}
         forecast={{
-          data: forecast.data,
+          data: forecastData,
           isPending: forecast.isPending,
-          isError: forecast.isError,
+          isError: forecast.isLoadingError,
           refetch: () => void forecast.refetch(),
         }}
-        alerts={{ data: alerts.data, isError: alerts.isError }}
-        river={{ data: river.data, isError: river.isError }}
+        alerts={{ data: alerts.data, isError: alertsFailed(alerts) }}
+        river={{ data: river.data, isError: river.isLoadingError }}
         conditions={{
-          data: conditions.data,
+          data: conditionsData,
           isPending: conditions.isPending,
-          isError: conditions.isError,
+          isError: conditions.isLoadingError,
           refetch: () => void conditions.refetch(),
           failureCount: conditions.failureCount,
         }}
         hourly={{
-          data: hourly.data,
+          data: hourlyData,
           isPending: hourly.isPending,
-          isError: hourly.isError,
+          isError: hourly.isLoadingError,
           refetch: () => void hourly.refetch(),
           tabs: {
             active: activeTab,
@@ -272,15 +281,15 @@ export function LocationDetail() {
         recentPrecip={{
           data: recentPrecip.data,
           isPending: recentPrecip.isPending,
-          isError: recentPrecip.isError,
+          isError: recentPrecip.isLoadingError,
           refetch: () => void recentPrecip.refetch(),
         }}
-        visits={{ data: visits.data, isError: visits.isError }}
-        soil={{ data: soil.data, isPending: soil.isPending, isError: soil.isError, refetch: () => void soil.refetch() }}
+        visits={{ data: visits.data, isError: visits.isLoadingError }}
+        soil={{ data: soil.data, isPending: soil.isPending, isError: soil.isLoadingError, refetch: () => void soil.refetch() }}
         rainGauges={{
           data: rainGauges.data,
           isPending: rainGauges.isPending,
-          isError: rainGauges.isError,
+          isError: rainGauges.isLoadingError,
           refetch: () => void rainGauges.refetch(),
         }}
         rainNow={rainNow.data}
@@ -288,12 +297,12 @@ export function LocationDetail() {
         location={location.data}
         crag={{
           locationId: id ?? '',
-          guidebook: { data: guidebook.data, isPending: guidebook.isPending, isError: guidebook.isError },
-          watched: watches.isError ? null : watches.data,
+          guidebook: { data: guidebook.data, isPending: guidebook.isPending, isError: guidebook.isLoadingError },
+          watched: watches.isLoadingError ? null : watches.data,
           feedback: {
             data: feedback.data,
             isPending: feedback.isPending,
-            isError: feedback.isError,
+            isError: feedback.isLoadingError,
             refetch: () => void feedback.refetch(),
           },
           day: wallDay,
@@ -394,8 +403,8 @@ export function LocationDetail() {
           tab={activeTab}
           figure={slimFigure(activeTab, {
             isClimbingLocation: location.data.is_climbing_location,
-            forecast: forecast.data,
-            todayDate: findToday(forecast.data)?.forecast_date ?? null,
+            forecast: forecastData,
+            todayDate: findToday(forecastData)?.forecast_date ?? null,
             // The same day readings the Daily rows score from.
             readings:
               location.data.is_climbing_location && hourly.data !== undefined
@@ -431,6 +440,7 @@ export function LocationDetail() {
           } as CSSProperties
         }
       >
+        <DataAge />
         {content}
       </div>
       </PullToRefresh>

@@ -16,7 +16,7 @@ import { describeError } from '../http.js'
 import { logger } from '../logger.js'
 import { readerScoringFor } from '../preferences/preferences.js'
 import { getHourlySeries } from '../runs/fetchHourlySeries.js'
-import { getEnsembleDaily } from '../runs/latestRuns.js'
+import { getStoredRewet } from '../runs/latestRuns.js'
 import { scoringLocationFor } from '../runs/scoringLocation.js'
 import { fetchGaugeDays, nearestGauge } from '../weather/asosGauge.js'
 import { fetchVolunteerReports, nearestVolunteerGauges } from '../weather/cocorahsGauge.js'
@@ -67,6 +67,13 @@ type LocationRow = {
 type RecordedTrip = DatedTrip & HoursTrip
 
 /**
+ * When the gauge reads must stop, from the start of the run. They come last,
+ * after sources that may take `FETCH_BUDGET_MS` (45 s), so they get what is
+ * left of the function's 60 s and never a budget of their own.
+ */
+export const GAUGES_DONE_BY_MS = 52_000
+
+/**
  * Record what the forecast says about every upcoming trip day, per location.
  *
  * Beside the day rows, one `trip_rain_records` point per trip at the location:
@@ -83,6 +90,7 @@ type RecordedTrip = DatedTrip & HoursTrip
  * nulls that read as "no rain" or "no score".
  */
 export async function recordTripDays(now: Date = new Date()): Promise<RecordTripsResult> {
+  const gaugeDeadline = Date.now() + GAUGES_DONE_BY_MS
   // A day of slack under UTC's date: the exact cut is each location's own today,
   // applied in `tripDayRows` and `tripOutcomeRows` once a source has said what that is.
   const cutoff = new Date(now.getTime() - (OUTCOME_DAYS + 1) * 86_400_000).toISOString().slice(0, 10)
@@ -119,7 +127,7 @@ export async function recordTripDays(now: Date = new Date()): Promise<RecordTrip
   const entries = [...byLocation.values()]
 
   const settled = await Promise.allSettled(
-    entries.map(({ location, trips: dated }) => recordLocation(location, dated, now)),
+    entries.map(({ location, trips: dated }) => recordLocation(location, dated, now, gaugeDeadline)),
   )
 
   const result: RecordTripsResult = {
@@ -210,6 +218,7 @@ async function recordLocation(
   location: LocationRow,
   dated: RecordedTrip[],
   now: Date,
+  gaugeDeadline: number,
 ): Promise<{ days: number; trend: number; outcomes: number; gauges: number; volunteers: number }> {
   const point = {
     lat: parseNumericRequired(location.lat),
@@ -228,20 +237,17 @@ async function recordLocation(
   ])
 
   // The stricter rain chance, from the ensemble run `collect-runs` stores
-  // (days 0-6), so it costs no request of its own when that run is fresh.
-  // Shown on no screen, so a failure costs only its own columns, and it is read
-  // after the sources above so it is never in their way. Only when a trip day
-  // falls inside the days it reaches (a day of slack, as above).
+  // (days 0-6). **Read from storage only:** it is shown on no screen, and a
+  // live fetch here once held the write below for up to 45 s and could lose the
+  // whole record (DB-01). A gap costs only its own columns. Only when a trip
+  // day falls inside the days it reaches (a day of slack, as above).
   const weekOut = new Date(now.getTime() + 7 * 86_400_000).toISOString().slice(0, 10)
   const rewet =
     outlook !== null && ahead.some((t) => t.start <= weekOut)
-      ? await getEnsembleDaily(point, now).then(
-          (daily) => daily.rewet ?? null,
-          (err: unknown) => {
-            logger.warn({ locationId: location.id, err: describeError(err) }, '[recordTripDays] rewet chance failed')
-            return null
-          },
-        )
+      ? await getStoredRewet(point, now).catch((err: unknown) => {
+          logger.warn({ locationId: location.id, err: describeError(err) }, '[recordTripDays] rewet chance failed')
+          return null
+        })
       : null
 
   const values: TripDayRow[] =
@@ -322,8 +328,8 @@ async function recordLocation(
     outcomes.length === 0
       ? [0, 0]
       : await Promise.all([
-          recordGauge(location.id, point, lookedBack, now),
-          recordVolunteerGauges(location.id, point, lookedBack, now),
+          recordGauge(location.id, point, lookedBack, now, gaugeDeadline),
+          recordVolunteerGauges(location.id, point, lookedBack, now, gaugeDeadline),
         ])
   return { days: values.length, trend: trend.length, outcomes: outcomes.length, gauges, volunteers }
 }
@@ -340,10 +346,11 @@ async function recordVolunteerGauges(
   point: { lat: number; lon: number },
   dates: string[],
   now: Date,
+  deadline: number,
 ): Promise<number> {
   const candidates = nearestVolunteerGauges(point.lat, point.lon)
   if (candidates.length === 0) return 0
-  const settled = await Promise.allSettled(candidates.map((g) => fetchVolunteerReports(g.station, dates)))
+  const settled = await Promise.allSettled(candidates.map((g) => fetchVolunteerReports(g.station, dates, deadline)))
   const reports = settled.flatMap((s, i) => {
     if (s.status === 'fulfilled') return s.value
     logger.warn(
@@ -398,11 +405,12 @@ async function recordGauge(
   point: { lat: number; lon: number },
   dates: string[],
   now: Date,
+  deadline: number,
 ): Promise<number> {
   const gauge = nearestGauge(point.lat, point.lon)
   if (gauge === null) return 0
   try {
-    const days = await fetchGaugeDays(gauge, dates)
+    const days = await fetchGaugeDays(gauge, dates, deadline)
     if (days.length === 0) return 0
     await writeGaugeDays(
       db,

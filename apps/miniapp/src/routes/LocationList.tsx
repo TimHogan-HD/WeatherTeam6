@@ -29,11 +29,13 @@ import { LocationCard } from '../components/LocationCard.js'
 import { StripKey } from '../components/charts/StripKey.js'
 import { Splash, useOpeningSplash } from '../components/Splash.js'
 import { EmptyState, InlineError, SkeletonCards } from '../components/States.js'
+import { DataAge } from '../components/DataAge.js'
 import { ChevronDownIcon, PlusIcon } from '../components/Icons.js'
 import { DayStrip } from '../components/charts/DayStrip.js'
 import { Sect } from '../components/charts/liquid.js'
 import { cragWeek, hasGoodHours, type ListDay } from '../lib/listWeek.js'
 import { shortDay } from '../lib/overview.js'
+import { conditionsAsOf } from '../lib/asOf.js'
 
 /**
  * `/` — the Conditions section, in the v2 layout: a header band carrying the
@@ -90,7 +92,7 @@ export function LocationList() {
   const alerts = useQueries({ queries: list.map((l) => held(alertsQuery(l.id), listSettled)) })
 
   // The week each crag's readings carry, and the day picked over the list (owner, 2026-12-06).
-  const weeks = list.map((l, i) => (l.is_climbing_location ? cragWeek(conditions[i]?.data) : null))
+  const weeks = list.map((l, i) => (l.is_climbing_location ? cragWeek(conditionsAsOf(conditions[i]?.data, now)) : null))
   const pickerWeek = weeks.find((w): w is ListDay[] => w !== null && w.length > 0) ?? null
   const [pickedDay, setPickedDay] = useState(0)
   // A picked day the readings no longer reach falls back to today.
@@ -107,7 +109,7 @@ export function LocationList() {
   const cardsReady =
     !locations.isPending &&
     !locations.isPlaceholderData &&
-    (locations.isError || (settledScores !== null && forecasts.every((f) => !f.isPending)))
+    (locations.isLoadingError || (settledScores !== null && forecasts.every((f) => !f.isPending)))
   // Every card can draw from what this device remembers, so there is nothing
   // for the splash to hide.
   const drawnFromMemory =
@@ -115,7 +117,7 @@ export function LocationList() {
   const splash = useOpeningSplash(cardsReady || drawnFromMemory)
 
   useRememberCards(
-    cardsReady && !locations.isError
+    cardsReady && !locations.isLoadingError
       ? snapshotCards(
           list.map((l, i) => ({
             id: l.id,
@@ -163,6 +165,7 @@ export function LocationList() {
           <div style={stack(spacing.tight)}>
             <h1 style={{ ...typeV2.listTitle, margin: 0 }}>Conditions</h1>
             {meta === null ? null : <p style={{ ...typeV2.rowSmall, color: colorsV2.txtMuted, margin: 0 }}>{meta}</p>}
+            <DataAge />
           </div>
           <button
             type="button"
@@ -200,7 +203,7 @@ export function LocationList() {
       <div style={{ ...stack(spacing.listGapLg), padding: `${spacing.sectionGap}px`, paddingBottom: navClearance }}>
         {locations.isPending ? (
           <SkeletonCards count={3} height={140} />
-        ) : locations.isError ? (
+        ) : locations.isLoadingError ? (
           <InlineError message="Couldn't load your locations." onRetry={() => void locations.refetch()} />
         ) : locations.data.length === 0 ? (
           <EmptyState

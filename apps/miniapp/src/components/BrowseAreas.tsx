@@ -60,7 +60,7 @@ const areaMeta = (e: ClimbingAreaEntry): string =>
 /** The states on the search screen, the way into browsing. */
 export function BrowseStates({ onOpen }: { onOpen: (at: BrowseAt) => void }) {
   const states = useClimbingStates()
-  if (states.isError) {
+  if (states.isLoadingError) {
     return <InlineError message="Couldn't load the climbing areas." onRetry={() => void states.refetch()} />
   }
   if (states.data === undefined) return <SkeletonCards count={2} height={56} />
@@ -98,7 +98,7 @@ export function BrowseLevel({
   onPick: (entry: ClimbingAreaEntry) => void
 }) {
   const level = useClimbingAreaLevel(at.state, at.areaId)
-  if (level.isError) return <InlineError message="Couldn't load this area." onRetry={() => void level.refetch()} />
+  if (level.isLoadingError) return <InlineError message="Couldn't load this area." onRetry={() => void level.refetch()} />
   if (level.data === undefined) return <SkeletonCards count={5} height={56} />
   const data: ClimbingAreaLevel = level.data
   const area = data.area

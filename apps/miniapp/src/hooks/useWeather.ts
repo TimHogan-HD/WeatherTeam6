@@ -175,7 +175,7 @@ export function useListSettled(): boolean {
 }
 
 /** The per-place keys a `/list` answer fills. */
-const LIST_PARTS: ReadonlySet<unknown> = new Set(['forecast', 'alerts', 'conditions', 'rain-now'])
+export const LIST_PARTS: ReadonlySet<unknown> = new Set(['forecast', 'alerts', 'conditions', 'rain-now'])
 
 /**
  * Whether pull-to-refresh can leave this key to the list's own refetch: only

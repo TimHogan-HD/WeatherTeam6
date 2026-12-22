@@ -53,16 +53,16 @@ export function qpeHourOfKey(key: string): number | null {
  * The hours between `from` and `to` (inclusive, epoch ms on the hour) whose
  * file is published, or **null when any day's listing failed** — so a failed
  * listing is never read as "nothing published". Files are filed by UTC day;
- * a day holds 24, well under the listing's 1000.
+ * a day holds 24, well under the listing's 1000. `deadline` is `fetchWithRetry`'s.
  */
-export async function publishedQpeHours(from: number, to: number): Promise<Set<number> | null> {
+export async function publishedQpeHours(from: number, to: number, deadline?: number): Promise<Set<number> | null> {
   const days = new Set<string>()
   for (let t = from; t <= to; t += HOUR_MS) days.add(stampOf(new Date(t)).slice(0, 8))
   days.add(stampOf(new Date(to)).slice(0, 8))
   try {
     const lists = await Promise.all(
       [...days].map(async (day) => {
-        const res = await fetchWithRetry(`${BUCKET}/?list-type=2&prefix=${encodeURIComponent(`${PRODUCT}/${day}/`)}`, 3)
+        const res = await fetchWithRetry(`${BUCKET}/?list-type=2&prefix=${encodeURIComponent(`${PRODUCT}/${day}/`)}`, 3, undefined, deadline)
         if (!res.ok) {
           logger.warn({ statusCode: res.status }, '[mrmsQpe] listing non-ok')
           return null
@@ -83,9 +83,13 @@ export async function publishedQpeHours(from: number, to: number): Promise<Set<n
  * the file could not be fetched or read** — never a row of zeros. Within the
  * array, null is a point radar had no value for (MRMS writes a negative).
  */
-export async function fetchQpeHour(hourEnd: Date, points: readonly LatLon[]): Promise<(number | null)[] | null> {
+export async function fetchQpeHour(
+  hourEnd: Date,
+  points: readonly LatLon[],
+  deadline?: number,
+): Promise<(number | null)[] | null> {
   try {
-    const res = await fetchWithRetry(`${BUCKET}/${qpeKeyFor(hourEnd)}`, 3)
+    const res = await fetchWithRetry(`${BUCKET}/${qpeKeyFor(hourEnd)}`, 3, undefined, deadline)
     if (!res.ok) {
       logger.warn({ statusCode: res.status }, '[mrmsQpe] file non-ok')
       return null

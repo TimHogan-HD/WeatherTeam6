@@ -390,13 +390,16 @@ render as they do for a crag. `readings.md` covers the server side.
 | **Loading** | Skeleton cards at the real final size (`States.tsx`). No spinner, never a blocking full-screen loader. A remembered card or the cached shell may draw first (§3, `README.md` § Installing it) |
 | **Empty** | *"No locations yet."* with **Add a location** routing to `/add` |
 | **Error** | Inline in the card or section that failed, never a whole-screen takeover: *"Couldn't load conditions. Tap to retry."* Never an HTTP status or a raw error string. The list still renders locations whose conditions failed |
-| **Stale** | React Query serves cached data with an age line (`Updated 12 min ago`, `lib/format.ts`). A refetch failure never blanks the screen |
+| **Stale** | A failed refresh never takes loaded data off the screen: it stays, and one line at the top of the screen dates it, *"Couldn't update. From 2 h ago. Tap to retry."* (`DataAge.tsx`, owner decision 5 of the December audit, 2026-12-22). The age is the oldest part that failed, and one tap retries them all. So a screen asks `isLoadingError` (failed with nothing held), never `isError`, before it replaces a section. The one exception is an empty warnings list, which a failed check turns to unknown (`alertsFailed`) |
+| **Offline** | *"Offline. From 2 h ago"*, and a part never loaded says it couldn't load rather than holding its skeleton. Everything is asked for again when the network is back |
+| **Held past its hour or day** | Never "now" or "today" about an earlier one (owner decision 4, same date). A score whose hour has passed is headed *"Earlier score"* and names its hour, with the weekday once that was an earlier day (`Score at Mon 7pm`); the rock beside it becomes a gap, and the wall line and *Why it is N* go. After midnight at the crag, the held days are read from the new today (`lib/asOf.ts`) |
 | **Partial** | Each section fails on its own; siblings render normally |
 | **No reading** | The readings' own `unavailableLine`, else *"No conditions for today yet."* The weather still shows. An absent `readings` field (an older API mid-deploy) renders nothing (`readings.md`) |
 
-React Query defaults (`lib/queryClient.ts`): `staleTime` 5 min, `gcTime` 30 min, `retry: 1`,
-no `refetchOnWindowFocus` — a read costs upstream fetches, and refetching on every return
-to the tab is how rate limiting is found.
+React Query defaults (`lib/queryClient.ts`): `staleTime` 15 min and never past the clock hour,
+`gcTime` 30 min, `retry: 1`, no `refetchOnWindowFocus` — a read costs upstream fetches, and
+refetching on every return to the tab is how rate limiting is found. Coming back to the app
+does refetch what was fetched in an earlier clock hour or failed last time (`lib/refresh.ts`).
 
 ---
 

@@ -196,6 +196,13 @@ describe('todayVerdict', () => {
     })
   })
 
+  it('says nothing of now from a score three hours old, whatever it scored', () => {
+    const verdict = todayVerdict({ ...base, reading: reading(12, 80, []), nowMs: nowAt(15), score: 80, window })
+    expect(verdict).toEqual({ head: 'Earlier score', line: 'Good 2 PM to 5 PM, 4 hours.' })
+    // Held into a day it has no window for: a gap, never "No good hours left today."
+    expect(todayVerdict({ ...base, reading: reading(12, 80, []), nowMs: nowAt(15), score: 80, window: null }).line).toBeNull()
+  })
+
   it('reads a window already over as none left', () => {
     expect(todayVerdict({ ...base, nowMs: nowAt(18), score: 50, window }).line).toBe('No good hours left today.')
     expect(liveWindow(window, nowAt(17))).toBe(window)

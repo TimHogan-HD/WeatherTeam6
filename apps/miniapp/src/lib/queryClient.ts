@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query'
+import { QueryClient, onlineManager } from '@tanstack/react-query'
 
 /**
  * **How long an answer is trusted without asking again: up to `FRESH_MAX_MS`,
@@ -36,9 +36,22 @@ export function isFreshAt(updatedAt: number, now: number): boolean {
  * per detail screen, and there are unexplained Open-Meteo JSON-parse failures
  * theorised to be rate limiting on Vercel's shared egress. The second reason is
  * the one that binds — refetching every time the user returns to the tab is how
- * you find out.
+ * you find out. What does refetch on return is only an answer from an earlier
+ * clock hour, or one whose last try failed (`refetchOnReturn`, owner decision
+ * 4 of the December audit, 2026-12-22): at most once an hour.
+ *
+ * **`networkMode: 'always'`**: by default a request made offline is parked, so
+ * a crag not seen this session stayed a skeleton with nothing to tap. Asked
+ * anyway, it fails at once and says so, and `refetchOnReconnect`, which that
+ * mode switches off, is switched back on. A part whose last try failed is asked
+ * again on reconnect even inside its freshness, or "Couldn't update" would
+ * outlive the outage.
+ *
+ * `onlineManager` assumes a network until an event says otherwise, so an app
+ * opened offline has to be told.
  */
 export function createQueryClient(): QueryClient {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) onlineManager.setOnline(false)
   return new QueryClient({
     defaultOptions: {
       queries: {
@@ -46,6 +59,8 @@ export function createQueryClient(): QueryClient {
         gcTime: 30 * 60 * 1000,
         retry: 1,
         refetchOnWindowFocus: false,
+        networkMode: 'always',
+        refetchOnReconnect: (query) => (query.state.status === 'error' ? 'always' : true),
       },
     },
   })

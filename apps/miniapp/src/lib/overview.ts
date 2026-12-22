@@ -15,7 +15,7 @@ import {
   type ConditionsWindow,
 } from '@weatherteam6/types'
 import { formatLocalHourShort } from './format.js'
-import { formatSince, type PrecipSummary } from './precipHistory.js'
+import { fallingAtEnd, formatSince, type PrecipSummary } from './precipHistory.js'
 
 /**
  * The Overview tab's logic, apart from its markup: which hours the Today chart
@@ -417,7 +417,7 @@ export function lastRainText(summary: PrecipSummary, windowDays: number): string
   if (endingLocal === null) return null
   if (lastWet === null || hoursSinceWet === null) return `None in ${windowDays} days`
   // Rain in the window's newest hour is still falling, as the Precip tab reads it.
-  if (lastWet.valid_at_local === endingLocal) return 'Now'
+  if (fallingAtEnd(summary)) return 'Now'
   return `${formatSince(hoursSinceWet)} ago`
 }
 

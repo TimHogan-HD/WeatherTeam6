@@ -90,6 +90,16 @@ export function formatWeekday(isoDate: string): string {
 }
 
 /**
+ * Whether the warnings on screen have to be called unknown: the last check
+ * failed and none is held. A warning already held stays up, dated by the
+ * screen's `DataAge` line, but an **empty** list from before a failed check is
+ * never read as no warnings (defect class 2).
+ */
+export function alertsFailed(query: { data: readonly WeatherAlert[] | undefined; isError: boolean }): boolean {
+  return query.isError && (query.data === undefined || query.data.length === 0)
+}
+
+/**
  * How old a place's last NWS check may be before its warnings read as not
  * checked. A judgement call: several missed runs of the schedule, and generous
  * because the stamp rides on the location list, which the app caches.

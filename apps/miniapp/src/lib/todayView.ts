@@ -1,3 +1,4 @@
+import { isCurrentHour } from './asOf.js'
 import {
   FALLING_NOW,
   PRECIP_NOUN,
@@ -306,6 +307,9 @@ export function todayVerdict(input: {
     input.score !== null &&
     input.score >= SCORE_MODEL_FACTS.goodHoursMinScore
 
+  // An answer held past its hour never headlines now.
+  const current = input.reading === null || isCurrentHour(input.reading.valid_at, input.nowMs)
+
   if (input.score === null) {
     // With no reading now, a missing window may be a missing input: say nothing, never "none left".
     return { head: 'No score now', line: span === null ? null : `Good ${span}, ${hours}.` }
@@ -313,7 +317,7 @@ export function todayVerdict(input: {
   // Rain is checked before the window (2026-12-12): radar's rain is live and the
   // window is the server's last answer, so "Climbable now" under a Raining pill
   // was the one screen saying both at once.
-  if (inside && !input.rainingNow) return { head: 'Climbable now', line: span === null ? null : `Good ${span}, ${hours}.` }
+  if (inside && !input.rainingNow && current) return { head: 'Climbable now', line: span === null ? null : `Good ${span}, ${hours}.` }
   const later =
     window === null
       ? 'No good hours left today.'
@@ -323,6 +327,9 @@ export function todayVerdict(input: {
           ? `Good ${span}, ${hours}.`
           : `Good from ${from}, ${hours}.`
   if (input.rainingNow) return { head: FALLING_NOW[input.fallingKind ?? 'rain'], line: later }
+  // The score is an earlier hour's: its cause is not said of now, and a day
+  // the held answer has no window for is a gap, never "none left".
+  if (!current) return { head: 'Earlier score', line: input.window === null ? null : later }
   const top = knownScoreLimits(input.reading?.held_back_by ?? [])[0]
   const cause =
     top === undefined

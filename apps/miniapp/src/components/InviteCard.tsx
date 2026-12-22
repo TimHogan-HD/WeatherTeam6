@@ -120,7 +120,7 @@ function InviteList({ cancel }: { cancel: ReturnType<typeof useCancelInvite> }) 
   const now = new Date(useNow())
 
   if (invites.isPending) return null
-  if (invites.isError) {
+  if (invites.isLoadingError) {
     return <InlineError message="Couldn’t load your links." onRetry={() => void invites.refetch()} />
   }
   if (invites.data.length === 0) return null

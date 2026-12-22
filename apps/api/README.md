@@ -95,9 +95,21 @@ history through `api.cron-job.org` (`/jobs`, `/jobs/<id>/history`). `collect-sen
 `GOVEE_API_KEY` on this project and answers 503 without it; a thermometer Govee's cloud reports
 offline is `offline` in a 200 and stores nothing.
 
-**`collect-runs` answers by 25 s and finishes after** (2026-11-30). About one call in six ran
-past cron-job.org's 30 s and was reported failed while it went on to store every point. It now
-replies with the counts so far, `complete: false` and `pending` naming the unfinished points,
+**A job that saved nothing because something failed answers 500** (2026-12-22), with its counts
+still in `data` and the reason in `error`. Before that a day-long outage answered 200 throughout.
+A run that saved part of its work, or had nothing to do, answers 200 and its counts name what
+failed (`failed`, `deterministicFailed`, `ensembleFailed`, `unavailable`, `hoursFailed`). cron-job.org
+switches a job off after more than 25 failures in a row ([its FAQ](https://cron-job.org/en/faq/)),
+about 13 hours for a half-hourly one, and it stays off until someone turns it on again there. So
+after a long outage, check that all six jobs are still enabled.
+
+**Every job but `prune-runs` answers by 25 s and finishes after** (`answerInTime`): the reply is
+then a 200 with `complete: false`, and how the run ended is only in the log, a failed one as
+`saved nothing`. A finished run answers `complete: true`.
+
+**`collect-runs` was the first** (2026-11-30). About one call in six ran
+past cron-job.org's 30 s and was reported failed while it went on to store every point. Its early
+reply also carries the counts so far and `pending` naming the unfinished points,
 and the rest runs on through `afterResponse` (Vercel's `waitUntil`) inside the 60 s
 `maxDuration`. The `[collectRuns] collection complete`/`incomplete` log line is the record of
 how a call ended, not cron-job.org's saved response.
@@ -115,9 +127,10 @@ ended on Open-Meteo's per-minute limit in 19 of 21 hours, and of 3, none. Raise 
 against a day of replies with `rateLimited.ensemble` at 0. Two runs reach 16 places an hour; past
 that, add a run (:15 is taken by `collect-radar`, so :20 and :40) rather than raise the cap.
 
-**`check-alerts` does the same** (2026-12-15). One slow NWS point held a run to 29.8 s, and
+**`check-alerts` followed** (2026-12-15). One slow NWS point held a run to 29.8 s, and
 cron-job.org reported six of seven calls failed that evening while every location was stamped.
-It replies `complete: false, refreshFailed: null` at 25 s and finishes after.
+Its reply counts `locations` and `checked`, and names the locations NWS gave no answer for
+(`unavailable`) and those whose warnings could not be stored (`failed`).
 
 **`prune-runs` runs hourly (at :45), not daily.** cron-job.org gives up on a call after 30 s.
 Once a day, a prune deleted a whole day of runs in one call: 7.6 s on 2026-11-27, then over 30 s

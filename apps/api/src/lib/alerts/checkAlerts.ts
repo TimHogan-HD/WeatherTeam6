@@ -1,8 +1,19 @@
 import { and, eq, notInArray } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { locations, weatherAlerts } from '../../db/schema.js'
+import { describeError } from '../http.js'
 import { logger } from '../logger.js'
 import { fetchNwsAlerts } from '../weather/nwsAlerts.js'
+
+export type AlertsCheckResult = {
+  locations: number
+  /** Locations NWS answered for and whose warnings are all stored: the ones stamped `alerts_checked_at`. */
+  checked: number
+  /** Location ids NWS gave no usable answer for. Their stored warnings stand and their stamp ages. */
+  unavailable: string[]
+  /** Location ids where storing the answer failed. */
+  failed: string[]
+}
 
 /**
  * Fetch active NWS alerts for every saved location, upsert into weather_alerts,
@@ -21,8 +32,12 @@ import { fetchNwsAlerts } from '../weather/nwsAlerts.js'
  * crag screen and list card shows beside the score. No alert withholds a score
  * (owner, 2026-10-29). Each location's `alerts_checked_at` is stamped only when
  * NWS answered for it, so a screen can tell "no warnings" from "not checked".
+ *
+ * One location's failure is a line in the result, never a throw: until
+ * 2026-12-22 an NWS that answered nobody was only logged, and the run read as
+ * clean. Throws only when the locations cannot be read.
  */
-export async function runAlertsCheck(): Promise<void> {
+export async function runAlertsCheck(): Promise<AlertsCheckResult> {
   logger.info('[checkAlerts] run started')
 
   const allLocations = await db
@@ -30,7 +45,7 @@ export async function runAlertsCheck(): Promise<void> {
     .from(locations)
   if (allLocations.length === 0) {
     logger.info('[checkAlerts] no locations to process')
-    return
+    return { locations: 0, checked: 0, unavailable: [], failed: [] }
   }
 
   /**
@@ -53,13 +68,13 @@ export async function runAlertsCheck(): Promise<void> {
    * iterations contend for the same row.
    */
   const settled = await Promise.allSettled(
-    allLocations.map(async (loc) => {
-      const errors: Error[] = []
+    allLocations.map(async (loc): Promise<'checked' | 'unavailable' | 'failed'> => {
+      let stored = true
       const alerts = await fetchNwsAlerts(parseFloat(loc.lat), parseFloat(loc.lon))
 
       if (alerts === null) {
         logger.warn({ locationId: loc.id }, '[checkAlerts] NWS fetch unavailable, skipping location')
-        return errors
+        return 'unavailable'
       }
 
       // Upsert each active alert individually, tolerating insert-level errors so
@@ -97,12 +112,11 @@ export async function runAlertsCheck(): Promise<void> {
               },
             })
         } catch (insertErr) {
-          const e = insertErr instanceof Error ? insertErr : new Error(String(insertErr))
           logger.warn(
-            { locationId: loc.id, nws_alert_id: alert.nws_alert_id, err: e.message },
+            { locationId: loc.id, nws_alert_id: alert.nws_alert_id, err: describeError(insertErr) },
             '[checkAlerts] alert upsert failed',
           )
-          errors.push(e)
+          stored = false
         }
       }
 
@@ -124,36 +138,29 @@ export async function runAlertsCheck(): Promise<void> {
 
       // Stamped only when every warning NWS gave is stored: a failed upsert
       // leaves the old stamp to age, never one that vouches for a missing row.
-      if (errors.length === 0) {
+      if (stored) {
         await db.update(locations).set({ alerts_checked_at: new Date() }).where(eq(locations.id, loc.id))
       }
 
       logger.info({ locationId: loc.id, alertCount: alerts.length }, '[checkAlerts] location processed')
-      return errors
+      return stored ? 'checked' : 'failed'
     }),
   )
 
-  // Upsert-level errors are carried out of each task as a list; a task that
-  // threw outright is a rejection. Both still make the run report failure, so
-  // the cron response's `refreshFailed` flag keeps meaning what it did.
-  const errors: Error[] = []
-  for (const [i, result] of settled.entries()) {
-    if (result.status === 'fulfilled') {
-      errors.push(...result.value)
-    } else {
-      const e =
-        result.reason instanceof Error ? result.reason : new Error(String(result.reason))
-      logger.error(
-        { locationId: allLocations[i]?.id, err: e.message },
-        '[checkAlerts] location failed',
-      )
-      errors.push(e)
+  const result: AlertsCheckResult = { locations: allLocations.length, checked: 0, unavailable: [], failed: [] }
+  allLocations.forEach((loc, i) => {
+    const entry = settled[i]
+    if (entry?.status === 'fulfilled') {
+      if (entry.value === 'checked') result.checked += 1
+      else result[entry.value].push(loc.id)
+      return
     }
-  }
+    result.failed.push(loc.id)
+    logger.error({ locationId: loc.id, err: describeError(entry?.reason) }, '[checkAlerts] location failed')
+  })
 
-  if (errors.length > 0) {
-    throw new Error(`[checkAlerts] ${errors.length} error(s): ${errors.map((e) => e.message).join('; ')}`)
-  }
-
-  logger.info('[checkAlerts] run completed')
+  const summary = { ...result, unavailable: result.unavailable.length, failed: result.failed.length }
+  if (result.checked < result.locations) logger.warn(summary, '[checkAlerts] run incomplete')
+  else logger.info(summary, '[checkAlerts] run completed')
+  return result
 }
