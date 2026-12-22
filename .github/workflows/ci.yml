@@ -151,7 +151,7 @@ jobs:
             npx tsx --import ./src/scripts/localPostgresPreload.ts $file "${@:2}"
           }
           run_with_proxy db:seed
-          for c in auth invites edit-location delete-trip edit-trip feedback compare-checks logbook preferences usage sensors; do
+          for c in auth invites edit-location delete-trip edit-trip overlaps feedback compare-checks logbook preferences usage sensors; do
             echo "::group::check:$c"
             run_with_proxy "check:$c"
             echo "::endgroup::"

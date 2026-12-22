@@ -416,6 +416,23 @@ export type TripTrendPoint = {
   days_covered: number | null
   trip_days: number
   high_c_max: number | null
+  /**
+   * The trip days `mean_mm` totals. **Two totals compare only over the same
+   * days**: `days_covered` alone cannot say so, because a trip entering the
+   * forecast range and one about to end both cover one day, and not the same
+   * one. Null when not known, absent from an older API; either way the point is
+   * compared with nothing.
+   */
+  rain_span?: TripDaySpan | null
+  /** The trip days `high_c_max` is the warmest of, under the same rule. */
+  high_span?: TripDaySpan | null
+}
+
+/** Which trip days a figure covered: the first, the last, and how many. */
+export type TripDaySpan = {
+  first: string
+  last: string
+  days: number
 }
 
 /** What one recording said about one trip day's weather: a `trip_day_records` row, weather only. */

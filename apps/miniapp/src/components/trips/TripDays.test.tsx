@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { OutlookDay, TripOutlook } from '@weatherteam6/types'
+import { colors } from '@weatherteam6/design/tokens'
+import type { OutlookDay, ReadingsDay, TripOutlook } from '@weatherteam6/types'
 import { renderInRouter } from '../../test/renderInRouter.js'
-import { TripCrags, TripRain, buildTripCrag } from './TripDays.js'
+import { TripCrags, TripDays, TripRain, buildTripCrag } from './TripDays.js'
 
 const DATES = ['2026-10-03', '2026-10-04']
 const SPAN = { from: 8, to: 18 }
@@ -65,5 +66,36 @@ describe('TripCrags', () => {
     expect(html).toContain('Couldn’t load the forecast for Alpha.')
     expect(html).toContain('Couldn&#x27;t load the scores for Beta.')
     expect(html).not.toContain('forecast for Beta')
+  })
+})
+
+describe('the Good hours', () => {
+  const scored = (window: ReadingsDay['window']): string => {
+    const day: ReadingsDay = {
+      local_date: '2026-10-03',
+      window,
+      best: {
+        valid_at: '2026-10-03T18:00:00Z',
+        rock: { level: 'dry', qualified: true },
+        friction: { level: 'great', condensing: false, qualified: true },
+        score: 60,
+        t_surface_c: 12,
+        condensation_margin_c: 4,
+      },
+    }
+    const one = buildTripCrag({
+      locationId: 'loc', name: 'Crag', dates: ['2026-10-03'], today: '2026-10-02', outlook: undefined,
+      readings: { days: [day], utcOffsetSeconds: 0 }, series: null, isCrag: true, scoresFailed: null,
+    })
+    return renderInRouter(<TripDays crag={one} span={SPAN} onOpenDay={() => {}} />)
+  }
+
+  it('are green when the day has some, and plain when it has none', () => {
+    const some = scored({ from: '2026-10-03T14:00:00Z', to: '2026-10-03T18:00:00Z', hours: 5, min_score: 55, qualified: true })
+    expect(some).not.toContain('>None<')
+    expect(some).toContain(`color:${colors.good}`)
+    const none = scored(null)
+    expect(none).toContain('>None<')
+    expect(none).not.toContain(`color:${colors.good}`)
   })
 })
