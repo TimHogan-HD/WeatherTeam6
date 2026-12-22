@@ -159,34 +159,22 @@ function issues() {
 function defaultBranchCi() {
   const base = defaultBranch()
   if (!base) return null
-  const raw = gh([
-    'run',
-    'list',
-    '--branch',
-    base,
-    '--limit',
-    '1',
-    '--json',
-    'conclusion,status,displayTitle,url',
-  ])
-  if (!raw) return null
-  try {
-    const [run] = JSON.parse(raw)
-    if (!run) return null
-    if (run.status !== 'completed') {
-      return `CI on ${base}: still running — "${run.displayTitle}"`
-    }
-    if (run.conclusion === 'success') return `CI on ${base}: green`
-    return (
-      `!! CI on ${base} is ${run.conclusion?.toUpperCase() ?? 'NOT GREEN'} — "${run.displayTitle}"
-` +
-      `   ${run.url}
-` +
-      `   The default branch is broken. Fixing it comes before new work.`
-    )
-  } catch {
-    return null
+  // REST, because `gh run list` is refused in a cloud session. The `ci` workflow
+  // by name: the newest run of any workflow is often a nightly or a Dependabot
+  // one, and a red `ci` sat unreported under a green one of those.
+  const run = ghApi(`repos/{owner}/{repo}/actions/workflows/ci.yml/runs?branch=${base}&per_page=1`)?.workflow_runs?.[0]
+  if (!run) return null
+  if (run.status !== 'completed') {
+    return `CI on ${base}: still running — "${run.display_title}"`
   }
+  if (run.conclusion === 'success') return `CI on ${base}: green`
+  return (
+    `!! CI on ${base} is ${run.conclusion?.toUpperCase() ?? 'NOT GREEN'} — "${run.display_title}"
+` +
+    `   ${run.html_url}
+` +
+    `   The default branch is broken. Fixing it comes before new work.`
+  )
 }
 
 /**

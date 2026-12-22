@@ -3,7 +3,7 @@
  * the location-delete cascade.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:weather-runs
  *
  * Why a script rather than a test: vitest mocks `fetch` and never opens a
@@ -27,6 +27,8 @@
  * console rather than the logger is deliberate — this is an operator CLI and its
  * output is the result.
  */
+
+import { requireCheckDatabase } from './checkDatabase.js'
 
 // Runtime imports are deferred into run(): `../db/index.js` throws at import
 // time when DATABASE_URL is unset, which would pre-empt the explanation below
@@ -69,13 +71,7 @@ async function resolveSeededUser(db: Db): Promise<string | null> {
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error(
-      '\nMissing DATABASE_URL — the Neon pooled connection string.' +
-        '\nNeon dashboard > project > Connect. Vercel will not reveal its copy.\n',
-    )
-    process.exit(2)
-  }
+  await requireCheckDatabase()
 
   process.env['LOG_LEVEL'] ??= 'warn'
 

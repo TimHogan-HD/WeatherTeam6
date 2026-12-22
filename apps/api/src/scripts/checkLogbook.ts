@@ -3,7 +3,7 @@
  * positions (`PUT /api/v1/guidebook/areas/:areaId/position`).
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:logbook
  *
  * Why a script: the parsers are unit-tested in `parseLogbook.test.ts`, but what
@@ -21,6 +21,7 @@
  * console rather than the logger is deliberate — the output is the result.
  */
 
+import { requireCheckDatabase } from './checkDatabase.js'
 import type { ApiResponse, AreaPosition, Guidebook, Logbook, RouteTick } from '@weatherteam6/types'
 
 const PORT = 3096
@@ -79,13 +80,7 @@ function localToday(): string {
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error(
-      '\nMissing DATABASE_URL — the Neon pooled connection string.' +
-        '\nNeon dashboard > project > Connect. Vercel will not reveal its copy.\n',
-    )
-    process.exit(2)
-  }
+  await requireCheckDatabase()
 
   process.env['API_SHARED_SECRET'] = SHARED_SECRET
   process.env['AUTH_TOKEN_SECRET'] = TOKEN_SECRET

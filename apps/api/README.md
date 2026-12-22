@@ -42,6 +42,14 @@ build. `src/deployConfig.test.ts` holds both, and runs the command.
 and each database query from there crossed regions. If Neon ever moves, move this with it. The
 `x-vercel-id` response header names the region a request ran in (`<edge>::<function>::…`).
 
+**A build stops when its database lacks a migration** (owner, 2026-12-22). `buildCommand` runs
+`migrations:applied` first, which compares `drizzle/meta/_journal.json` with the
+`DATABASE_URL` of the deployment being built. A failed build leaves the version before it live, and
+its log names the migration. Apply it, then Redeploy. The web app is a separate project and does
+not wait: its build can go live while the API's is stopped, one more reason the client must accept
+an API one release behind. A database that cannot be reached also stops the build, after three
+tries; Redeploy when it is back.
+
 ## Neon
 
 **Apply a migration yourself; never hand it to the owner** (owner, 2026-12-14). The cloud
@@ -50,6 +58,10 @@ applied from a cloud session). Run `npm run db:migrate` from `apps/api` before t
 needs it merges, when the API reads a new column, then check `drizzle.__drizzle_migrations`
 and the column. `drizzle-kit` uses Neon's WebSocket driver regardless of app code, so an
 environment without `*.aws.neon.tech` allowed cannot run it: say so rather than ask.
+
+**`db:migrate` can report success and skip a migration**: it runs only those stamped later than the
+newest one applied. Two branches that each generate one can merge out of order. `migrationJournal.test.ts`
+fails then; delete the later-merged branch's migration and generate it again on top of `main`.
 
 **Point-in-time restore covers only 6 hours** (free plan): that window is a migration's rollback,
 so check the result at once. A session has no Neon API key to take a snapshot; keep a migration

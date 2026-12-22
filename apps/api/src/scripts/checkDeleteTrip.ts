@@ -2,7 +2,7 @@
  * Acceptance check for `DELETE /trips/:tripId`.
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:delete-trip
  *
  * Why this exists as a script rather than a test: the bug it covers is a
@@ -26,6 +26,7 @@
  * same as `checkAddLocationApi.ts`, and its output is the result.
  */
 
+import { requireCheckDatabase } from './checkDatabase.js'
 import type { ApiResponse, Location, Trip, TripTrend } from '@weatherteam6/types'
 
 // Runtime imports are deferred into run(): `../db/index.js` throws at import
@@ -99,13 +100,7 @@ async function resolveSeededUser(db: Db): Promise<string | null> {
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error(
-      '\nMissing DATABASE_URL — the Neon pooled connection string.' +
-        '\nNeon dashboard > project > Connect. Vercel will not reveal its copy.\n',
-    )
-    process.exit(2)
-  }
+  await requireCheckDatabase()
 
   process.env['API_SHARED_SECRET'] = SECRET
   // requireApiAuth fails closed on BOTH auth secrets — an unset AUTH_TOKEN_SECRET

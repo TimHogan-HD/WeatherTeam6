@@ -2,7 +2,7 @@
  * Acceptance check for token auth (PR #167, Phase 1 of the leave-Telegram migration).
  *
  * Usage, from `apps/api`:
- *   $env:DATABASE_URL = "<Neon pooled connection string>"
+ *   # against a local database: `npm run db:local` prints what to set (checkDatabase.ts)
  *   npm run check:auth
  *
  * Why this exists as a script rather than a test: the vitest suite mocks `fetch`
@@ -20,13 +20,14 @@
  *
  * This is a **workspace-level** check that needs only Postgres, so `ci.yml`
  * runs it on every PR against a throwaway database ("Database checks"), and the
- * required `ci` check fails with it. Run it by hand against a real
- * DATABASE_URL to reproduce a failure.
+ * required `ci` check fails with it. Run it by hand against a
+ * local database to reproduce a failure.
  *
  * console rather than the logger is deliberate — this is an operator-facing CLI
  * and its output is the result.
  */
 
+import { requireCheckDatabase } from './checkDatabase.js'
 import { MAX_LOCATIONS_PER_USER, type ApiResponse, type AuthLoginResponse, type Location } from '@weatherteam6/types'
 
 // Runtime imports are deferred into run(): `../db/index.js` throws at import
@@ -79,13 +80,7 @@ async function call<T>(
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error(
-      '\nMissing DATABASE_URL — the Neon pooled connection string.' +
-        '\nNeon dashboard > project > Connect. Vercel will not reveal its copy.\n',
-    )
-    process.exit(2)
-  }
+  await requireCheckDatabase()
 
   process.env['API_SHARED_SECRET'] = SHARED_SECRET
   process.env['AUTH_TOKEN_SECRET'] = TOKEN_SECRET
