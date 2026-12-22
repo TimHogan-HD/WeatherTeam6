@@ -76,7 +76,7 @@ export function TripCragView({
           <TripRain crag={crag} tripDays={state.outlook.trip_days} />
         </>
       )}
-      <TrendCard trend={trend} />
+      <TrendCard trend={trend} opens={forecastOpens(startDate, today)} />
     </div>
   )
 }
@@ -128,7 +128,16 @@ const TREND_VIEWS: readonly { value: TrendView; label: string }[] = [
  * The by-day view needs `days`, which an older API does not send; then only
  * the whole-trip chart shows, with no toggle.
  */
-export function TrendCard({ trend }: { trend: QueryState<TrendSeries> }) {
+export function TrendCard({
+  trend,
+  opens = null,
+}: {
+  trend: QueryState<TrendSeries>
+  /** The day the forecast first reaches the trip, while that is still ahead: nothing is recorded before it. */
+  opens?: string | null
+}) {
+  const empty =
+    opens === null ? 'Trend starts after the next forecast update.' : `Trend starts once the forecast opens ${dateLabel(opens)}.`
   const [view, setView] = useState<TrendView>('day')
   const points = trend.data?.points ?? []
   const days = trend.data?.days ?? null
@@ -150,7 +159,7 @@ export function TrendCard({ trend }: { trend: QueryState<TrendSeries> }) {
       ) : trend.isError ? (
         <InlineError message="Couldn't load the trend." onRetry={trend.refetch} />
       ) : points.length === 0 && byDay === null ? (
-        <p style={typeV2.note}>Trend starts after the next forecast update.</p>
+        <p style={typeV2.note}>{empty}</p>
       ) : (
         <>
           {byDay === null ? null : (
@@ -168,7 +177,7 @@ export function TrendCard({ trend }: { trend: QueryState<TrendSeries> }) {
               ))}
             </div>
           )}
-          {shown === 'day' && byDay !== null ? <DayTrendView days={byDay} /> : <TotalTrendView points={points} />}
+          {shown === 'day' && byDay !== null ? <DayTrendView days={byDay} /> : <TotalTrendView points={points} empty={empty} />}
         </>
       )}
     </GuideCard>
@@ -201,8 +210,8 @@ function DayTrendView({ days }: { days: NonNullable<TrendSeries['days']> }) {
   )
 }
 
-function TotalTrendView({ points }: { points: TrendSeries['points'] }) {
-  if (points.length === 0) return <p style={typeV2.note}>Trend starts after the next forecast update.</p>
+function TotalTrendView({ points, empty }: { points: TrendSeries['points']; empty: string }) {
+  if (points.length === 0) return <p style={typeV2.note}>{empty}</p>
   const chips = [rainChangeChip(points), highChangeChip(points)].filter((c): c is string => c !== null)
   const anyPartial = points.some((p) => p.days_covered === null || p.days_covered < p.trip_days)
   return (

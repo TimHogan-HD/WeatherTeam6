@@ -26,8 +26,12 @@ import { DetailHeader } from '../components/DetailHeader.js'
 import { DetailView, detailTabs, type DetailTab } from '../components/DetailView.js'
 import { dayIsDrawable, firstDrawableDay } from '../components/charts/hourlySeries.js'
 import { defaultReadHour } from '../lib/hourlyDay.js'
-import { InlineError, Skeleton } from '../components/States.js'
+import { ActionError, InlineError, Skeleton } from '../components/States.js'
 import { PullToRefresh } from '../components/PullToRefresh.js'
+import { RefreshRow } from '../components/RefreshButton.js'
+import { useDrawTogether } from '../hooks/useDrawTogether.js'
+import { triedOnce } from '../lib/firstTry.js'
+import { usePageTitle } from '../hooks/usePageTitle.js'
 import { DataAge } from '../components/DataAge.js'
 import { Dock } from '../components/Dock.js'
 import { Steady } from '../components/Steady.js'
@@ -137,6 +141,8 @@ export function LocationDetail() {
   // loaded must not point at one.
   const options = location.data === undefined ? null : detailTabs(location.data.is_climbing_location)
   const activeTab = options === null || options.some((o) => o.value === tab) ? tab : 'overview'
+  const tabName = options?.find((o) => o.value === activeTab)?.label
+  usePageTitle(location.data === undefined ? null : [location.data.name, tabName].filter((p) => p !== undefined).join(' · '))
   const tabSettled = openingTabSettled({
     locationLoaded: location.data !== undefined,
     tabChosen: inGuide || picked !== null || searchParams.get('tab') !== null,
@@ -235,6 +241,17 @@ export function LocationDetail() {
   }, [id, remove, navigate])
   const removeTap = useSecondTap(`${id ?? ''}/${activeTab}`, onDelete)
 
+  // What sits under the tab waits for the tab: drawn first, Remove slid down the screen as each card above it arrived.
+  const belowReady = useDrawTogether(
+    triedOnce(location) &&
+      triedOnce(hourly) &&
+      triedOnce(alerts) &&
+      (location.data?.is_climbing_location === true ? triedOnce(conditions) : triedOnce(forecast)) &&
+      (activeTab !== 'daily' || triedOnce(forecast)) &&
+      (activeTab !== 'precip' || (triedOnce(recentPrecip) && triedOnce(rainGauges))) &&
+      (activeTab !== 'crag' || triedOnce(guidebook)),
+  )
+
   // When the runs behind the readings and charts were last confirmed current —
   // the stalest of them, never this client's own fetch time.
   const age = hourly.data === undefined ? null : formatRunAge(hourly.data, now)
@@ -318,6 +335,9 @@ export function LocationDetail() {
         {...(prefs === undefined ? {} : { climbHours: effectiveClimbHours(prefs) })}
       />
 
+      {/* Outside the tab's panel: the panel's cards pour in by their order in it. */}
+      {belowReady && FORECAST_TABS.has(activeTab) ? <RefreshRow age={age} /> : null}
+
       {/*
         Unsave. A save flow without one is a trap — a mistyped search result
         would be permanent. "Edit crag" changes the rock type, not the place.
@@ -327,9 +347,9 @@ export function LocationDetail() {
         over the whole screen for a one-word decision.
       */}
       {/* The crag's own actions belong to the crag, not to one of its walls. */}
-      {inGuide ? null : (
+      {inGuide || !belowReady ? null : (
         <>
-          {remove.isError && removingHere ? <InlineError message="Couldn't remove this location." /> : null}
+          {remove.isError && removingHere ? <ActionError message="Couldn't remove this location." /> : null}
           {/* One row: stacked, the two text buttons and their tap padding were a band of empty space. */}
           <div style={{ ...row(spacing.cellPad), justifyContent: 'center', flexWrap: 'wrap' }}>
             {location.data.is_climbing_location && id !== undefined ? (

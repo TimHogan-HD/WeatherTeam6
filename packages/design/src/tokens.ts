@@ -116,6 +116,8 @@ export const colorsV2 = {
   card: '#1d2022',
   /** Hairline on cards, chips and controls: quiet, since tone does the grouping. */
   line: '#26292c',
+  /** A field's border: what says there is something to fill in, so 3:1 or better on every surface (WCAG 1.4.11). */
+  fieldLine: '#767d84',
   /** Primary text. */
   txt1: '#f4f7fa',
   /** Secondary text — meta, legend, the card chevron. The hybrid mockup's `--muted`. */
@@ -465,13 +467,13 @@ export const type = {
     lineHeight: 18,
   },
 
-  /** Body small: 11/400 */
+  /** Body small: 12/400, the smallest text on screen (#644). */
   bodySm: {
     fontFamily: fonts.body,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '400' as const,
     color: colors.txt3,
-    lineHeight: 15,
+    lineHeight: 16,
   },
 
   /** Label / key: 10/600, uppercase, tracking 0.16em */
@@ -723,7 +725,7 @@ export const typeV2 = {
     letterSpacing: -2,
     lineHeight: 102,
   },
-  /** A Score breakdown row's cause — "Humidity": Barlow Condensed 18/700. */
+  /** A Why it is N row's cause — "Humidity": Barlow Condensed 18/700. */
   whyTitle: {
     fontFamily: fonts.display,
     fontSize: 18,
@@ -731,14 +733,14 @@ export const typeV2 = {
     lineHeight: 22,
     color: colorsV2.txt1,
   },
-  /** A Score breakdown row's figure — "dew point 57°F": Barlow Condensed 15/600. */
+  /** A Why it is N row's figure — "dew point 57°F": Barlow Condensed 15/600. */
   whyFigure: {
     fontFamily: fonts.display,
     fontSize: 15,
     fontWeight: '600' as const,
     color: colorsV2.txt2,
   },
-  /** A Score breakdown row's rule and meaning: Barlow 13/400. */
+  /** A Why it is N row's rule and meaning: Barlow 13/400. */
   whyText: {
     fontFamily: fonts.body,
     fontSize: 13,
@@ -842,7 +844,7 @@ export const typeV2 = {
     fontWeight: '700' as const,
     color: colorsV2.txt1,
   },
-  /** Score breakdown's order — "Humidity › Cold": Barlow Condensed 19/600. */
+  /** Why it is N's order — "Humidity › Cold": Barlow Condensed 19/600. */
   order: {
     fontFamily: fonts.display,
     fontSize: 19,
@@ -1176,11 +1178,11 @@ export const typeV2 = {
     fontSize: 15,
     fontWeight: '600' as const,
   },
-  /** A bottom bar tab's word under its glyph — "Conditions": Barlow 11/13, 500 (Construct `tab-bar`). Colour is the tab's state. */
+  /** A bottom bar tab's word under its glyph — "Conditions": Barlow 12/14, 500 (Construct `tab-bar`; 12 since the December audit's decision 12, for the 12 px floor). Colour is the tab's state. */
   navLabel: {
     fontFamily: fonts.body,
-    fontSize: 11,
-    lineHeight: 13,
+    fontSize: 12,
+    lineHeight: 14,
     fontWeight: '500' as const,
     letterSpacing: 0.11,
   },

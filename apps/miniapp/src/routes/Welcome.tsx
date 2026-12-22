@@ -6,9 +6,11 @@ import { typeV2 } from '../theme/tokens.css.js'
 import { bareButton, bottomClearance, brandButton, sectionV2, choicePill, row, stack } from '../theme/styles.js'
 import { scoreColor } from '../components/charts/chartStyle.js'
 import { RangeSlider } from '../components/RangeSlider.js'
-import { InlineError, Skeleton } from '../components/States.js'
+import { ActionError, InlineError, Skeleton } from '../components/States.js'
 import { detailTabs } from '../components/DetailView.js'
 import { useNavigate } from '../hooks/useNavigate.js'
+import { usePageTitle } from '../hooks/usePageTitle.js'
+import { saveFailedLine } from '../lib/saveFailed.js'
 import { usePreferences, useUpdatePreferences } from '../hooks/usePreferences.js'
 import { useSetupPreview } from '../hooks/useSetupPreview.js'
 import { DEFAULT_DRAFT, draftFromPreferences, isDefault, type SettingsDraft } from '../lib/preferencesForm.js'
@@ -45,6 +47,7 @@ const fromProfile = (state: unknown): boolean =>
  */
 export function Welcome() {
   const prefs = usePreferences()
+  usePageTitle('Welcome')
   return (
     <main style={{ ...stack(spacing.tabGap), padding: `${spacing.topWeb}px ${spacing.screenH}px`, paddingBottom: bottomClearance }}>
       {prefs.isPending ? (
@@ -86,7 +89,7 @@ function WelcomeForm({ saved }: { saved: Preferences }) {
     <>
       <div style={{ ...row(spacing.cellPad), justifyContent: 'space-between', alignItems: 'center', minHeight: '44px', paddingInline: `${spacing.textInset}px` }}>
         <span style={{ ...typeV2.eyebrow, color: colorsV2.brandInk }}>Welcome</span>
-        <button type="button" disabled={busy} onClick={skip} style={{ ...bareButton, ...typeV2.dayPick, width: 'auto', minHeight: '44px', color: colorsV2.txtMuted }}>
+        <button type="button" disabled={busy} onClick={skip} style={{ ...bareButton, ...typeV2.dayPick, width: 'auto', minWidth: '44px', minHeight: '44px', textAlign: 'right', color: colorsV2.txtMuted }}>
           Skip
         </button>
       </div>
@@ -199,7 +202,7 @@ function WelcomeForm({ saved }: { saved: Preferences }) {
         </Section>
       )}
 
-      {update.isError ? <InlineError message="Couldn’t save. Check your connection and try again." /> : null}
+      {update.isError ? <ActionError message={saveFailedLine('Couldn’t save.', update.error)} /> : null}
       <div style={stack(spacing.tight)}>
         <button type="button" disabled={busy} onClick={save} style={{ ...brandButton, width: '100%', minHeight: '50px', opacity: busy ? 0.5 : 1 }}>
           {busy ? 'Saving…' : isDefault(draft) ? 'Keep the defaults and start' : 'Save and start'}

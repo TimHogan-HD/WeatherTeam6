@@ -1,19 +1,16 @@
 import {
   ROCK_LABELS,
-  cToFDelta,
   readingNow,
   type HourlyReading,
   type HourlyReadings,
-  type HourlySample,
 } from '@weatherteam6/types'
 
 /**
- * What the Precip tab and the slim header read from `/hourly`: the rock's
- * Dryness now, when it is next dry, and how far the air sits above its dew
- * point. Pure, so every rule is reachable by a test.
+ * What the Precip tab reads from `/hourly`: the rock's Dryness now and when it
+ * is next dry. Pure, so every rule is reachable by a test.
  *
  * **A gap stays a gap.** No readings, a reason there are none, or no hour near
- * now answers `null` — never `Dry`, never a margin of 0.
+ * now answers `null`, never `Dry`.
  */
 
 /** How far the nearest reading may sit from now and still be called now. */
@@ -62,20 +59,4 @@ export function dryAgain(readings: HourlyReadings | undefined, nowMs: number): D
     if (h.rock?.level === 'dry') return { kind: 'at', ms: t }
   }
   return { kind: 'not-in-forecast', throughMs: last }
-}
-
-/**
- * The air's temperature minus its dew point, °F, for one forecast hour (#436):
- * two forecast values, one model's pair (`temp_c` and `dewpoint_c` are the
- * deterministic run's columns, the pair the Today chart draws). `null` when
- * either is missing, never a spread of 0.
- *
- * It replaces the rock's modelled margin as the figure on screen: no sensor
- * reads rock, and the model's rock temperature misses ground-surface sensors
- * by about 9°F in daytime (`compare:rock-temp`), so a "+3°F" rock gap cannot
- * tell condensing rock from dry. Since 2026-11-28 the model's estimate is not
- * drawn at all: it called dew far more often than the rock was wet.
- */
-export function airDewSpreadF(hour: Pick<HourlySample, 'temp_c' | 'dewpoint_c'>): number | null {
-  return hour.temp_c === null || hour.dewpoint_c === null ? null : cToFDelta(hour.temp_c - hour.dewpoint_c)
 }

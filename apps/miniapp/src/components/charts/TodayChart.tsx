@@ -30,6 +30,7 @@ import {
 } from './liquid.js'
 import { StreamIn } from './StreamIn.js'
 import { WIDEST } from '../Steady.js'
+import { useLabelUnits } from '../../hooks/useLabelUnits.js'
 
 /**
  * The hours around now as one chart — six back, ten ahead, moving with the
@@ -68,6 +69,7 @@ export function TodayChart({
 }) {
   const gradient = useId()
   const fade = useId()
+  const units = useLabelUnits()
   // The instant the reader picked, epoch ms. `null` follows now.
   const [picked, setPicked] = useState<number | null>(null)
 
@@ -77,7 +79,7 @@ export function TodayChart({
   const ticks = temps.length === 0 ? [] : niceTicks(cToF(Math.min(...temps)), cToF(Math.max(...temps)))
   const y = scale(fToC(ticks[0] ?? 32), fToC(ticks[ticks.length - 1] ?? 34), PLOT_B, TOP)
   // The figures stand at the left, as every chart's do.
-  const span = plotSpan({ left: Math.max(0, ...ticks.map((v) => `${v}°`.length)), right: 0 })
+  const span = plotSpan({ left: Math.max(0, ...ticks.map((v) => `${v}°`.length)), right: 0 }, units(LABEL_SIZE))
   const x = scale(fromMs, toMs, span.left, span.right)
 
   const scored = hours.some((p) => p.score !== null)
@@ -222,7 +224,7 @@ export function TodayChart({
               x={x(p.ms)}
               y={SCORE_Y - 14}
               fontFamily={LABEL_FONT}
-              fontSize={LABEL_SIZE}
+              fontSize={units(LABEL_SIZE)}
               fill={colorsV2.txtMuted}
               textAnchor="middle"
             >
@@ -237,7 +239,7 @@ export function TodayChart({
                   y={SCORE_Y}
                   fontFamily={DISPLAY}
                   fontWeight={700}
-                  fontSize={selected !== null && p.ms === selected.ms ? 15 : 12}
+                  fontSize={selected !== null && p.ms === selected.ms ? units(12) + 3 : units(12)}
                   fill={p.score === null ? colorsV2.txtMuted : scoreRampColor(p.score)}
                   textAnchor="middle"
                   opacity={p.ms < (nowCell?.ms ?? nowMs) ? 0.82 : 1}

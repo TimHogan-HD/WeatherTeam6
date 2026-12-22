@@ -1,6 +1,7 @@
 import { bottomNav } from '@weatherteam6/design/tokens'
 import type { HeaderTab } from './DetailHeader.js'
 import type { TabGlyphName } from './Icons.js'
+import { rovingTab } from '../lib/rovingTabs.js'
 import { TabFace, tabBarPane, tabRow, tabStyle } from './TabStrip.js'
 
 export type DockTabs<T extends string> = {
@@ -17,9 +18,11 @@ export type DockTabs<T extends string> = {
  * away (`TabBar`'s `away`), a beat behind it, and leaves with the screen.
  *
  * Each tab is an equal slot with its glyph over its name, the chosen one
- * filled and bright, so choosing moves nothing sideways.
+ * filled and bright, so choosing moves nothing sideways. The arrow keys move
+ * between them (`rovingTab`), and the row is one Tab stop.
  */
 export function Dock<T extends string>({ tabs }: { tabs: DockTabs<T> }) {
+  const values = tabs.options.map((o) => o.value)
   return (
     // Nothing around the pane may make it a backdrop root (a view-transition-name,
     // an opacity or filter, an animation holding one): it would then blur nothing,
@@ -42,6 +45,7 @@ export function Dock<T extends string>({ tabs }: { tabs: DockTabs<T> }) {
               role="tab"
               aria-selected={selected}
               {...(selected ? { 'aria-controls': tabs.panelId } : {})}
+              {...rovingTab(values, option.value, tabs.active, tabs.onChange)}
               onClick={() => tabs.onChange(option.value)}
               className="wt6-tab"
               data-on={selected}

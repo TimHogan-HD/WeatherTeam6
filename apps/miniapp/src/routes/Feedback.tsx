@@ -71,7 +71,7 @@ import { useHourly } from '../hooks/useHourly.js'
 import { useCreateFeedback, useFeedbackList, useResolveFeedback } from '../hooks/useFeedback.js'
 import { Screen } from '../components/Screen.js'
 import { Sect } from '../components/charts/liquid.js'
-import { InlineError, SkeletonCards } from '../components/States.js'
+import { ActionError, InlineError, SkeletonCards } from '../components/States.js'
 
 /**
  * `/feedback` — two forms and the reader's own history.
@@ -332,7 +332,7 @@ function ForecastCheckForm({
           <MessageField label="Notes" value={message} onChange={setMessage} />
         </Disclosure>
 
-        {create.isError ? <InlineError message="Couldn't save this check." /> : null}
+        {create.isError ? <ActionError message="Couldn't save this check." /> : null}
         {missing === null ? null : <span style={{ ...typeV2.note, textAlign: 'center' }}>{missing}</span>}
         <SubmitButton disabled={!ready || create.isPending} pending={create.isPending} onClick={submit}>
           Save check
@@ -714,7 +714,7 @@ function AppFeedbackForm({ initialMessage, onSaved }: { initialMessage: string; 
   return (
     <section style={{ ...sectionV2, ...stack(spacing.listGapLg) }}>
       <MessageField label="What’s working, what isn’t" value={message} onChange={setMessage} />
-      {create.isError ? <InlineError message="Couldn't send this feedback." /> : null}
+      {create.isError ? <ActionError message="Couldn't send this feedback." /> : null}
       <SubmitButton disabled={!ready || create.isPending} pending={create.isPending} onClick={submit}>
         Send feedback
       </SubmitButton>
@@ -735,7 +735,7 @@ function History() {
   return (
     <section style={{ ...sectionV2, ...stack(spacing.listGapLg) }} aria-label="Open feedback">
       <Sect title="Open feedback" aside={`${list.data.length} open`} />
-      {resolve.isError ? <InlineError message="Couldn't mark that done." /> : null}
+      {resolve.isError ? <ActionError message="Couldn't mark that done." /> : null}
       {list.data.map((f, i) => (
         <div key={f.id} style={i === 0 ? undefined : { borderTop: `1px solid ${colorsV2.line}`, paddingTop: `${spacing.listGapLg}px` }}>
           <HistoryItem
@@ -835,6 +835,7 @@ function Disclosure({
           alignItems: 'center',
           alignSelf: 'flex-start',
           width: 'auto',
+          minHeight: '44px',
           ...typeV2.dayPick,
           color: colorsV2.brandInk,
         }}

@@ -13,7 +13,7 @@ import {
 import { shortDay } from './overview.js'
 
 /**
- * The Overview's Score breakdown, one row per cause (owner, 2026-10-29): what
+ * The Overview's Why it is N card, one row per cause (owner, 2026-10-29): what
  * it is, today's figure, the rule it broke, what that means for a climber, and
  * when it eases.
  *

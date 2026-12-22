@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { colorsV2, spacing } from '@weatherteam6/design/tokens'
 import {
   EM_DASH,
@@ -16,8 +16,11 @@ import {
   type UtcOffset,
   wallTimeAt,
 } from '@weatherteam6/types'
+import { useLabelUnits } from '../hooks/useLabelUnits.js'
+import { TEXT_FLOOR_PX } from '../lib/labelUnits.js'
 import { typeV2, withOpacity } from '../theme/tokens.css.js'
 import { stack } from '../theme/styles.js'
+import { rovingTab } from '../lib/rovingTabs.js'
 import {
   compareGauges,
   gaugeGaps,
@@ -146,16 +149,6 @@ export function GaugesCard({ rain, river, soil, visits, models, today, utcOffset
   const only = kinds.length === 1 ? kinds[0] : undefined
   const title = only === 'rain' ? 'Rain gauges' : only === 'river' ? 'River gauge' : only === 'ground' ? 'Ground' : kinds.includes('rain') ? 'Rain gauges' : 'Gauges'
 
-  const onKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
-    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
-    if (step === 0) return
-    e.preventDefault()
-    const next = kinds[(i + step + kinds.length) % kinds.length]
-    if (next === undefined) return
-    setPicked(next)
-    document.getElementById(`${baseId}-tab-${next}`)?.focus()
-  }
-
   const panel =
     active === 'rain' && rain !== undefined ? (
       <RainPanel rain={rain} models={models} today={today} visits={visitList} utcOffsetSeconds={utcOffsetSeconds} />
@@ -185,7 +178,7 @@ export function GaugesCard({ rain, river, soil, visits, models, today, utcOffset
               padding: spacing.tight,
             }}
           >
-            {kinds.map((k, i) => {
+            {kinds.map((k) => {
               const on = k === active
               return (
                 <button
@@ -195,9 +188,8 @@ export function GaugesCard({ rain, river, soil, visits, models, today, utcOffset
                   id={`${baseId}-tab-${k}`}
                   aria-selected={on}
                   aria-controls={`${baseId}-panel-${k}`}
-                  tabIndex={on ? 0 : -1}
+                  {...rovingTab(kinds, k, active, setPicked)}
                   onClick={() => setPicked(k)}
-                  onKeyDown={(e) => onKey(e, i)}
                   style={{
                     display: 'flex',
                     flexDirection: 'column',
@@ -524,6 +516,22 @@ const CT = 10
 /** Room under the plot for the visit carets and, below them, the edge dates. */
 const CB = 30
 
+type ChartFrame = {
+  /** The labels' size: 12 px as drawn, whatever the screen. */
+  size: number
+  left: number
+  height: number
+  /** How far to drop a tick's baseline so the figure centres on its line. */
+  drop: number
+}
+
+/** The left gutter and the foot grow with the labels; the plot keeps its height. */
+function useChartFrame(): ChartFrame {
+  const size = useLabelUnits(CW)(TEXT_FLOOR_PX)
+  const grow = size / TEXT_FLOOR_PX
+  return { size, left: CL * grow, height: CH - CB + CB * grow, drop: 3.5 * grow }
+}
+
 function RiverChart({
   reading,
   visits,
@@ -535,11 +543,13 @@ function RiverChart({
   utcOffsetSeconds: UtcOffset
   nowMs: number
 }) {
+  const frame = useChartFrame()
+  const { size, left, height, drop } = frame
   const model = riverChartModel(reading.points, reading.reachable_at_or_below_ft, nowMs)
   if (model === null) return null
-  const pw = CW - CL - CR
+  const pw = CW - left - CR
   const ph = CH - CT - CB
-  const x = (ms: number) => CL + ((ms - model.fromMs) / (model.toMs - model.fromMs)) * pw
+  const x = (ms: number) => left + ((ms - model.fromMs) / (model.toMs - model.fromMs)) * pw
   const y = (ft: number) => CT + (1 - (ft - model.lo) / (model.hi - model.lo)) * ph
   const lineY = y(reading.reachable_at_or_below_ft)
   const shown = visitsIn(visits, model.fromMs, model.toMs)
@@ -549,21 +559,21 @@ function RiverChart({
   return (
     <div style={stack(spacing.listGapSm)}>
       <svg
-        viewBox={`0 0 ${CW} ${CH}`}
+        viewBox={`0 0 ${CW} ${height}`}
         role="img"
         aria-label={`${reading.river} gage height, ${dayLabel(model.fromMs)} to ${dayLabel(model.toMs)}, with your ${formatFt(reading.reachable_at_or_below_ft)} line`}
         style={{ display: 'block', width: '100%', height: 'auto' }}
       >
         {/* Above the line the spot is cut off: a faint band, so the dashed line reads as an edge. */}
-        {lineY > CT ? <rect x={CL} y={CT} width={pw} height={lineY - CT} fill={colorsV2.poorInk} fillOpacity={0.06} /> : null}
+        {lineY > CT ? <rect x={left} y={CT} width={pw} height={lineY - CT} fill={colorsV2.poorInk} fillOpacity={0.06} /> : null}
         {model.ticks.map((t) => (
-          <text key={t} x={CL - 6} y={y(t) + 3.5} textAnchor="end" style={{ ...typeV2.axisTick, fill: colorsV2.txtTab }}>
+          <text key={t} x={left - 6} y={y(t) + drop} textAnchor="end" style={{ ...typeV2.axisTick, fontSize: size, fill: colorsV2.txtTab }}>
             {t.toFixed(places)}
           </text>
         ))}
-        <line x1={CL} x2={CW - CR} y1={CT + ph} y2={CT + ph} stroke={colorsV2.line} strokeWidth={1} />
+        <line x1={left} x2={CW - CR} y1={CT + ph} y2={CT + ph} stroke={colorsV2.line} strokeWidth={1} />
         <line
-          x1={CL}
+          x1={left}
           x2={CW - CR}
           y1={lineY}
           y2={lineY}
@@ -591,7 +601,7 @@ function RiverChart({
           <circle cx={x(model.latest.ms)} cy={y(model.latest.ft)} r={4.5} fill={colorsV2.river} stroke={colorsV2.card} strokeWidth={2.5} />
         )}
         <VisitMarks shown={shown} x={x} />
-        <EdgeDates fromMs={model.fromMs} toMs={model.toMs} dayLabel={dayLabel} />
+        <EdgeDates frame={frame} fromMs={model.fromMs} toMs={model.toMs} dayLabel={dayLabel} />
       </svg>
       <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }} aria-hidden="true">
         <Key swatch={<i style={{ width: 14, height: 3, borderRadius: 2, background: colorsV2.river, display: 'inline-block' }} />}>
@@ -865,11 +875,13 @@ function GroundChart({
   utcOffsetSeconds: UtcOffset
   nowMs: number
 }) {
+  const frame = useChartFrame()
+  const { size, left, height, drop } = frame
   const model = groundChartModel(data.points, data.rain_days, utcOffsetSeconds, nowMs)
   if (model === null) return null
-  const pw = CW - CL - CR
+  const pw = CW - left - CR
   const ph = CH - CT - CB
-  const x = (ms: number) => CL + ((ms - model.fromMs) / (model.toMs - model.fromMs)) * pw
+  const x = (ms: number) => left + ((ms - model.fromMs) / (model.toMs - model.fromMs)) * pw
   const y = (pts: number) => CT + (1 - (pts - model.lo) / (model.hi - model.lo)) * ph
   // Rain bars rise from the floor to about half the plot at `rainTopMm`.
   const rainH = (mm: number) => (mm / model.rainTopMm) * ph * 0.55
@@ -883,17 +895,17 @@ function GroundChart({
   return (
     <div style={stack(spacing.listGapSm)}>
       <svg
-        viewBox={`0 0 ${CW} ${CH}`}
+        viewBox={`0 0 ${CW} ${height}`}
         role="img"
         aria-label={`Soil moisture at 5 cm${hasRain ? ' with daily rain at the station' : ''}, ${dayLabel(model.fromMs)} to ${dayLabel(model.toMs)}`}
         style={{ display: 'block', width: '100%', height: 'auto' }}
       >
         {model.ticks.map((t) => (
-          <text key={t} x={CL - 6} y={y(t) + 3.5} textAnchor="end" style={{ ...typeV2.axisTick, fill: colorsV2.txtTab }}>
+          <text key={t} x={left - 6} y={y(t) + drop} textAnchor="end" style={{ ...typeV2.axisTick, fontSize: size, fill: colorsV2.txtTab }}>
             {`${t}%`}
           </text>
         ))}
-        <line x1={CL} x2={CW - CR} y1={CT + ph} y2={CT + ph} stroke={colorsV2.line} strokeWidth={1} />
+        <line x1={left} x2={CW - CR} y1={CT + ph} y2={CT + ph} stroke={colorsV2.line} strokeWidth={1} />
         {model.rain.map((r) => {
           const h = Math.max(1.5, rainH(r.mm))
           return (
@@ -938,10 +950,11 @@ function GroundChart({
         {/* After the line, haloed in the card colour, so the line never hides the figure. */}
         {wettest === null ? null : (
           <text
-            x={Math.min(CW - CR, Math.max(CL, x(wettest.midMs)))}
+            // Held inside the drawing, which cuts off what runs past its edge.
+            x={Math.min(CW - formatPrecipIn(wettest.mm).length * size * 0.27, Math.max(left, x(wettest.midMs)))}
             y={CT + ph - Math.max(1.5, rainH(wettest.mm)) - 4}
             textAnchor="middle"
-            style={{ ...typeV2.axisTick, fill: colorsV2.txtTab, stroke: colorsV2.card, strokeWidth: 4, strokeLinejoin: 'round', paintOrder: 'stroke' }}
+            style={{ ...typeV2.axisTick, fontSize: size, fill: colorsV2.txtTab, stroke: colorsV2.card, strokeWidth: 4, strokeLinejoin: 'round', paintOrder: 'stroke' }}
           >
             {formatPrecipIn(wettest.mm)}
           </text>
@@ -950,7 +963,7 @@ function GroundChart({
           <circle cx={x(model.latest.ms)} cy={y(model.latest.pts)} r={4.5} fill={colorsV2.soil} stroke={colorsV2.card} strokeWidth={2.5} />
         )}
         <VisitMarks shown={shown} x={x} />
-        <EdgeDates fromMs={model.fromMs} toMs={model.toMs} dayLabel={dayLabel} />
+        <EdgeDates frame={frame} fromMs={model.fromMs} toMs={model.toMs} dayLabel={dayLabel} />
       </svg>
       <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }} aria-hidden="true">
         <Key swatch={<i style={{ width: 14, height: 3, borderRadius: 2, background: colorsV2.soil, display: 'inline-block' }} />}>
@@ -1039,13 +1052,23 @@ function VisitKey({ shown, dayLabel }: { shown: readonly ShownVisit[]; dayLabel:
 }
 
 /** The window's first and last dates under the plot. */
-function EdgeDates({ fromMs, toMs, dayLabel }: { fromMs: number; toMs: number; dayLabel: (ms: number) => string }) {
+function EdgeDates({
+  frame: { size, left, height },
+  fromMs,
+  toMs,
+  dayLabel,
+}: {
+  frame: ChartFrame
+  fromMs: number
+  toMs: number
+  dayLabel: (ms: number) => string
+}) {
   return (
     <>
-      <text x={CL} y={CH - 6} textAnchor="start" style={{ ...typeV2.axisTick, fill: colorsV2.txtTab }}>
+      <text x={left} y={height - 6} textAnchor="start" style={{ ...typeV2.axisTick, fontSize: size, fill: colorsV2.txtTab }}>
         {dayLabel(fromMs)}
       </text>
-      <text x={CW - CR} y={CH - 6} textAnchor="end" style={{ ...typeV2.axisTick, fill: colorsV2.txtTab }}>
+      <text x={CW - CR} y={height - 6} textAnchor="end" style={{ ...typeV2.axisTick, fontSize: size, fill: colorsV2.txtTab }}>
         {dayLabel(toMs)}
       </text>
     </>

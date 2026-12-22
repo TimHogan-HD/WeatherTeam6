@@ -136,12 +136,17 @@ export type ReadingField = {
 
 /** The rock reading's name. A property, like *Humidity* — not the subject, *Rock*. */
 export const DRYNESS_LABEL = 'Dryness';
+/** Said wherever the drying table's hours print, on screen and read aloud: they are nobody's measurement (UX-05). */
+export const DRYING_HOURS_CAVEAT = 'Climbers’ rules of thumb: nobody has measured them.';
 /** The derived number's name. Third and last, by the phase's design. */
 export const SCORE_LABEL = 'Score';
 /** The day's window. Not a reading of *now*, which is why it is not in `readingFields`. */
 export const WINDOW_LABEL = 'Good hours';
-/** What is holding the score down (issue #218). Shown with the score and never without it. */
-export const HELD_BACK_LABEL = 'Score breakdown';
+/**
+ * The Today tab's card on what is holding the score down (issue #218), the score
+ * after it: `Why it is 58`. How the score works names the card by the same words.
+ */
+export const WHY_TITLE = 'Why it is';
 
 export const SCORE_LIMIT_LABELS: Record<ScoreLimit, string> = {
   wet_rock: 'Wet rock',
@@ -189,6 +194,14 @@ export const SCORE_MODEL_FACTS = {
   /** An hour with rain or snow falling scores at most this: one under the Good line (owner, 2026-12-16). Rain from `fallingRainInPerHour` scores 0. */
   fallingMaxScore: 59,
 } as const;
+
+/**
+ * The local hour from which today has no score, on the default climbing hours:
+ * the last `dayRunHours`-hour run loses its first hour then. An hour is the one
+ * that starts at its time, so a last climbing hour of 6 PM runs to 7.
+ * `hourlyReadings.test.ts` holds it to the minute.
+ */
+export const TODAY_SCORE_ENDS_HOUR = SCORE_MODEL_FACTS.dayLastHour - SCORE_MODEL_FACTS.dayRunHours + 2;
 
 /** The reader's temperature range in °F, or null while it is not known. */
 export type RangeF = { low: number; high: number } | null;
@@ -404,8 +417,7 @@ export type ReadingsSummary = {
   /** The bare score, for a surface that draws rather than writes it. */
   score: number | null;
   /**
-   * What is holding the score down, from `heldBackFields`, set under
-   * `HELD_BACK_LABEL`. `null` with the score, and when the API did not send
+   * What is holding the score down, from `heldBackFields`. `null` with the score, and when the API did not send
    * the order.
    */
   heldBack: ReadingField[] | null;

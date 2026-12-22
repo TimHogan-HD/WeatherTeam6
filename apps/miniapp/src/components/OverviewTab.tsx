@@ -5,6 +5,7 @@ import {
   EM_DASH,
   formatElevationFt,
   formatHumidity,
+  WHY_TITLE,
   formatLocalHour,
   formatPrecipIn,
   formatTempF,
@@ -405,7 +406,7 @@ function WhySection({ props, now }: { props: OverviewTabProps; now: Now }) {
   // An older API sends no order: the section says nothing it cannot back.
   if (limits === null) return null
   return (
-    <Card title={`Why it is ${score}`} aside={rows.length === 0 ? null : 'Biggest cost first'}>
+    <Card title={`${WHY_TITLE} ${score}`} aside={rows.length === 0 ? null : 'Biggest cost first'}>
       <span aria-hidden="true" style={{ display: 'block', height: '6px', borderRadius: '3px', background: colorsV2.raised, overflow: 'hidden' }}>
         <i style={{ display: 'block', height: '100%', width: `${score}%`, borderRadius: '3px', background: scoreRampColor(score) }} />
       </span>
@@ -422,14 +423,14 @@ function WhySection({ props, now }: { props: OverviewTabProps; now: Now }) {
           ))}
         </ol>
       )}
-      <p style={{ margin: '4px 0 0', paddingTop: '10px', borderTop: `1px solid ${colorsV2.line}`, ...typeV2.note }}>
+      <p style={{ margin: '4px 0 0', borderTop: `1px solid ${colorsV2.line}`, ...typeV2.note }}>
         <a
           href={SCORE_EXPLAINER_PATH}
           onClick={(e) => {
             e.preventDefault()
             navigate(SCORE_EXPLAINER_PATH)
           }}
-          style={{ color: colorsV2.brandInk, textDecoration: 'none' }}
+          style={{ display: 'inline-flex', alignItems: 'center', minHeight: '44px', color: colorsV2.brandInk, textDecoration: 'none' }}
         >
           How the score works ›
         </a>

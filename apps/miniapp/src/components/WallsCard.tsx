@@ -17,7 +17,7 @@ import { clockOfMinutes } from '../lib/daylight.js'
 import { useAddWall } from '../hooks/useWallWatches.js'
 import { sectCard } from './charts/DayCharts.js'
 import { ChevronRightIcon } from './Icons.js'
-import { InlineError } from './States.js'
+import { ActionError } from './States.js'
 import { PrimaryButton, pillButton } from './guidebook/PositionCard.js'
 import { SelectionIndicator, useSelectedRect } from './SelectionIndicator.js'
 
@@ -311,7 +311,7 @@ function AddWallForm({ locationId, onDone }: { locationId: string; onDone: () =>
           ))}
         </select>
       </label>
-      {add.isError ? <InlineError message="Couldn't add the wall." /> : null}
+      {add.isError ? <ActionError message="Couldn't add the wall." /> : null}
       <div style={row(spacing.listGap)}>
         <PrimaryButton disabled={!ready} onClick={save}>
           {add.isPending ? 'Adding…' : 'Add wall'}

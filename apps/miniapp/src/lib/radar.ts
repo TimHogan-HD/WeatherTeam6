@@ -143,6 +143,36 @@ export function timelineFrames(layers: RadarLayers): TimelineFrame[] {
   return [...past, ...ahead]
 }
 
+/** What a layer's tiles came to: all there, some of them failed, or nothing drawn. */
+export type TilesDrawn = 'all' | 'some' | 'none'
+
+/** The two fields read off the map's own tile objects: how its load ended, and whether the view still uses it. */
+export type TileState = { state?: unknown; uses?: unknown }
+
+/**
+ * Whether the pictures a layer asked for reached the map, from the tiles the
+ * view uses now. A failed tile draws nothing, and nothing on a rain map reads
+ * as no rain, so the reader has to be told (WEB-05). A tile still loading is no
+ * failure, and a view outside radar's reach asks for no tiles and has none to fail.
+ */
+export function tilesDrawn(tiles: Iterable<TileState>): TilesDrawn {
+  let failed = 0
+  let loaded = 0
+  for (const t of tiles) {
+    if (!(typeof t.uses === 'number' && t.uses > 0)) continue
+    if (t.state === 'errored') failed++
+    else loaded++
+  }
+  return failed === 0 ? 'all' : loaded === 0 ? 'none' : 'some'
+}
+
+/** The words for a layer whose tiles did not all arrive, in place of the time its picture is of. Null when they did. */
+export function tilesMissingLabel(kind: TimelineFrame['kind'] | 'rain', drawn: TilesDrawn): string | null {
+  if (drawn === 'all') return null
+  const name = kind === 'radar' ? 'Radar' : kind === 'forecast' ? 'Forecast' : 'Rain totals'
+  return drawn === 'none' ? `${name} didn’t load` : `${name}: part missing`
+}
+
 /** "Radar 2:25 PM" or "Forecast 5:00 PM", the frame drawn. */
 export function frameLabel(frame: Pick<TimelineFrame, 'kind' | 'validAt'>): string {
   const word = frame.kind === 'radar' ? 'Radar' : 'Forecast'

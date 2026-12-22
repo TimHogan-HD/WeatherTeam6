@@ -60,6 +60,9 @@ describe('TripCragView — the outlook states', () => {
     )
     expect(notYet).toContain('Forecast opens 15 Oct.')
     expect(notYet).not.toContain('Couldn&#x27;t load')
+    // The next update records nothing for a trip the forecast has not reached.
+    expect(notYet).toContain('Trend starts once the forecast opens 15 Oct.')
+    expect(notYet).not.toContain('after the next forecast update')
   })
 
   it('shows how much of the trip the total covers, and an empty trend honestly', () => {

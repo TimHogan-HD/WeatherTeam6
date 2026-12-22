@@ -38,6 +38,16 @@ describe('BeforeYouGo', () => {
     expect(html).toContain('Wet')
   })
 
+  it('calls a chance “now” only when the strip holds now, and names 7 AM’s by its hour before it (WEB-15)', () => {
+    const dry = (nowHour: number | null) =>
+      renderToStaticMarkup(
+        <BeforeYouGo hours={hours().map((h) => ({ ...h, rain: false }))} nowHour={nowHour} pastEnd={false} rangeF={null} sinceRealRainText={null} nextRainText={null} />,
+      )
+    expect(dry(null)).toContain('80% chance at 7a')
+    expect(dry(null)).not.toContain('chance now')
+    expect(dry(7)).toContain('80% chance now')
+  })
+
   it('after the strip ends, calls the morning’s rain over and claims no rock or chance now', () => {
     const html = render(null, true)
     expect(html).not.toContain('From 9a')

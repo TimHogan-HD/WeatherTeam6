@@ -23,6 +23,7 @@ import {
   IconMountainFilled,
   IconMoon,
   IconPlus,
+  IconRefresh,
   IconStack2,
   IconSun,
   IconSunFilled,
@@ -62,6 +63,9 @@ function props(color: string | undefined) {
 
 /** The list's Add button, in v2. */
 export const PlusIcon = ({ color }: IconProps) => <IconPlus {...props(color)} size={16} stroke={2.25} />
+
+/** The list's Refresh button. */
+export const RefreshIcon = ({ color }: IconProps) => <IconRefresh {...props(color)} size={18} stroke={2} />
 
 /** Moves a card up or down its tab. The button carries the name; the arrow is decorative. */
 export const ArrowUpIcon = ({ color }: IconProps) => <IconArrowUp {...props(color)} size={20} />

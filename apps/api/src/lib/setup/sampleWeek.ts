@@ -88,6 +88,9 @@ export function sampleWeekHours(): WeatherHour[] {
       cloud_pct: raining ? 100 : 10,
       shortwave_wm2: raining ? clear * 0.2 : clear,
       precip_mm: raining ? day.rain!.mmPerHour : 0,
+      // All rain, and falling: a real crag's raining hour is capped, and the example must not outscore it.
+      rain_mm: raining ? day.rain!.mmPerHour : 0,
+      falling: raining ? 'rain' : null,
     }
   })
 }

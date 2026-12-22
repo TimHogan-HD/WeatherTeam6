@@ -18,6 +18,10 @@
 
 .wt6-map .maplibregl-ctrl-attrib a {
   color: inherit;
+  /* 24 px tall at least, so a credit can be hit with a thumb. */
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
 }
 
 .wt6-map .maplibregl-ctrl-attrib a:hover {

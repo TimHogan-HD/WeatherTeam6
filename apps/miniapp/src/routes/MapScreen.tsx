@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSPrope
 import type { RadarLayers } from '@weatherteam6/types'
 import { createPortal } from 'react-dom'
 import { useNavigate } from '../hooks/useNavigate.js'
+import { usePageTitle } from '../hooks/usePageTitle.js'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import {
   AttributionControl,
@@ -12,6 +13,7 @@ import {
   setWorkerUrl,
   type GeoJSONSource,
   type MapMouseEvent,
+  type MapSourceDataEvent,
   type MapTouchEvent,
   type RasterSourceSpecification,
 } from 'maplibre-gl'
@@ -60,9 +62,13 @@ import {
   rainEndOf,
   rainPeriodLabel,
   rainSource,
+  tilesDrawn,
+  tilesMissingLabel,
   timelineFrames,
   type LegendScale,
   type RainHours,
+  type TileState,
+  type TilesDrawn,
   type TimelineFrame,
 } from '../lib/radar.js'
 import { InlineError } from '../components/States.js'
@@ -235,6 +241,7 @@ export function MapScreen() {
 
   const [dropped, setDropped] = useState<MapPoint | null>(null)
   useLongPress(map, setDropped)
+  usePageTitle('Map')
 
   const { reading, locate, cancel } = useCurrentPosition()
   const showFix = useCallback(
@@ -260,7 +267,7 @@ export function MapScreen() {
   const rainPeriod = rainHours === null || radar.data === undefined ? null : rainHours === 24 ? radar.data.rain_24h : radar.data.rain_72h
   const rain = useMemo(() => (rainHours === null || rainPeriod === null ? null : rainSource(rainPeriod, rainHours)), [rainHours, rainPeriod])
   const shownFrame = loop.frames[loop.index] ?? null
-  const visibleUrl = useRadarFrames(
+  const { url: visibleUrl, drawn: tiles } = useRadarFrames(
     map,
     layer ?? 'off',
     layer === 'radar' ? loop.wanted : EMPTY_SOURCES,
@@ -282,9 +289,10 @@ export function MapScreen() {
               : null
             : rainPeriod === null || rainHours === null
               ? `${rainHours ?? ''} h rain unavailable`.trim()
-              : // The total on the map, which stays up until a newer one has drawn.
+              : tilesMissingLabel('rain', tiles) ??
+                // The total on the map, which stays up until a newer one has drawn.
                 rainPeriodLabel({ ...rainPeriod, end_at: rainEndOf(visibleUrl, rainHours) ?? rainPeriod.end_at }, rainHours)
-  const legend: LegendScale | null = visibleUrl === null ? null : layer === 'radar' ? RADAR_SCALE : RAIN_SCALE
+  const legend: LegendScale | null = visibleUrl === null || tiles === 'none' ? null : layer === 'radar' ? RADAR_SCALE : RAIN_SCALE
 
   const emptyList = locations.isSuccess && !locations.isPlaceholderData && list.length === 0
   const unplaced = list.length - pins.length
@@ -388,7 +396,7 @@ export function MapScreen() {
               <span role="status" style={{ ...typeV2.body, color: colorsV2.txt1 }}>
                 {reading.message}
               </span>
-              <button type="button" aria-label="Dismiss" style={{ ...bareButton, width: 'auto' }} onClick={cancel}>
+              <button type="button" aria-label="Dismiss" style={dismissButton} onClick={cancel}>
                 <CrossIcon color={colorsV2.txtMuted} />
               </button>
             </div>
@@ -415,9 +423,9 @@ export function MapScreen() {
 
           {dropped === null ? null : (
             <section aria-label="Add this spot" style={{ ...surfaceV2, ...interactive, ...stack(spacing.listGap), alignSelf: 'stretch' }}>
-              <div style={{ ...row(spacing.listGap), justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <div style={{ ...row(spacing.listGap), justifyContent: 'space-between', alignItems: 'center' }}>
                 <Sect title="Add this spot" />
-                <button type="button" aria-label="Dismiss" style={{ ...bareButton, width: 'auto' }} onClick={() => setDropped(null)}>
+                <button type="button" aria-label="Dismiss" style={dismissButton} onClick={() => setDropped(null)}>
                   <CrossIcon color={colorsV2.txtMuted} />
                 </button>
               </div>
@@ -437,7 +445,7 @@ export function MapScreen() {
               {radarStatus}
             </p>
           ) : layer === 'radar' && shownFrame !== null ? (
-            <RadarTimeline loop={loop} drawn={drawnFrame ?? shownFrame} />
+            <RadarTimeline loop={loop} drawn={drawnFrame ?? shownFrame} tiles={drawnFrame === null ? 'all' : tiles} />
           ) : null}
           {legend === null ? null : <RadarLegend scale={legend} />}
         </div>
@@ -482,7 +490,7 @@ function RadarLegend({ scale }: { scale: LegendScale }) {
         textAlign: 'left',
         ...(open
           ? { ...stack(spacing.tight), padding: `${spacing.listGap}px ${spacing.cardPad}px`, borderRadius: `${radius.chipMd}px` }
-          : { ...row(spacing.listGap), padding: `${spacing.tight}px ${spacing.cardPad}px`, borderRadius: `${radius.full}px` }),
+          : { ...row(spacing.listGap), minHeight: '24px', padding: `${spacing.tight}px ${spacing.cardPad}px`, borderRadius: `${radius.full}px` }),
       }}
     >
       {open ? (
@@ -563,6 +571,16 @@ function writeLegendOpen(open: boolean): void {
 const LOCATE_SIZE = 42
 
 const interactive: CSSProperties = { pointerEvents: 'auto' }
+
+/** A cross with a thumb's worth of room round it. */
+const dismissButton: CSSProperties = {
+  ...bareButton,
+  width: '44px',
+  height: '44px',
+  display: 'grid',
+  placeItems: 'center',
+  flexShrink: 0,
+}
 
 const overlayCard: CSSProperties = {
   ...surfaceV2,
@@ -1003,20 +1021,54 @@ function usePlayback(loop: RadarLoop, visibleUrl: string | null): void {
  * tile URL. `wanted` stay loaded at no opacity; `shown` is drawn. Within one
  * layer the frame drawn stays up until the next has loaded, so a new frame or
  * a step of the loop never blanks the map between pictures; a change of layer
- * shows the new one at once. Returns the tile URL drawn, null for none.
- * No frame, no layer: a radar that failed draws nothing, which never reads as
- * "no rain" because the status line says it is unavailable.
+ * shows the new one at once. Returns the tile URL drawn, null for none, and
+ * whether its tiles arrived. No frame, no layer: a radar that failed draws
+ * nothing, which never reads as "no rain" because the status line says it is
+ * unavailable, and says so too when the frame is named but its pictures failed.
  */
 function useRadarFrames(
   map: MapLibreMap | null,
   group: string,
   wanted: readonly RasterSourceSpecification[],
   shown: RasterSourceSpecification | null,
-): string | null {
+): { url: string | null; drawn: TilesDrawn } {
   const ids = useRef(new Map<string, { id: string; group: string }>())
   const nextId = useRef(0)
   const [visible, setVisible] = useState<string | null>(null)
   const visibleRef = useRef<string | null>(null)
+  /** The URLs whose tiles did not all arrive. A URL not here is whole, or still loading. */
+  const [missing, setMissing] = useState<ReadonlyMap<string, TilesDrawn>>(new Map())
+
+  // Each source's tiles, noted as they are asked for and read once the map
+  // settles. The tile's own state rather than the `error` event: a 404 fires
+  // none, and a tile that loads on a later pan clears the message by itself.
+  useEffect(() => {
+    if (map === null) return
+    const asked = new Map<string, Set<TileState>>()
+    const onAsked = (e: MapSourceDataEvent) => {
+      if (!e.sourceId.startsWith(RADAR_PREFIX) || e.tile === undefined) return
+      const tiles = asked.get(e.sourceId) ?? new Set<TileState>()
+      tiles.add(e.tile as TileState)
+      asked.set(e.sourceId, tiles)
+    }
+    const onSettled = () => {
+      const next = new Map<string, TilesDrawn>()
+      const live = new Set<string>()
+      for (const [url, { id }] of ids.current) {
+        live.add(id)
+        const drawn = tilesDrawn(asked.get(id) ?? [])
+        if (drawn !== 'all') next.set(url, drawn)
+      }
+      for (const id of [...asked.keys()]) if (!live.has(id)) asked.delete(id)
+      setMissing((was) => (was.size === next.size && [...next].every(([url, d]) => was.get(url) === d) ? was : next))
+    }
+    map.on('sourcedataloading', onAsked)
+    map.on('idle', onSettled)
+    return () => {
+      map.off('sourcedataloading', onAsked)
+      map.off('idle', onSettled)
+    }
+  }, [map])
 
   useEffect(() => {
     if (map === null) return
@@ -1099,7 +1151,7 @@ function useRadarFrames(
     }
   }, [map])
 
-  return visible
+  return { url: visible, drawn: visible === null ? 'all' : (missing.get(visible) ?? 'all') }
 }
 
 /**
@@ -1108,20 +1160,22 @@ function useRadarFrames(
  * prediction and looks softer than radar. The bar under the slider marks
  * where radar ends and the forecast starts.
  */
-function RadarTimeline({ loop, drawn }: { loop: RadarLoop; drawn: TimelineFrame }) {
+function RadarTimeline({ loop, drawn, tiles }: { loop: RadarLoop; drawn: TimelineFrame; tiles: TilesDrawn }) {
   const { frames, index, nowIndex, playing } = loop
   const target = frames[index]
   const drawnIndex = frames.findIndex((f) => frameKey(f) === frameKey(drawn))
   // The label names the picture on the map; while the frame asked for is still loading, it says so.
   const label = [
     frameLabel(drawn),
+    tiles === 'none' ? 'pictures didn’t load' : tiles === 'some' ? 'some pictures didn’t load' : null,
     drawn.kind === 'forecast' ? 'HRRR model' : drawnIndex === nowIndex ? 'latest' : null,
     target !== undefined && frameKey(target) !== frameKey(drawn) ? 'loading…' : null,
   ]
     .filter((part) => part !== null)
     .join(' · ')
   // On screen the label is the frame's kind and time alone; the model and "latest" are read aloud.
-  const shortLabel = `${frameLabel(drawn)}${target !== undefined && frameKey(target) !== frameKey(drawn) ? ' …' : ''}`
+  // Where the pictures failed, the words take the time's place: a time beside an empty map reads as no rain then.
+  const shortLabel = `${tilesMissingLabel(drawn.kind, tiles) ?? frameLabel(drawn)}${target !== undefined && frameKey(target) !== frameKey(drawn) ? ' …' : ''}`
   const pastCount = nowIndex + 1
   const aheadCount = frames.length - pastCount
   return (
@@ -1145,7 +1199,7 @@ function RadarTimeline({ loop, drawn }: { loop: RadarLoop; drawn: TimelineFrame 
           aria-label="Radar time"
           aria-valuetext={label}
           onChange={(e) => loop.pick(Number(e.currentTarget.value))}
-          style={{ width: '100%', height: '20px', margin: 0, accentColor: colorsV2.brand }}
+          style={{ width: '100%', height: '24px', margin: 0, accentColor: colorsV2.brand }}
         />
         {/* Where radar ends and the forecast starts: solid, then dashed. */}
         <span style={{ display: 'flex', gap: '2px' }} aria-hidden="true">
@@ -1167,7 +1221,10 @@ function RadarTimeline({ loop, drawn }: { loop: RadarLoop; drawn: TimelineFrame 
  * forecast frame at twelve, still loading. Held so the slider beside it keeps
  * its length while the loop plays (`Steady`).
  */
-const TIME_LABEL_WIDEST = [0, 12].map((h) => `${frameLabel({ kind: 'forecast', validAt: new Date(2026, 0, 1, h, 0).toISOString() })} …`)
+const TIME_LABEL_WIDEST = [
+  ...[0, 12].map((h) => frameLabel({ kind: 'forecast', validAt: new Date(2026, 0, 1, h, 0).toISOString() })),
+  ...(['none', 'some'] as const).map((t) => tilesMissingLabel('forecast', t) ?? ''),
+].map((text) => `${text} …`)
 
 /** The spot a long-press picked, until it is added or dismissed. */
 function DroppedMarker({ map, point }: { map: MapLibreMap; point: MapPoint }) {
