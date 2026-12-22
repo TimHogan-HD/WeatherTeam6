@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { QueryClientProvider, onlineManager, type QueryClient } from '@tanstack/react-query'
+import { QueryClientProvider, QueryObserver, onlineManager, type QueryClient } from '@tanstack/react-query'
 import type { Conditions, ForecastSnapshot, Location, Trip, WeatherAlert } from '@weatherteam6/types'
 import { createQueryClient } from '../lib/queryClient.js'
 import { alertsFailed } from '../lib/forecast.js'
@@ -129,6 +129,14 @@ describe('DataAgeLine', () => {
   it('says offline, with an age only when something is held', () => {
     expect(line({ online: false, age: 'From 2 h ago' })).toContain('Offline. From 2 h ago')
     expect(line({ online: false })).toContain('>Offline<')
+  })
+
+  it('stays while the cards’ queries are switched off for the list’s own retry', () => {
+    const client = createQueryClient()
+    holdFailed(client, ['conditions', 'a'], {}, Date.now() - 2 * 3_600_000)
+    const stop = new QueryObserver(client, { queryKey: ['conditions', 'a'], enabled: false }).subscribe(() => undefined)
+    expect(render(client, <DataAge />)).toContain('From 2 h ago')
+    stop()
   })
 
   it('follows the query client’s own word on the network', () => {

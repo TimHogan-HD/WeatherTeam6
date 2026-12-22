@@ -35,14 +35,17 @@ export function dueOnReturn(state: { dataUpdatedAt: number; status: string }, no
 
 /** Refetches what `dueOnReturn` names among the dated queries on screen, the list's parts through the list alone. */
 export function refetchOnReturn(queryClient: QueryClient, nowMs: number): Promise<void> {
-  const listOnScreen = queryClient.getQueryCache().find({ queryKey: LIST_KEY, exact: true })?.isActive() === true
+  const list = queryClient.getQueryCache().find({ queryKey: LIST_KEY, exact: true })
+  // Left to the list only when the list is itself asked for again: a part that failed
+  // after a good list, in the same hour, has nothing else to fetch it.
+  const listAsked = list?.isActive() === true && dueOnReturn(list.state, nowMs)
   return queryClient.refetchQueries(
     {
       type: 'active',
       predicate: (q) =>
         (DATED.has(q.queryKey[0]) || q.queryKey[0] === LIST_KEY[0]) &&
         dueOnReturn(q.state, nowMs) &&
-        !(listOnScreen && coveredByList(queryClient, q.queryKey)),
+        !(listAsked && coveredByList(queryClient, q.queryKey)),
     },
     { cancelRefetch: false },
   )
@@ -57,7 +60,12 @@ export type HeldState = {
   retrying: boolean
 }
 
-/** What the queries on screen hold, for the one line that dates it. */
+/**
+ * What the queries on screen hold, for the one line that dates it. On screen is
+ * any query a component is reading, enabled or not: the list switches its cards'
+ * queries off while `/list` is asked again, and the line must not go while its
+ * own retry runs. That request counts as the retry for them.
+ */
 export function heldState(queries: readonly Pick<Query, 'queryKey' | 'state'>[]): HeldState {
   const held = queries.filter((q) => DATED.has(q.queryKey[0]) && q.state.data !== undefined && q.state.dataUpdatedAt > 0)
   const failed = held.filter((q) => q.state.status === 'error')
@@ -66,7 +74,9 @@ export function heldState(queries: readonly Pick<Query, 'queryKey' | 'state'>[])
   return {
     failedFrom: oldestOf(failed),
     oldest: oldestOf(held),
-    retrying: failed.some((q) => q.state.fetchStatus === 'fetching'),
+    retrying:
+      failed.length > 0 &&
+      [...failed, ...queries.filter((q) => q.queryKey[0] === LIST_KEY[0])].some((q) => q.state.fetchStatus === 'fetching'),
   }
 }
 

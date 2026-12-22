@@ -42,6 +42,25 @@ describe('refetchOnReturn', () => {
     expect(await returnWith([LIST_KEY, ['conditions', 'a'], ['forecast', 'a'], ['locations']])).toEqual(['list', 'locations'])
   })
 
+  it('asks for a part that failed after a good list in the same hour, which the list will not', async () => {
+    const client = new QueryClient()
+    const asked: string[] = []
+    const stops = ['list', 'conditions', 'forecast'].map((name) => {
+      const queryKey = name === 'list' ? LIST_KEY : [name, 'a']
+      client.setQueryData(queryKey, name === 'list' ? 'seeded' : [], { updatedAt: at(10, 5) })
+      const queryFn = () => {
+        asked.push(name)
+        return Promise.resolve([])
+      }
+      return new QueryObserver(client, { queryKey, queryFn, staleTime: Infinity, retryOnMount: false }).subscribe(() => undefined)
+    })
+    client.getQueryCache().find({ queryKey: ['conditions', 'a'] })?.setState({ status: 'error', error: new Error('500') })
+    await refetchOnReturn(client, at(10, 20))
+    stops.forEach((stop) => stop())
+    client.clear()
+    expect(asked).toEqual(['conditions'])
+  })
+
   it('asks for each part on a crag screen, and never for the reference data', async () => {
     expect(await returnWith([['conditions', 'a'], ['hourly', 'a', 'profile'], ['guidebook', 'a'], ['preferences']])).toEqual([
       'conditions',
@@ -60,6 +79,12 @@ describe('heldState', () => {
       oldest: at(8),
       retrying: false,
     })
+  })
+
+  it('is retrying while the list that carries a failed part is asked again', () => {
+    const failed = q('conditions', 'error', at(9))
+    expect(heldState([failed, q('list', 'error', at(9), 'fetching')])).toMatchObject({ failedFrom: at(9), retrying: true })
+    expect(heldState([q('conditions', 'success', at(9)), q('list', 'success', at(9), 'fetching')])).toMatchObject({ failedFrom: null, retrying: false })
   })
 
   it('leaves a part that never loaded, and radar with its own age, to say so themselves', () => {

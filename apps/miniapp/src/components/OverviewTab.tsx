@@ -375,12 +375,15 @@ function HeroScore({ score, size = null }: { score: number | null; size?: number
  * each cause costing it points, biggest first, with its rule and when it
  * eases. **Never how much a cause costs** (`readings.md`; owner kept words only
  * on 2026-12-09). Absent with the score; a score nothing holds back says so.
+ * Absent too once the score's hour is past: its causes and when they ease are
+ * said of now, and an ease could already be behind the reader.
  */
 function WhySection({ props, now }: { props: OverviewTabProps; now: Now }) {
   const navigate = useNavigate()
+  const clock = useNow()
   const score = now.summary.score
   const reading = now.conditions.readings?.now ?? null
-  if (score === null || reading === null) return null
+  if (score === null || reading === null || !isCurrentHour(reading.valid_at, clock)) return null
   const limits = reading.held_back_by == null ? null : knownScoreLimits(reading.held_back_by)
   const series = props.hourly.data
   const rows =

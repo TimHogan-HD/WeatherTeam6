@@ -25,7 +25,7 @@ export function DataAge() {
   const now = useNow()
   const online = useOnline()
   const subscribe = useCallback((onChange: () => void) => cache.subscribe(notifyManager.batchCalls(onChange)), [cache])
-  const held = () => JSON.stringify(heldState(cache.findAll({ type: 'active' })))
+  const held = () => JSON.stringify(heldState(cache.findAll({ predicate: (q) => q.getObserversCount() > 0 })))
   // Read as text, so the store hands React the same value until something it prints changes.
   const { failedFrom, oldest, retrying } = JSON.parse(
     useSyncExternalStore(subscribe, held, held),
