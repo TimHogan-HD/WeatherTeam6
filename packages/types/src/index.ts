@@ -9,6 +9,7 @@ import type { SkyDaySummary } from './sky.js'
 export * from './scoreComponents.js'
 export * from './units.js'
 export * from './clock.js'
+export * from './placeClock.js'
 export * from './conditionsCopy.js'
 export * from './geocodeCopy.js'
 export * from './hourly.js'
@@ -383,6 +384,8 @@ export type TripOutlook =
   | {
       locationId: string
       utc_offset_seconds: number
+      /** `HourlySeries.time_zone`, with the same rule. */
+      time_zone?: string | null
       trip_days: number
       days: OutlookDay[]
       /** Null when no trip day is inside the horizon or no member reached them all. */

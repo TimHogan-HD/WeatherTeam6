@@ -622,11 +622,11 @@ export const userPreferences = pgTable('user_preferences', {
  * Probe A found Open-Meteo exposes no run time under any name, so nothing here
  * may be labelled "12Z run".
  *
- * **`raw` is no longer written (2026-09-29)**; rows stored before then carry it
- * until the 2-day prune deletes them. It
- * held the ensemble's 143-member response (~290 KB a run) and nothing ever read
- * it. The column stays until dropping it is decided; a member-level view would
- * need it back, together with a storage plan that can pay for it.
+ * **`raw` holds one thing: `{ timezone }`, the place's IANA zone**
+ * (`lib/runs/runZone.ts`, 2026-12-22). It was the unused column that could take
+ * the zone without a migration. Until 2026-09-29 it held the ensemble's
+ * 143-member response (~290 KB a run), which nothing ever read; do not put a
+ * payload back without a storage plan that can pay for it.
  */
 export const weatherRuns = pgTable(
   'weather_runs',
@@ -654,6 +654,7 @@ export const weatherRuns = pgTable(
      * when that run was last known to be current.
      */
     checked_at: timestamp('checked_at', { withTimezone: true }),
+    /** The one offset every hour of the run was stamped with. For a local hour or day use the zone in `raw`. */
     utc_offset_seconds: integer('utc_offset_seconds').notNull(),
     /** Open-Meteo's resolved elevation for the point — one value per request, not per model. */
     model_elevation_m: doublePrecision('model_elevation_m'),
@@ -770,9 +771,8 @@ export const weatherRunHours = pgTable(
 /**
  * One hour of the pooled ensemble, as percentiles rather than members.
  *
- * **Not per-member rows.** 143 members across 384 hours is ~55,000 rows per run;
- * the 48-hour `weather_runs.raw` payload is the re-derivation path if a member
- * level view is ever needed.
+ * **Not per-member rows.** 143 members across 384 hours is ~55,000 rows per run,
+ * and no member-level payload is kept.
  *
  * `member_count` falls as models reach their horizons, and
  * `model_member_counts` splits it by model so a reader can say *which* models

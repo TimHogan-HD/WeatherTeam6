@@ -14,7 +14,7 @@
  * shortwave (and so its sunshine) runs ~3× high past day 4 (#155). The other
  * global models are read only to say when the forecasts differ (#470).
  */
-import { solarPosition, type SkyCondition, type SkyDay, type SkyDaySummary, type SkyHour, type SkySeries, type SunHour, type SunWindow } from '@weatherteam6/types'
+import { localMidnight, solarPosition, wallHourAt, type SkyCondition, type SkyDay, type SkyDaySummary, type SkyHour, type SkySeries, type SunHour, type SunWindow, type UtcOffset } from '@weatherteam6/types'
 import { MAX_PLAUSIBLE_SHORTWAVE_WM2 } from '../scoring/rockThermal.js'
 import { localDateString } from '../weather/openMeteo.js'
 import { THERMAL_MODEL } from './hourlyReadings.js'
@@ -123,7 +123,7 @@ export type BuildSkyInput = {
   deterministic: DeterministicRuns
   /** The local dates the published series covers, in order. */
   dates: readonly string[]
-  utcOffsetSeconds: number
+  utcOffsetSeconds: UtcOffset
   lat: number
   lon: number
 }
@@ -151,14 +151,15 @@ export function buildSkySeries(input: BuildSkyInput): SkySeries {
   const sun: SunHour[] = []
   const days: SkyDay[] = []
   for (const local_date of input.dates) {
-    const midnightUtc = Date.parse(`${local_date}T00:00:00Z`) - input.utcOffsetSeconds * 1000
+    const midnightUtc = localMidnight(local_date, input.utcOffsetSeconds)
     const words: (SkyCondition | null)[] = []
     const daylightStamps: number[] = []
     const windowHours: { startHour: number; sunMin: number }[] = []
     let total: number | null = 0
 
-    // Stamps 01:00 through the next midnight: each covers the hour before it.
-    for (let h = 1; h <= 24; h++) {
+    // Stamps 01:00 through the next midnight: each covers the hour before it. A
+    // day the clocks change on has 23 or 25, and the date check below ends it.
+    for (let h = 1; h <= 25 && midnightUtc !== null; h++) {
       const at = new Date(midnightUtc + h * HOUR_MS)
       const mid = new Date(at.getTime() - HOUR_MS / 2)
       if (localDateString(mid, input.utcOffsetSeconds) !== local_date) continue
@@ -182,9 +183,8 @@ export function buildSkySeries(input: BuildSkyInput): SkySeries {
       daylightStamps.push(at.getTime())
       if (sunMin === null) total = null
       else if (total !== null) total += sunMin
-      // The local hour this span starts at; a DST day shifts the label, not the sum.
-      const startHour = new Date(at.getTime() - HOUR_MS + input.utcOffsetSeconds * 1000).getUTCHours()
-      if (sunMin !== null) windowHours.push({ startHour, sunMin })
+      const startHour = wallHourAt(at.getTime() - HOUR_MS, input.utcOffsetSeconds)
+      if (sunMin !== null && startHour !== null) windowHours.push({ startHour, sunMin })
 
       if (atMid === null || atMid.elevationDeg < SKY_MIN_ELEVATION_DEG) continue
       const sky = skyCondition(sunMin)

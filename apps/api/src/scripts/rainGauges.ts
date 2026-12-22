@@ -169,6 +169,7 @@ export function shippedMedian(byModel: ByModel, models?: readonly string[]): Rea
       })),
       unavailable_models: [],
       utc_offset_seconds: 0,
+      time_zone: null,
       model_elevation_m: null,
       fetched_at: new Date(),
     }, models)?.byLocal ?? new Map()

@@ -65,7 +65,7 @@
  *
  * Network only — no database. Its output is the result.
  */
-import { REWETTING_PRECIP_MM, type RockType } from '@weatherteam6/types'
+import { placeClockOf, REWETTING_PRECIP_MM, type RockType } from '@weatherteam6/types'
 import { dayRepresentative, evaluateCragA, rockLevelA } from '../lib/scoring/cragModel.js'
 import type { RockLevel, WeatherHour } from '../lib/scoring/hourlyConditions.js'
 import {
@@ -324,7 +324,7 @@ async function run(): Promise<void> {
           byDate.set(b.localDate, [...(byDate.get(b.localDate) ?? []), hours[i]!])
         })
         return new Map([...byDate].map(([date, day]) => {
-          const rep = dayRepresentative(day, det.utc_offset_seconds)
+          const rep = dayRepresentative(day, placeClockOf(det))
           return [date, rep && rockLevelA(rep.diagnostics.wetness_factor, rock)]
         }))
       }

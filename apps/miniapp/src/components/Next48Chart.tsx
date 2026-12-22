@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { colorsV2 } from '@weatherteam6/design/tokens'
-import { EM_DASH, formatPrecipIn, mmToIn, spanPrecipNoun, type HourlySample } from '@weatherteam6/types'
+import { EM_DASH, formatPrecipIn, mmToIn, spanPrecipNoun, type HourlySample, type UtcOffset, wallDateAt, localMidnight } from '@weatherteam6/types'
 import { typeV2 } from '../theme/tokens.css.js'
 import { formatLocalHour } from '../lib/format.js'
 import { HOUR_MS, next48Figures } from '../lib/next48.js'
@@ -67,7 +67,7 @@ export function Next48Chart({
 }: {
   /** The next 48 hours, from `hoursAhead`. */
   hours: readonly HourlySample[]
-  utcOffsetSeconds: number
+  utcOffsetSeconds: UtcOffset
   nowMs: number
 }) {
   const [readMs, setReadMs] = useState<number | null>(null)
@@ -81,7 +81,7 @@ export function Next48Chart({
   }
 
   const figures = next48Figures(hours)
-  const local = (ms: number) => new Date(ms + utcOffsetSeconds * 1000).toISOString().slice(0, 10)
+  const local = (ms: number) => wallDateAt(ms, utcOffsetSeconds) ?? ''
   /** `Mon 3 PM`: the hour a stamp ends, named by its start. */
   const hourName = (stampMs: number) => `${weekdayOf(local(stampMs - HOUR_MS))} ${formatLocalHour(stampMs - HOUR_MS, utcOffsetSeconds) ?? ''}`.trim()
 
@@ -111,10 +111,15 @@ export function Next48Chart({
 
   // The local days the window touches, split at each midnight it crosses.
   // Counted on the clock, not found among the hours, so a missing hour cannot hide one.
-  const DAY_MS = 24 * HOUR_MS
-  const offMs = utcOffsetSeconds * 1000
   const midnights: number[] = []
-  for (let m = Math.floor((axis.fromMs + offMs) / DAY_MS + 1) * DAY_MS - offMs; m < axis.toMs; m += DAY_MS) midnights.push(m)
+  const firstDay = Date.parse(`${local(axis.fromMs)}T00:00:00Z`)
+  for (let day = 1; ; day++) {
+    // Dates are stepped, not hours: a clock-change day is 23 or 25 hours long.
+    const date = new Date(firstDay + day * 24 * HOUR_MS)
+    const at = Number.isFinite(date.getTime()) ? localMidnight(date.toISOString().slice(0, 10), utcOffsetSeconds) : null
+    if (at === null || at >= axis.toMs) break
+    midnights.push(at)
+  }
   const bounds = [axis.fromMs, ...midnights, axis.toMs]
   const days = bounds.slice(0, -1).map((a, i) => ({ a, b: bounds[i + 1] ?? a, name: weekdayOf(local(a)) }))
 

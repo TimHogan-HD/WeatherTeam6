@@ -6,6 +6,7 @@ import {
   type ForecastSnapshot,
   type HourlyReading,
   type HourlySample,
+  type UtcOffset,
 } from '@weatherteam6/types'
 import type { DetailTab } from '../components/DetailView.js'
 import { formatLocalHour } from './format.js'
@@ -49,7 +50,7 @@ export type SlimInputs = {
   /** The hourly readings, joined to `hours` on `valid_at`. Empty for a city and while `/hourly` loads. */
   hourReadings: readonly HourlyReading[]
   /** The hourly run's, for the read hour's clock. `null` while `/hourly` loads. */
-  utcOffsetSeconds: number | null
+  utcOffsetSeconds: UtcOffset | null
   nowMs: number
 }
 

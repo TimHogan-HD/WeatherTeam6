@@ -21,7 +21,7 @@ import type {
   WeatherAlert,
 } from '@weatherteam6/types'
 import { RiverOverviewLines } from './RiverGauge.js'
-import { CLIMB_HOURS_DEFAULT, GUIDEBOOK_SOURCE_LABEL, modelName, RECENT_PRECIP_SOURCE_LABEL, SUN_WALLS_SOURCE_LABEL, riverGaugesFor, soilStationFor, sunWallsFor } from '@weatherteam6/types'
+import { CLIMB_HOURS_DEFAULT, GUIDEBOOK_SOURCE_LABEL, modelName, RECENT_PRECIP_SOURCE_LABEL, SUN_WALLS_SOURCE_LABEL, riverGaugesFor, soilStationFor, sunWallsFor, placeClockOf, placeClockOrNull, offsetSecondsAt } from '@weatherteam6/types'
 import { type } from '../theme/tokens.css.js'
 import { stack } from '../theme/styles.js'
 import { alertsUnchecked, findToday, forecastSourceLabel } from '../lib/forecast.js'
@@ -333,7 +333,7 @@ export function DetailView({
     },
   ]
 
-  const utcOffsetSeconds = hourly?.data?.utc_offset_seconds ?? null
+  const utcOffsetSeconds = placeClockOrNull(hourly?.data)
   // The Overview carries a gauge only when it is above its line or has no
   // reading (owner, 2026-11-09). A failed request shows too: nothing there
   // would read as "low enough".
@@ -352,7 +352,7 @@ export function DetailView({
     showScore && hourly?.data !== undefined
       ? {
           days: hourly.data.readings?.days ?? [],
-          utcOffsetSeconds: hourly.data.utc_offset_seconds,
+          utcOffsetSeconds: placeClockOf(hourly.data),
         }
       : null
 
@@ -448,9 +448,9 @@ export function DetailView({
           isClimbingLocation={showScore}
           rockType={location?.rock_type ?? null}
           hours={hourly?.data?.hours ?? []}
-          utcOffsetSeconds={hourly?.data?.utc_offset_seconds ?? null}
+          utcOffsetSeconds={utcOffsetSeconds}
           {...(showScore && hourly?.data !== undefined
-            ? { rock: { readings: hourly.data.readings, utcOffsetSeconds: hourly.data.utc_offset_seconds } }
+            ? { rock: { readings: hourly.data.readings, utcOffsetSeconds: placeClockOf(hourly.data) } }
             : {})}
         />
       )
@@ -470,7 +470,7 @@ export function DetailView({
     const damp =
       hourly?.data === undefined
         ? undefined
-        : dampOnDay(readings === undefined ? null : readings, day, hourly.data.utc_offset_seconds, climbHours)
+        : dampOnDay(readings === undefined ? null : readings, day, placeClockOf(hourly.data), climbHours)
     if (crag !== undefined && crag.openWall !== null) {
       panel =
         list === null ? (
@@ -503,10 +503,10 @@ export function DetailView({
                     utcOffsetSeconds === null
                       ? null
                       : dayOffsetSeconds(day, {
-                          timeZone: sunWalls?.time_zone ?? location.timezone ?? null,
+                          timeZone: sunWalls?.time_zone ?? location.timezone ?? hourly?.data?.time_zone ?? null,
                           hours: hourly?.data?.hours ?? [],
                           today,
-                          todayOffsetSeconds: utcOffsetSeconds,
+                          todayOffsetSeconds: offsetSecondsAt(now, utcOffsetSeconds),
                         }),
                   nowMs: now,
                   today,

@@ -75,6 +75,7 @@ function readAt(hours: RunHour[], h: number, rockType: RockType = 'granite') {
       ],
       unavailable_models: [],
       utc_offset_seconds: 0,
+      time_zone: null,
       fetched_at: NOW,
       checked_at: NOW,
     },

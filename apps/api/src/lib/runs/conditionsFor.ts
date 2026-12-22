@@ -1,4 +1,4 @@
-import { parseNumeric, parseNumericRequired } from '@weatherteam6/types'
+import { placeClockOf, parseNumeric, parseNumericRequired } from '@weatherteam6/types'
 import type { Conditions } from '@weatherteam6/types'
 import type { locations } from '../../db/schema.js'
 import { describeError } from '../http.js'
@@ -72,7 +72,7 @@ export async function conditionsFor(
         })
 
   // The location's local day, from the clock the series itself carries (#33).
-  const todayStr = series === null ? null : localDateString(now, series.utc_offset_seconds)
+  const todayStr = series === null ? null : localDateString(now, placeClockOf(series))
 
   return {
     location_id: location.id,

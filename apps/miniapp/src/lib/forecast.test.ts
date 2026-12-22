@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { placeClock } from '@weatherteam6/types'
 import type { ForecastSnapshot, WeatherAlert } from '@weatherteam6/types'
 import {
   ALERTS_CHECK_STALE_MS,
@@ -172,6 +173,15 @@ describe('alertUntil', () => {
   it('names the weekday inside a week and the date beyond it', () => {
     expect(alertUntil('2026-07-12T23:00:00Z', CDT, now)).toBe('Until Sun 6 PM')
     expect(alertUntil('2026-07-20T23:00:00Z', CDT, now)).toBe('Until Jul 20, 6 PM')
+  })
+
+  it('reads an end past a clock change on the new clock, and still counts the days between', () => {
+    const chicago = placeClock(-6 * 3600, 'America/Chicago')
+    const friday = Date.parse('2027-03-12T18:00:00Z')
+    // 14 March, 01:00Z on the 15th: 8 PM CDT, and 7 PM on Friday's offset.
+    expect(alertUntil('2027-03-15T01:00:00Z', chicago, friday)).toBe('Until Sun 8 PM')
+    // 05:30Z on the 15th is 12:30 AM CDT on Monday, and still Sunday on Friday's offset.
+    expect(alertUntil('2027-03-15T05:30:00Z', chicago, friday)).toBe('Until Mon 12:30 AM')
   })
 
   it('says an end already behind now ended, never a past "until"', () => {
