@@ -27,6 +27,7 @@
  * and its output is the result.
  */
 
+import { requireCheckDatabase } from './checkDatabase.js'
 import type { ApiResponse, AuthLoginResponse, Location } from '@weatherteam6/types'
 
 // Runtime imports are deferred into run(): `../db/index.js` throws at import
@@ -79,13 +80,7 @@ async function call<T>(
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error(
-      '\nMissing DATABASE_URL — the Neon pooled connection string.' +
-        '\nNeon dashboard > project > Connect. Vercel will not reveal its copy.\n',
-    )
-    process.exit(2)
-  }
+  requireCheckDatabase()
 
   process.env['API_SHARED_SECRET'] = SHARED_SECRET
   process.env['AUTH_TOKEN_SECRET'] = TOKEN_SECRET

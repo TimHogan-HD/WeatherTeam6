@@ -22,6 +22,8 @@
  * console rather than the logger: an operator CLI, and its output is the result.
  */
 
+import { requireCheckDatabase } from './checkDatabase.js'
+
 /** Taylors Falls, at an elevation no saved location has, so the point key is this script's alone. */
 const POINT = { lat: 45.3955, lon: -92.6616, elevation_m: 7777 }
 
@@ -39,10 +41,7 @@ function check(label: string, ok: boolean, detail = ''): void {
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error('\nMissing DATABASE_URL — the Neon pooled connection string, set in the shell.\n')
-    process.exit(2)
-  }
+  requireCheckDatabase()
 
   const { isDeepStrictEqual } = await import('node:util')
   const { eq, count } = await import('drizzle-orm')

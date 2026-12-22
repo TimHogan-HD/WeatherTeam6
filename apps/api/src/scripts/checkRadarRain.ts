@@ -11,9 +11,12 @@
  * rows it writes under its own key, `r:zz-check-radar`, are deleted in a
  * `finally`, loudly if that fails.
  */
+
+import { requireCheckDatabase } from './checkDatabase.js'
 const CHECK_KEY = 'r:zz-check-radar'
 
 async function run(): Promise<void> {
+  requireCheckDatabase()
   // A no-op unless CHECK_UI_WS_PROXY points at a local Postgres.
   const { useLocalPostgresProxy } = await import('./localPostgres.js')
   await useLocalPostgresProxy()

@@ -19,6 +19,7 @@
  * `checkDeleteTrip.ts`.
  */
 
+import { requireCheckDatabase } from './checkDatabase.js'
 import type { ApiResponse, Location, Trip } from '@weatherteam6/types'
 
 const PORT = 3097
@@ -73,10 +74,7 @@ async function call<T>(
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error('\nMissing DATABASE_URL — the Neon pooled connection string.\n')
-    process.exit(2)
-  }
+  requireCheckDatabase()
   process.env['API_SHARED_SECRET'] = SECRET
   process.env['AUTH_TOKEN_SECRET'] = TOKEN_SECRET
   process.env['LOG_LEVEL'] ??= 'warn'

@@ -13,6 +13,7 @@
  * their invites, their feedback and any redeemed accounts in a `finally`.
  */
 
+import { requireCheckDatabase } from './checkDatabase.js'
 import type {
   Account,
   ApiResponse,
@@ -68,10 +69,7 @@ async function call<T>(
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error('\nMissing DATABASE_URL — the Neon pooled connection string.\n')
-    process.exit(2)
-  }
+  requireCheckDatabase()
 
   process.env['API_SHARED_SECRET'] = SHARED_SECRET
   process.env['AUTH_TOKEN_SECRET'] = TOKEN_SECRET

@@ -19,6 +19,7 @@
  * console rather than the logger is deliberate — the output is the result.
  */
 
+import { requireCheckDatabase } from './checkDatabase.js'
 import { randomUUID } from 'node:crypto'
 import type { ApiResponse } from '@weatherteam6/types'
 
@@ -56,10 +57,7 @@ async function post(token: string | null, body: unknown): Promise<{ status: numb
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error('\nMissing DATABASE_URL — the Neon pooled connection string.\n')
-    process.exit(2)
-  }
+  requireCheckDatabase()
 
   process.env['API_SHARED_SECRET'] = SHARED_SECRET
   process.env['AUTH_TOKEN_SECRET'] = TOKEN_SECRET

@@ -21,6 +21,7 @@ import { describe, expect, it } from 'vitest'
 const APPS = ['api', 'miniapp'] as const
 
 type VercelJson = {
+  buildCommand?: string
   regions?: string[]
   git?: { deploymentEnabled?: Record<string, boolean> }
   ignoreCommand?: string
@@ -111,6 +112,17 @@ describe('the Vercel deployment budget', () => {
 
   posix.each(APPS)('%s builds when its last deployed commit is unknown', (app) => {
     expect(ignore(app, '0'.repeat(40))).toBe(1)
+  })
+})
+
+/**
+ * Code must not go live ahead of its database (owner decision 14, 2026-12-22). A
+ * build Vercel fails leaves the last good deployment serving, so the check has to
+ * come first and stop the rest.
+ */
+describe('the API is not built for a database that lacks its migrations', () => {
+  it('checks the migrations before it bundles', () => {
+    expect(config('api').buildCommand).toBe('npm run migrations:applied && npm run bundle')
   })
 })
 

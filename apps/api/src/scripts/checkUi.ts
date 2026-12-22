@@ -2,9 +2,10 @@
 // The DOM types are for the callbacks `page.evaluate` runs inside the browser.
 
 /**
- * Drive the web app in a real browser, end to end, against the real database.
+ * Drive the web app in a real browser, end to end, against a real Postgres.
  *
- * Usage, from `apps/api` (DATABASE_URL set in the shell, no `.env`):
+ * Usage, from `apps/api`, with DATABASE_URL and CHECK_UI_WS_PROXY naming a local
+ * Postgres (README § A local database; production is refused, `checkDatabase.ts`):
  *   npm run check:ui                 # screenshots to a temp directory
  *   npm run check:ui -- --out <dir>  # or to a directory you name
  *   npm run check:ui -- --tabs-only  # only the crag screen's five tabs
@@ -20,7 +21,8 @@
  * new one against an EMPTY database and commit it: delete the tape on the branch
  * and dispatch the workflow there (the `check-ui-tape` artifact), or run
  * `--record` against a fresh local Postgres behind wsproxy, as `ci.yml` sets one
- * up. Never record against Neon: a run skips the calls stored runs answer, and
+ * up. The browser's own map requests are answered by `browserTape.ts`, so a
+ * replayed run needs no network but IEM's MRMS radar, fetched by the API. Never record against Neon: a run skips the calls stored runs answer, and
  * the tape then misses them.
  *
  * Why this exists: UI work here was verified by rebuilding the same local
@@ -55,7 +57,9 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ApiResponse, ListResponse, Location, RainNow } from '@weatherteam6/types'
-import type { Page, Route } from 'playwright'
+import type { BrowserContextOptions, Page, Route } from 'playwright'
+import { BLANK_PNG, browserAnswer, isOutside, RADAR_TILES } from './browserTape.js'
+import { requireCheckDatabase } from './checkDatabase.js'
 import type { Tape } from './upstreamTape.js'
 
 const API_PORT = 3096
@@ -63,10 +67,6 @@ const WEB_PORT = 5173
 const API = `http://localhost:${API_PORT}`
 const WEB = `http://localhost:${WEB_PORT}`
 const VIEWPORT = { width: 480, height: 1000 }
-/** A transparent 1×1 PNG, the answer to a radar tile a replayed run cannot fetch. */
-const BLANK_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
-/** IEM's radar tiles; the group is the frame's layer name, which carries its time. */
-const RADAR_TILES = /mesonet\.agron\.iastate\.edu\/cache\/tile\.py\/1\.0\.0\/([^/]+)\//
 /** How long `screen()` lets a full-page capture run: three times the slowest seen on CI (26 s). */
 const SCREENSHOT_TIMEOUT_MS = 90_000
 /** A `screen()` slower than this logs where its time went. */
@@ -192,13 +192,7 @@ async function api<T>(method: string, path: string, token: string, body?: unknow
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error(
-      '\nMissing DATABASE_URL — the Neon pooled connection string, set in the shell.' +
-        "\nOn this machine: $env:DATABASE_URL = [Environment]::GetEnvironmentVariable('DATABASE_URL','User')\n",
-    )
-    process.exit(2)
-  }
+  requireCheckDatabase()
 
   // Throwaway secrets for this process only; the real ones are never read.
   process.env['API_SHARED_SECRET'] = `local-ui-check-shared-${STAMP}`
@@ -329,7 +323,41 @@ async function run(): Promise<void> {
   let secondLocationId: string | null = null
   const tripIds: string[] = []
   // The Map tab draws with WebGL, which headless Chromium has only in software.
-  const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] })
+  // A replayed run's browser can reach nothing but this machine, so a request that
+  // slips past `newContext`'s route fails here instead of quietly going live.
+  const browser = await chromium.launch({
+    args: [
+      '--enable-unsafe-swiftshader',
+      '--use-angle=swiftshader',
+      ...(REPLAY ? ['--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1'] : []),
+    ],
+  })
+
+  /** Outside requests a replayed run's browser made that `browserTape.ts` has no answer for. */
+  const browserMisses = new Set<string>()
+
+  /**
+   * Every context comes from here: the owner's phone, and on a replayed run no
+   * outside host. Until 2026-12-22 only IEM's radar tiles were answered (a replay
+   * moves frames' times to today, and IEM answers a frame it does not have yet with
+   * a 503, #777); the basemap and terrain were live. A live run fetches everything.
+   */
+  async function newContext(options: BrowserContextOptions = {}) {
+    const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2, ...options })
+    if (REPLAY) {
+      await context.route(
+        (url) => isOutside(url.href),
+        (route) => {
+          const url = route.request().url()
+          const answer = browserAnswer(url)
+          if (answer !== null) return route.fulfill({ ...answer, headers: { 'access-control-allow-origin': '*' } })
+          browserMisses.add(url)
+          return route.abort()
+        },
+      )
+    }
+    return context
+  }
 
   try {
     // A server already on :5173 would answer the probe below with its own
@@ -355,17 +383,7 @@ async function run(): Promise<void> {
     userId = inserted[0]?.id ?? null
     if (userId === null) throw new Error('could not create the throwaway user')
 
-    const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2 })
-    // A replayed run moves radar frames' times to today, frames IEM may not have yet: a
-    // tape recorded at 00:30 UTC replays that morning as tomorrow's 00:30, and IEM 503s
-    // it. So every IEM tile is answered blank from the first screen, on every page of the
-    // context; the bar's Map screen opens radar long before step 3m (#777). A live run
-    // fetches them.
-    if (REPLAY) {
-      await context.route(RADAR_TILES, (route) =>
-        route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from(BLANK_PNG, 'base64') }),
-      )
-    }
+    const context = await newContext()
     const page = await context.newPage()
 
     // Collected per screen, then reset.
@@ -811,7 +829,7 @@ async function run(): Promise<void> {
     // read from the animations the browser actually ran rather than a frame.
     // In contexts of its own, so the crag it opens is not already cached for 2a.
     async function signedIn(options: { reducedMotion?: 'reduce' } = {}) {
-      const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2, ...options })
+      const context = await newContext(options)
       const tab = await context.newPage()
       await tab.goto(`${WEB}/login`)
       await tab.getByLabel('Username').fill(USERNAME)
@@ -943,21 +961,26 @@ async function run(): Promise<void> {
 
     const bar = page.getByRole('navigation', { name: 'Main', includeHidden: true })
 
-    // 2a. Opening a crag from its card. Pressing starts the crag screen's
-    // fetches before the finger lifts, and the screen draws from the list's
-    // copy of the location instead of asking for it again. Read on the recent
-    // rain, which only the crag screen asks for.
     // The list's copy is trusted only until the clock hour turns (`freshForMs`,
     // #598), so a crag opened just past the hour rightly asks again: main's run
     // at 13:00:05 on 2026-12-17 failed this way. Near the hour, wait it out and
-    // reload so the list's copy belongs to the hour the step runs in.
-    const toNextHour = 3_600_000 - (Date.now() % 3_600_000)
-    if (toNextHour < 120_000) {
+    // reload so the list's copy belongs to the hour the step runs in. Called on
+    // the list, before each step that reads what the list remembers.
+    async function clearOfTheHour(): Promise<void> {
+      const toNextHour = 3_600_000 - (Date.now() % 3_600_000)
+      if (toNextHour >= 120_000) return
+      console.log(`  (the hour turns in ${Math.ceil(toNextHour / 1_000)} s: waiting it out)`)
       await page.waitForTimeout(toNextHour + 1_000)
       await page.reload()
       await page.locator('[role="button"]').first().waitFor({ timeout: 30_000 })
       await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => undefined)
     }
+
+    // 2a. Opening a crag from its card. Pressing starts the crag screen's
+    // fetches before the finger lifts, and the screen draws from the list's
+    // copy of the location instead of asking for it again. Read on the recent
+    // rain, which only the crag screen asks for.
+    await clearOfTheHour()
     const requested: string[] = []
     const onRequest = (req: { url(): string }) => {
       if (req.url().startsWith(API)) requested.push(new URL(req.url()).pathname)
@@ -979,7 +1002,7 @@ async function run(): Promise<void> {
     check('the crag screen reuses the list’s copy of the location', refetched.length === 0, `fetched ${refetched.length}×`)
 
     // 2b. A tapped card opens its crag at once, even when the crag screen's
-    // own fetches are slow (its recent rain held back 3 s here). A brief wait for data was tried and
+    // own fetches are slow (its recent rain held back 8 s here). A brief wait for data was tried and
     // removed: the owner found the tap laggy (2026-10-01). Tapped once the
     // list has its weather: a tap while every card was still fetching
     // measured the list's own load (368–1048 ms under software rendering).
@@ -990,18 +1013,40 @@ async function run(): Promise<void> {
     await splash.waitFor({ state: 'detached', timeout: 10_000 }).catch(() => undefined)
     await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => undefined)
     const slowCragFetch = `${API}/api/v1/recent-precip/**`
+    let cragHeld = false
+    let cragReleased = false
     await page.route(slowCragFetch, async (route) => {
-      await new Promise((r) => setTimeout(r, 3_000))
+      cragHeld = true
+      await new Promise((r) => setTimeout(r, 8_000))
+      cragReleased = true
       await route.continue().catch(() => undefined)
     })
-    const tapped = Date.now()
+    // "At once" is read as order, not as a time budget: the budget was 250 ms, and
+    // a tap measures 57–107 ms on CI but passed 250 on a starved runner. A timer
+    // set as the click begins fires once its handlers have run; by then the app has
+    // either started the screen change (`useNavigate` stamps `data-page`, or the
+    // address has moved) or put it off, however briefly.
+    await page.evaluate(() => {
+      document.addEventListener(
+        'click',
+        () =>
+          window.setTimeout(() => {
+            const started = 'page' in document.documentElement.dataset || location.pathname.startsWith('/location/')
+            document.body.dataset['tapStarted'] = String(started)
+          }, 0),
+        { capture: true, once: true },
+      )
+    })
     await firstCard.click()
-    await page.waitForURL(/\/location\//, { timeout: 2_500 }).catch(() => undefined)
-    const openedAfter = Date.now() - tapped
+    const cragOpened = await page
+      .waitForURL(/\/location\//, { timeout: 7_000 })
+      .then(() => !cragReleased)
+      .catch(() => false)
+    const tapStarted = await page.evaluate(() => document.body.dataset['tapStarted'])
     check(
       'a tapped card opens its crag at once, without waiting on a slow crag',
-      /\/location\//.test(page.url()) && openedAfter < 250,
-      `opened after ${openedAfter} ms`,
+      cragOpened && cragHeld && tapStarted === 'true',
+      `opened while the crag's rain was held: ${cragOpened}; rain asked for: ${cragHeld}; started by the tap itself: ${tapStarted}`,
     )
     await page.unroute(slowCragFetch)
 
@@ -1064,6 +1109,8 @@ async function run(): Promise<void> {
     // failed on a slow CI runner that was still loading vite's modules
     // (2026-10-26).
     await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => undefined)
+    // The memory is dropped at the hour too, and 2a's wait can be minutes behind.
+    await clearOfTheHour()
     const rememberedSaved = await page.evaluate(() => localStorage.getItem('wt6.cards') !== null)
     check('the list remembers its cards’ weather on this device', rememberedSaved)
     const slowWeather = /\/api\/v1\/((forecast|conditions|alerts)\/|list$)/
@@ -1297,8 +1344,8 @@ async function run(): Promise<void> {
     // It runs on the dev server, so the production CSP is not applied here.
     // Radar is on when the tab opens: the timeline names the frame's time, and
     // the tiles asked for are that frame's, so both are watched from before the
-    // page loads. A replayed run answers every IEM tile blank (where the context
-    // is made); a live run fetches them.
+    // page loads. A replayed run answers every IEM tile blank (`newContext`); a
+    // live run fetches them.
     const radarTiles = RADAR_TILES
     const radarStamps = new Set<string>()
     const radarFailures: string[] = []
@@ -1505,7 +1552,7 @@ async function run(): Promise<void> {
     const link = (await linkBox.innerText()).trim()
     check('the invite link points at this app’s /join', link.startsWith(`${WEB}/join#`), link)
 
-    const joinContext = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2 })
+    const joinContext = await newContext()
     const joinPage = await joinContext.newPage()
     const joinProblems: string[] = []
     joinPage.on('pageerror', (err) => joinProblems.push(`page error: ${err.message}`))
@@ -2122,7 +2169,7 @@ async function run(): Promise<void> {
       // rolls to its new value. A touch context, with every /conditions answer
       // after the first rewritten to score 42, and /list's, which carries the
       // list's conditions (#606).
-      const touch = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2, hasTouch: true })
+      const touch = await newContext({ hasTouch: true })
       await touch.addInitScript((t) => localStorage.setItem('wt6.session.token', t), session)
       const tp = await touch.newPage()
       let rescore = false
@@ -2265,7 +2312,7 @@ async function run(): Promise<void> {
       // with every /conditions request answered 500. The hero holds its skeleton
       // through the retries, then must offer a retry — never sit as an empty
       // gap. The 500s are the scenario, so they are not counted as problems here.
-      const failing = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2 })
+      const failing = await newContext()
       await failing.addInitScript((t) => localStorage.setItem('wt6.session.token', t), session)
       const fp = await failing.newPage()
       await failing.route('**/api/v1/conditions/**', (route) =>
@@ -2298,10 +2345,10 @@ async function run(): Promise<void> {
       })
       const heldTripId = heldTrip.payload.data?.id ?? null
       check('POST /trips creates the trip to edit', heldTrip.status === 201 && heldTripId !== null, `got ${heldTrip.status}`)
-      const heldCtx = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 2 })
+      const heldCtx = await newContext()
       await heldCtx.addInitScript((t) => localStorage.setItem('wt6.session.token', t), session)
       await heldCtx.route(RADAR_TILES, (route) =>
-        route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from(BLANK_PNG, 'base64') }),
+        route.fulfill({ status: 200, contentType: 'image/png', body: BLANK_PNG }),
       )
       const everyCall = `${API}/api/v1/**`
       const refuse = (route: Route) =>
@@ -2429,6 +2476,14 @@ async function run(): Promise<void> {
         'every upstream call was on the tape',
         missed.length === 0,
         `${missed.length} missing, re-record with --record: ${missed.slice(0, 5).join('  ')}`,
+      )
+    }
+    if (REPLAY) {
+      const outside = [...browserMisses]
+      check(
+        'every outside request the browser made was answered from the fixtures',
+        outside.length === 0,
+        `${outside.length} have no answer in browserTape.ts: ${outside.slice(0, 5).join('  ')}`,
       )
     }
     if (leftover.length > 0) {

@@ -17,6 +17,7 @@
  * console rather than the logger is deliberate — the output is the result.
  */
 
+import { requireCheckDatabase } from './checkDatabase.js'
 import type { ApiResponse, Account, SensorReading } from '@weatherteam6/types'
 
 const PORT = 3093
@@ -53,10 +54,7 @@ async function get<T>(path: string, token: string | null): Promise<{ status: num
 }
 
 async function run(): Promise<void> {
-  if (!process.env['DATABASE_URL']) {
-    console.error('\nMissing DATABASE_URL — the Neon pooled connection string.\n')
-    process.exit(2)
-  }
+  requireCheckDatabase()
 
   process.env['API_SHARED_SECRET'] = SHARED_SECRET
   process.env['AUTH_TOKEN_SECRET'] = TOKEN_SECRET
