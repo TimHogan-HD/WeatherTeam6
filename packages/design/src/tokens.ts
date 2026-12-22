@@ -305,98 +305,6 @@ export const mapPin = {
 } as const;
 
 /**
- * The status ladder as **surfaces**: each rung's tinted card, row and pill,
- * from the Overview frame of the WT6 Figma "V2" page.
- *
- * Opaque, not `withOpacity` over the ground: the Figma's values are hand-picked
- * and a computed tint lands visibly off them. `good` is the Figma's own. The
- * frame draws `fair` and `poor` only as the day row and its pill; their `hero`
- * and `heroMuted` are the row tint and a neutral muted ink, since the frame
- * shows no hero on either rung.
- */
-export const toneSurfacesV2 = {
-  good: {
-    hero: '#132a1f',
-    heroLine: 'rgba(184,245,66,0.35)',
-    heroRule: '#2a4034',
-    heroMuted: '#93a69a',
-    heroBand: 'rgba(184,245,66,0.13)',
-    row: '#111d18',
-    pill: '#213d28',
-    pillLine: '#3e6b43',
-    pillInk: '#b8f542',
-  },
-  fair: {
-    hero: '#1d1912',
-    heroLine: 'rgba(246,173,85,0.35)',
-    heroRule: '#40331f',
-    heroMuted: '#a69a8a',
-    heroBand: 'rgba(246,173,85,0.13)',
-    row: '#1d1912',
-    pill: '#3a2b17',
-    pillLine: '#7a5727',
-    pillInk: '#f8bd72',
-  },
-  poor: {
-    hero: '#211416',
-    heroLine: 'rgba(252,129,129,0.35)',
-    heroRule: '#40262a',
-    heroMuted: '#a68e91',
-    heroBand: 'rgba(252,129,129,0.13)',
-    row: '#211416',
-    pill: '#432126',
-    pillLine: '#7a3438',
-    pillInk: '#ff8b91',
-  },
-} as const;
-
-export const uvScale = [
-  '#4ade80', '#86efac', '#fde047', '#fbbf24', '#fb923c',
-  '#f97316', '#ef4444', '#dc2626', '#b91c1c', '#7c3aed', '#6d28d9',
-] as const
-
-/**
- * Wind speed, as a single-hue magnitude ramp: calm to strong.
- *
- * **Not diverging, and not the status hues.** There is no ideal wind to diverge
- * around — the score's wind component is monotonic, full marks at or below
- * 15 km/h and zero at or above 50 — so one hue getting brighter is the honest
- * encoding of a magnitude. Two stops, interpolated like `tempScale`.
- */
-export const windScale = ['#a0aec0', '#f0f4f8'] as const;
-
-/**
- * Chance of rain, as a single-hue ramp across 0-100% of ensemble members.
- *
- * **Its own scale, and it has to be.** The radar intensity ramp's thresholds
- * are *rates* in mm/h; feeding a percentage into it reaches two of its four
- * steps and puts a hard break at exactly 50%, above which 51% and 100% are the
- * same colour. A probability is not a rate.
- */
-export const chanceScale = ['#2c5282', '#63b3ed'] as const;
-
-/**
- * Route difficulty on the guidebook screens, easiest band first: 5.9 and under,
- * 5.10, 5.11, 5.12, 5.13 and up (`GRADE_BANDS` in `packages/types`).
- *
- * **The WT6 Figma's own colours, by owner decision 2026-09-29** — blue, teal,
- * lime, amber, red, exactly as the "03 · Guidebook Flow" Crag frame draws them.
- * Three of them are `colors.good`/`fair`/`poor`, which the rule reserves for the
- * conditions ladder; the owner chose these over a single-hue violet ramp that
- * kept them apart, so **the exception covers grade marks only** — a grade bar,
- * column, legend swatch or chip, always beside its printed grade or count. No
- * other data mark borrows the status hues on the strength of this.
- */
-export const gradeScale = ['#90cdf4', '#7fd1c4', '#b8f542', '#f6ad55', '#fc8181'] as const;
-
-/**
- * Boulder problems beside `gradeScale` — the Figma's violet, which is also
- * `colorsV2.precipMix`. Off the ramp because a V grade is not on that scale: a
- * V4 is not "harder than 5.13", and a sixth step would say it is.
- */
-export const gradeBoulder = '#b794f4';
-
-/**
  * The Map radar's legend: IEM's N0Q composite colours every 5 dBZ from 0 to
  * 65 (pyIEM `ramps/composite_n0q.txt`). Not the app's palette and never to be
  * restyled: the legend has to match the tiles IEM draws, so these change only
@@ -445,21 +353,6 @@ export const radarRainIn = {
 export const radarNoCoverage = '#909090';
 
 /**
- * Air temperature, as a **diverging ramp around the ideal climbing temperature**.
- *
- * A named scale rather than five loose colours, exactly as `uvScale` above is — it is one
- * encoding, and splitting it across five token names would let a consumer use half of it.
- *
- * Offsets are **degrees Fahrenheit from ideal**, matching the mockup this was lifted from:
- * neutral at ideal, cool below, warm then hot above. Interpolate *between* the stops — the
- * ramp is continuous, which is what lets `fair` and `poor` sit next to each other in it
- * without being confusable. As discrete steps they measure ΔE 13.0 apart, below the floor
- * for telling two hues apart, and that was a real defect in the first Phase 3 build.
- *
- * `rain`, `fair` and `poor` are the palette's own values, repeated here as literals only
- * because a ramp has to be a flat list of stops. The two ends are new.
- */
-/**
  * The Crag A score as a **continuous** ramp, 0-100, for a mark that draws the
  * score itself (the Overview's Today line). Owner, 2026-09-30: a range rather
  * than hard cut-offs.
@@ -479,14 +372,6 @@ export const scoreScale = [
   { score: 56, color: colors.fair },
   { score: 64, color: colors.good },
   { score: 100, color: colorsV2.goodInk },
-] as const
-
-export const tempScale = [
-  { offsetF: -25, color: '#4299e1' },  // deep blue — too cold to pull hard
-  { offsetF: -8,  color: '#90cdf4' },  // = colors.rain
-  { offsetF: 0,   color: '#cbd5e0' },  // neutral ink — ideal
-  { offsetF: 22,  color: '#f6ad55' },  // = colors.fair
-  { offsetF: 48,  color: '#fc8181' },  // = colors.poor — too hot for the rubber
 ] as const
 
 // ─────────────────────────────────────────────
@@ -1371,7 +1256,7 @@ export const typeV2 = {
     lineHeight: 17,
     color: colorsV2.txtMuted,
   },
-  /** A disclosure control — "Measurements": Barlow 13/500. */
+  /** A disclosure control: Barlow 13/500. */
   disclosure: {
     fontFamily: fonts.body,
     fontSize: 13,
@@ -1702,7 +1587,7 @@ export const shadow = {
 
 // ─────────────────────────────────────────────
 // COMPONENT PRESETS
-// Composed from primitives above. Use these as StyleSheet bases.
+// Composed from primitives above.
 // ─────────────────────────────────────────────
 
 export const components = {
@@ -1713,160 +1598,6 @@ export const components = {
     borderColor: colors.line,
     borderRadius: radius.card,
     padding: spacing.cardPad,
-  },
-
-  /** Raised / active card */
-  cardActive: {
-    backgroundColor: colors.card2,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.card,
-    padding: spacing.cardPad,
-  },
-
-  /** Input / search bar */
-  input: {
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.line2,
-    borderRadius: radius.input,
-    padding: 13,
-  },
-
-  /** Layer chip default */
-  layerChip: {
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.chip,
-    paddingVertical: 7,
-    paddingHorizontal: 12,
-  },
-
-  /** Layer chip active */
-  layerChipActive: {
-    backgroundColor: colors.goodTint,
-    borderWidth: 1,
-    borderColor: colors.goodTintBorder,
-    borderRadius: radius.chip,
-    paddingVertical: 7,
-    paddingHorizontal: 12,
-  },
-
-  /** Primary action button (lime fill) */
-  btnPrimary: {
-    backgroundColor: colors.good,
-    borderRadius: radius.chipMd,
-    paddingVertical: 15,
-    alignItems: 'center' as const,
-  },
-
-  /** Primary button text */
-  btnPrimaryText: {
-    ...type.navLabel,
-    color: colors.onGood,
-  },
-
-  /** Wtag — dry state */
-  wtagDry: {
-    backgroundColor: colors.goodTint,
-    borderRadius: radius.tag,
-    paddingVertical: 2,
-    paddingHorizontal: 7,
-  },
-
-  /** Wtag — damp state */
-  wtagDamp: {
-    backgroundColor: colors.fairTint,
-    borderRadius: radius.tag,
-    paddingVertical: 2,
-    paddingHorizontal: 7,
-  },
-
-  /** Wtag — sun window */
-  wtagSun: {
-    backgroundColor: colors.sunTint,
-    borderRadius: radius.tag,
-    paddingVertical: 2,
-    paddingHorizontal: 7,
-  },
-
-  /** Source provenance badge */
-  sourceBadge: {
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.badge,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-  },
-
-  /** Aspect badge circle (48px) */
-  aspectBadge: {
-    width: 48,
-    height: 48,
-    borderRadius: radius.full,
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    borderWidth: 1,
-    borderColor: colors.line2,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-  },
-
-  /** Step bar segment — inactive */
-  stepBarInactive: {
-    height: 3,
-    borderRadius: radius.stepBar,
-    backgroundColor: 'rgba(226,232,240,0.12)',
-    flex: 1,
-  },
-
-  /** Step bar segment — done */
-  stepBarDone: {
-    height: 3,
-    borderRadius: radius.stepBar,
-    backgroundColor: 'rgba(184,245,66,0.50)',
-    flex: 1,
-  },
-
-  /** Step bar segment — current */
-  stepBarCurrent: {
-    height: 3,
-    borderRadius: radius.stepBar,
-    backgroundColor: colors.good,
-    flex: 1,
-  },
-
-  /** Chosen crag chip */
-  chosenChip: {
-    backgroundColor: colors.goodTint,
-    borderWidth: 1,
-    borderColor: colors.goodTintBorder,
-    borderRadius: radius.full,
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    gap: 5,
-  },
-
-  /** Calendar range-start cell */
-  calRangeStart: {
-    backgroundColor: colors.good,
-    borderTopLeftRadius: radius.calRangeStart,
-    borderBottomLeftRadius: radius.calRangeStart,
-  },
-
-  /** Calendar range-end cell */
-  calRangeEnd: {
-    backgroundColor: colors.good,
-    borderTopRightRadius: radius.calRangeEnd,
-    borderBottomRightRadius: radius.calRangeEnd,
-  },
-
-  /** Calendar in-range cell */
-  calInRange: {
-    backgroundColor: colors.goodTintStrong,
   },
 } as const;
 
@@ -2109,18 +1840,6 @@ export const chartGlow = {
   blurStdDev: 1.6,
   alpha: 0.4,
   strokeScale: 0.55,
-} as const;
-
-// ─────────────────────────────────────────────
-// UNITS / LOCALE
-// ─────────────────────────────────────────────
-
-export const units = {
-  temperature: '°F',
-  speed: 'mph',
-  precipitation: 'in',
-  elevation: 'ft',
-  distance: 'mi',
 } as const;
 
 // ─────────────────────────────────────────────

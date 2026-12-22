@@ -27,14 +27,3 @@ export function niceTicks(lo: number, hi: number, count = 4, minStep = 1): numbe
   }
   return ticks
 }
-
-/**
- * The top of the rain chart's chance axis: the smallest of 10, 20, 50 and 100%
- * at or above the day's highest chance, so a 2% hour is a column you can see
- * against a labelled 10% line rather than a hairline on a 0–100% axis (owner,
- * 2026-10-20). `null` (no chance read) keeps 100.
- */
-export function chanceAxisTop(maxChancePct: number | null): number {
-  if (maxChancePct === null) return 100
-  return [10, 20, 50, 100].find((t) => maxChancePct <= t) ?? 100
-}

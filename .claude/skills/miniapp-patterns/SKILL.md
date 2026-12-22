@@ -44,7 +44,7 @@ renders wrong-but-plausible if broken:
   hour's span (`DayCharts.tsx`'s sky row, `TodayChart.tsx`).
 - **Two different things break a series, and both are real gaps**: a null value, and a
   missing row. An hour with no values at all is never stored, so its absence is a two-hour
-  step between two good rows. `contiguousRuns` takes an adjacency predicate for that.
+  step between two good rows, so a line is split on both.
 - **A one-point path paints nothing.** `M x,y` with no line command is invisible at any
   stroke width, so `linePath` returns `''` and the caller draws a dot. Same family as a
   `NaN` coordinate, which is why `extent` skips non-finite values and `linearScale` answers
@@ -98,23 +98,18 @@ renders wrong-but-plausible if broken:
   beside a header reading `0.02 in`, and the same hour was a different colour on the
   seven-day strip. Bar *height* already carries the day's shape, because the domain is the
   day's own peak. Colour means what the ramp says it means.
-- **`colorForValue` is fed the median, never a band edge.** Colouring by p90 paints an hour
+- **A colour ramp is fed the median, never a band edge.** Colouring by p90 paints an hour
   as too hot on the strength of one member's worst run.
-- **The temperature ramp is centred on `IDEAL_TEMP_C`, derived from `TEMP_BAND_C` in
-  `packages/types`.** Copy the band into a component and two charts will drift apart. **No score
-  reads `TEMP_BAND_C` any more** — Crag A docks friction from its own 30–60 °F range — so the
-  chart can paint an hour neutral that the score docked for warmth (an open owner decision).
-  `SCORE_BANDS` rungs Crag A's number and colours the daily score bar.
-- **Every data ramp is a named scale in `packages/design`** — `tempScale`, `windScale`,
-  `chanceScale`, beside the older `uvScale`. A ramp is one encoding; splitting it into
+- `SCORE_BANDS` rungs Crag A's number and colours the daily score bar.
+- **Every data ramp is a named scale in `packages/design`.** A ramp is one encoding; splitting it into
   loose colours lets a consumer use half of it, and writing its stops as hex in a component
   breaks the tokens rule however sensible the values look.
 - **A ramp built for one quantity does not colour another.** Chance of rain was briefly
   drawn with `rainColor(pct / 100)`; that ramp's thresholds are *rates* in mm/h, so two of
   its four steps were unreachable and every value above 50% came out identical. A
   probability is not a rate.
-- **The temperature ramp is continuous, and that is what makes `fair` and `poor` safe
-  inside it.** As four discrete steps they measured **ΔE 13.0** apart to normal vision —
+- **A temperature ramp is continuous, and that is what makes `fair` and `poor` safe
+  inside it** (none is drawn now; the lesson is for the next one). As four discrete steps they measured **ΔE 13.0** apart to normal vision —
   below the floor for telling two hues apart — and the cold side had one band where the
   warm side had two, so -15 °C and +5 °C came out identical. Interpolating fixes both:
   neighbouring values in a continuous scale are *meant* to be similar, and only the ends
@@ -182,7 +177,7 @@ renders wrong-but-plausible if broken:
 - **`API_SHARED_SECRET` must never reach this bundle**, and nothing about auth is a build-time value.
 
 ## Client Patterns
-- **Design tokens reach the web through the adapter, never directly.** `packages/design` is React Native-shaped, a leftover from the deleted React Native app. `colors`, `spacing`, `radius`, `uvScale` and `units` are plain data and are imported straight from `@weatherteam6/design/tokens`; **`type`, `shadow` and `layout` are RN-shaped and must come from `apps/miniapp/src/theme/tokens.css.ts`** — RN's unitless `fontSize`, string `fontWeight`, `shadowColor`/`shadowOffset`/`shadowOpacity`, `flex: 1` and `paddingHorizontal` have no CSS meaning, and `fonts.display` (`'BarlowCondensed'`) matches no CSS family, so it falls back to the system font without saying so. The adapter **derives** every value from an import and never restates a literal — that is what keeps it inside "never redefine colors, spacing, or type scale in an app". A component that hardcodes a hex, a px size, or a font name has broken this rule even if it looks right on screen.
+- **Design tokens reach the web through the adapter, never directly.** `packages/design` is React Native-shaped, a leftover from the deleted React Native app. `colors`, `spacing` and `radius` are plain data and are imported straight from `@weatherteam6/design/tokens`; **`type`, `shadow` and `layout` are RN-shaped and must come from `apps/miniapp/src/theme/tokens.css.ts`** — RN's unitless `fontSize`, string `fontWeight`, `shadowColor`/`shadowOffset`/`shadowOpacity`, `flex: 1` and `paddingHorizontal` have no CSS meaning, and `fonts.display` (`'BarlowCondensed'`) matches no CSS family, so it falls back to the system font without saying so. The adapter **derives** every value from an import and never restates a literal — that is what keeps it inside "never redefine colors, spacing, or type scale in an app". A component that hardcodes a hex, a px size, or a font name has broken this rule even if it looks right on screen.
 - **The adapter must map every token property, and it is wired to say so.** RN and CSS disagree in ways that render wrong rather than error — CSS flex defaults to `row` where RN defaults to `column`, and `border-width` without `border-style` computes to `0`, so a card silently loses its border. Both are corrected in `boxStyle`. A property with no mapping is a compile error for `type`/`layout`/`shadow` (converted wholesale) and a thrown error for `components` (converted per-entry, where TypeScript's excess-property check does not apply). **Do not "fix" either by widening a type or swallowing the throw** — add the mapping.
 - **Browser default margins are reset in `globals.css`, and vertical spacing comes only from tokens.** `<h1>`'s UA margin was adding 20px on top of `spacing.topSafe` and collapsing over `type.screenSub`'s `marginTop` entirely, so the locked layout constants were not what rendered.
 - **Token custom properties are emitted once, from the tokens.** `src/theme/cssVars.ts` renders the `:root` block and `vite.config.ts` serves it as `virtual:wt6-tokens.css`. Do not hand-write a `--wt6-*` declaration anywhere else, and do not add a second source of custom properties.

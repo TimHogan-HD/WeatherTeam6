@@ -145,8 +145,3 @@ export function breakdownRows(input: BreakdownInput): BreakdownRow[] {
     return { limit, label, figure: figureNow, rule: rule(limit, input.rangeF), meaning: MEANING[limit], eases }
   })
 }
-
-/** `2 things cost points`, `1 thing costs points`. */
-export function breakdownCount(n: number): string {
-  return n === 1 ? '1 thing costs points' : `${n} things cost points`
-}

@@ -40,7 +40,7 @@ suite; reading the diff is what caught them.
 - [ ] Exponential backoff retry on 429 and 5xx
 - [ ] No API keys or secrets in source code
 - [ ] NWS calls include `User-Agent` header
-- [ ] A new caller of `fetchCurrentObs` (IEM ASOS; nothing calls it today) rejects an observation more than 90 min old
+- [ ] A new fetch of IEM ASOS current observations (none today, `api-sources.md`) rejects an observation more than 90 min old
 - [ ] Array fields are element-validated (non-finite/sentinel → null), and index alignment between parallel arrays (e.g. `time[]` vs value arrays) is preserved — never `.filter()` a parallel axis
 
 ## Database

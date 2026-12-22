@@ -64,22 +64,10 @@ function parseIsoDate(isoDate: string): Date | null {
   return new Date(Date.UTC(year, month - 1, day))
 }
 
-/** `Tue Aug 25`, formatted in UTC to match the bucket the date came from. */
-export function formatForecastDate(isoDate: string): string {
-  const date = parseIsoDate(isoDate)
-  if (date === null) return isoDate
-  return date.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  })
-}
-
 /**
  * `Tue` — the chart's x-axis tick, where the full date would not fit.
  *
- * Same UTC reading as `formatForecastDate`: `local_date` is the *location's*
+ * Read as UTC: `local_date` is the *location's*
  * calendar day, already decided by the server, and re-reading it in the
  * viewer's timezone is how a date shifts by one (issue #33).
  */

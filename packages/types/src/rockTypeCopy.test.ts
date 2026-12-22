@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { ROCK_TYPES } from './index.js'
-import { ROCK_TYPE_GROUPS, rockTypeLabel, rockTypeLabelInline } from './rockTypeCopy.js'
+import { ROCK_TYPE_GROUPS, rockTypeLabel } from './rockTypeCopy.js'
 
 describe('rockTypeLabel', () => {
   /**
@@ -11,7 +11,6 @@ describe('rockTypeLabel', () => {
   it('never leaks an underscore into copy', () => {
     for (const rockType of ROCK_TYPES) {
       expect(rockTypeLabel(rockType)).not.toContain('_')
-      expect(rockTypeLabelInline(rockType)).not.toContain('_')
     }
   })
 
@@ -36,10 +35,6 @@ describe('rockTypeLabel', () => {
    */
   it('returns an unknown value unchanged rather than hiding it', () => {
     expect(rockTypeLabel('basalt_columnar_jointed')).toBe('basalt_columnar_jointed')
-  })
-
-  it('lowercases for mid-sentence use, parenthetical included', () => {
-    expect(rockTypeLabelInline('basalt_vesicular')).toBe('basalt (flow top)')
   })
 })
 

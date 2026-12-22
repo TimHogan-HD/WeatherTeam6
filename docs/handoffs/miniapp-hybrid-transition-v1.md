@@ -68,7 +68,7 @@ the mockup are sample data. Only the crag names are real.
   shouldn't leave it blank unless it's truly that low").
 - **Chart scales on Hourly** (owner, 2026-10-20: a 2% column "looks like 0%", and the gust
   and air lines ran into the top label). The chance axis tops at the smallest of 10, 20, 50
-  and 100% that holds the day's highest chance (`chanceAxisTop`), with a midline at half.
+  and 100% that holds the day's highest chance, with a midline at half.
   Temperature and wind gridlines come from `niceTicks` (`lib/chartTicks.ts`): steps of 1, 2
   or 5 times a power of ten, widened out so the top line sits above every value drawn.
   Humidity keeps its fixed 0–100%.
@@ -142,7 +142,7 @@ drops one is a regression:
    one hour across the sky strip and the three charts (temperature with dew point and
    humidity on a right-hand scale, rain in 3-hour blocks, wind),
    and the slim header follows it (`slimHeader.ts`). A day counts as dry when every hour is
-   read at 0% chance since 2026-10-20, under 10% before (`dryDay`); there is no hourly median amount, so the chance
+   read at 0% chance since 2026-10-20, under 10% before (`dryHours`, `lib/hourlyDay.ts`); there is no hourly median amount, so the chance
    stands in for it.
    **2b, built 2026-10-19: the screens redrawn to the mockup itself** (owner: "the whole
    point of this is for it to look like the mock up"). Overview is the mockup's hero (name,
@@ -249,7 +249,7 @@ drops one is a regression:
    "Soonest first" and an aqua **+ New trip** over a glass card per trip; new and edit trip
    are one glass card under a crumb, with an aqua submit (`brandButton`). A trip opens on
    the mockup's head (`TripHead`: a crumb, the name large, dates · timing · crags). One
-   crag's trip is a glass card of day tiles (`glassTile`, three to a row, dashed until
+   crag's trip is a glass card of day tiles (three to a row, dashed until
    scored) with the chosen day under them: its score and good hours, Dryness, then High ·
    low, Chance and Amount as stat tiles and the Agreement chip. Then **Rain over the trip**
    (the likely total large, its range as a bar, each day's amount as a bar), **How the
@@ -279,8 +279,7 @@ drops one is a regression:
    the blur (one blurred pane per pin would cost frames while panning). `typeV2.cardLink`
    is aqua now, everywhere. Skeletons and the empty state are glass too. The old
    `chip`, `chipActive`, `inputBox`, `cardActive` and `sourceBadge` styles are deleted;
-   `btnPrimary` and `card` remain only in the logbook's buttons, `ReadingsSection` and
-   `LocationIdentity`. **Kept as they were:** the Feedback pill (the mockup's `.fbk` is
+   `btnPrimary` followed when its last buttons went, and only `card` remains. **Kept as they were:** the Feedback pill (the mockup's `.fbk` is
    the same lime outline), the pins' tone colours, and every word on these screens.
 
 Each phase is its own PR, verified with `npm run check:ui` from `apps/api`, with the

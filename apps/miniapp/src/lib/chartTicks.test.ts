@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chanceAxisTop, niceTicks } from './chartTicks.js'
+import { niceTicks } from './chartTicks.js'
 
 describe('niceTicks', () => {
   const cases: [number, number][] = [
@@ -54,21 +54,5 @@ describe('niceTicks', () => {
     expect(niceTicks(3, 37.3)).toEqual([0, 10, 20, 30, 40])
     // The UI check's day: dew point 37°F to a 67°F high, not 20-80.
     expect(niceTicks(37, 67)).toEqual([30, 40, 50, 60, 70])
-  })
-})
-
-describe('chanceAxisTop', () => {
-  it('is the smallest of 10, 20, 50 and 100 at or above the highest chance', () => {
-    expect(chanceAxisTop(0)).toBe(10)
-    expect(chanceAxisTop(2)).toBe(10)
-    expect(chanceAxisTop(10)).toBe(10)
-    expect(chanceAxisTop(11)).toBe(20)
-    expect(chanceAxisTop(30)).toBe(50)
-    expect(chanceAxisTop(51)).toBe(100)
-    expect(chanceAxisTop(100)).toBe(100)
-  })
-
-  it('keeps 0-100% when no chance was read', () => {
-    expect(chanceAxisTop(null)).toBe(100)
   })
 })

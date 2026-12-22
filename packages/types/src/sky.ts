@@ -102,12 +102,6 @@ export type SkySeries = {
   days: SkyDay[]
 }
 
-export const SKY_HOUR_LABEL: Record<SkyCondition, string> = {
-  sunny: 'Sunny',
-  partly_cloudy: 'Partly cloudy',
-  cloudy: 'Cloudy',
-}
-
 export const SKY_DAY_LABEL: Record<SkyDaySummary, string> = {
   sunny: 'Sunny',
   sunny_morning: 'Sunny morning',
@@ -165,21 +159,6 @@ export type SunDayHours = {
   gap: boolean
   /** The models disagree by `SUN_DIFFER_MIN` or more: `value` is their range, and the surface says "forecasts differ" beside it. */
   differ: boolean
-}
-
-/** `8a`, `12p`, `12a` — the hour with its half of the day. */
-function hourLabel(h: number): { n: string; ap: 'a' | 'p' } {
-  const hh = ((h % 24) + 24) % 24
-  const ap = hh < 12 ? 'a' : 'p'
-  const n = hh % 12 === 0 ? 12 : hh % 12
-  return { n: String(n), ap }
-}
-
-/** `8a–4p`, or `8–11a` when both ends share a half of the day. */
-export function sunWindowLabel(w: SunWindow): string {
-  const a = hourLabel(w.start_hour)
-  const b = hourLabel(w.end_hour)
-  return a.ap === b.ap ? `${a.n}–${b.n}${b.ap}` : `${a.n}${a.ap}–${b.n}${b.ap}`
 }
 
 const hoursOf = (min: number): number => Math.round(min / 60)

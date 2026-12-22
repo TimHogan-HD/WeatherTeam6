@@ -98,8 +98,8 @@ What a reading may say, where it comes from, and what the client may assume of t
 - **The friction note is said once, on How the score works** ("Grip is an estimate"). It
   sat on the Crag tab's Condensation card from 2026-10-29 until that card left (owner,
   2026-12-06: the Crag tab carries no air, dew or drying figures).
-  **No modelled rock temperature prints** (owner, 2026-10-19), so `ROCK_TEMPERATURE_MECHANISM`
-  stays required only wherever one does print. The drying line (`DryingComet.tsx`, the Precip tab; a ring,
+  **No modelled rock temperature prints** (owner, 2026-10-19); one that ever does must say
+  it is modelled. The drying line (`DryingComet.tsx`, the Precip tab; a ring,
   `DryingClock.tsx`, until 2026-12-06) draws the hours since real rain against
   `MIN_HOURS`/`MAX_HOURS` and says so, display only, never the score's own drying. The Crag tab no longer repeats it (owner, 2026-12-06).
 - **`HourlyReading.rock_sun_shade` is the warmest and coolest of Crag A's eight compass

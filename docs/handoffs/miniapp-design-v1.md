@@ -32,12 +32,12 @@ it can be used on the web as it is.
 
 | Export | On the web | Why |
 | --- | --- | --- |
-| `colors`, `colorsV2`, `uvScale`, `units`, `spacing`, `radius`, `bottomNav` | Directly | Plain strings and numbers |
+| `colors`, `colorsV2`, `spacing`, `radius`, `bottomNav` | Directly | Plain strings and numbers |
 | `fonts` | Through `src/theme/fonts.ts` | `'BarlowCondensed'` is an `expo-font` name; the CSS family is `"Barlow Condensed"`. The raw value matches nothing and falls back to the system font without an error |
 | `type` | Through `src/theme/tokens.css.ts` | Unitless `fontSize`, string `fontWeight`, `letterSpacing` in points |
 | `shadow` | Through `src/theme/tokens.css.ts` | RN shadow props have no CSS meaning; re-expressed as `box-shadow` |
 | `layout` | Through `src/theme/tokens.css.ts` | `flex: 1`, `paddingHorizontal` are RN-only |
-| `components` | Per entry, with `boxStyle` / `textStyle` | Entries mix text and box properties |
+| `components` | Per entry, with `boxStyle` | An entry may mix text and box properties |
 
 **The adapter derives and never restates a literal.** Deriving is not redefining, which is
 what keeps it inside the token-source rule. `src/theme/cssVars.ts` renders the tokens as a
@@ -442,7 +442,7 @@ rules are in `readings.md`.
 
 Two notes are required. **Friction is an estimate**: How the score works says it once, in
 its own words; never under every gauge. **Where a modelled rock
-temperature prints, it says it is modelled** (`ROCK_TEMPERATURE_MECHANISM`). No AI-written
+temperature prints, it says it is modelled** (none prints now). No AI-written
 commentary.
 
 ---

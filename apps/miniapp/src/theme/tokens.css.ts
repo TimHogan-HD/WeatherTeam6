@@ -2,7 +2,7 @@
  * Web adapter for `@weatherteam6/design/tokens`.
  *
  * `packages/design` targets React Native (its own header says so). `colors`,
- * `spacing`, `radius`, `uvScale` and `units` are plain data and are imported
+ * `spacing` and `radius` are plain data and are imported
  * directly by app code; `type`, `shadow` and `layout` are RN-shaped and are
  * re-expressed here (miniapp-design-v1.md §0a).
  *
@@ -81,7 +81,7 @@ export function withOpacity(color: string, opacity: number): string {
  *    wholesale just below, so a new property in `packages/design` fails
  *    `tsc --noEmit` with "has no properties in common with type RnBoxStyle".
  *    Verified by adding one and watching the build fail.
- * 2. **Runtime**, for `components` — those are converted per-entry by Task 6,
+ * 2. **Runtime**, for `components` — those are converted per-entry,
  *    and TypeScript will not catch a stray property there: excess-property
  *    checking applies only to object literals, and the argument is always an
  *    imported token object. Hence the check below.
@@ -203,21 +203,20 @@ const BOX_KEYS: ReadonlySet<string> = new Set([
 ] satisfies (keyof RnBoxStyle)[])
 
 /**
- * Exported so Task 6 can convert individual `components` entries as it needs
- * them. `components` is deliberately *not* pre-converted here: several entries
- * mix text and box props (`btnPrimaryText` spreads `type.navLabel`), so §0a's
- * "audit per-entry" applies and a blanket conversion would be wrong.
+ * Exported so `styles.ts` can convert individual `components` entries.
+ * `components` is deliberately *not* pre-converted here: an entry may mix text
+ * and box props, so §0a's "audit per-entry" applies.
  *
  * Two RN/CSS defaults differ in ways that produce a wrong result rather than an
  * error, and both are corrected here:
  *
  * - **Flex direction.** RN flex containers default to `column`; CSS defaults to
- *   `row`. `components.btnPrimary` sets only `alignItems: 'center'`, which
- *   centres its label horizontally in RN and *vertically* in CSS — the label
- *   would sit flush left in a button that looks otherwise correct.
+ *   `row`. A button that sets only `alignItems: 'center'` centres its label
+ *   horizontally in RN and *vertically* in CSS — the label would sit flush
+ *   left in a button that looks otherwise correct.
  * - **Border style.** RN needs only a width and a colour. CSS starts at
- *   `border-style: none`, which zeroes the width, so `components.card`, `input`,
- *   `layerChip`, `sourceBadge` and `chosenChip` would all draw no border at all.
+ *   `border-style: none`, which zeroes the width, so `components.card`
+ *   would draw no border at all.
  */
 export function boxStyle(b: RnBoxStyle): CSSProperties {
   assertMapped(b, BOX_KEYS, 'boxStyle')

@@ -7,50 +7,11 @@
  * silently stops drawing looks exactly like a location with no data.
  */
 
-/** An inclusive index range into a series. */
-export type Run = { start: number; end: number }
-
 export type Extent = { min: number; max: number }
 
 export type Point = { x: number; y: number }
 
 export type Scale = (value: number) => number
-
-/**
- * Runs of indices that are both present and adjacent.
- *
- * **Two different things break a series here and both are real gaps.** A null
- * value means the model did not reach that hour — Open-Meteo pads every model's
- * arrays out to the longest horizon in the request, so hours past a model's own
- * reach arrive full of nulls. A *missing row* means the hour carried no values
- * at all and was never stored (architecture rule), which leaves a hole in time
- * between two rows that are themselves fine.
- *
- * Joining across either draws a straight line through weather nobody forecast.
- */
-export function contiguousRuns(
-  count: number,
-  isDefined: (index: number) => boolean,
-  isAdjacent: (previous: number, index: number) => boolean,
-): Run[] {
-  const runs: Run[] = []
-  let current: Run | null = null
-
-  for (let i = 0; i < count; i += 1) {
-    if (!isDefined(i)) {
-      current = null
-      continue
-    }
-    if (current !== null && isAdjacent(current.end, i)) {
-      current.end = i
-      continue
-    }
-    current = { start: i, end: i }
-    runs.push(current)
-  }
-
-  return runs
-}
 
 /**
  * The smallest and largest finite value, or `null` when there is not one.
@@ -72,16 +33,6 @@ export function extent(values: readonly (number | null)[]): Extent | null {
   }
 
   return seen ? { min, max } : null
-}
-
-/** The extent covering every input extent, ignoring the ones that are `null`. */
-export function unionExtent(extents: readonly (Extent | null)[]): Extent | null {
-  let out: Extent | null = null
-  for (const e of extents) {
-    if (e === null) continue
-    out = out === null ? e : { min: Math.min(out.min, e.min), max: Math.max(out.max, e.max) }
-  }
-  return out
 }
 
 /**

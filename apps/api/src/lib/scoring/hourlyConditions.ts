@@ -769,8 +769,6 @@ export type WindowMinimums = {
   score?: number
 }
 
-const ROCK_ORDER: RockLevel[] = ['wet', 'drying', 'dry']
-const FRICTION_ORDER: FrictionLevel[] = ['poor', 'fair', 'good', 'great']
 
 /**
  * **Layer 4 — the best contiguous run of hours clearing the caller's minimums.**
@@ -829,13 +827,4 @@ export function bestWindow(
   close(hours.length)
 
   return best
-}
-
-/** Level orderings, exported so a caller can build a `WindowMinimums` from a threshold. */
-export function rockLevelsAtLeast(level: RockLevel): RockLevel[] {
-  return ROCK_ORDER.slice(ROCK_ORDER.indexOf(level))
-}
-
-export function frictionLevelsAtLeast(level: FrictionLevel): FrictionLevel[] {
-  return FRICTION_ORDER.slice(FRICTION_ORDER.indexOf(level))
 }

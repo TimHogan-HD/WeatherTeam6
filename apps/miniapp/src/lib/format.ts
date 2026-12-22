@@ -2,7 +2,7 @@
  * Small display helpers with no React in them, kept out of the components so
  * their boundaries can be tested directly.
  */
-import { EM_DASH, clock12, cToF, type UtcOffset, wallTimeAt, wallHourAt } from '@weatherteam6/types'
+import { EM_DASH, clock12, cToF, type UtcOffset, wallHourAt } from '@weatherteam6/types'
 
 /**
  * A day's low to high, as `47–66°F`.
@@ -96,27 +96,6 @@ export function formatRunAge(
 export function formatLocalHour(t: number, utcOffsetSeconds: UtcOffset): string | null {
   const hour = wallHourAt(t, utcOffsetSeconds)
   return hour === null ? null : clock12(hour, 'upper')
-}
-
-/**
- * The same hour as a 24-hour clock, `13:00` — the hero's "Conditions now"
- * stamp, where the reading is a time rather than a tick. Same rules: the
- * location's offset, and `null` rather than `NaN:00`.
- */
-export function formatLocalClock(t: number, utcOffsetSeconds: UtcOffset): string | null {
-  const shifted = wallTimeAt(t, utcOffsetSeconds)
-  if (shifted === null) return null
-  const hh = String(shifted.getUTCHours()).padStart(2, '0')
-  const mm = String(shifted.getUTCMinutes()).padStart(2, '0')
-  return `${hh}:${mm}`
-}
-
-/**
- * The hour alone on a 24-hour clock, `06` — the v2 Hourly tab's axis ticks,
- * set in the label face. Same rules as `formatLocalClock`.
- */
-export function formatLocalHour24(t: number, utcOffsetSeconds: UtcOffset): string | null {
-  return formatLocalClock(t, utcOffsetSeconds)?.slice(0, 2) ?? null
 }
 
 /**

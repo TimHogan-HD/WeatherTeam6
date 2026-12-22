@@ -46,15 +46,6 @@ export function dayChips(days: readonly HourlyDay[]): DayChip[] {
   }))
 }
 
-/** How far out the open day is, in the words the reader uses. Counted from the window's first day. */
-export function daysOutPhrase(days: readonly HourlyDay[], selectedDate: string): string | null {
-  const index = days.findIndex((d) => d.local_date === selectedDate)
-  if (index < 0) return null
-  if (index === 0) return 'today'
-  if (index === 1) return 'tomorrow'
-  return `in ${index} days`
-}
-
 const NOON = 12
 
 /**
@@ -90,11 +81,6 @@ export function defaultReadHour(
  * **Every hour has to have been read.** An hour missing its chance or its
  * amount could be the wet one, so a day with a gap is not called dry.
  */
-export function dryDay(hours: readonly HourlySample[], localDate: string): boolean {
-  return dryHours(hours.filter((h) => h.local_date === localDate))
-}
-
-/** `dryDay`'s rule over any run of hours: the Precip tab's next 48 hours use it too. */
 export function dryHours(hours: readonly HourlySample[]): boolean {
   if (hours.length === 0) return false
   let totalMm = 0

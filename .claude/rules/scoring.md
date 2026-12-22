@@ -5,7 +5,7 @@ paths:
   - "apps/api/src/lib/preferences/**"
   - "apps/api/src/lib/weather/rainMedian.ts"
   - "apps/api/src/routes/{hourly,conditions,preferences}.ts"
-  - "packages/types/src/{conditionsCopy,dryingWindow,feedback,hourly,knownCrags,preferences,rainNowCopy,readingsCopy,recentPrecip,rockGuide,scoreComponents,sun,sunWallsData,units,wallSunShade}*"
+  - "packages/types/src/{conditionsCopy,dryingWindow,feedback,hourly,knownCrags,preferences,rainNowCopy,readingsCopy,recentPrecip,rockGuide,sun,sunWallsData,units,wallSunShade}*"
   - "apps/miniapp/src/components/{DailyList,DryingClock,LocationCard,OverviewTab,Precip,Rock,ScoreExplainer,Settings,WallsCard,WallPage,WallSunShade}*"
   - "apps/miniapp/src/components/{charts,trips}/**"
   - "apps/miniapp/src/components/guidebook/parts*"
@@ -91,7 +91,7 @@ How Crag A scores, and what may feed it.
   `held_back_by`, its most limiting cause as a word or two, never a size). `FrictionReading` still
   travels on the response (trip records; `condensing` is published but no surface says it);
   and the app says it is an estimate **once** — on How the score works (the Crag tab's
-  Condensation card carried `FRICTION_MECHANISM` too, until it left on 2026-12-06),
+  Condensation card said it too, until it left on 2026-12-06),
   never under every gauge (owner, 2026-10-02). Factors live under `HourlyConditions.diagnostics`;
   `hourlyConditions.test.ts` fails if one is promoted to the top level. `t_surface_c` and
   `condensation_margin_c` stay renderable. The same fence holds for Crag A's penalties:
@@ -214,7 +214,6 @@ How Crag A scores, and what may feed it.
   history) or no measured sun withholds the hour, as it did when condensation was a factor.
 - **Every factor ramp reaches its floor at its own band edge — no factor may step** (#148). A
   new factor or band gets a test that walks its input in tenths past both edges.
-  `TEMP_BAND_C` no longer feeds any score; it only colours the client's temperature chart.
 - **Every degradation path must withhold, never inflate** (#21, #32, #34). Any change to the
   score starts from *"what does this say when the inputs are missing"*, never from
   re-weighting (`scoring-findings.md` §6c).
