@@ -4,8 +4,10 @@ import { useNavigate } from '../hooks/useNavigate.js'
 import { colorsV2, radius, spacing } from '@weatherteam6/design/tokens'
 import {
   DEFAULT_PREFERENCES,
+  TRIP_TOO_LONG,
   climbHoursLabel,
   effectiveClimbHours,
+  tripTooLong,
   type Trip,
   type UpdateTripInput,
 } from '@weatherteam6/types'
@@ -194,11 +196,15 @@ export function TripHead({
 
 type Draft = TripDraft
 
-/** Why the draft cannot be sent yet, or `null` when it can. */
-export function draftProblem(draft: Draft): string | null {
+/**
+ * Why the draft cannot be sent yet, or `null` when it can. `saved` is the trip
+ * being edited, whose own length is allowed even past the limit.
+ */
+export function draftProblem(draft: Draft, saved: Pick<Trip, 'startDate' | 'endDate'> | null): string | null {
   if (draft.name.trim() === '') return 'Name the trip.'
   if (draft.start === '' || draft.end === '') return 'Pick the dates.'
   if (draft.end < draft.start) return 'The trip ends before it starts.'
+  if (tripTooLong({ startDate: draft.start, endDate: draft.end }, saved)) return TRIP_TOO_LONG
   if (draft.locationIds.length === 0) return 'Pick at least one crag.'
   return null
 }
@@ -239,6 +245,7 @@ export function TripCreate() {
       title="New trip"
       backLabel="Trips"
       path={NEW_TRIP_PATH}
+      saved={null}
       initial={returned ?? { name: '', start: today, end: today, locationIds: [], climbHours: null }}
       onBack={() => void navigate(back.to)}
       pending={create.isPending}
@@ -292,6 +299,7 @@ export function TripEdit() {
       title="Edit trip"
       backLabel={saved.name}
       path={editTripPath(saved.id)}
+      saved={saved}
       // The returned draft is diffed against the saved trip like any other edit.
       initial={
         returned ?? {
@@ -329,6 +337,8 @@ type TripFormProps = {
   backLabel: string
   /** This form's own path, which "Add a crag" returns to. */
   path: string
+  /** The trip being edited, or null for a new one. */
+  saved: Trip | null
   initial: Draft
   onBack: () => void
   pending: boolean
@@ -339,7 +349,7 @@ type TripFormProps = {
   onSubmit: (draft: Draft) => void
 }
 
-function TripForm({ title, backLabel, path, initial, onBack, pending, failed, submitLabel, datesNote, onSubmit }: TripFormProps) {
+function TripForm({ title, backLabel, path, saved, initial, onBack, pending, failed, submitLabel, datesNote, onSubmit }: TripFormProps) {
   const navigate = useNavigate()
   const locations = useLocations()
   const [draft, setDraft] = useState<Draft>(initial)
@@ -357,7 +367,7 @@ function TripForm({ title, backLabel, path, initial, onBack, pending, failed, su
     void navigate(path, { replace: true, state: { tripDraft: draft } })
     void navigate('/add', { state: { forTrip } })
   }
-  const problem = draftProblem(draft)
+  const problem = draftProblem(draft, saved)
   const note = datesNote === null ? null : datesNote(draft)
 
   const submit = () => {

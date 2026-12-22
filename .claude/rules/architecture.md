@@ -36,7 +36,7 @@ seen them.
   load the same way (the radar loop, HRRR forecast and MRMS rain totals), but each frame's
   time — data, not a tile — comes through the API (`/radar/layers`) and the tiles are
   requested for that time. `apps/miniapp/vercel.json`'s
-  CSP names exactly those three hosts in `connect-src`, plus `blob:` for the map's workers
+  CSP names exactly those three hosts in `connect-src` (S3 narrowed to the one bucket), plus `blob:` for the map's workers
   and images. Any data source that is not a map tile still goes through the API.
 
 ## Backend patterns
