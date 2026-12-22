@@ -3,13 +3,11 @@
  *
  * `npm run compare:hourly-v2 --workspace=apps/api`
  *
- * `compare:scoring` is offline and its history is synthetic — a repeating
- * diurnal day, which is the only thing a single-hour scenario can be given.
- * This is the other half: one saved climbing location, one live Open-Meteo
+ * One saved climbing location, one live Open-Meteo
  * request, and every hour of it through `evaluateHourlyConditions`.
  *
  * It exists because of this repo's verification standard. Typecheck and lint
- * prove the model compiles; a synthetic harness proves it is self-consistent.
+ * prove the model compiles; its unit tests prove it is self-consistent.
  * Neither says the drying clock survives a real week, that `T_mass` gets enough
  * history to answer, or that shortwave running out mid-series withholds a
  * reading instead of inventing one. **Those only show up against the real
@@ -255,9 +253,8 @@ async function run(): Promise<void> {
 
   console.log('-'.repeat(100))
   console.log('')
-  console.log('  NOTHING ABOVE IS APPLIED. Production still returns conditionsScore, and this')
-  console.log('  script wrote nothing. `compare:scoring` is where the two models sit side by')
-  console.log('  side; this is where the model meets weather it did not invent.')
+  console.log('  NOTHING ABOVE IS APPLIED. The score on screen is Crag A (cragModel.ts), and')
+  console.log('  this script wrote nothing. It is where the v2 model meets real weather.')
   console.log('')
 }
 

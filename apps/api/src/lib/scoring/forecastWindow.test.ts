@@ -23,8 +23,7 @@ function snapshot(date: string): ForecastSnapshot {
 }
 
 describe('forecastWindow', () => {
-  // The state machine in .claude/rules/architecture.md: >14 days is
-  // climatological only, 7-14 low confidence, <7 the full decision window.
+  // <7 days the full decision window, 7-14 low confidence, past 14 the far end.
   it('labels today and the next six days as the decision window', () => {
     expect(forecastWindow('2026-08-25', TODAY)).toBe('decision')
     expect(forecastWindow('2026-08-31', TODAY)).toBe('decision')

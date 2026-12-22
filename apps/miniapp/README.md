@@ -22,7 +22,7 @@ before writing a screen; if a decision is not written there, it is not settled.
 | `src/theme/cssVars.ts` | Renders the tokens as `:root` custom properties. Served through the `virtual:wt6-tokens.css` module built in `vite.config.ts`, so the block lands in the bundled stylesheet rather than being injected after first paint. |
 | `src/theme/globals.css` | Gradient surface, `env(safe-area-inset-*)` padding, `100dvh`. The insets are only non-zero because `index.html` sets `viewport-fit=cover`. |
 | `src/theme/webManifest.ts` | The PWA manifest, built from the tokens. Emitted by a plugin in `vite.config.ts`, not committed as JSON. |
-| `src/routes/` | The four routes: `Login`, `LocationList`, `LocationDetail`, `AddLocation`. |
+| `src/routes/` | One file per screen. `src/App.tsx` maps paths to them. |
 | `src/components/` | `DetailView` is the saved location's screen; `/add` has no weather preview, only a save form (`SaveBar`). |
 | `src/hooks/` | Every API call. Components never call `fetch`. |
 | `src/lib/api.ts` | The only place that calls `fetch`. Attaches `Authorization: Session <token>` and clears the token on a 401. |

@@ -7,10 +7,8 @@
  * and returns numbers, so every case below is reachable from the test suite —
  * which matters more here than usual, because none of it is calibrated.
  *
- * **Nothing reads this module yet.** Phase 2 wires it to the deterministic +
- * ensemble join that `GET /hourly/:locationId` already performs, and only then
- * does any score move. Until that lands, this file changes no user-visible
- * number.
+ * **Every score reads this module**, through `hourlyConditions.ts` and Crag A
+ * (`cragModel.ts`), so a change here moves numbers on screen.
  *
  * ## The honesty bound, which governs every constant in here
  *

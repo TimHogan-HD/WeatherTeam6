@@ -15,7 +15,9 @@ in `.claude/docs/session-archive.md`; grep there for the reasoning behind one de
 **Who wins where:**
 
 - **Look and layout:** `miniapp-hybrid-transition-v1.md` and its mockup
-  (`docs/handoffs/design-mockups/weatherteam6-hybrid.html`) win for the items they list.
+  (`docs/handoffs/design-mockups/weatherteam6-hybrid.html`) win for the items they list,
+  except where a section below cites the later WT6 UI Fix mockup
+  (`docs/handoffs/design-mockups/combined.html`, owner, 2026-12-06).
 - **What a reading may say:** `.claude/rules/readings.md`. This file points there rather
   than restating it.
 - **Each screen's layout:** the header comment of the component named for it. Read it

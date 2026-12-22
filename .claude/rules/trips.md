@@ -60,7 +60,7 @@ Trip outlooks, recorded trends, editing, and the ended-trip summary.
   first figure is drawn only beside a latest one** (`dayTrendMarks`), and one recording is
   one figure, never "no change".
 - **A trip is at most `MAX_TRIP_DAYS` (60) days**, both ends counted (`tripTooLong`,
-  `packages/types/limits.ts`, shared by the form and both routes). One already longer can be
+  `packages/types/src/limits.ts`, shared by the form and both routes). One already longer can be
   renamed, moved or shortened, never lengthened.
 - **Editing a trip keeps its trend honest** (`PATCH /trips/:tripId`, `lib/trips/updateTrip.ts`,
   `check:edit-trip`). A change of either date deletes every `trip_rain_records` point for the

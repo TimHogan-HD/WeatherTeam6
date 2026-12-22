@@ -50,7 +50,7 @@ Tokens, accounts and invites, the login cap, CORS and Express hardening.
   username (409) leaves the link usable and a used, expired or unknown code is one 410.
   Usernames match `USERNAME_PATTERN`, `user:add`'s included; login lowercases what was typed,
   and an exact match wins, for an account made with capitals before that. A new passphrase passes `passphraseProblem`
-  (`packages/types/account.ts`: length, repeats, the username, common words under digits
+  (`packages/types/src/account.ts`: length, repeats, the username, common words under digits
   and symbols), shared by redeem, the join screen and `user:add`; login never applies it. `check:invites` runs it against Postgres.
 - **Login is capped per username, not per address** (`lib/auth/loginThrottle.ts`,
   owner decision 2026-10-06): `LOGIN_ATTEMPT_LIMIT` (10) attempts per

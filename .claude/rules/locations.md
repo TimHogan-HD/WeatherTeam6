@@ -44,7 +44,7 @@ Saved places, known crags, rock types, the guidebook snapshot and the logbook.
 - **`insertGeneralLocation` (`lib/locations/createLocation.ts`) is the one write behind
   `POST /locations`.** `is_climbing_location` is always explicit, never inferred
   (`miniapp-design-v1.md` §12). The `/add` subtitle is `placeSubtitle`
-  (`packages/types/geocodeCopy.ts`), one implementation (#82).
+  (`packages/types/src/geocodeCopy.ts`), one implementation (#82).
   **An account holds at most `MAX_LOCATIONS_PER_USER` (100)**, counted under a lock on the
   user's row; past it a save is a 409, and everything already saved keeps working.
 - **The guidebook is a committed OpenBeta snapshot, never a runtime call**

@@ -106,8 +106,9 @@ The detail (tokens, invites, the login cap, CORS, how `createApp` hardens Expres
 Nothing runs on an in-process schedule. Scoring and recent rainfall are computed live per
 request; scheduled work is `/api/cron/*` on cron-job.org (`background-work` skill).
 
-- **`/api/cron/check-alerts` collects and never delivers** — there is no notification channel
-  (owner's parked decision). Keep it scheduled: the stored rows are the warnings every crag
+- **`/api/cron/check-alerts` collects and never delivers** — there is no notification channel.
+  **Push alerts are parked** (2026-12-22, on #313 too, settling its 2026-10-26 comment that
+  chose Web Push). Keep it scheduled: the stored rows are the warnings every crag
   screen shows. **No alert withholds a score, and no score waits for alerts** (owner,
   2026-10-29): `summarizeReadings` takes no alert input, and a warning sits beside the
   number (`AlertBanner` on the crag and trip screens, the list card; a map pin carries the
