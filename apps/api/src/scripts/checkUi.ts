@@ -94,6 +94,12 @@ const STALE_HOURS = 2
 
 /** Past `SAME_GESTURE_MS` (`apps/miniapp/src/lib/secondTap.ts`), so the next tap counts as a second one. */
 const SAME_GESTURE_WAIT_MS = 800
+/** The smallest text any screen may draw, labels inside a scaled chart included (audit UX-07, decision 12). */
+const SMALLEST_TEXT_PX = 12
+/** The smallest a control may be to tap: WCAG 2.2's target size (audit UX-15). */
+const SMALLEST_TARGET_PX = 24
+/** The most a screen may move while it loads: the web-vitals line for "good" (audit UX-12). */
+const LARGEST_SHIFT = 0.1
 
 /** Taylors Falls: a known crag (locked rock type) with guidebook coverage, so every tab renders. */
 const CRAG = { name: `ZZ UI check — Taylors Falls ${STAMP}`, lat: 45.3955, lon: -92.6616 }
@@ -192,6 +198,66 @@ async function api<T>(method: string, path: string, token: string, body?: unknow
   })
   const payload = (await res.json().catch(() => ({ data: null, error: 'not JSON', status: res.status }))) as ApiResponse<T>
   return { status: res.status, payload }
+}
+
+/**
+ * Runs in the page: what it draws under `textPx` as seen (a chart's scale applied),
+ * and the controls under `targetPx`. A box inside a label is tapped by its label.
+ */
+function readable({ textPx, targetPx }: { textPx: number; targetPx: number }): { small: string[]; tight: string[] } {
+  const small = new Set<string>()
+  const texts = document.createTreeWalker(document.getElementById('root') ?? document.body, NodeFilter.SHOW_TEXT)
+  while (texts.nextNode()) {
+    const el = texts.currentNode.parentElement
+    const said = texts.currentNode.textContent?.trim() ?? ''
+    if (el === null || said === '' || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue
+    const box = el.getBoundingClientRect()
+    if (box.width < 2 || box.height < 2) continue
+    const scale = el instanceof SVGGraphicsElement ? el.getScreenCTM() : null
+    const px = parseFloat(getComputedStyle(el).fontSize) * (scale === null ? 1 : Math.hypot(scale.a, scale.b))
+    // A chart's scale rounds: 11.95 is a 12.
+    if (px < textPx - 0.05) small.add(`${px.toFixed(1)} "${said.slice(0, 20)}"`)
+  }
+  const tight: string[] = []
+  for (const el of document.querySelectorAll('a[href], button, [role="button"], [role="tab"], select, input')) {
+    if (!el.checkVisibility({ visibilityProperty: true })) continue
+    const box = (el.closest('label') ?? el).getBoundingClientRect()
+    if (box.width < 2 || box.height < 2) continue
+    if (box.width < targetPx - 0.5 || box.height < targetPx - 0.5) {
+      const name = el.getAttribute('aria-label') ?? el.textContent ?? ''
+      tight.push(`"${name.trim().slice(0, 24)}" ${Math.round(box.width)}x${Math.round(box.height)}`)
+    }
+  }
+  return { small: [...small].slice(0, 8), tight: tight.slice(0, 8) }
+}
+
+/**
+ * Opens a page and adds up how far it moved while loading. The better of two
+ * loads: a starved runner can hold one answer past the screen's own wait.
+ */
+async function layoutShift(page: Page, url: string): Promise<number> {
+  let best = Infinity
+  for (let load = 0; load < 2 && best >= LARGEST_SHIFT; load += 1) {
+    // Through a blank page, so the second load of one address is a load.
+    await page.goto('about:blank')
+    await page.goto(url)
+    await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => undefined)
+    await page.waitForTimeout(500)
+    const moved = await page.evaluate(
+      () =>
+        new Promise<number>((done) => {
+          let sum = 0
+          new PerformanceObserver((list) => {
+            for (const entry of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) {
+              if (!entry.hadRecentInput) sum += entry.value
+            }
+          }).observe({ type: 'layout-shift', buffered: true })
+          setTimeout(() => done(sum), 300)
+        }),
+    )
+    best = Math.min(best, moved)
+  }
+  return best
 }
 
 async function run(): Promise<void> {
@@ -411,6 +477,9 @@ async function run(): Promise<void> {
       }))
       if (overflow > 0) problems.push(`scrolls sideways by ${overflow}px`)
       if (text < minText) problems.push(`only ${text} characters of text`)
+      const { small, tight } = await page.evaluate(readable, { textPx: SMALLEST_TEXT_PX, targetPx: SMALLEST_TARGET_PX })
+      if (small.length > 0) problems.push(`text under ${SMALLEST_TEXT_PX}px: ${small.join(', ')}`)
+      if (tight.length > 0) problems.push(`tap targets under ${SMALLEST_TARGET_PX}px: ${tight.join(', ')}`)
       check(`${name}  →  ${file}`, problems.length === 0, problems.join('; '))
       problems = []
     }
@@ -1203,6 +1272,38 @@ async function run(): Promise<void> {
       .getByRole('tab', { name: 'Daily' })
       .evaluate((el) => el.getBoundingClientRect().height)
     check('a location tab is at least 40px tall to tap', tabTall >= 40, `${tabTall}px`)
+    // UX-09: the arrow keys move along the tabs, and only the chosen one is a Tab stop.
+    await page.getByRole('tab', { name: 'Daily' }).focus()
+    await page.keyboard.press('ArrowRight')
+    const arrowed = await page.getByRole('tablist').evaluate((list) => ({
+      focused: document.activeElement?.textContent?.trim() ?? '',
+      chosen: list.querySelector('[aria-selected="true"]')?.textContent?.trim() ?? '',
+      stops: Array.from(list.querySelectorAll<HTMLElement>('[role="tab"]')).filter((t) => t.tabIndex === 0).length,
+      panel: document.getElementById(list.querySelector('[aria-selected="true"]')?.getAttribute('aria-controls') ?? '')?.getAttribute('role') ?? null,
+    }))
+    check(
+      'an arrow key moves to the next tab, which alone takes Tab and names its panel',
+      arrowed.focused === 'Hourly' && arrowed.chosen === 'Hourly' && arrowed.stops === 1 && arrowed.panel === 'tabpanel',
+      JSON.stringify(arrowed),
+    )
+    // UX-15: a refresh that needs no pull, and UX-03: the app's live region is always there.
+    const refreshAsked = page
+      .waitForRequest((r) => r.method() === 'GET' && r.url().includes('/api/v1/forecast/'), { timeout: 10_000 })
+      .then(() => true, () => false)
+    await page.getByRole('button', { name: 'Refresh' }).click()
+    check('Refresh under a crag asks for the forecast again', await refreshAsked)
+    await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => undefined)
+    check('the page has one live region for loading and errors', (await page.locator('[data-loading-status][role="status"]').count()) === 1)
+    // UX-11: a new screen takes focus to its heading and names the browser tab.
+    await page.getByRole('button', { name: 'Back to Conditions' }).click()
+    await page.waitForURL(`${WEB}/`, { timeout: 10_000 }).catch(() => undefined)
+    const headingFocused = await page
+      .waitForFunction(() => document.activeElement?.tagName === 'H1' && document.activeElement.textContent === 'Conditions', undefined, { timeout: 10_000 })
+      .then(() => true, () => false)
+    check('a new screen puts focus on its heading and its name in the title', headingFocused && (await page.title()).startsWith('Conditions'), await page.title())
+    // UX-12: Profile draws in one go.
+    const profileShift = await layoutShift(page, `${WEB}/profile`)
+    check(`Profile moves less than ${LARGEST_SHIFT} while it loads`, profileShift < LARGEST_SHIFT, profileShift.toFixed(3))
     // How the score works lives on Profile only, reached by its anchor.
     await page.goto(`${WEB}/profile#score`)
     const explainer = page.getByRole('heading', { name: 'How the score works' })
@@ -1829,7 +1930,8 @@ async function run(): Promise<void> {
       check('POST /trips creates a two-crag trip', multi.status === 201 && multiId !== null, `got ${multi.status}`)
       if (multiId !== null) {
         tripIds.push(multiId)
-        await page.goto(`${WEB}/trips/${multiId}`)
+        const tripShift = await layoutShift(page, `${WEB}/trips/${multiId}`)
+        check(`a trip moves less than ${LARGEST_SHIFT} while it loads`, tripShift < LARGEST_SHIFT, tripShift.toFixed(3))
         // Your crags since #756: one row per crag for the picked day, named by the crag first.
         const byDay = page.getByRole('region', { name: 'Crags by day' })
         await byDay.waitFor({ timeout: 60_000 })
@@ -2279,7 +2381,7 @@ async function run(): Promise<void> {
       for (let y = 320; y <= 560; y += 20) {
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(y) })
       }
-      const pulled = await tp.locator('main [aria-live="polite"]').innerText()
+      const pulled = await tp.locator('main > [aria-live="polite"]').innerText()
       const moves = await tp.evaluate(() => (window as unknown as { __moves: string[] }).__moves)
       const pullShot = join(dir, `${String(passed + failed).padStart(2, '0')}-list-pulled.png`)
       await tp.screenshot({ path: pullShot })

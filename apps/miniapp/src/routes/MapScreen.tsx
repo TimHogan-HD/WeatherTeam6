@@ -390,7 +390,7 @@ export function MapScreen() {
               <span role="status" style={{ ...typeV2.body, color: colorsV2.txt1 }}>
                 {reading.message}
               </span>
-              <button type="button" aria-label="Dismiss" style={{ ...bareButton, width: 'auto' }} onClick={cancel}>
+              <button type="button" aria-label="Dismiss" style={dismissButton} onClick={cancel}>
                 <CrossIcon color={colorsV2.txtMuted} />
               </button>
             </div>
@@ -417,9 +417,9 @@ export function MapScreen() {
 
           {dropped === null ? null : (
             <section aria-label="Add this spot" style={{ ...surfaceV2, ...interactive, ...stack(spacing.listGap), alignSelf: 'stretch' }}>
-              <div style={{ ...row(spacing.listGap), justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <div style={{ ...row(spacing.listGap), justifyContent: 'space-between', alignItems: 'center' }}>
                 <Sect title="Add this spot" />
-                <button type="button" aria-label="Dismiss" style={{ ...bareButton, width: 'auto' }} onClick={() => setDropped(null)}>
+                <button type="button" aria-label="Dismiss" style={dismissButton} onClick={() => setDropped(null)}>
                   <CrossIcon color={colorsV2.txtMuted} />
                 </button>
               </div>
@@ -565,6 +565,16 @@ function writeLegendOpen(open: boolean): void {
 const LOCATE_SIZE = 42
 
 const interactive: CSSProperties = { pointerEvents: 'auto' }
+
+/** A cross with a thumb's worth of room round it. */
+const dismissButton: CSSProperties = {
+  ...bareButton,
+  width: '44px',
+  height: '44px',
+  display: 'grid',
+  placeItems: 'center',
+  flexShrink: 0,
+}
 
 const overlayCard: CSSProperties = {
   ...surfaceV2,

@@ -325,7 +325,7 @@ export function WallPage({
           href={`https://openbeta.io/area/${encodeURIComponent(wall.openBeta.id)}`}
           target="_blank"
           rel="noopener noreferrer"
-          style={{ ...typeV2.cardLink, alignSelf: 'flex-start', padding: `0 ${spacing.listGapSm}px` }}
+          style={{ ...typeV2.cardLink, display: 'inline-flex', alignItems: 'center', minHeight: '44px', alignSelf: 'flex-start', padding: `0 ${spacing.listGapSm}px` }}
         >
           Routes on OpenBeta ›
         </a>

@@ -96,7 +96,7 @@ export function InviteCard() {
           create.mutate()
         }}
         style={{
-          ...(link === null ? { ...brandButton, width: '100%' } : { ...bareButton, ...typeV2.cardLink }),
+          ...(link === null ? { ...brandButton, width: '100%' } : { ...bareButton, ...typeV2.cardLink, minHeight: '44px' }),
           textAlign: 'center',
           opacity: create.isPending ? 0.5 : 1,
         }}

@@ -36,17 +36,20 @@ and never restates a literal. See the `miniapp-patterns` skill.
 - **The floor is a measured ratio: 4.5:1 for text under 24 px (18.5 px bold), on the surface
   it is drawn on** (WCAG 1.4.3). An opacity gives a different ratio on every surface:
   `txt5` (38%) measured 2.76–3.70:1 on the Rock tab, now Crag (#648). `apps/miniapp/src/theme/contrast.test.ts`
-  checks every `colorsV2` text colour on every surface; a new text or surface token goes in
-  its lists. The opacity minimums below are the older form of this rule and still hold.
+  checks every `colorsV2` text colour on every surface, and `fieldLine`, the border of every
+  form field, at the 3:1 a control's edge needs (WCAG 1.4.11); a new text or surface token
+  goes in its lists. The opacity minimums below are the older form of this rule and still hold.
 - Labels (`txt4`): min opacity 0.50
 - Body copy (`txt3`): min opacity 0.62
 - Stat values (`txt2`): min opacity 0.82
 - Lime (`good`) is reserved for numbers, accents, primary actions — never for body copy on a dark background.
   Since 2026-11-23 (#644, owner's pick) the chrome is off lime too: Feedback is muted text and
   the list's Add is a raised pill, so lime on the Conditions screen means a score
-- **The smallest text is 12 px** (#644): every `typeV2` token, axis ticks included. A chart's SVG
-  labels are `LABEL_SIZE` (11) viewBox units (`charts/liquid.tsx`), which draw at 12 px or more
-  on a screen 425 px wide or wider. Headings are sentence case; no `typeV2` token is tracked caps
+- **The smallest text is 12 px** (#644): every `typeV2` token, the bottom bar and axis ticks
+  included. A chart that scales with the screen sizes its SVG labels through `useLabelUnits`,
+  so they draw at 12 px at any width; `check:ui` measures every screen's text as drawn.
+- **The smallest tap target is 24 px** (WCAG 2.5.8), 44 px for a control on its own line;
+  `check:ui` measures every screen. Headings are sentence case; no `typeV2` token is tracked caps
 - On lime fills: text colour must be `colors.onGood` (`#0d1117`)
 
 The conditions colours are **semantic, not decorative**: `good` lime, `fair` amber and

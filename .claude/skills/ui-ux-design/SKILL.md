@@ -107,7 +107,7 @@ up for a vote: the copy rules and the contrast floors.
   `label-small` at 11 px / 16 px line; its body roles are 12, 14 and 16 px. Body text on the
   web: 15–25 px (Butterick). So 11 px is the platforms' floor for short labels, and running text sits at 15–17. The app's
   own floor is 12 px (owner, #644, 2026-11-23): every `typeV2` role is 12 or more, and chart
-  labels are `LABEL_SIZE` in viewBox units, 12 px or more at the app's widths. Apple: "In general, avoid light font weights." The app had
+  labels go through `useLabelUnits`, which draws them at 12 px at any width. Apple: "In general, avoid light font weights." The app had
   ten styles at 9–10 px (#648); all were raised to 12 on 2026-11-24 (#653). A new style
   below 12 px needs the owner.
 - **Line height.** 120–145% of the size (Butterick); Material's body roles sit at 133–150%.

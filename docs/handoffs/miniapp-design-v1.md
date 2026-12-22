@@ -121,6 +121,9 @@ route list is `App.tsx`; `vercel.json` rewrites every path to `index.html`.
   same bar, within thumb reach. Back brings the sections back.
 - **Tasks you finish and leave** — `/add`, `/feedback`, a location's editor, the trip
   forms — have no bar and carry their own back control.
+- **A new screen says where it is**: focus moves to its heading (`ScreenArrival.tsx`) and the
+  browser tab takes its name (`usePageTitle`; a crag's adds its tab). Tab strips move by
+  arrow key and hold one Tab stop (`lib/rovingTabs.ts`).
 - **After a save, replace history**: a new location opens `/location/:id` with `/`
   beneath it; a new trip opens the trip with `/trips` beneath it.
 
@@ -159,7 +162,8 @@ does not carry.
 - Radar's "Raining" pill closes a row's text when NOAA radar sees rain there (#313).
 - **Remembered cards**: on the same day, the weather each card last showed draws while the
   live answers load, and the header says how old (`lib/rememberedCards.ts`).
-- The Add affordance is in the header. Pull to refresh prints the **oldest** `checked_at`
+- The Add affordance is in the header, with a Refresh button beside it, since a pull needs a
+  finger; a crag's forecast tabs end with the same beside their age (`RefreshButton.tsx`). Pull to refresh prints the **oldest** `checked_at`
   across the cards.
 
 ### A location (`/location/:id`)
@@ -387,7 +391,7 @@ render as they do for a crag. `readings.md` covers the server side.
 
 | State | Treatment |
 | --- | --- |
-| **Loading** | Skeleton cards at the real final size (`States.tsx`). No spinner, never a blocking full-screen loader. A remembered card or the cached shell may draw first (§3, `README.md` § Installing it) |
+| **Loading** | Skeleton cards at the real final size (`States.tsx`). Profile and a trip draw all their cards in one go, 4 s at most after the first (`useDrawTogether`), so nothing moves under a thumb. Loading and a failed load are said once by the page's one live region (`LiveStatus.tsx`); a failed save is an alert. No spinner, never a blocking full-screen loader. A remembered card or the cached shell may draw first (§3, `README.md` § Installing it) |
 | **Empty** | *"No locations yet."* with **Add a location** routing to `/add` |
 | **Error** | Inline in the card or section that failed, never a whole-screen takeover: *"Couldn't load conditions. Tap to retry."* Never an HTTP status or a raw error string. The list still renders locations whose conditions failed |
 | **Stale** | A failed refresh never takes loaded data off the screen: it stays, and one line at the top of the screen dates it, *"Couldn't update. From 2 h ago. Tap to retry."* (`DataAge.tsx`, owner decision 5 of the December audit, 2026-12-22). The age is the oldest part that failed, and one tap retries them all. So a screen asks `isLoadingError` (failed with nothing held), never `isError`, before it replaces a section. The one exception is an empty warnings list, which a failed check turns to unknown (`alertsFailed`) |
