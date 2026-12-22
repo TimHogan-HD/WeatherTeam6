@@ -54,14 +54,17 @@ function startProxy(): WebSocketServer {
   })
 }
 
+/** `exitCode` stays null when a signal ended it (an out-of-memory kill), so both are read. */
+const hasEnded = (child: ChildProcess): boolean => child.exitCode !== null || child.signalCode !== null
+
 async function answers(postgres: ChildProcess): Promise<boolean> {
-  for (let i = 0; i < 100 && postgres.exitCode === null; i++) {
+  for (let i = 0; i < 100 && !hasEnded(postgres); i++) {
     const up = await new Promise<boolean>((done) => {
       const socket = connect(PG_PORT, '127.0.0.1', () => done(true))
       socket.on('error', () => done(false)).on('close', () => done(false))
       socket.unref()
     })
-    if (up) return postgres.exitCode === null
+    if (up) return !hasEnded(postgres)
     await new Promise((r) => setTimeout(r, 100))
   }
   return false
@@ -92,7 +95,7 @@ async function run(): Promise<void> {
       rmSync(dir, { recursive: true, force: true })
       process.exit(code)
     }
-    if (postgres === null || postgres.exitCode !== null) return remove()
+    if (postgres === null || hasEnded(postgres)) return remove()
     postgres.removeAllListeners('exit').on('exit', remove).kill('SIGINT')
   }
   process.on('SIGINT', () => stop(0)).on('SIGTERM', () => stop(0))
@@ -118,8 +121,8 @@ async function run(): Promise<void> {
     console.error(err instanceof Error ? err.message : String(err))
     return stop(1)
   }
-  postgres.on('exit', (code) => {
-    console.error(`Postgres stopped (${code})`)
+  postgres.on('exit', (code, signal) => {
+    console.error(`Postgres stopped (${code ?? signal})`)
     stop(1)
   })
 

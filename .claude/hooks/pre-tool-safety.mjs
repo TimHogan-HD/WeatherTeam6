@@ -179,6 +179,17 @@ const ENV_PATH = new RegExp(`(^|/)${ENV_NAME}$`, 'i')
 const ENV_WORD = String.raw`(?:"(?:[^"]*[\\/])?${ENV_NAME}"|'(?:[^']*[\\/])?${ENV_NAME}'|(?:(?:"[^"]*"|'[^']*'|[^\s"'|;&<>()])*[\\/])?${ENV_NAME})`
 
 /**
+ * The separate commands on a line, each without its redirects and trailing
+ * comment, so a destination is the last word: `cp a .env 2>/dev/null &`.
+ */
+function commandsIn(cmd) {
+  return String(cmd)
+    .replace(/(?:\d|&)?>{1,2}\s*(?:&\d|[^\s;&|]+)/g, ' ')
+    .split(/[;\n|&]/)
+    .map((segment) => segment.replace(/\s#[^'"]*$/, ''))
+}
+
+/**
  * True when a Bash command writes an environment file: a redirect or `tee` into
  * one, or a copy, move, link or `touch` that leaves one behind. Until
  * 2026-12-22 only a bare `.env` right after `>` or `tee` was caught, so
@@ -186,7 +197,7 @@ const ENV_WORD = String.raw`(?:"(?:[^"]*[\\/])?${ENV_NAME}"|'(?:[^']*[\\/])?${EN
  */
 function writesEnvFile(cmd) {
   if (new RegExp(`(?:>>?|>\\|)\\s*${ENV_WORD}`, 'i').test(cmd)) return true
-  for (const segment of String(cmd).split(/&&|\|\||[;\n|]/)) {
+  for (const segment of commandsIn(cmd)) {
     if (new RegExp(`\\b(?:tee|touch)\\s(?:.*\\s)?${ENV_WORD}(?=\\s|$|\\))`, 'i').test(segment)) return true
     // The destination is the last word; reading or copying from one is allowed.
     if (new RegExp(`\\b(?:cp|mv|ln|install)\\s.*\\s${ENV_WORD}\\s*\\)?\\s*$`, 'i').test(segment)) return true
@@ -197,7 +208,7 @@ function writesEnvFile(cmd) {
 /** The PowerShell equivalents, by cmdlet and alias. */
 function powerShellWritesEnvFile(cmd) {
   if (writesEnvFile(cmd)) return true
-  for (const segment of String(cmd).split(/&&|\|\||[;\n|]/)) {
+  for (const segment of commandsIn(cmd)) {
     const writer = '(?:Set-Content|Add-Content|Out-File|New-Item|sc|ac|ni|Tee-Object)'
     if (new RegExp(`(?<![\\w-])${writer}\\s(?:.*\\s)?${ENV_WORD}(?=\\s|$|\\))`, 'i').test(segment)) return true
     const copier = '(?:Copy-Item|Move-Item|cpi|copy|mi|move)'
