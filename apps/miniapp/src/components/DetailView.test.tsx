@@ -290,8 +290,8 @@ describe('DetailView — the Overview hero', () => {
     const rock = (over: Partial<HourlyReading>) =>
       visible(hero(overview({ conditions: ok({ ...conditions, readings: { ...conditions.readings!, now: readingHour(58, over) } }) })))
     expect(rock({ held_back_by: ['snow'] })).toContain('Rock Dry, snow on ground')
-    expect(rock({ held_back_by: ['heat'] })).toContain('Rock Dry Air')
-    expect(rock({ held_back_by: ['wet_rock', 'snow'], rock: { level: 'wet', qualified: true } })).toContain('Rock Wet Air')
+    expect(rock({ held_back_by: ['heat'] })).toContain('Rock Dry Wind')
+    expect(rock({ held_back_by: ['wet_rock', 'snow'], rock: { level: 'wet', qualified: true } })).toContain('Rock Wet Wind')
   })
 
   describe('radar rain now (#313)', () => {

@@ -20,7 +20,6 @@ import {
 } from '@weatherteam6/types'
 import { typeV2 } from '../../theme/tokens.css.js'
 import { bareButton, sectionV2 } from '../../theme/styles.js'
-import { formatTempDeg } from '../../lib/format.js'
 import {
   coverageLabel,
   dateLabel,
@@ -36,6 +35,7 @@ import { DayStrip, barPath } from '../charts/DayStrip.js'
 import { StripKey, StripScale } from '../charts/StripKey.js'
 import { Sect } from '../charts/liquid.js'
 import { InlineError } from '../States.js'
+import { HIGH_LOW_COLUMN, HighLow } from '../HighLow.js'
 
 export type TripCrag = {
   locationId: string
@@ -79,11 +79,6 @@ function rockText(tile: TripDayTile): string {
   return tile.kind === 'scored' ? (rockWords(tile.reading, 'short') ?? EM_DASH) : EM_DASH
 }
 
-function hiLo(tile: TripDayTile): string {
-  const w = tile.weather
-  return w === null ? EM_DASH : `${formatTempDeg(w.highC)}/${formatTempDeg(w.lowC)}`
-}
-
 function rainText(tile: TripDayTile): string {
   const w = tile.weather
   if (w === null) return EM_DASH
@@ -110,7 +105,7 @@ const statLine: CSSProperties = { ...typeV2.statLabel, fontSize: '14px', lineHei
 
 const rowGrid: CSSProperties = {
   display: 'grid',
-  gridTemplateColumns: '48px minmax(0, 1fr) 40px',
+  gridTemplateColumns: `48px minmax(0, 1fr) ${HIGH_LOW_COLUMN} 40px`,
   columnGap: '12px',
   rowGap: '4px',
   alignItems: 'end',
@@ -129,6 +124,7 @@ export function TripDays({ crag, span, onOpenDay }: { crag: TripCrag; span: Stri
       <div style={{ ...rowGrid, padding: '0 0 2px', borderBottom: 'none' }}>
         <span />
         <StripScale span={span} />
+        <span style={{ ...typeV2.daySmall, textAlign: 'right' }}>high/low</span>
         <span />
       </div>
       {crag.tiles.map((tile, i) => {
@@ -143,6 +139,7 @@ export function TripDays({ crag, span, onOpenDay }: { crag: TripCrag; span: Stri
             <span style={{ display: 'block', alignSelf: 'end' }}>
               <DayStrip marks={marksFor(crag.series, tile, span)} height={22} precipLane hourTicks={3} />
             </span>
+            <HighLow highC={tile.weather?.highC ?? null} lowC={tile.weather?.lowC ?? null} style={{ lineHeight: '30px' }} />
             <b style={{ ...typeV2.dailyStatScore, textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: scoreColor(score) }}>
               {score ?? EM_DASH}
             </b>
@@ -155,7 +152,6 @@ export function TripDays({ crag, span, onOpenDay }: { crag: TripCrag; span: Stri
               ) : tile.scoredFrom !== null ? (
                 <span>Scored from {dateLabel(tile.scoredFrom)}</span>
               ) : null}
-              <Stat label="Air">{hiLo(tile)}</Stat>
               <Stat label="Rain" color={colorsV2.rain}>{rainText(tile)}</Stat>
             </span>
           </>
@@ -271,7 +267,7 @@ export function TripCrags({
             style={{
               ...bareButton,
               display: 'grid',
-              gridTemplateColumns: 'minmax(0, 1fr) 52px',
+              gridTemplateColumns: 'minmax(0, 1fr) auto 52px',
               columnGap: '12px',
               rowGap: '6px',
               width: '100%',
@@ -281,6 +277,7 @@ export function TripCrags({
             }}
           >
             <span style={{ ...typeV2.listName, fontSize: '18px', lineHeight: '22px', overflowWrap: 'anywhere' }}>{c.name}</span>
+            <HighLow highC={tile?.weather?.highC ?? null} lowC={tile?.weather?.lowC ?? null} label style={{ lineHeight: '28px' }} />
             <b style={{ ...typeV2.dailyStatScore, fontSize: '28px', lineHeight: '28px', textAlign: 'right', color: scoreColor(score) }}>{score ?? EM_DASH}</b>
             <span style={{ gridColumn: '1 / -1' }}>
               {tile === undefined ? null : <DayStrip marks={marksFor(c.series, tile, span)} height={22} precipLane hourTicks={3} />}
@@ -296,7 +293,6 @@ export function TripCrags({
                 ) : tile.scoredFrom !== null ? (
                   <span>Scored from {dateLabel(tile.scoredFrom)}</span>
                 ) : null}
-                <Stat label="Air">{hiLo(tile)}</Stat>
                 <Stat label="Rain" color={colorsV2.rain}>{rainText(tile)}</Stat>
               </span>
             )}

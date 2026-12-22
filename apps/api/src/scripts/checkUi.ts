@@ -56,7 +56,7 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { ApiResponse, ListResponse, Location, RainNow } from '@weatherteam6/types'
+import { cToF, type ApiResponse, type ForecastSnapshot, type ListResponse, type Location, type RainNow } from '@weatherteam6/types'
 import type { BrowserContextOptions, Page, Route } from 'playwright'
 import { BLANK_PNG, browserAnswer, isOutside, RADAR_TILES } from './browserTape.js'
 import { requireCheckDatabase } from './checkDatabase.js'
@@ -587,11 +587,21 @@ async function run(): Promise<void> {
     const listFailedParts = new Set<string>()
     let listAnswered = false
     const listReads: Promise<void>[] = []
+    const listDays = new Map<string, { high: number | null; low: number | null }>()
+    const keepDays = (days: readonly ForecastSnapshot[] | null) => {
+      for (const d of days ?? []) listDays.set(d.forecast_date, { high: d.temp_c_max, low: d.temp_c_min })
+    }
+    // The card's own answer, asked only when the list's forecast part failed.
+    const readForecast = async (res: { json(): Promise<unknown> }) => {
+      const body = (await res.json().catch(() => null)) as ApiResponse<ForecastSnapshot[]> | null
+      keepDays(body?.data ?? null)
+    }
     const readList = async (res: { json(): Promise<unknown> }) => {
       const body = (await res.json().catch(() => null)) as ApiResponse<ListResponse> | null
       if (body?.data == null) return
       listAnswered = true
       for (const place of body.data.places) {
+        if (place.location_id === locationId) keepDays(place.forecast.data)
         if (place.forecast.status !== 200 || place.forecast.data === null) listFailedParts.add(`forecast/${place.location_id}`)
         if (place.alerts.status !== 200 || place.alerts.data === null) listFailedParts.add(`alerts/${place.location_id}`)
         if (place.conditions !== null && place.conditions.status !== 200) listFailedParts.add(`conditions/${place.location_id}`)
@@ -600,6 +610,7 @@ async function run(): Promise<void> {
     }
     const onListResponse = (res: { url(): string; json(): Promise<unknown> }) => {
       if (new URL(res.url()).pathname === '/api/v1/list') listReads.push(readList(res))
+      if (new URL(res.url()).pathname === `/api/v1/forecast/${locationId}`) listReads.push(readForecast(res))
     }
     page.on('request', onFirstOpen)
     page.on('response', onListResponse)
@@ -618,10 +629,20 @@ async function run(): Promise<void> {
     // 2''. The list's week (owner, 2026-12-06, WT6 UI Fix mockup): the card draws
     // today's hour strip, and picking another day moves it to that day's strip
     // with no new request, since /list carried the week.
-    const stripDate = async () =>
-      page.locator(`[data-crag-fly-id="${locationId}"]`).first().locator('xpath=ancestor::div[@role="button"][1]').locator('[data-list-strip]').getAttribute('data-list-strip').catch(() => null)
+    const cragRow = page.locator(`[data-crag-fly-id="${locationId}"]`).first().locator('xpath=ancestor::div[@role="button"][1]')
+    const stripDate = async () => cragRow.locator('[data-list-strip]').getAttribute('data-list-strip').catch(() => null)
+    // The row's high/low against the forecast `/list` carried for that date
+    // (owner, 2026-12-21): the picked day's own figures, never today's on every day.
+    const highLowShown = async () => (await cragRow.locator('[data-high-low]').innerText().catch(() => '')).split('\n')[0]?.trim() ?? ''
+    const highLowFor = (date: string | null) => {
+      const day = date === null ? undefined : listDays.get(date)
+      if (day === undefined || day.high === null || day.low === null) return null
+      return `${Math.round(cToF(day.high))}/${Math.round(cToF(day.low))}°`
+    }
     const todayStrip = await stripDate()
     check('the crag row draws today’s hour strip', todayStrip !== null, `strip: ${todayStrip ?? 'none'}`)
+    const todayHighLow = await highLowShown()
+    check('the crag row prints today’s high and low', todayHighLow === highLowFor(todayStrip), `shown ${todayHighLow || 'nothing'}, forecast ${highLowFor(todayStrip) ?? 'none'}`)
     const dayButtons = page.getByRole('group', { name: 'Day' }).getByRole('button')
     if ((await dayButtons.count()) > 1) {
       const askedBefore = firstOpenAsked.length
@@ -635,6 +656,8 @@ async function run(): Promise<void> {
         nextStrip !== null && todayStrip !== null && nextStrip > todayStrip && firstOpenAsked.length === askedBefore,
         `strip ${todayStrip ?? 'none'} → ${nextStrip ?? 'none'}; asked: ${firstOpenAsked.slice(askedBefore).join(', ') || 'none'}`,
       )
+      const nextHighLow = await highLowShown()
+      check('picking tomorrow prints tomorrow’s high and low', nextHighLow === highLowFor(nextStrip), `shown ${nextHighLow || 'nothing'}, forecast ${highLowFor(nextStrip) ?? 'none'}; today ${todayHighLow || 'nothing'}`)
       await page.screenshot({ path: join(dir, 'list-tomorrow.png'), fullPage: true, timeout: SCREENSHOT_TIMEOUT_MS }).catch(() => undefined)
       await dayButtons.nth(0).click()
     }

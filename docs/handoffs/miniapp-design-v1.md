@@ -147,7 +147,8 @@ does not carry.
 
 - A crag's row: the name, Dryness (`Dry, snow on ground` when snow lies at a crag with dry
   rock, owner 2026-12-22; `Dry, snow` in tiles) and the rock, today's good hours and score, and the hour's
-  score large on the right with "now" under it. A city's row carries today's low and high
+  score large on the right with "now" under it. Left of the score, the picked day's high and
+  low, labelled "high/low" (`HighLow.tsx`, owner 2026-12-21). A city's row carries today's low and high
   and **never asks for conditions** (below, *A city never gets a score*).
 - **The week** (owner 2026-12-06, the WT6 UI Fix mockup's list, `combined.html` `renderList`;
   `lib/listWeek.ts`): a day picker under the header (Today and six days, each with its date
@@ -191,7 +192,7 @@ does not carry.
 
 **Overview** (`OverviewTab.tsx`). **At a crag the tab is named Today** (owner, 2026-12-09,
 WT6 UI Fix version K, "push this live"): the hero (the hour's score beside a verdict from
-the readings, then Rock, Air, Wind and Rain now, and the sun and shade walls line, #445),
+the readings, then Air, first and at 30 px (owner, 2026-12-21: temperature "more visible on the pages its needed"), Rock, Wind and Rain now, and the sun and shade walls line, #445),
 then **Rock right now?** (#766, owner 2026-12-14, `was-it-dry.html` variant D, `RockNowRow.tsx`:
 Dry, Damp, Wet, Icy as link words; one tap saves a quick forecast check with the hour's
 reading, and the row turns into the word, the time and Undo; never Mixed, which is a crag's
@@ -216,12 +217,13 @@ section, Why it is N (2026-12-09); before that, Score breakdown sat in the hero.
 fixed step lighter, the teal glow removed.
 
 **Daily at a crag** (owner 2026-12-06, the WT6 UI Fix mockup's Daily, `combined.html` `dayRow`):
-each day's row is its name and date, an hour strip, and the day's score at the right, with
+each day's row is its name and date, an hour strip, the day's high and low (`HighLow.tsx`; owner,
+2026-12-21, reversing 2026-12-06's "no low/high"), and the day's score at the right, with
 "Good · Rock · Sun" under the strip, and on a day under 60 its cause after them, labelled
 Reason, in a word or two in its cause's colour (rain the strip's rain tick, cold and hot the
 low–high bar's ends, humid the humidity colour; "Reason Cold", "Evening rain", "Wet rock"; owner, 2026-12-15 and -16,
 `lib/dayReason.ts`). The line is one row, always: only the most limiting cause, and Sun drops "forecasts differ"
-on that row. No temperature bar, low/high or chance: those are the
+on that row. No temperature bar or chance: those are the
 Hourly and Precip tabs' (no duplicated data). The strip (`charts/DayStrip.tsx`, rule in
 `packages/types/src/dayStrip.ts`) spans the reader's climbing hours plus one hour each side (`stripHours`; owner, 2026-12-07: "the bars should have data for the climbers preference hours plus 1 hour before and after"; 7 AM to 7 PM by default), one column per hour read as Hourly reads its rows. Each column is a guide-line bar (owner, 2026-12-10, superseding 2026-12-07's meters: Hourly's lane style, picked from ten): a narrow bar with a rounded top to the hour's score on a fixed 0–100 scale in the score ramp, over a baseline and faint dashed guides at a third and two thirds (none on the 16 px week grid), no track, and a dashed empty column for an unread hour, never a fill. The same style draws every other bar chart: Precip's past-week hours and next 48 hours, a city's chance of rain, the trip trends, the soil-moisture rain and How the score works' example day. On Daily a wet hour keeps its bar, and its measurable precipitation is a tick in a 7 px lane above it (owner, 2026-12-09: a rain stub in the score's place read as a near-zero hour): three heights by ensemble mean (under 1 mm, to 4 mm, above), rain-amount cyan, pale at or below 1 °C ("near freezing", may be snow or a mix), muted when the temperature is unknown; About these days prints the scale. The Conditions list still draws a short blue bar in place of a wet hour's score (`dayStrip`'s default `'replace'`, what `/conditions` and `/list` send). A dark hour shows its score like any other (blank stubs after a December sunset read as missing data). Short (owner, 2026-12-07: the strips overpowered Daily and the list), in the full score colours, with the rows tight around them; Daily's is the Conditions card's strip (owner, 2026-12-07) but for its rain lane, 22 px on Daily, with a soft column behind today's current hour. Over the first row, a key (`StripKey`: fill = the hour's score, the three bands by number, rain, no reading; Daily's adds near freezing) and an hour scale on the strip's own columns, every three hours from its first (owner, 2026-12-07: no colour key, nothing saying which hour a bar is), and on Daily a short mark under every row's strip at each labelled hour (owner, 2026-12-09: "some indication of time on the bar"); rows 14 px apart now the page has the room. The Conditions list draws the same key once over its cards, and each card's strip carries its own scale under it, its first, middle and last hour (owner, 2026-12-07). A city keeps the
 layout below.
@@ -249,7 +251,7 @@ dots.
 and List or Chart): any forecast day read like Today, one hour at a time. The days stick
 under the slim header. Then a hero for the hour read (day and hour, its score large in its
 own colour and `hourWord`, the day's good hours or "No good hours" only when the readings
-found none, then Rock, Air, Wind and Rain); "Hour by hour", Today's score bar over the
+found none, then Air, first and at 30 px as on Today, Rock, Wind and Rain); "Hour by hour", Today's score bar over the
 reader's climbing hours plus one each side (`stripHours`) with Air, Rain, Wind and Sun as
 guide-line bar lanes on the same columns (owner, 2026-12-10: narrow rounded bars, faint guides at
 thirds of the scale, a soft column behind the hour read; owner, 2026-12-12: each hour's figure printed over its bar, the hour read in bold; Rain also prints its inches under each wet bar and beside the chance in the hero), each with its scale printed (Sun is strength on 0–500 W/m²,
@@ -598,8 +600,8 @@ crags as a grid. The data rules are `trips.md`; this is the screen.
   the crag, the title the trip, the meta its dates, timing and rock.
   - **Your days** (owner, 2026-12-11, option A of the trips redesign; `TripDays.tsx`): one
     row per trip day as Daily's, the day and date, an hour strip over the trip's climbing
-    hours (guide-line bars, rain lane, hour ticks) and the day's score, then a line of Good
-    hours, Rock, Air high/low and Rain chance and amount. A scored row opens that day on the
+    hours (guide-line bars, rain lane, hour ticks), the day's high and low and its score as on
+    Daily, then a line of Good hours, Rock and Rain chance and amount. A scored row opens that day on the
     crag's Hourly tab. A day past the readings has gaps in its strip, no score, "Scored from
     3 Oct" and its weather. No Agreement chip.
   - **Rain over the trip**: the likely total, its **Range** as text, each day's amount as a
@@ -619,7 +621,7 @@ crags as a grid. The data rules are `trips.md`; this is the screen.
     from the start.
 - **With several crags**, the Conditions list's form (`TripCrags`): a picker of the trip's
   days (a dot on a day some crag scores 60 or more), then a row per crag for the picked day,
-  best first, each with its hour strip and the same line as a one-crag row; a crag whose
+  best first, each with its high and low beside its score, its hour strip and the same line as a one-crag row; a crag whose
   forecast or scores failed is named under them. Then each crag's likely total and range.
   A crag opens `/trips/:tripId/crag/:locationId`.
 - **An ended trip is a look back** (`TripLookBack.tsx`): per day, how it turned out beside
