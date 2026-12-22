@@ -43,8 +43,10 @@ async function run(): Promise<void> {
     const user = (await db.select({ id: users.id }).from(users).limit(1))[0]
     if (user === undefined) throw new Error('No users in the database: run db:seed first')
 
-    // 14:00 UTC three days ago: mid-morning at Red Wing.
-    const noon = new Date(Date.now() - 3 * 24 * HOUR).setUTCHours(14, 0, 0, 0)
+    // Mid-morning at Red Wing. A fixed summer date, never one counted back from today: the
+    // "hour in doubt" row is saved a day later by the clock, and a clock change between the
+    // two would move it an hour and turn CI red for a day.
+    const noon = Date.parse('2026-07-15T14:00:00Z')
     const reading = (score: string | null, atMs = noon): FeedbackAppReadings => ({
       valid_at: new Date(atMs).toISOString(),
       model: 'gfs_seamless',
