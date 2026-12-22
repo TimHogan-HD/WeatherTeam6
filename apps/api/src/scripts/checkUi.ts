@@ -2339,9 +2339,14 @@ async function run(): Promise<void> {
       await comeBack('02:00:00')
       const twoHours = await heldText(/2 h ago/)
       const earlier = await hero.innerText()
+      // From 10 PM at the crag, two hours later is the next day and the score names its weekday.
+      const pageNow = await hp.evaluate(() => Date.now())
+      const cragDay = (ms: number) => new Date(ms).toLocaleDateString('en-US', { timeZone: 'America/Chicago', weekday: 'short' })
+      const scoredOn = cragDay(pageNow - 2 * 3_600_000)
+      const scoreHead = new RegExp(`Score at ${scoredOn === cragDay(pageNow) ? '' : `${scoredOn} `}\\d+[ap]m`)
       check(
         `a failed refresh keeps the score and says how old it is  →  ${await heldShot('held-2h')}`,
-        /^Couldn’t update\. From 2 h ago\. Tap to retry\.$/.test(twoHours) && /Score at \d+[ap]m/.test(earlier) && !/Couldn't load conditions/.test(earlier),
+        /^Couldn’t update\. From 2 h ago\. Tap to retry\.$/.test(twoHours) && scoreHead.test(earlier) && !/Couldn't load conditions/.test(earlier),
         `${twoHours} | ${earlier.replace(/\s+/g, ' ')}`,
       )
       check('a score two hours old is not headlined as now', !/Climbable now/.test(earlier), earlier.replace(/\s+/g, ' '))
