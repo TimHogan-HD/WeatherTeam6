@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { METADATA_BUDGET_MS, fetchAvailability } from './modelMetadata.js'
 import { FETCH_BUDGET_MS, MIN_ATTEMPT_MS, fetchWithRetry } from './openMeteo.js'
 import { OPEN_METEO_SLOTS, limitedHost, takeSlot } from './requestSlots.js'
 
@@ -82,6 +83,28 @@ describe('requests to Open-Meteo at once', () => {
     await all
     expect(upstream.most('api.open-meteo.com')).toBe(4)
     expect(upstream.most('ensemble-api.open-meteo.com')).toBe(4)
+  })
+
+  it('reads every dataset file even while some hang', async () => {
+    // The first four asked for at the forecast host: in the queue they would hold every slot.
+    const hangs = /api\.open-meteo\.com\/data\/(ncep_gfs013|ncep_gfs025|ncep_hrrr_conus|ecmwf_ifs025)\//
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(async (input) =>
+        hangs.test(String(input))
+          ? new Promise<Response>((_, reject) => setTimeout(() => reject(new Error('timed out')), METADATA_BUDGET_MS))
+          : new Response(JSON.stringify({ last_run_availability_time: 1_797_969_600 }), { status: 200 }),
+      ),
+    )
+    const pending = fetchAvailability()
+    await vi.runAllTimersAsync()
+    const { unreadable } = await pending
+    expect(unreadable).toEqual([
+      'forecast:ecmwf_ifs025',
+      'forecast:ncep_gfs013',
+      'forecast:ncep_gfs025',
+      'forecast:ncep_hrrr_conus',
+    ])
   })
 
   it('leaves other upstreams alone', () => {
