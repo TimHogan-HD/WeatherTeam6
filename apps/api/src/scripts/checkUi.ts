@@ -1667,6 +1667,23 @@ async function run(): Promise<void> {
     if (routeOptions > 2) await routeSelect.selectOption({ index: 1 })
     const routeChip = await page.getByRole('button', { name: /^Remove (?!wall)/ }).count()
     check('a picked route shows as a removable chip', routeChip === 1, `${routeChip} chips`)
+    // Moving the check to an earlier day drops the time the form filled in, never one that was typed (WEB-07).
+    const dayField = page.getByLabel('Day', { exact: true })
+    const fromField = page.getByLabel('Wall 1 from')
+    const today = await dayField.inputValue()
+    const filled = await fromField.inputValue()
+    await dayField.fill(isoDayFromNow(-2))
+    const onEarlierDay = await fromField.inputValue()
+    await fromField.fill('09:30')
+    await dayField.fill(isoDayFromNow(-3))
+    const typedKept = await fromField.inputValue()
+    check(
+      'a check moved to an earlier day asks for its start time, and keeps a typed one',
+      filled !== '' && onEarlierDay === '' && typedKept === '09:30',
+      `today ${filled}; earlier ${onEarlierDay || 'blank'}; typed ${typedKept}`,
+    )
+    await dayField.fill(today)
+    await fromField.fill(filled)
     // Each wall has its own rock; what kept the sun off is asked only once the sun was short of full.
     await page.getByRole('group', { name: 'Rock at wall 1' }).getByRole('button', { name: 'Wet', exact: true }).click()
     const shaded = page.getByRole('group', { name: 'What shaded wall 1' })

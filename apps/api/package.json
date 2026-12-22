@@ -55,6 +55,8 @@
     "check:forecast-stored": "tsx src/scripts/checkForecastStored.ts",
     "gauges:pull": "tsx src/scripts/pullAsosStations.ts",
     "volunteer-gauges:pull": "tsx src/scripts/pullCocorahsStations.ts",
+    "check:compare-checks": "tsx src/scripts/checkCompareChecks.ts",
+    "compare:checks": "tsx src/scripts/compareChecks.ts",
     "compare:condensation-margin": "tsx src/scripts/compareCondensationMargin.ts",
     "compare:dryness": "tsx src/scripts/compareDryness.ts",
     "compare:ice-history": "tsx src/scripts/compareIceHistory.ts",

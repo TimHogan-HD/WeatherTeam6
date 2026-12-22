@@ -80,9 +80,14 @@ accountRouter.post('/invites', async (req: Request, res: Response) => {
 accountRouter.post('/device-token', async (req: Request, res: Response) => {
   const secret = process.env['AUTH_TOKEN_SECRET']
   try {
-    const rows = await db.select({ username: users.username }).from(users).where(eq(users.id, req.userId)).limit(1)
-    const username = rows[0]?.username ?? null
-    if (!secret || username === null) {
+    const rows = await db
+      .select({ username: users.username, version: users.token_version })
+      .from(users)
+      .where(eq(users.id, req.userId))
+      .limit(1)
+    const row = rows[0]
+    const username = row?.username ?? null
+    if (!secret || row === undefined || username === null) {
       // requireApiAuth already refused an unset secret, so in practice this is
       // an account with no username (one created before usernames existed).
       const response: ApiResponse<null> = { data: null, error: 'This account has no username to bind a device to', status: 409 }
@@ -90,7 +95,7 @@ accountRouter.post('/device-token', async (req: Request, res: Response) => {
       return
     }
     const response: ApiResponse<DeviceTokenResponse> = {
-      data: { device: mintDeviceToken(username, secret) },
+      data: { device: mintDeviceToken(username, row.version, secret) },
       error: null,
       status: 200,
     }
