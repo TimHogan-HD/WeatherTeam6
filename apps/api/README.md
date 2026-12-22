@@ -87,8 +87,9 @@ as the table and cannot run at the 512 MB cap.
 The API is `https://weather-team6-api.vercel.app`; `/health` is the unauthenticated probe.
 
 **A fresh merge is not a deploy, and not a release.** Once the two channels are set up (§ Vercel;
-until then a merge goes to production), a merge reaches the beta and production changes only when the `release` workflow moves `production`. Check the deployment's state, target
-and commit before probing either. Env vars apply to new deployments only.
+until then a merge goes to production), a merge reaches the beta and production changes only when
+the `release` workflow moves `production`. Check the deployment's state, target and commit before
+probing either. Env vars apply to new deployments only.
 
 **An unauthenticated 401 proves only that the gate is shut.** Every `/api/v1/*` path 401s
 whether or not it exists, so check the deployment's commit SHA. A missing `DEFAULT_USER_ID`
