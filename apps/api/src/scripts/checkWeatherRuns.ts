@@ -249,7 +249,7 @@ async function run(): Promise<void> {
       ],
       unavailable_models: [],
       utc_offset_seconds: -25200,
-      time_zone: null,
+      time_zone: 'America/Los_Angeles',
       model_elevation_m: 1147,
       fetched_at: fetchedAt,
     })
