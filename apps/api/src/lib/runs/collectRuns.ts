@@ -40,6 +40,10 @@ export type CollectResult = {
    * was the ensemble. A collection missing half its models is not a success, and
    * a summary that cannot say so is defect class 2: a failure state that reads
    * as one.
+   *
+   * A global model missing from an answer that did not throw counts too
+   * (`missingModels`): a 200 with an error object or an empty block stored
+   * nothing and read as clean until 2026-12-22.
    */
   deterministicFailed: string[]
   ensembleFailed: string[]
@@ -366,6 +370,9 @@ async function runCollection(
     let runsStored = 0
     let hoursStored = 0
     let deterministicOk = true
+    let ensembleOk = true
+    // One entry per request made: true when it failed and stored nothing.
+    const cameToNothing: boolean[] = []
 
     for (const [label, run] of [
       ['thermal', thermalRun],
@@ -373,6 +380,7 @@ async function runCollection(
     ] as const) {
       if (run.status === 'rejected') {
         deterministicOk = false
+        cameToNothing.push(true)
         logger.warn(
           { pointKey: point_key, request: label, err: describeError(run.reason) },
           '[collectRuns] deterministic fetch failed',
@@ -383,6 +391,15 @@ async function runCollection(
       const storedRuns = await storeDeterministicRun(point_key, run.value.result, run.value.rain)
       runsStored += storedRuns.length
       hoursStored += storedRuns.reduce((acc, s) => acc + s.hours, 0)
+      const { missing } = run.value
+      cameToNothing.push(storedRuns.length === 0 && missing.length > 0)
+      if (missing.length > 0) {
+        deterministicOk = false
+        logger.warn(
+          { pointKey: point_key, request: label, missing: missing.join(',') },
+          '[collectRuns] models missing from a deterministic answer',
+        )
+      }
       if (run.value.result.unavailable_models.length > 0) {
         logger.debug(
           { pointKey: point_key, unavailable: run.value.result.unavailable_models.join(',') },
@@ -394,12 +411,18 @@ async function runCollection(
     if (ensemble.status === 'fulfilled') {
       if (ensemble.value !== null) {
         const storedRun = await storeEnsembleRun(point_key, ensemble.value)
+        cameToNothing.push(storedRun === null)
         if (storedRun) {
           runsStored += 1
           hoursStored += storedRun.hours
+        } else {
+          ensembleOk = false
+          logger.warn({ pointKey: point_key }, '[collectRuns] ensemble run was not stored')
         }
       }
     } else {
+      ensembleOk = false
+      cameToNothing.push(true)
       logger.warn(
         { pointKey: point_key, err: describeError(ensemble.reason) },
         '[collectRuns] ensemble fetch failed',
@@ -409,13 +432,10 @@ async function runCollection(
     // Stamped as of the metadata read: at that moment nothing newer existed.
     const runsConfirmed = await confirmRuns(point_key, plan.confirm, now)
 
-    // Every attempted fetch failing is a failure of the point, not a quiet
+    // Every request coming to nothing is a failure of the point, not a quiet
     // zero. A point with nothing to fetch attempted nothing and is fine.
     // Returned, not thrown, so its fetches and 429s are still counted.
-    const attempted = [thermalRun, otherRuns, ensemble].filter(
-      (r) => r.status === 'rejected' || r.value !== null,
-    )
-    const allFailed = attempted.length > 0 && attempted.every((r) => r.status === 'rejected')
+    const allFailed = cameToNothing.length > 0 && cameToNothing.every(Boolean)
 
     const fetches = noFetches()
     const rateLimited = noFetches()
@@ -434,7 +454,7 @@ async function runCollection(
       hoursStored,
       runsConfirmed,
       deterministicOk,
-      ensembleOk: ensemble.status === 'fulfilled',
+      ensembleOk,
       allFailed,
       fetches,
       rateLimited,

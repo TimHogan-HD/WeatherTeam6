@@ -28,7 +28,7 @@ import { InlineError, Skeleton } from './States.js'
 export function Settings() {
   const prefs = usePreferences()
   if (prefs.isPending) return <Skeleton height={spacing.sectionGap * 16} />
-  if (prefs.isError) {
+  if (prefs.isLoadingError) {
     return <InlineError message="Couldn't load your settings." onRetry={() => void prefs.refetch()} />
   }
   return <SettingsForm saved={prefs.data} />

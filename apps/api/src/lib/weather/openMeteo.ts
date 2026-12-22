@@ -1292,10 +1292,12 @@ async function requestDeterministic(
   models: readonly string[],
   forecastDays: number,
   pastDays: number,
-  range?: DateRange,
+  range: DateRange | undefined,
+  /** `fetchWithRetry`'s, shared by the re-asks so they and the first request fit one budget. */
+  deadline: number,
 ): Promise<DeterministicFetch> {
   const url = buildDeterministicUrl(location, models, forecastDays, pastDays, range)
-  const res = await fetchWithRetry(url.toString())
+  const res = await fetchWithRetry(url.toString(), undefined, undefined, deadline)
 
   if (!res.ok) {
     const body = await res.text().catch(() => '')
@@ -1387,7 +1389,8 @@ export async function fetchDeterministicHourly(
   }
   if (models.length === 0) return { ...empty, unavailable_models: [] }
 
-  const first = await requestDeterministic(location, models, forecastDays, pastDays, range)
+  const deadline = Date.now() + FETCH_BUDGET_MS
+  const first = await requestDeterministic(location, models, forecastDays, pastDays, range, deadline)
   if (first.kind === 'no-coverage') return { ...empty, unavailable_models: [...models] }
 
   const parsed = parseDeterministicHourly(first.body.hourly ?? {}, models)
@@ -1418,7 +1421,7 @@ export async function fetchDeterministicHourly(
   const settled = await Promise.allSettled(
     models.map(async (model) => ({
       model,
-      result: await requestDeterministic(location, [model], forecastDays, pastDays, range),
+      result: await requestDeterministic(location, [model], forecastDays, pastDays, range, deadline),
     })),
   )
 

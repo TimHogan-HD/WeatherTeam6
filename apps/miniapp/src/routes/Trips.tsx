@@ -27,6 +27,7 @@ import {
 import { FeedbackButton } from '../components/FeedbackButton.js'
 import { ClimbHoursSteppers } from '../components/Stepper.js'
 import { usePreferences } from '../hooks/usePreferences.js'
+import { DataAge, OfflineLine } from '../components/DataAge.js'
 import { Crumb } from '../components/guidebook/parts.js'
 import { EmptyState, InlineError, SkeletonCards } from '../components/States.js'
 import { useCreateTrip, useTrip, useTrips, useUpdateTrip } from '../hooks/useTrips.js'
@@ -57,9 +58,10 @@ export function TripList() {
         </button>
       </header>
       <div style={{ ...stack(spacing.listGapLg), padding: `0 ${spacing.sectionGap}px`, paddingBottom: navClearance }}>
+        <DataAge />
         {trips.isPending ? (
           <SkeletonCards count={2} height={80} />
-        ) : trips.isError ? (
+        ) : trips.isLoadingError ? (
           <InlineError message="Couldn't load your trips." onRetry={() => void trips.refetch()} />
         ) : trips.data.length === 0 ? (
           <EmptyState
@@ -284,7 +286,7 @@ export function TripEdit() {
       </FormScreen>
     )
   }
-  if (trip.isError) {
+  if (trip.isLoadingError) {
     return (
       <FormScreen title="Edit trip" backLabel="Trip" onBack={onBack}>
         <InlineError message="Couldn't load the trip." onRetry={() => void trip.refetch()} />
@@ -429,7 +431,7 @@ function TripForm({ title, backLabel, path, saved, initial, onBack, pending, fai
           <legend style={{ ...typeV2.statLabel, padding: 0, marginBottom: `${spacing.tight}px` }}>Crags</legend>
           {locations.isPending ? (
             <SkeletonCards count={2} height={44} />
-          ) : locations.isError ? (
+          ) : locations.isLoadingError ? (
             <InlineError message="Couldn't load your crags." onRetry={() => void locations.refetch()} />
           ) : (
             crags.map((crag) => (
@@ -511,6 +513,7 @@ function FormScreen({ title, backLabel, onBack, children }: { title: string; bac
     <main style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
       <TripHead back={{ label: backLabel, onBack }} title={title} meta={null} feedback={false} />
       <div style={{ ...stack(spacing.listGapLg), padding: `0 ${spacing.sectionGap}px`, paddingBottom: bottomClearance }}>
+        <OfflineLine />
         {children}
       </div>
     </main>
