@@ -19,7 +19,7 @@ import { isFreshAt } from './queryClient.js'
  * `seedFreshCards` puts it in the cache stamped with its real fetch time and
  * the reopen sends no weather requests. Anything older stays a placeholder,
  * drawn with "· refreshing" while the live copies load. Stored on the phone,
- * not in the database. Forgotten whenever the token goes (`App.tsx`).
+ * not in the database. Forgotten whenever the token changes (`sessionCache.ts`).
  */
 export type RememberedCard = {
   forecast: ForecastSnapshot[]

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useCallback, type CSSProperties } from 'react'
 import { useParams } from 'react-router-dom'
 import { useNavigate } from '../hooks/useNavigate.js'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
@@ -28,9 +28,11 @@ import { alertsQuery } from '../hooks/useWeather.js'
 import { DataAge } from '../components/DataAge.js'
 import { alertsFailed, alertsUnchecked } from '../lib/forecast.js'
 import { AlertBanner } from '../components/Alerts.js'
+import { Steady } from '../components/Steady.js'
 import { useLocations } from '../hooks/useLocations.js'
 import { forgetTrip, useDeleteTrip, useTrip, useTripForecast, useTripSummary, useTripTrend } from '../hooks/useTrips.js'
 import { useNow } from '../hooks/useNow.js'
+import { useSecondTap } from '../hooks/useSecondTap.js'
 import { NEW_TRIP_PATH, backTarget, checkInPath, editTripPath, hourlyDayPath, tripCragPath } from '../lib/backTarget.js'
 import type { DayReadings } from '../lib/overview.js'
 import {
@@ -77,7 +79,16 @@ export function TripScreen() {
   const locations = useLocations()
   const remove = useDeleteTrip()
   const prefs = usePreferences()
-  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const onDelete = useCallback(() => {
+    if (tripId === undefined) return
+    remove.mutate(tripId, {
+      onSuccess: () => {
+        void navigate('/trips', { replace: true })
+        setTimeout(() => forgetTrip(queryClient, tripId), 0)
+      },
+    })
+  }, [tripId, remove, navigate, queryClient])
+  const deleteTap = useSecondTap(`${tripId ?? ''}/${cragParam ?? ''}`, onDelete)
 
   const ids = (trip.data?.locations ?? []).map((l) => l.locationId)
   const byId = new Map<string, Location>((locations.data ?? []).map((l) => [l.id, l]))
@@ -282,20 +293,12 @@ export function TripScreen() {
               <button
                 type="button"
                 style={{ ...tripAction, color: colorsV2.poorInk }}
-                onClick={
-                  confirmingDelete
-                    ? () =>
-                        remove.mutate(t.id, {
-                          onSuccess: () => {
-                            void navigate('/trips', { replace: true })
-                            setTimeout(() => forgetTrip(queryClient, t.id), 0)
-                          },
-                        })
-                    : () => setConfirmingDelete(true)
-                }
+                onClick={deleteTap.tap}
                 disabled={remove.isPending}
               >
-                {remove.isPending ? 'Deleting…' : confirmingDelete ? 'Tap again to delete' : 'Delete trip'}
+                <Steady widest="Tap again to delete">
+                  {remove.isPending ? 'Deleting…' : deleteTap.armed ? 'Tap again to delete' : 'Delete trip'}
+                </Steady>
               </button>
             </div>
             {remove.isError ? <p style={{ ...typeV2.note, color: colorsV2.poorInk }}>Couldn’t delete the trip.</p> : null}

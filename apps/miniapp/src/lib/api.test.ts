@@ -97,6 +97,20 @@ describe('authenticated requests', () => {
     expect(authToken.getToken()).toBeNull()
   })
 
+  it('keeps a token signed in after the request was sent, when the old one is refused late', async () => {
+    const { api, authToken, fetchMock } = await load()
+    authToken.setToken('old')
+    let answer: (r: Response) => void = () => {}
+    fetchMock.mockReturnValue(new Promise<Response>((resolve) => (answer = resolve)))
+
+    const call = api.apiGet('/locations')
+    authToken.setToken('new')
+    answer(jsonResponse(401, { data: null, error: 'nope', status: 401 }))
+
+    await expect(call).rejects.toBeInstanceOf(api.ApiError)
+    expect(authToken.getToken()).toBe('new')
+  })
+
   /**
    * A 503 means the server has no `AUTH_TOKEN_SECRET` or `API_SHARED_SECRET`.
    * The token is fine; signing the user out would send them to a login screen
