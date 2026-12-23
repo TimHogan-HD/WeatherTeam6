@@ -1482,6 +1482,13 @@ Given §8 of the rock research — that no measured drying-rate data exists for 
 and it is what a competitor chose. Ours is more automatic and less defensible. Recorded as a
 trade-off, not a recommendation.
 
+**Superseded 2026-12-14** ([climbitscore.com/updates](https://climbitscore.com/updates), read
+2026-12-23): Climbit now encodes rock type, takes up to seven days of precipitation and drying
+weather automatically, includes terrain and tree shade in the forecast whatever the map layer
+shows, and treats a published local wait (Red Rock, Zion, Stoney Point, Hueco Tanks) as a floor.
+The quotes above, and the 12-hour default in §21.7, describe the earlier product.
+`scoring-findings.md` §4 has the current comparison.
+
 ---
 
 ### 21.8 A climber's own schema, twice, and what it says we are missing

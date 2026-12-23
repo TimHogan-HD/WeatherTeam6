@@ -271,11 +271,18 @@ checking.** Anyone reaching for one should read the linked section first.
 measurement. That is not a reason to remove them — a convention that matches climber expectation
 is worth something. It is a reason not to build precision on top of them.
 
-**A competitor's alternative is worth knowing:** Climbit does not encode rock type at all. It
-lets the user set the past-precipitation window, with the sandstone rule in a parenthetical —
-*"remember to wait up to 48+ hours before climbing on sandstone!"*. Given §8, **a user-set
-window is arguably more honest than our per-type constants.** Ours is more automatic and less
-defensible.
+**A competitor's alternative is worth knowing:** Climbit encodes rock type since its
+2026-12-14 drying model ([updates](https://climbitscore.com/updates), FAQ on
+[climbitscore.com/home](https://climbitscore.com/home#faq), read 2026-12-23). Granite recovers
+fastest; soft sandstone is capped at 1 star for about 2 days after substantial rain, longer
+after heavy rain, snow or cold drying; harder sandstone (Red River and New River Gorges) is
+treated separately. Drying uses temperature, humidity, wind, daylight, direct sun and terrain
+and tree shade. **Where land managers or local climbers publish a wait (Red Rock, Zion, Stoney
+Point, Hueco Tanks), it is a floor**, extended to sub-areas and nearby crags on the same rock:
+the rock is never shown ready sooner. Before that model, Climbit encoded no rock type and let
+the user set the past-precipitation window. Given §8, **the published-wait floor is the
+defensible part**: it rests on a local authority's figure, while our per-type constants, like
+the rest of their model, rest on convention.
 
 ---
 
