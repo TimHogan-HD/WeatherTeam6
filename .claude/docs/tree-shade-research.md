@@ -89,5 +89,7 @@ Each cell is bare earth / lidar with trees / Meta canopy on bare earth. "Trees" 
 - **Computed shade adds to or checks `tree_shaded`, never replaces it**, and only after testing and
   observation on the ground.
 - **Shade could feed the score later**, once there is more data and confirmation. Nothing does now.
+- **No observations are coming soon**: it is winter and the owner is not at the walls. Until some
+  exist, nothing here is tested and none of it goes into the app.
 
 Still open: the leaf-on and leaf-off dates, and the choice between adding to the list and checking it.
