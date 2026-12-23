@@ -1428,6 +1428,13 @@ this app uses**, plus **OpenBeta** for route data. Its own FAQ, read at source *
 > *"When the toggle is ON, the terrain-based shade is included **alongside cloud cover, solar
 > radiation, and UV index** […] by incorporating a **more precise 'feels like' temperature**."*
 
+**Superseded since** (read 2026-12-23): the toggle is gone. The FAQ now says shade from
+terrain and trees is included "automatically wherever we have it" and that "map layer controls
+only change what is displayed; they do not remove shade from the forecast". Tree shade came on
+2026-11-24 ([updates](https://climbitscore.com/updates): *"Added tree-canopy shade where
+high-resolution canopy data is available"*), feeding feels-like, the hourly score and drying.
+The source of the canopy data is not named.
+
 **The design answer is that sun is not a component — it is an input to temperature.** Their
 "feels like" *"takes into account temperature, humidity, wind speed, **solar radiation**, and UV
 index"*, and the score is then computed from *"temperature, current and past precipitation,
@@ -1486,7 +1493,8 @@ trade-off, not a recommendation.
 2026-12-23): Climbit now encodes rock type, takes up to seven days of precipitation and drying
 weather automatically, includes terrain and tree shade in the forecast whatever the map layer
 shows, and treats a published local wait (Red Rock, Zion, Stoney Point, Hueco Tanks) as a floor.
-The quotes above, and the 12-hour default in §21.7, describe the earlier product.
+The rock-type quotes above and this section's 12-hour default describe the earlier product;
+§21.6 carries the shade update.
 `scoring-findings.md` §4 has the current comparison.
 
 ---
