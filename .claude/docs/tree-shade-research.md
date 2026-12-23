@@ -49,11 +49,12 @@ Each cell is bare earth / lidar with trees / Meta canopy on bare earth. "Trees" 
 
 ## Verdict
 
-- **At the foot, neither source tells the owner's four walls from the other two.** Both mark the four
-  as shaded (0.7 h or less left in June, from 4.2 to 6.3 h), and both also shade the two south walls:
-  Cyclops keeps 0 h (lidar) or 2.3 h (Meta) of 8.1 h in June, Winter Wall 2.9 h or 5.4 h of 8.8 h, and
-  both walls read 0 h in December. Computed foot shade cannot replace the list. [High that this is
-  what the method gives; the owner's list is the reference]
+- **At the foot, only Meta's canopy in June tells the owner's four walls from the other two.** The four
+  keep 0.6 h or less; Cyclops keeps 2.3 h (28% of its bare-earth sun) and Winter Wall 5.4 h (61%). [High
+  that this is what the method gives; one day, one source, six walls]
+- **Every other foot reading shades the south walls too.** The lidar leaves Cyclops 0 h and Winter Wall
+  2.9 h in June, and Meta leaves both 0 h in March. By either source both read 0 h in December, from
+  over 8 h on bare earth. So computed foot shade cannot replace the list as it stands. [High]
 - **Half way up, the lidar separates them, but not cleanly.** The south walls keep 93% or more of
   their sun on all three days. In June, New Vice and Perfect Crimb lose 87% and 99% of theirs, Large
   Roof 32% and Annadonia 22%. Meta's canopy shades almost nothing there in June.
@@ -70,6 +71,7 @@ Each cell is bare earth / lidar with trees / Meta canopy on bare earth. "Trees" 
   rounded to about a metre, which is the difference.
 - Reading the point cloud one level denser (`-- --depth 11`) moved no figure at the foot by more than
   0.2 h, and half way up only Large Roof (4.0 to 3.4 h) and Winter Wall (8.4 to 8.1 h) in June.
+- The bare earth has no hole in the window; one would stop the script.
 - 30 cells of the window had no return. None could change a wall's sun, so no wall was withheld.
 - **Not verified:** anything on the ground, the leaf state from a record, the accuracy of Meta's
   heights on this bluff, trees growing or falling since 2018 and 2020, and trees more than 300 m from

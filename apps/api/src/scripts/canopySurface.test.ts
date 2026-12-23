@@ -54,6 +54,12 @@ describe('treeSurface', () => {
     expect(shut.z[at(4, 4)]).toBe(200 + MAX_TREE_M)
   })
 
+  it('refuses a hole in the bare earth, even with a canopy over it', () => {
+    const g = flat(200)
+    g.z[at(4, 4)] = Number.NaN
+    expect(() => treeSurface(g, WHOLE, canopy(215))).toThrow('hole')
+  })
+
   it('leaves the ground alone outside the window', () => {
     const { open } = treeSurface(flat(200), { c0: 0, r0: 0, c1: 4, r1: SIZE }, canopy(230))
     expect(open.z[at(3, 4)]).toBe(230)

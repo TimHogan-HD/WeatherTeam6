@@ -287,6 +287,8 @@ export function treeSurface(g: Grid, w: Window, canopy: Canopy): { open: Grid; s
     for (let c = w.c0; c < w.c1; c++) {
       const k = r * g.size + c
       const bare = g.z[k] ?? Number.NaN
+      // The two surfaces would agree on Terrarium's bare ground here, and pass as measured.
+      if (Number.isNaN(bare)) throw new Error(`the bare earth has a hole at column ${c}, row ${r}: no tree shade from it`)
       let t = canopy.top[k] ?? Number.NaN
       if (Number.isNaN(t)) {
         let best = -Infinity
