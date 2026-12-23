@@ -3637,7 +3637,10 @@ Southern Sandstone ethic recorded in §4:
 
 Climbit does the same thing in a parenthetical — *"remember to wait up to **48+ hours** before
 climbing on sandstone!"* **[C]**. Two independent sources treat wet sandstone as a hard rule
-rather than a contribution to a number. **Our `MAX_HOURS['sandstone']` puts it on the same
+rather than a contribution to a number. (That quote is Climbit's earlier product. Since
+2026-12-14 the rule is in its score instead: soft sandstone is capped at 1 star for about 2
+days after substantial rain, and a published local wait is a floor; `scoring-findings.md` §4,
+noted 2026-12-23.) **Our `MAX_HOURS['sandstone']` puts it on the same
 continuous scale as everything else**, where four favourable components can outvote it.
 
 **A rock-temperature model would need more than we could ever supply:**

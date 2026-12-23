@@ -114,13 +114,16 @@ scored and is filled with forecast rain wherever that day is in the future
 stays the rock type’s `MAX_HOURS` rather than becoming a user preference — the two details
 in the last paragraph below are still unbuilt, and still worth having.
 
-Already an open issue. What is new is that **a competitor has shipped the fix and described it**:
+**The design below is Climbit's earlier product** (noted 2026-12-23): since 2026-12-14 it
+evaluates up to seven days of precipitation and drying weather automatically, so the
+competitor precedent for a user-set window length is gone. The anchoring to the hour scored
+stands. Current comparison in §4.
 
-> *"By default, we include **12 hours of past precipitation data from the forecasted time
-> point**. For instance, if you're viewing the Climbit Score for 11 am on Saturday, it will
-> account for rain starting from 11 pm on Friday. **This principle applies to both past
-> precipitation and projected precipitation leading up to a forecast in the future.**"*
-> — Climbit FAQ, terminology research §21.7
+Already an open issue. What is new is that **a competitor has shipped the fix and described it**.
+
+Climbit's FAQ said it counted 12 hours of precipitation before the hour being scored, observed
+or forecast alike, so a Saturday 11 am score read rain from 11 pm Friday (terminology research
+§21.7).
 
 **The window anchors to the hour being scored, not to now, and it is filled with forecast rain
 wherever that hour lies in the future.** That is the whole design. Read §21.7 before building
@@ -271,11 +274,18 @@ checking.** Anyone reaching for one should read the linked section first.
 measurement. That is not a reason to remove them — a convention that matches climber expectation
 is worth something. It is a reason not to build precision on top of them.
 
-**A competitor's alternative is worth knowing:** Climbit does not encode rock type at all. It
-lets the user set the past-precipitation window, with the sandstone rule in a parenthetical —
-*"remember to wait up to 48+ hours before climbing on sandstone!"*. Given §8, **a user-set
-window is arguably more honest than our per-type constants.** Ours is more automatic and less
-defensible.
+**A competitor's alternative is worth knowing:** Climbit encodes rock type since its
+2026-12-14 drying model ([updates](https://climbitscore.com/updates), FAQ on
+[climbitscore.com/home](https://climbitscore.com/home#faq), read 2026-12-23). Granite recovers
+fastest; soft sandstone is capped at 1 star for about 2 days after substantial rain, longer
+after heavy rain, snow or cold drying; harder sandstone (Red River and New River Gorges) is
+treated separately. Drying uses temperature, humidity, wind, daylight, direct sun and terrain
+and tree shade. **Where land managers or local climbers publish a wait (Red Rock, Zion, Stoney
+Point, Hueco Tanks), it is a floor**, extended to sub-areas and nearby crags on the same rock:
+the rock is never shown ready sooner. Before that model, Climbit encoded no rock type and let
+the user set the past-precipitation window. Given §8, **the published-wait floor is the
+defensible part**: it rests on a local authority's figure, while our per-type constants, like
+the rest of their model, rest on convention.
 
 ---
 

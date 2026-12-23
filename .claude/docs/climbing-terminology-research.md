@@ -1242,9 +1242,8 @@ draws — and it suggests the suppression list (Severe+ warnings) is the *whole*
 with the 0–100 number being entirely about performance.
 
 **Confirmed independently by the competitor copy.** Climbit's five star levels are described
-purely in performance terms — *"Don't expect any first ascents today"*, *"you're making
-progress on your project"*, *"The friction is starting to make you wonder if you could fall off
-even if you tried"* — with no reference to danger at any level, including zero **[C]**.
+purely in performance terms (no first ascents today, progress on your project, friction so
+good you could not fall off) with no reference to danger at any level, including zero **[C]**.
 
 ---
 
@@ -1418,31 +1417,32 @@ season**, conceding §21.2's seasonal flip rather than modelling it.
 
 **Climbit** ([climbitscore.com](https://climbitscore.com/home)) goes further, and it is the
 closest thing to a direct competitor found so far — **it runs on Open-Meteo, the same upstream
-this app uses**, plus **OpenBeta** for route data. Its own FAQ, read at source **[C]**:
+this app uses**, plus **OpenBeta** for route data. Its FAQ
+([climbitscore.com/home](https://climbitscore.com/home#faq)), read at source **[C]**, says it
+computes terrain shade from each location's coordinates, elevation data and the sun's position,
+and uses that shade, with cloud cover and solar radiation, in a "feels like" temperature that
+the score reads. At first a user toggle kept shade out of the score.
 
-> *"Climbit **automatically calculates terrain-based shade** using a location's **GPS
-> coordinates, elevation data, and the sun's position** throughout the day. This determines when
-> **surrounding terrain blocks the sun**. You can control if this shade information is included
-> into the Climbit Score calculation […] using the 'Include shade data in forecast' toggle."*
->
-> *"When the toggle is ON, the terrain-based shade is included **alongside cloud cover, solar
-> radiation, and UV index** […] by incorporating a **more precise 'feels like' temperature**."*
+**Since then** (read 2026-12-23): the toggle is gone. Shade from terrain and, from 2026-11-24,
+mapped tree canopy ([updates](https://climbitscore.com/updates)) is always in the forecast
+where they have it, and feeds feels-like, the hourly score and the drying estimate; map layers
+only change the display. The source of the canopy data is not named.
 
 **The design answer is that sun is not a component — it is an input to temperature.** Their
-"feels like" *"takes into account temperature, humidity, wind speed, **solar radiation**, and UV
-index"*, and the score is then computed from *"temperature, current and past precipitation,
-humidity, wind speed, and cloud cover"*. That resolves §21.2's sign problem without a seasonal
-rule: sun raises the felt temperature, and whether that helps or hurts falls out of the
-temperature curve automatically.
+feels-like read temperature, humidity, wind, solar radiation and UV index (today's FAQ names
+temperature, humidity, wind and direct and scattered sunlight, no UV), and the score reads that
+temperature with precipitation, humidity, wind and cloud. That resolves §21.2's sign problem
+without a seasonal rule: sun raises the felt temperature, and whether that helps or hurts falls
+out of the temperature curve automatically.
 
-**We already fetch the input this needs and throw it away** (§21.3). Terrain occlusion needs a
-DEM we do not have; the radiation term does not.
+**We already fetch the input this needs** (§21.3). Terrain occlusion needs a DEM, which
+`sun:walls` now reads from USGS 3DEP lidar for `sun_confirmed` crags (`api-sources.md`, #415).
 
 **Two smaller details worth copying:**
 
-- *"The algorithm automatically **adjusts cloud cover calculations before sunrise and after
-  sunset**."* Cloud cover only matters while the sun is up — and at night it inverts, since
-  cloud suppresses radiative cooling.
+- Their FAQ said cloud cover is handled differently before sunrise and after sunset. Cloud
+  cover only matters while the sun is up — and at night it inverts, since cloud suppresses
+  radiative cooling.
 - The day summary names the **driver**, not just the score: *"Clouds help"*, *"Wet and humid"*,
   *"Solid conditions"*, *"Rainy and humid"*. `limitingComponent` names only what is worst;
   *"Clouds help"* is a **favourable** driver being named.
@@ -1461,26 +1461,29 @@ changing it is a product decision, not a research finding.
 ### 21.7 Climbit has shipped the fix for issue #108
 
 Issue #108 is *"hours_since_rain never advances, so every future day is scored as if the rock is
-as wet as it is today."* Climbit's FAQ describes the resolved version **[C]**:
-
-> *"By default, we include **12 hours of past precipitation data from the forecasted time
-> point**. For instance, if you're viewing the Climbit Score for **11 am on Saturday**, it will
-> account for rain starting from **11 pm on Friday**. **This principle applies to both past
-> precipitation and projected precipitation leading up to a forecast in the future.**"*
+as wet as it is today."* Climbit's FAQ described the resolved version **[C]**: by default it
+counted 12 hours of precipitation before the hour being scored, so a Saturday 11 am score read
+rain from 11 pm Friday, observed or forecast alike.
 
 **The window is anchored to the hour being scored, not to now, and it is filled with forecast
-rain wherever that hour is in the future.** That is the whole fix, stated in two sentences by a
-product that ships it. Worth reading before #108 is designed.
+rain wherever that hour is in the future.** That is the whole fix, as a shipping product
+described it. Worth reading before #108 is designed.
 
-**They also push the rock-type constant to the user rather than encoding it:**
-
-> *"The user preferences menu allows you to set the **hours of past precipitation** that should
-> be considered […] (remember to wait up to **48+ hours before climbing on sandstone!**)"*
+**They also pushed the rock-type constant to the user rather than encoding it:** the window
+length was a user preference, with a reminder to wait *"up to 48+ hours"* on sandstone.
 
 Given §8 of the rock research — that no measured drying-rate data exists for any real crag and
 `MIN_HOURS`/`MAX_HOURS` are folklore — **a user-set window is arguably the more honest design**,
 and it is what a competitor chose. Ours is more automatic and less defensible. Recorded as a
 trade-off, not a recommendation.
+
+**Superseded 2026-12-14** ([climbitscore.com/updates](https://climbitscore.com/updates), read
+2026-12-23): Climbit now encodes rock type, takes up to seven days of precipitation and drying
+weather automatically, includes terrain and tree shade in the forecast whatever the map layer
+shows, and treats a published local wait (Red Rock, Zion, Stoney Point, Hueco Tanks) as a floor.
+This section's 12-hour default and user-set window describe the earlier product; §21.6
+carries the shade update.
+`scoring-findings.md` §4 has the current comparison.
 
 ---
 

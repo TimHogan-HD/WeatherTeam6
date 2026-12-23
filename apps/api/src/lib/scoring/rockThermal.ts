@@ -430,8 +430,9 @@ export function erbsDiffuseFraction(kt: number): number {
  *
  * **What it does not know: terrain.** A canyon wall, a ridge to the east or a
  * forest in front of the crag all shade it, and none of that is in a weather
- * model. Mountain Project and Climbit both concede the same gap
- * (`climbing-terminology-research.md` §21.6). Ignoring it reads a shaded wall as
+ * model. Mountain Project asks humans for shade; Climbit computes terrain and
+ * tree shade from elevation and canopy data (`climbing-terminology-research.md`
+ * §21.6). Ignoring it reads a shaded wall as
  * sunlit — hotter, worse friction — which is the direction to be wrong in
  * (issue #34), and the copy's "modelled" caveat is what covers it.
  *
