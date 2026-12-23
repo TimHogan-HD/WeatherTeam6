@@ -140,6 +140,29 @@ describe('common sense (owner, 2026-12-16)', () => {
     expect(r.score!).toBeGreaterThanOrEqual(GOOD)
   })
 
+  it('an hour the app calls raining or snowing never scores Good', () => {
+    // 2026-12-23, Taylors Falls: 81 under "Raining now" at storm onset. The hero now says
+    // Raining only from `falling`, so `falling` must be the cap's own hour.
+    const stories = [
+      falling(0, 3, { tempC: -2, snowMm: 0.5 }),
+      falling(0, 0, { tempC: -2, snowMm: 0.12 }),
+      falling(0, 2, { tempC: 8, rainMm: 0.2 }),
+      falling(0, 3, { tempC: 8, rainMm: 3 }),
+      falling(1, 6, { tempC: -1, snowMm: 0.3 }),
+    ]
+    let seen = 0
+    for (const at of stories) {
+      for (let h = -2; h <= 8; h++) {
+        const r = readAt(story(at), h)
+        if (r.falling == null) continue
+        seen++
+        expect(r.score!, `${h}h`).toBeLessThan(GOOD)
+      }
+    }
+    expect(seen).toBeGreaterThan(10)
+    expect(readAt(story(), 3).falling).toBeNull()
+  })
+
   it('a trace of snow on dry sandstone in a freezing week: not Wet days later', () => {
     // #787: one 0.06 mm hour made the walk's assumed soak real, and it froze for a week.
     const cold = (h: number): Weather => ({ tempC: -8, rhPct: 92, sun: false, ...(h === -110 ? { snowMm: 0.06 } : {}) })

@@ -253,6 +253,14 @@ export type HourlyReading = {
    * unknown; absent is an older API. Neither is rain.
    */
   precip_kind?: PrecipKind | null;
+  /**
+   * Rain or snow falling in the hour by the score's own rule (`WeatherHour.falling`:
+   * the models' rain median after radar's check and the live radar rate), so a
+   * surface that says "Raining now" names the hour the score capped at
+   * `fallingMaxScore`. A mix is `snow`. Null is nothing measurable falling, or no
+   * reading; absent is an older API. On `HourlyReadings.hours` only.
+   */
+  falling?: 'rain' | 'snow' | null;
   /** Null when the rock's state could not be read. There is no "unknown" level. */
   rock: RockReading | null;
   /** Null when a mechanism could not be measured. */

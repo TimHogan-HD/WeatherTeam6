@@ -600,13 +600,19 @@ export function buildHourlyReadings(input: BuildReadingsInput): HourlyReadings {
   const rock_history = historyRock(past)
   // What falls in each hour, by the same medians the clock read (owner, 2026-12-12: snow is not rain).
   const kindByStamp = new Map(model.hours.map((h) => [h.valid_at.toISOString(), precipKindOf(h.rain_median_mm, h.snow_median_mm)]))
+  // Whether the score's own cap saw rain or snow falling, so the hero's "Raining now" is the hour the score capped.
+  const fallingByStamp = new Map(weather.map((h) => [h.valid_at, h.falling ?? null]))
 
   return {
     model: THERMAL_MODEL,
     rain_models: model.rain_models === null ? [THERMAL_MODEL] : [...model.rain_models],
     rain_radar: byRadar,
     unavailable_reason: null,
-    hours: windowed.map((h) => ({ ...toReading(h), precip_kind: kindByStamp.get(h.valid_at) ?? null })),
+    hours: windowed.map((h) => ({
+      ...toReading(h),
+      precip_kind: kindByStamp.get(h.valid_at) ?? null,
+      falling: fallingByStamp.get(h.valid_at) ?? null,
+    })),
     days,
     rock_history,
     yesterday_hours: yesterdayHours(past, input.dates[0]),

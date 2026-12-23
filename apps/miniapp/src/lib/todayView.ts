@@ -260,6 +260,28 @@ export function dayParts(hours: readonly TodayHour[]): DayPart[] {
   return out
 }
 
+/**
+ * Whether rain or snow is falling in the hour now, for the hero's head, and what.
+ * The score's own word (`HourlyReading.falling`, 2026-12-23): the forecast's hourly
+ * mean once said Raining over an 81 the cap never held, since the score reads the
+ * models' six-hour median, radar's live rate already in it. An older API without
+ * the field, or a reading held past its hour (its `falling` is another hour's),
+ * keeps the earlier rule: the hour's column, or radar's pill.
+ */
+export function fallingNow(input: {
+  reading: HourlyReading | null
+  nowMs: number
+  column: { rain: boolean | null; kind: PrecipKind | null } | null
+  radarRaining: boolean
+}): { raining: boolean; kind: PrecipKind | null } {
+  const falling = input.reading?.falling
+  const kind = input.reading?.precip_kind ?? null
+  if (falling === undefined || input.reading === null || !isCurrentHour(input.reading.valid_at, input.nowMs)) {
+    return { raining: input.column?.rain === true || input.radarRaining, kind: kind ?? input.column?.kind ?? null }
+  }
+  return { raining: falling !== null, kind: kind ?? falling }
+}
+
 /** The headline beside the score: a few words and one sentence, both from the readings. */
 export type Verdict = { head: string; line: string | null }
 
@@ -283,7 +305,10 @@ export function todayVerdict(input: {
   score: number | null
   reading: HourlyReading | null
   window: ConditionsWindow | null
+  /** Rain or snow falling in the hour now by the score's own rule (`HourlyReading.falling`). */
   rainingNow: boolean
+  /** Radar's pill says Raining. Its word heads, even where the score's hour missed that frame. */
+  radarRaining?: boolean
   /** What is falling now by the models, for the head's word: snow is not rain (owner, 2026-12-12). Unknown says Raining. */
   fallingKind?: PrecipKind | null
   /** Every hour left today has a score (`restRead`). False: a missing window may be a missing hour, so "none left" is not said. */
@@ -322,7 +347,7 @@ export function todayVerdict(input: {
   // Rain is checked before the window (2026-12-12): radar's rain is live and the
   // window is the server's last answer, so "Climbable now" under a Raining pill
   // was the one screen saying both at once.
-  if (inside && !input.rainingNow && current) return { head: 'Climbable now', line: span === null ? null : `Good ${span}, ${hours}.` }
+  if (inside && !input.rainingNow && input.radarRaining !== true && current) return { head: 'Climbable now', line: span === null ? null : `Good ${span}, ${hours}.` }
   const later =
     window === null
       ? input.restRead === false
@@ -333,7 +358,9 @@ export function todayVerdict(input: {
         : input.nowMs >= fromMs
           ? `Good ${span}, ${hours}.`
           : `Good from ${from}, ${hours}.`
-  if (input.rainingNow) return { head: FALLING_NOW[input.fallingKind ?? 'rain'], line: later }
+  // Radar's pill is newer than the score when a shower starts with the screen open
+  // (`/rain-now` refetches, `/conditions` does not): its word heads, never a cause it did not cause.
+  if (input.rainingNow || input.radarRaining === true) return { head: FALLING_NOW[input.fallingKind ?? 'rain'], line: later }
   // The score is an earlier hour's: its cause is not said of now, and a day
   // the held answer has no window for is a gap, never "none left".
   if (!current) return { head: 'Earlier score', line: input.window === null ? null : later }
