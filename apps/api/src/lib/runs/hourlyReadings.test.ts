@@ -449,6 +449,8 @@ describe('what reaches the response', () => {
     // the projection.
     expect(Object.keys(hour!).sort()).toEqual([
       'condensation_margin_c',
+      // Rain or snow falling by the cap's rule: a word the hero says, not a factor (2026-12-23).
+      'falling',
       'friction',
       'held_back_by',
       // Rain, snow or a mix: a word, not a factor (owner, 2026-12-12).

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { HourlyReading, HourlySample, HourlySeries, PrecipKind, ScoreLimit, SunHour } from '@weatherteam6/types'
-import { dayParts, liveWindow, spanPrecipLabel, sunHoursText, sunLevel, todayHours, todayVerdict, windowRuns } from './todayView.js'
+import { dayParts, fallingNow, liveWindow, spanPrecipLabel, sunHoursText, sunLevel, todayHours, todayVerdict, windowRuns } from './todayView.js'
 
 const HOUR_MS = 3_600_000
 const DATE = '2026-12-09'
@@ -193,6 +193,10 @@ describe('todayVerdict', () => {
     expect(todayVerdict({ ...base, reading: r, nowMs: nowAt(10), score: 40, window }).head).toBe('Drying now')
   })
 
+  it('never says Climbable now under radar’s Raining pill, though the score’s hour missed the frame', () => {
+    expect(todayVerdict({ ...base, radarRaining: true, nowMs: nowAt(15), score: 80, window }).head).not.toBe('Climbable now')
+  })
+
   it('says rain first when it is raining', () => {
     expect(todayVerdict({ ...base, rainingNow: true, nowMs: nowAt(10), score: 0, window }).head).toBe('Raining now')
   })
@@ -277,5 +281,31 @@ describe('snow is not rain (owner, 2026-12-12)', () => {
     expect(spanPrecipLabel([{ kind: 'snow' }, { kind: null }])).toBe('Snow')
     expect(spanPrecipLabel([{ kind: 'rain' }, { kind: 'snow' }])).toBe('Rain or snow')
     expect(spanPrecipLabel([])).toBe('Rain')
+  })
+})
+
+describe('fallingNow', () => {
+  const r = reading(5, 81)
+  const wetColumn = { rain: true, kind: null }
+
+  it('follows the score’s own falling, not the forecast column or radar (2026-12-23: 81 under Raining now)', () => {
+    expect(fallingNow({ nowMs: Date.parse(r.valid_at), reading: { ...r, falling: null }, column: wetColumn, radarRaining: true })).toEqual({ raining: false, kind: null })
+    expect(fallingNow({ nowMs: Date.parse(r.valid_at), reading: { ...r, falling: 'rain' }, column: { rain: false, kind: null }, radarRaining: false }).raining).toBe(true)
+  })
+
+  it('names snow from the score when the models’ kind is unknown, never rain at 30 °F', () => {
+    expect(fallingNow({ nowMs: Date.parse(r.valid_at), reading: { ...r, precip_kind: null, falling: 'snow' }, column: null, radarRaining: false })).toEqual({ raining: true, kind: 'snow' })
+    expect(fallingNow({ nowMs: Date.parse(r.valid_at), reading: { ...r, precip_kind: 'mix', falling: 'snow' }, column: null, radarRaining: false }).kind).toBe('mix')
+  })
+
+  it('keeps the earlier rule against an older API with no falling field', () => {
+    expect(fallingNow({ nowMs: Date.parse(r.valid_at), reading: r, column: { rain: true, kind: 'snow' }, radarRaining: false })).toEqual({ raining: true, kind: 'snow' })
+    expect(fallingNow({ nowMs: Date.parse(r.valid_at), reading: r, column: null, radarRaining: true }).raining).toBe(true)
+    expect(fallingNow({ nowMs: Date.parse(r.valid_at), reading: null, column: null, radarRaining: false }).raining).toBe(false)
+  })
+
+  it('never says an earlier hour’s falling of now', () => {
+    const later = Date.parse(r.valid_at) + 3 * HOUR_MS
+    expect(fallingNow({ nowMs: later, reading: { ...r, falling: 'rain' }, column: { rain: false, kind: null }, radarRaining: false }).raining).toBe(false)
   })
 })

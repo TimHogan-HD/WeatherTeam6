@@ -56,7 +56,7 @@ import {
 } from '../lib/overview.js'
 import { formatSince, precipDays, precipSummary, wallStamp, wallHours } from '../lib/precipHistory.js'
 import { breakdownRows, type BreakdownRow } from '../lib/scoreBreakdown.js'
-import { liveWindow, restRead, todayHours, todayVerdict } from '../lib/todayView.js'
+import { fallingNow, liveWindow, restRead, todayHours, todayVerdict } from '../lib/todayView.js'
 import { wallDayPair, type WallDayPair } from '../lib/wallLine.js'
 import { useNow } from '../hooks/useNow.js'
 import { useNavigate } from '../hooks/useNavigate.js'
@@ -288,15 +288,16 @@ function Hero({ props, now }: { props: OverviewTabProps; now: Now | null }) {
     props.todayDate !== null &&
     hourNow !== null &&
     restRead(todayHours(hourly.data, props.todayDate, stripHours(props.climbHours)), hourNow)
+  const fallingHere = fallingNow({ reading, nowMs: clock, column: nowCol, radarRaining })
   const verdict = todayVerdict({
     nowMs: clock,
     score: now.summary.score,
     reading,
     window: now.conditions.readings?.today?.window ?? null,
-    // Radar's own word wins over the forecast's hour: the pill above says Raining (#313).
-    rainingNow: nowCol?.rain === true || radarRaining,
-    // The pill's own word, so the two never disagree; the hour's column when the reading has none.
-    fallingKind: reading?.precip_kind ?? nowCol?.kind ?? null,
+    rainingNow: fallingHere.raining,
+    radarRaining,
+    // The pill's own word (the reading's kind), so the two never disagree.
+    fallingKind: fallingHere.kind,
     utcOffsetSeconds: now.utcOffsetSeconds,
     restRead: rest,
   })
