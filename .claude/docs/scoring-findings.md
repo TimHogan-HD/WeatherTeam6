@@ -114,6 +114,11 @@ scored and is filled with forecast rain wherever that day is in the future
 stays the rock type’s `MAX_HOURS` rather than becoming a user preference — the two details
 in the last paragraph below are still unbuilt, and still worth having.
 
+**The quote below is Climbit's earlier product** (noted 2026-12-23): since 2026-12-14 it
+evaluates up to seven days of precipitation and drying weather automatically, so the
+competitor precedent for a user-set window length is gone. The anchoring to the hour scored
+stands. Current comparison in §4.
+
 Already an open issue. What is new is that **a competitor has shipped the fix and described it**:
 
 > *"By default, we include **12 hours of past precipitation data from the forecasted time
