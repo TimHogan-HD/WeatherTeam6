@@ -52,17 +52,17 @@ describe('needsFetch', () => {
   }
 
   it('fetches again when our copy was taken before the run had reached every server', () => {
-    const early = copiedAfter('forecast:dwd_icon_eu', 15)
+    const early = copiedAfter('forecast:dwd_icon_eu', 5)
     expect(needsFetch('icon_seamless', early.copy, early.runs, NOW)).toBe(true)
     const settled = copiedAfter('forecast:dwd_icon_eu', SETTLE_MS.forecast / 60_000)
     expect(needsFetch('icon_seamless', settled.copy, settled.runs, NOW)).toBe(false)
   })
 
-  it('gives the ensemble host its own, shorter wait', () => {
-    const early = copiedAfter('ensemble:cmc_gem_geps', 5)
-    expect(needsFetch('ensemble', early.copy, early.runs, NOW)).toBe(true)
-    const settled = copiedAfter('ensemble:cmc_gem_geps', 11)
-    expect(needsFetch('ensemble', settled.copy, settled.runs, NOW)).toBe(false)
+  it('does not repeat an ensemble, whose data arrives before the time it names', () => {
+    const early = copiedAfter('ensemble:cmc_gem_geps', 1)
+    expect(needsFetch('ensemble', early.copy, early.runs, NOW)).toBe(false)
+    const before = copiedAfter('ensemble:cmc_gem_geps', -1)
+    expect(needsFetch('ensemble', before.copy, before.runs, NOW)).toBe(true)
   })
 
   it('fetches when any part could not be read', () => {

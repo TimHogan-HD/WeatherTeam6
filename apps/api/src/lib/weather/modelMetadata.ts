@@ -76,19 +76,19 @@ export const REFETCH_BACKSTOP_MS = 6 * 60 * 60 * 1000
 /**
  * How long after a dataset's availability time a fetch may still be answered
  * from the run before it (W3-08), so a copy taken inside it is fetched again.
+ * Without it such a copy read as current until some part published again, up to
+ * `REFETCH_BACKSTOP_MS`.
  *
  * Open-Meteo copies each run to several servers, and its docs say to wait 10
- * minutes after the availability time. Its forecast host takes longer: polled
- * every 10 s on 2026-12-22, a new time was first served 5 to 15 minutes after
- * the moment it names (HRRR twice, NBM once). Without this, a blend fetched for
- * one part's run while another part was still arriving read as current until
- * something else published, up to `REFETCH_BACKSTOP_MS`. The ensemble host
- * served its data before the time it names (two runs, the same day), so it
- * keeps the documented 10: a repeat ensemble is the dearest request made here.
+ * minutes after the availability time. Measured on the forecast host,
+ * 2026-12-23: the figures changed 2.5 to 4.5 minutes after that time (HRRR and
+ * NBM, one run each). On the ensemble host they changed 2 to 5 minutes before
+ * it (three runs of three, 2026-12-22), so it has no wait: a repeat ensemble is
+ * the dearest request made here.
  */
 export const SETTLE_MS: Readonly<Record<MetadataHost, number>> = {
-  forecast: 20 * 60 * 1000,
-  ensemble: 10 * 60 * 1000,
+  forecast: 10 * 60 * 1000,
+  ensemble: 0,
 }
 
 /**
