@@ -5,6 +5,7 @@ import {
   fetchAvailability,
   MODEL_SOURCES,
   REFETCH_BACKSTOP_MS,
+  SETTLE_MS,
   metadataUrl,
   needsFetch,
   parseDatasetRun,
@@ -40,6 +41,28 @@ describe('needsFetch', () => {
     runs.set('forecast:ncep_hrrr_conus', { availableAt: hoursAgo(0.5) })
     expect(needsFetch('gfs_seamless', hoursAgo(1), runs, NOW)).toBe(true)
     expect(needsFetch('ecmwf_ifs025', hoursAgo(1), runs, NOW)).toBe(false)
+  })
+
+  // One part publishes at `at`; our copy is taken `minutes` later.
+  const copiedAfter = (source: string, minutes: number) => {
+    const at = hoursAgo(1)
+    const runs = everySourceAt(hoursAgo(9))
+    runs.set(source, { availableAt: at })
+    return { copy: new Date(at.getTime() + minutes * 60_000), runs }
+  }
+
+  it('fetches again when our copy was taken before the run had reached every server', () => {
+    const early = copiedAfter('forecast:dwd_icon_eu', 5)
+    expect(needsFetch('icon_seamless', early.copy, early.runs, NOW)).toBe(true)
+    const settled = copiedAfter('forecast:dwd_icon_eu', SETTLE_MS.forecast / 60_000)
+    expect(needsFetch('icon_seamless', settled.copy, settled.runs, NOW)).toBe(false)
+  })
+
+  it('does not repeat an ensemble, whose data arrives before the time it names', () => {
+    const early = copiedAfter('ensemble:cmc_gem_geps', 1)
+    expect(needsFetch('ensemble', early.copy, early.runs, NOW)).toBe(false)
+    const before = copiedAfter('ensemble:cmc_gem_geps', -1)
+    expect(needsFetch('ensemble', before.copy, before.runs, NOW)).toBe(true)
   })
 
   it('fetches when any part could not be read', () => {
