@@ -193,8 +193,12 @@ describe('todayVerdict', () => {
     expect(todayVerdict({ ...base, reading: r, nowMs: nowAt(10), score: 40, window }).head).toBe('Drying now')
   })
 
-  it('never says Climbable now under radar’s Raining pill, though the score’s hour missed the frame', () => {
-    expect(todayVerdict({ ...base, radarRaining: true, nowMs: nowAt(15), score: 80, window }).head).not.toBe('Climbable now')
+  it('says Raining now under radar’s Raining pill, though the score’s hour missed the frame', () => {
+    const r = { ...reading(15, 80, ['cold']), falling: null }
+    expect(todayVerdict({ ...base, reading: r, radarRaining: true, nowMs: nowAt(15), score: 80, window })).toEqual({
+      head: 'Raining now',
+      line: 'Good 2 PM to 5 PM, 4 hours.',
+    })
   })
 
   it('says rain first when it is raining', () => {

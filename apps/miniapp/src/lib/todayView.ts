@@ -307,7 +307,7 @@ export function todayVerdict(input: {
   window: ConditionsWindow | null
   /** Rain or snow falling in the hour now by the score's own rule (`HourlyReading.falling`). */
   rainingNow: boolean
-  /** Radar's pill says Raining. Never "Climbable now" under it, even where the score's hour missed that frame. */
+  /** Radar's pill says Raining. Its word heads, even where the score's hour missed that frame. */
   radarRaining?: boolean
   /** What is falling now by the models, for the head's word: snow is not rain (owner, 2026-12-12). Unknown says Raining. */
   fallingKind?: PrecipKind | null
@@ -358,7 +358,9 @@ export function todayVerdict(input: {
         : input.nowMs >= fromMs
           ? `Good ${span}, ${hours}.`
           : `Good from ${from}, ${hours}.`
-  if (input.rainingNow) return { head: FALLING_NOW[input.fallingKind ?? 'rain'], line: later }
+  // Radar's pill is newer than the score when a shower starts with the screen open
+  // (`/rain-now` refetches, `/conditions` does not): its word heads, never a cause it did not cause.
+  if (input.rainingNow || input.radarRaining === true) return { head: FALLING_NOW[input.fallingKind ?? 'rain'], line: later }
   // The score is an earlier hour's: its cause is not said of now, and a day
   // the held answer has no window for is a gap, never "none left".
   if (!current) return { head: 'Earlier score', line: input.window === null ? null : later }
