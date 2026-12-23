@@ -1429,7 +1429,8 @@ where they have it, and feeds feels-like, the hourly score and the drying estima
 only change the display. The source of the canopy data is not named.
 
 **The design answer is that sun is not a component — it is an input to temperature.** Their
-feels-like reads temperature, humidity, wind and solar radiation, and the score then reads that
+feels-like read temperature, humidity, wind, solar radiation and UV index (today's FAQ names
+temperature, humidity, wind and direct and scattered sunlight, no UV), and the score reads that
 temperature with precipitation, humidity, wind and cloud. That resolves §21.2's sign problem
 without a seasonal rule: sun raises the felt temperature, and whether that helps or hurts falls
 out of the temperature curve automatically.
