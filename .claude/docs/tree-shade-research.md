@@ -77,9 +77,16 @@ Each cell is bare earth / lidar with trees / Meta canopy on bare earth. "Trees" 
   heights on this bluff, trees growing or falling since 2018 and 2020, and trees more than 300 m from
   the walls (25 m of tree there stands under 5° high).
 
-## The owner's to decide
+## What the owner said (2026-12-23)
 
-1. Whether tree shade follows the seasons, and on which dates.
-2. Whether canopy is full shade or partial.
-3. Whether computed shade replaces, adds to, or only checks `tree_shaded`.
-4. Whether shade ever feeds a score, or stays on the Walls card's sun bars.
+- **Winter Wall gets full sun all year; the trees there do not block much.** So its foot figures above
+  are wrong, by either source. The half-way-up figures (93% or more of bare earth) are the ones that
+  agree with the owner.
+- **Tree shade follows the seasons**: less in winter, when the leaves are down. No dates given.
+- **Full or partial depends on how close the trees are to the wall.** This method ignores that: every
+  tree is solid at any distance.
+- **Computed shade adds to or checks `tree_shaded`, never replaces it**, and only after testing and
+  observation on the ground.
+- **Shade could feed the score later**, once there is more data and confirmation. Nothing does now.
+
+Still open: the leaf-on and leaf-off dates, and the choice between adding to the list and checking it.
