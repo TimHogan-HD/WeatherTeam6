@@ -57,7 +57,8 @@ Each cell is bare earth / lidar with trees / Meta canopy on bare earth. "Trees" 
   over 8 h on bare earth. So computed foot shade cannot replace the list as it stands. [High]
 - **Half way up, the lidar separates them, but not cleanly.** The south walls keep 93% or more of
   their sun on all three days. In June, New Vice and Perfect Crimb lose 87% and 99% of theirs, Large
-  Roof 32% and Annadonia 22%. Meta's canopy shades almost nothing there in June.
+  Roof 32% and Annadonia 22%. In June Meta's canopy takes 25% from Perfect Crimb
+  there and 5% or less from the rest.
 - **Why the foot over-reads, most likely** [Medium]: a tree is a solid column from its top to the
   ground here, so one crown a few metres out blocks everything below it. Real trees let light under
   and through, and in December the broadleaf ones are bare. OpenBeta's wall names are pointers, so a
