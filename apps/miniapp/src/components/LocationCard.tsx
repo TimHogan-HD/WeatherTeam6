@@ -182,7 +182,7 @@ export function LocationCard({
       <span data-list-strip={picked.local_date} style={{ gridColumn: '2 / 5', display: 'flex', flexDirection: 'column', gap: '3px' }}>
         <DayStrip marks={picked.marks} height={22} selectedHour={stripHour} />
         {/* Each card's own hours (owner, 2026-12-07): a scale above the list sat too far from most strips. */}
-        <StripScale span={marksSpan([picked.marks])} ends />
+        <StripScale span={marksSpan([picked.marks])} ends strong />
         <span style={{ ...typeV2.rowSmall, display: 'flex', justifyContent: 'space-between', color: colorsV2.txtMuted }}>
           <span data-list-good>
             {(() => {
@@ -255,11 +255,11 @@ export function LocationCard({
   // A warning NWS was not asked about lately is as unknown as a failed call.
   const alertLine =
     shown === null && alertsFailed(alerts) ? (
-      <small style={{ ...small, color: colorsV2.txtMuted }}>Alerts unavailable</small>
+      <small style={{ ...typeV2.caption, display: 'block' }}>Alerts unavailable</small>
     ) : alert !== undefined ? (
       <small style={{ ...small, color: colors.fair }}>{alert.event}</small>
     ) : alertsData !== undefined && alertsUnchecked(location.alerts_checked_at, now) ? (
-      <small style={{ ...small, color: colorsV2.txtMuted }}>{ALERTS_UNCHECKED_LINE}</small>
+      <small style={{ ...typeV2.caption, display: 'block' }}>{ALERTS_UNCHECKED_LINE}</small>
     ) : null
 
   const loading = shown === null && (forecast.isPending || (location.is_climbing_location && conditions.isPending))

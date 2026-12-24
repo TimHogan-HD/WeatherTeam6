@@ -1,5 +1,5 @@
 import { type UtcOffset } from '@weatherteam6/types'
-import { colors, colorsV2, spacing } from '@weatherteam6/design/tokens'
+import { colors, spacing } from '@weatherteam6/design/tokens'
 import type { WeatherAlert } from '@weatherteam6/types'
 import { type, typeV2 } from '../theme/tokens.css.js'
 import { alertSurface, stack } from '../theme/styles.js'
@@ -47,7 +47,7 @@ export function AlertBanner({
       {sortBySeverity(alerts).map((alert) => (
         <AlertCard key={alert.id} alert={alert} utcOffsetSeconds={utcOffsetSeconds} now={now} />
       ))}
-      {unchecked ? <p style={{ ...type.bodySm, color: colorsV2.txtMuted, paddingInline: `${spacing.textInset}px` }}>{ALERTS_UNCHECKED_LINE}</p> : null}
+      {unchecked ? <p style={{ ...typeV2.caption, paddingInline: `${spacing.textInset}px` }}>{ALERTS_UNCHECKED_LINE}</p> : null}
     </div>
   )
 }

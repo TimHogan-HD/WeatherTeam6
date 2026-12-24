@@ -192,7 +192,7 @@ does not carry.
 
 **Overview** (`OverviewTab.tsx`). **At a crag the tab is named Today** (owner, 2026-12-09,
 WT6 UI Fix version K, "push this live"): the hero (the hour's score beside a verdict from
-the readings, then Air, first and at 30 px (owner, 2026-12-21: temperature "more visible on the pages its needed"), Rock, Wind and Rain now, and the sun and shade walls line, #445),
+the readings, then Air, first and largest in its line (owner, 2026-12-21: temperature "more visible on the pages its needed"), Rock, Wind and Rain now, and the sun and shade walls line, #445),
 then **Rock right now?** (#766, owner 2026-12-14, `was-it-dry.html` variant D, `RockNowRow.tsx`:
 Dry, Damp, Wet, Icy as link words; one tap saves a quick forecast check with the hour's
 reading, and the row turns into the word, the time and Undo; never Mixed, which is a crag's
@@ -251,7 +251,7 @@ dots.
 and List or Chart): any forecast day read like Today, one hour at a time. The days stick
 under the slim header. Then a hero for the hour read (day and hour, its score large in its
 own colour and `hourWord`, the day's good hours or "No good hours" only when the readings
-found none, then Air, first and at 30 px as on Today, Rock, Wind and Rain); "Hour by hour", Today's score bar over the
+found none, then Air, first and largest as on Today, Rock, Wind and Rain); "Hour by hour", Today's score bar over the
 reader's climbing hours plus one each side (`stripHours`) with Air, Rain, Wind and Sun as
 guide-line bar lanes on the same columns (owner, 2026-12-10: narrow rounded bars, faint guides at
 thirds of the scale, a soft column behind the hour read; owner, 2026-12-12: each hour's figure printed over its bar, the hour read in bold; Rain also prints its inches under each wet bar and beside the chance in the hero), each with its scale printed (Sun is strength on 0–500 W/m²,

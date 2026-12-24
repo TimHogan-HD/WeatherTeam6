@@ -522,9 +522,10 @@ export function KeyRow({ keys }: { keys: readonly { label: string; swatch: KeySw
 
 /**
  * A glass card's heading and what its right side says. The aside sits beside
- * the heading, not in it, so the heading's name is the title alone.
+ * the heading, not in it, so the heading's name is the title alone. `strong` is
+ * the Overview's brighter aside (owner, 2026-12-24).
  */
-export function Sect({ title, aside }: { title: string; aside?: string | null }) {
+export function Sect({ title, aside, strong = false }: { title: string; aside?: string | null; strong?: boolean }) {
   return (
     <div
       style={{
@@ -538,7 +539,7 @@ export function Sect({ title, aside }: { title: string; aside?: string | null })
     >
       <h2 style={{ font: 'inherit', color: 'inherit' }}>{title}</h2>
       {aside === undefined || aside === null ? null : (
-        <em style={{ ...typeV2.sectAside, fontStyle: 'normal', textTransform: 'none', textAlign: 'right' }}>{aside}</em>
+        <em style={{ ...(strong ? typeV2.caption : typeV2.sectAside), fontStyle: 'normal', textTransform: 'none', textAlign: 'right' }}>{aside}</em>
       )}
     </div>
   )

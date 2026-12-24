@@ -32,11 +32,14 @@ export function StripScale({
   span = FULL_STRIP_SPAN,
   every = LABEL_EVERY,
   ends = false,
+  strong = false,
   style,
 }: {
   span?: StripSpan
   every?: number
   ends?: boolean
+  /** The Today tab's and the list's brighter, heavier labels (owner, 2026-12-24). */
+  strong?: boolean
   style?: CSSProperties
 }) {
   const HOURS = span.to - span.from + 1
@@ -55,6 +58,7 @@ export function StripScale({
           key={i}
           style={{
             ...small,
+            ...(strong ? typeV2.caption : null),
             position: 'absolute',
             top: 0,
             left: `${((i + 0.5) / HOURS) * 100}%`,

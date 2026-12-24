@@ -141,7 +141,7 @@ function listRow(first: boolean): CSSProperties {
 function Card({ title, aside, children }: { title: string; aside?: string | null; children: ReactNode }) {
   return (
     <section style={sectionV2}>
-      <Sect title={title} aside={aside ?? null} />
+      <Sect title={title} aside={aside ?? null} strong />
       {children}
     </section>
   )
@@ -316,17 +316,17 @@ function Hero({ props, now }: { props: OverviewTabProps; now: Now | null }) {
   return (
     <HeroFrame name={name} rain={rain} when={at === null ? null : `Score at ${at}`}>
       <div style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', alignItems: 'center', columnGap: '16px', marginTop: '10px' }}>
-        <HeroScore score={now.summary.score} size={72} />
+        <HeroScore score={now.summary.score} />
         <div style={{ minWidth: 0 }}>
-          <b style={{ display: 'block', ...typeV2.heroName, fontSize: '26px', lineHeight: '28px', textWrap: 'pretty' }}>{verdict.head}</b>
-          {verdict.line === null ? null : <p style={{ ...typeV2.lead, fontSize: '14px', color: colorsV2.txt2, margin: '5px 0 0', textWrap: 'pretty' }}>{verdict.line}</p>}
+          <b style={{ display: 'block', ...typeV2.todayFigure, textWrap: 'pretty' }}>{verdict.head}</b>
+          {verdict.line === null ? null : <p style={{ ...typeV2.todayText, margin: '4px 0 0', textWrap: 'pretty' }}>{verdict.line}</p>}
         </div>
       </div>
-      <p style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '4px 16px', margin: '14px 0 0', ...typeV2.lead, fontSize: '14px', color: colorsV2.txtMuted }}>
+      <p style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '4px 16px', margin: '14px 0 0', ...typeV2.todayText }}>
         {facts.map((f) => (
           <span key={f.label}>
             {f.label}
-            <b style={{ ...typeV2.whyFigure, fontSize: f.lead === true ? '30px' : '17px', lineHeight: f.lead === true ? '32px' : undefined, color: f.color ?? colorsV2.txt1, marginLeft: '5px', fontVariantNumeric: 'tabular-nums' }}>{f.value}</b>
+            <b style={{ ...(f.lead === true ? typeV2.todayFigure : typeV2.todayValue), color: f.color ?? colorsV2.txt1, marginLeft: '5px', fontVariantNumeric: 'tabular-nums' }}>{f.value}</b>
           </span>
         ))}
       </p>
@@ -340,7 +340,7 @@ function Hero({ props, now }: { props: OverviewTabProps; now: Now | null }) {
           todayDate={props.todayDate}
         />
       )}
-      {caveats.length === 0 ? null : <p style={{ ...typeV2.keyRow, margin: '12px 0 0' }}>{caveats.join(' · ')}</p>}
+      {caveats.length === 0 ? null : <p style={{ ...typeV2.caption, margin: '12px 0 0' }}>{caveats.join(' · ')}</p>}
     </HeroFrame>
   )
 }
@@ -349,11 +349,11 @@ function HeroFrame({ name, rain, when = null, children }: { name: string | null;
   return (
     <section data-hero="" style={heroSect}>
       {name === null ? null : (
-        <h1 {...{ [CRAG_FLY_ATTR]: 'name' }} style={{ ...typeV2.heroName, margin: 0, width: 'fit-content' }}>
+        <h1 {...{ [CRAG_FLY_ATTR]: 'name' }} style={{ ...typeV2.todayFigure, margin: 0, width: 'fit-content' }}>
           {name}
         </h1>
       )}
-      {when === null ? null : <p style={{ ...typeV2.heroWhen, margin: '4px 0 0' }}>{when}</p>}
+      {when === null ? null : <p style={{ ...typeV2.caption, margin: '2px 0 0' }}>{when}</p>}
       {rain}
       {children}
     </section>
@@ -361,19 +361,14 @@ function HeroFrame({ name, rain, when = null, children }: { name: string | null;
 }
 
 /** The hour's score, rolling to a new value; a dash in the score's place while it is withheld. */
-function HeroScore({ score, size = null }: { score: number | null; size?: number | null }) {
+function HeroScore({ score }: { score: number | null }) {
   const value = score === null ? EM_DASH : String(score)
   const was = usePreviousFigure(value)
   return (
     <span
       {...{ [FLIP_ATTR]: 'score', [CRAG_FLY_ATTR]: 'score' }}
       style={{
-        ...typeV2.heroScore,
-        ...(size !== null
-          ? { fontSize: `${size}px`, lineHeight: 0.9 }
-          : value.length >= 3
-            ? { fontSize: 'clamp(72px, 24vw, 108px)' }
-            : {}),
+        ...typeV2.todayScore,
         color: score === null ? colorsV2.txtMuted : scoreRampColor(score),
         display: 'inline-block',
         fontVariantNumeric: 'tabular-nums',
@@ -420,12 +415,12 @@ function WhySection({ props, now }: { props: OverviewTabProps; now: Now }) {
       <span aria-hidden="true" style={{ display: 'block', height: '6px', borderRadius: '3px', background: colorsV2.raised, overflow: 'hidden' }}>
         <i style={{ display: 'block', height: '100%', width: `${score}%`, borderRadius: '3px', background: scoreRampColor(score) }} />
       </span>
-      <span aria-hidden="true" style={{ display: 'flex', justifyContent: 'space-between', ...typeV2.keyRow, color: colorsV2.txtMuted, marginTop: '4px' }}>
+      <span aria-hidden="true" style={{ display: 'flex', justifyContent: 'space-between', ...typeV2.caption, marginTop: '4px' }}>
         <span>0</span>
         <span>100</span>
       </span>
       {rows.length === 0 ? (
-        <p style={{ ...typeV2.lead, fontSize: '14px', color: colorsV2.txt2, margin: '10px 0 0' }}>Nothing is costing this hour points.</p>
+        <p style={{ ...typeV2.todayText, margin: '10px 0 0' }}>Nothing is costing this hour points.</p>
       ) : (
         <ol style={{ listStyle: 'none', padding: 0, margin: '6px 0 0' }}>
           {rows.map((row) => (
@@ -433,7 +428,7 @@ function WhySection({ props, now }: { props: OverviewTabProps; now: Now }) {
           ))}
         </ol>
       )}
-      <p style={{ margin: '4px 0 0', borderTop: `1px solid ${colorsV2.line}`, ...typeV2.note }}>
+      <p style={{ margin: '4px 0 0', borderTop: `1px solid ${colorsV2.line}`, ...typeV2.caption }}>
         <a
           href={SCORE_EXPLAINER_PATH}
           onClick={(e) => {
@@ -449,16 +444,19 @@ function WhySection({ props, now }: { props: OverviewTabProps; now: Now }) {
   )
 }
 
-/** One cause: its name and today's figure, the rule and what it means, and when it eases. */
+/**
+ * One cause: its name and today's figure, the rule and what it means, and when it
+ * eases. Nothing here opens, so nothing takes the link colour `brandInk` (owner, 2026-12-24).
+ */
 function WhyRow({ row }: { row: BreakdownRow }) {
   return (
     <li style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', columnGap: '10px', rowGap: '3px', padding: '11px 0', borderTop: `1px solid ${colorsV2.line}` }}>
-      <b style={{ ...typeV2.lead, fontWeight: 600, color: colorsV2.txt1 }}>{row.label}</b>
-      <span style={{ ...typeV2.whyFigure, fontSize: '17px', color: colorsV2.txt1, fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>{row.figure ?? ''}</span>
-      <span style={{ gridColumn: '1 / -1', ...typeV2.whyText, fontSize: '13.5px', color: colorsV2.txt2 }}>
+      <b style={{ ...typeV2.todayText, fontWeight: 600, color: colorsV2.txt1 }}>{row.label}</b>
+      <span style={{ ...typeV2.todayValue, fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>{row.figure ?? ''}</span>
+      <span style={{ gridColumn: '1 / -1', ...typeV2.caption }}>
         {row.rule} · {row.meaning}
       </span>
-      {row.eases === null ? null : <span style={{ gridColumn: '1 / -1', ...typeV2.whyText, color: colorsV2.brandInk }}>{row.eases}</span>}
+      {row.eases === null ? null : <span style={{ gridColumn: '1 / -1', ...typeV2.caption, fontWeight: 600, color: colorsV2.txt1 }}>{row.eases}</span>}
     </li>
   )
 }
@@ -564,7 +562,7 @@ function TodayBody({ props, now }: { props: OverviewTabProps; now: Now | null })
       {now === null ? null : <WhySection props={props} now={now} />}
       <section style={{ ...sectionV2, borderTop: 'none' }}>
         <HourlyLink onOpen={() => props.onOpenTab('hourly')} />
-        {sources === null ? null : <p style={{ ...typeV2.keyRow, margin: '12px 2px 0' }}>{sources}</p>}
+        {sources === null ? null : <p style={{ ...typeV2.caption, margin: '12px 2px 0' }}>{sources}</p>}
       </section>
     </>
   )

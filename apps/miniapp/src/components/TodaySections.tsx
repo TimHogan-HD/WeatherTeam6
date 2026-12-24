@@ -169,20 +169,19 @@ export function WindowCard({
           score hold their widest width, so the word does not hop as you slide. */}
       <p
         aria-live="polite"
-        style={{ display: 'flex', alignItems: 'baseline', gap: '8px', minHeight: '26px', margin: '0 0 6px', ...typeV2.keyRow, fontSize: '13px', color: colorsV2.txt2 }}
+        style={{ display: 'flex', alignItems: 'baseline', gap: '8px', minHeight: '26px', margin: '0 0 6px', ...typeV2.caption }}
       >
         {picked === null ? (
-          <span style={{ color: colorsV2.txtMuted }}>Slide along the bar for each hour’s score</span>
+          <span>Slide along the bar for each hour’s score</span>
         ) : (
           <>
-            <b data-window-hour="" style={{ ...typeV2.whyFigure, fontSize: '15px', color: colorsV2.txt1 }}>
+            <b data-window-hour="" style={typeV2.todayValue}>
               <Steady widest={WIDEST.hour}>{clock12(picked.hour, 'upper')}</Steady>
             </b>
             <b
               data-window-score=""
               style={{
-                ...typeV2.whyFigure,
-                fontSize: '22px',
+                ...typeV2.todayInlineScore,
                 fontVariantNumeric: 'tabular-nums',
                 color: picked.score === null ? colorsV2.txtMuted : scoreRampColor(picked.score),
               }}
@@ -288,7 +287,7 @@ export function WindowCard({
           ))}
         </div>
       ) : null}
-      <StripScale span={{ from: first, to: last }} style={{ marginTop: '6px' }} />
+      <StripScale span={{ from: first, to: last }} strong style={{ marginTop: '6px' }} />
       <div
         role="img"
         aria-label={runs.map((r) => `${r.label} ${spanText(r.from, r.to)}`).join(', ')}
@@ -300,22 +299,20 @@ export function WindowCard({
               key={`lab-${r.from}`}
               style={{
                 gridColumn: runCol(r),
-                ...typeV2.keyRow,
-                fontSize: '13px',
-                color: colorsV2.txt2,
+                ...typeV2.caption,
                 whiteSpace: 'nowrap',
                 fontVariantNumeric: 'tabular-nums',
               }}
             >
-              <b style={{ display: 'block', ...typeV2.whyFigure, fontSize: '14px', color: runInk(r) }}>{r.label}</b>
+              <b style={{ display: 'block', ...typeV2.todayValue, color: runInk(r) }}>{r.label}</b>
               {spanText(r.from, r.to)}
             </span>
           ),
         )}
       </div>
       {/* Always said: no answer reads `Sun —`, never a missing line (`readings.md`). */}
-      <p style={{ ...typeV2.keyRow, fontSize: '13px', color: colorsV2.txt2, margin: '12px 0 0', display: 'flex', flexWrap: 'wrap', gap: '4px 10px' }}>
-        <b style={{ ...typeV2.whyFigure, fontSize: '14px', color: sunText === null ? colorsV2.txtMuted : colorsV2.sun }}>
+      <p style={{ ...typeV2.caption, margin: '12px 0 0', display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '4px 10px' }}>
+        <b style={{ ...typeV2.todayValue, color: sunText === null ? colorsV2.txtMuted : colorsV2.sun }}>
           {sunText === null ? `Sun ${EM_DASH}` : sunText}
         </b>
         <span>{['on flat ground', summary === null ? null : SKY_DAY_LABEL[summary]].filter((s) => s !== null).join(' · ')}</span>
@@ -336,13 +333,11 @@ export function PartsRow({ hours, nowHour }: { hours: readonly TodayHour[]; nowH
             key={p.name}
             style={{ padding: i === 0 ? '8px 0' : '8px 0 8px 10px', borderLeft: i === 0 ? 'none' : `1px solid ${colorsV2.line}`, minWidth: 0 }}
           >
-            <span style={{ display: 'block', ...typeV2.statLabel, fontWeight: 600, color: now ? colorsV2.txt1 : colorsV2.txt2 }}>{p.name}</span>
+            <span style={{ display: 'block', ...typeV2.caption, fontWeight: 600, color: now ? colorsV2.txt1 : colorsV2.txt2 }}>{p.name}</span>
             <b
               style={{
                 display: 'block',
-                ...typeV2.statFigure,
-                fontSize: '30px',
-                lineHeight: '32px',
+                ...typeV2.todayFigure,
                 marginTop: '2px',
                 color: p.score === null ? colorsV2.txtMuted : scoreRampColor(p.score),
                 fontVariantNumeric: 'tabular-nums',
@@ -350,7 +345,7 @@ export function PartsRow({ hours, nowHour }: { hours: readonly TodayHour[]; nowH
             >
               {p.score ?? EM_DASH}
             </b>
-            <small style={{ display: 'block', ...typeV2.keyRow, color: p.note.startsWith('rain') ? colorsV2.rain : colorsV2.txtMuted, marginTop: '2px' }}>
+            <small style={{ display: 'block', ...typeV2.caption, color: p.note.startsWith('rain') ? colorsV2.rain : colorsV2.txt2, marginTop: '2px' }}>
               {p.note}
               {now ? ' · now' : ''}
             </small>
@@ -403,12 +398,12 @@ function Gauge({ fills, ticks = [] }: { fills: { a: number; b: number; color: st
 function Tile({ label, value, valueColor, gauge, note }: { label: string; value: string; valueColor?: string; gauge: ReactNode; note: string | null }) {
   return (
     <div style={{ background: colorsV2.surface, borderRadius: '14px', padding: '12px 14px 13px', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-      <span style={{ ...typeV2.statLabel, color: colorsV2.txtMuted }}>{label}</span>
-      <b style={{ ...typeV2.statFigure, fontSize: '26px', lineHeight: '29px', marginTop: '2px', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: valueColor ?? colorsV2.txt1 }}>
+      <span style={typeV2.caption}>{label}</span>
+      <b style={{ ...typeV2.todayFigure, marginTop: '2px', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: valueColor ?? colorsV2.txt1 }}>
         {value}
       </b>
       {gauge}
-      {note === null ? null : <small style={{ ...typeV2.whyText, color: colorsV2.txt2, lineHeight: '17px' }}>{note}</small>}
+      {note === null ? null : <small style={typeV2.caption}>{note}</small>}
     </div>
   )
 }
@@ -592,8 +587,8 @@ export function HourlyLink({ onOpen }: { onOpen: () => void }) {
     padding: '0 16px',
     borderRadius: '14px',
     background: colorsV2.surface,
+    ...typeV2.todayText,
     color: colorsV2.txt1,
-    ...typeV2.lead,
     fontWeight: 500,
   }
   return (

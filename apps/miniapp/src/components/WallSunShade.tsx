@@ -21,7 +21,7 @@ const scoreColor = (score: number | null) => (score === null ? colorsV2.txtMuted
 
 function Figure({ score }: { score: number | null }) {
   return (
-    <b style={{ ...typeV2.whyFigure, fontSize: '24px', color: scoreColor(score), fontVariantNumeric: 'tabular-nums' }}>
+    <b style={{ ...typeV2.todayInlineScore, color: scoreColor(score), fontVariantNumeric: 'tabular-nums' }}>
       {score ?? EM_DASH}
     </b>
   )
@@ -79,7 +79,7 @@ export function WallLineRow({
   const row: CSSProperties = { display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }
   if (line.kind === 'alike') {
     body = (
-      <span style={{ ...row, ...typeV2.keyRow, color: colorsV2.txtMuted }}>
+      <span style={{ ...row, ...typeV2.caption }}>
         <span aria-hidden="true">
           {SHADE}
           {SUN}
@@ -91,7 +91,7 @@ export function WallLineRow({
   } else if (line.kind === 'pinned') {
     const state = line.inSun === null ? null : line.inSun ? 'in sun' : 'in shade'
     body = (
-      <span style={{ ...row, ...typeV2.whyFigure }}>
+      <span style={{ ...row, ...typeV2.todayValue }}>
         {/* No reading for the hour says neither sun nor shade. */}
         {line.inSun === null ? null : (
           <span aria-hidden="true" style={{ color: line.inSun ? colorsV2.sun : colorsV2.txtMuted }}>
@@ -100,14 +100,14 @@ export function WallLineRow({
         )}
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{line.name}</span>
         <Figure score={line.score} />
-        {state === null ? null : <span style={{ ...typeV2.keyRow, color: colorsV2.txtMuted }}>{state}</span>}
+        {state === null ? null : <span style={typeV2.caption}>{state}</span>}
         <Pin />
       </span>
     )
     label = `Pinned wall ${line.name}: ${line.score === null ? 'not scored' : `score ${line.score}`}${state === null ? '' : `, ${state}`}. Change wall`
   } else {
     body = (
-      <span style={{ display: 'flex', alignItems: 'center', columnGap: '10px', rowGap: '2px', minWidth: 0, ...typeV2.whyFigure, flexWrap: 'wrap' }}>
+      <span style={{ display: 'flex', alignItems: 'center', columnGap: '7px', rowGap: '2px', minWidth: 0, ...typeV2.todayValue, flexWrap: 'wrap' }}>
         <Half icon={SUN} color={colorsV2.sun} group={line.sun} none="No wall in sun" />
         <span aria-hidden="true" style={{ color: colorsV2.txtMuted, fontWeight: 400 }}>
           ·
@@ -139,7 +139,7 @@ export function WallLineRow({
         }}
       >
         <span style={{ flex: '1 1 auto', minWidth: 0 }}>{body}</span>
-        <span aria-hidden="true" style={{ ...typeV2.keyRow, fontSize: '16px', color: colorsV2.brandInk, flex: 'none' }}>
+        <span aria-hidden="true" style={{ ...typeV2.todayText, color: colorsV2.brandInk, flex: 'none' }}>
           ▾
         </span>
       </button>
@@ -160,7 +160,7 @@ function Pin() {
   return (
     <span
       style={{
-        ...typeV2.keyRow,
+        ...typeV2.caption,
         fontWeight: 600,
         color: colorsV2.surface,
         background: colorsV2.brandInk,
@@ -230,16 +230,16 @@ function WallSheet({
     >
       <div style={{ padding: '10px 16px calc(18px + env(safe-area-inset-bottom, 0px))', display: 'flow-root' }}>
         <div aria-hidden="true" style={{ width: '40px', height: '4px', borderRadius: '2px', background: colorsV2.line, margin: '0 auto 10px' }} />
-        <h2 id="wt6-wall-sheet-title" style={{ ...typeV2.whyFigure, fontSize: '22px', margin: 0 }}>
+        <h2 id="wt6-wall-sheet-title" style={{ ...typeV2.sect, margin: 0 }}>
           Pick a wall
         </h2>
-        <p style={{ ...typeV2.keyRow, color: colorsV2.txtMuted, margin: '2px 0 10px' }}>
+        <p style={{ ...typeV2.caption, margin: '2px 0 10px' }}>
           {at === null ? 'Wall scores' : `Scores at ${at}`}. {SUN} in sun, {SHADE} in shade. Sun hours are the rest of today’s climbing hours.
         </p>
         <Option on={pinned === null} onClick={() => onPick(null)} icon={null} name="Auto: best walls" note="sun and shade" />
         {groups.map((g) => (
           <div key={g.title}>
-            <p style={{ ...typeV2.statLabel, margin: '10px 0 2px 6px' }}>{g.title}</p>
+            <p style={{ ...typeV2.caption, margin: '10px 0 2px 6px' }}>{g.title}</p>
             {g.rows.map((o) => (
               <Option
                 key={o.name}
@@ -305,10 +305,10 @@ function Option({
           boxShadow: on ? `inset 0 0 0 3px ${colorsV2.surface}` : 'none',
         }}
       />
-      <b style={{ ...typeV2.whyFigure, fontSize: '22px', textAlign: 'right', color: scoreColor(score ?? null), fontVariantNumeric: 'tabular-nums' }}>
+      <b style={{ ...typeV2.todayInlineScore, textAlign: 'right', color: scoreColor(score ?? null), fontVariantNumeric: 'tabular-nums' }}>
         {score === undefined ? null : (score ?? EM_DASH)}
       </b>
-      <span style={{ ...typeV2.whyFigure, textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+      <span style={{ ...typeV2.todayValue, textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
         {icon === null ? null : (
           <span aria-hidden="true" style={{ color: icon === 'sun' ? colorsV2.sun : colorsV2.txtMuted, marginRight: '6px' }}>
             {icon === 'sun' ? SUN : SHADE}
@@ -316,7 +316,7 @@ function Option({
         )}
         {name}
       </span>
-      <span style={{ ...typeV2.keyRow, color: colorsV2.txtMuted }}>{note}</span>
+      <span style={typeV2.caption}>{note}</span>
     </button>
   )
 }

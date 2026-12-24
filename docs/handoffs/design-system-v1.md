@@ -45,6 +45,15 @@ and never restates a literal. See the `miniapp-patterns` skill.
 - Lime (`good`) is reserved for numbers, accents, primary actions — never for body copy on a dark background.
   Since 2026-11-23 (#644, owner's pick) the chrome is off lime too: Feedback is muted text and
   the list's Add is a raised pill, so lime on the Conditions screen means a score
+- **Clearing the floor is not the same as being easy to read** (owner, 2026-12-24: captions
+  "too dim"). `txtMuted` at 12/400 measures 10.99:1 on `bg` and still read dim, because the
+  strokes are thin. A caption or axis label on a crag's Today tab, the list's axis and
+  "Warnings not checked recently" use `typeV2.caption` (13/500 in `txt2`, 13.77:1)
+- **A crag's Today tab has five type sizes** (same date; it had fourteen): 72 the score,
+  30 `todayFigure`, 20 `sect` and `todayInlineScore`, 16 `todayText` and `todayValue`, 13
+  `caption`. The row above it and the footer below it are the crag screen's, not the tab's
+- **`brandInk` text is something to tap.** A reading or a forecast in it reads as a link
+  (same date: Why it is N's "Eases" line was drawn in it)
 - **The smallest text is 12 px** (#644): every `typeV2` token, the bottom bar and axis ticks
   included. A chart that scales with the screen sizes its SVG labels through `useLabelUnits`,
   given its viewBox width, so they draw at 12 px at any width; `check:ui` measures every
