@@ -730,8 +730,7 @@ export const typeV2 = {
    * sizes"; it had fourteen): the score at 72, these four, and `sect` at 20 for
    * headings and scores inside a line. A new line there takes one of them.
    *
-   * What a section answers with — the crag's name, the verdict, Air, a tile's
-   * figure, a day part's score: Barlow Condensed 30/700.
+   * This one is the score: Barlow Condensed 72/700.
    */
   todayScore: {
     fontFamily: fonts.display,
@@ -740,6 +739,10 @@ export const typeV2 = {
     letterSpacing: -2,
     lineHeight: 65,
   },
+  /**
+   * What a section answers with — the crag's name, the verdict, Air, a tile's
+   * figure, a day part's score: Barlow Condensed 30/700.
+   */
   todayFigure: {
     fontFamily: fonts.display,
     fontSize: 30,

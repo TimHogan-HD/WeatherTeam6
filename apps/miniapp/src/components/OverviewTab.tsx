@@ -256,7 +256,7 @@ function Hero({ props, now }: { props: OverviewTabProps; now: Now | null }) {
   if (now === null || now.summary.unavailableLine !== null) {
     return (
       <HeroFrame name={name} rain={rain}>
-        <p style={typeV2.lead}>{now?.summary.unavailableLine ?? 'No conditions for today yet.'}</p>
+        <p style={typeV2.todayText}>{now?.summary.unavailableLine ?? 'No conditions for today yet.'}</p>
       </HeroFrame>
     )
   }

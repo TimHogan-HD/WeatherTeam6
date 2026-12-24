@@ -51,7 +51,7 @@ and never restates a literal. See the `miniapp-patterns` skill.
   "Warnings not checked recently" use `typeV2.caption` (13/500 in `txt2`, 13.77:1)
 - **A crag's Today tab has five type sizes** (same date; it had fourteen): 72 the score,
   30 `todayFigure`, 20 `sect` and `todayInlineScore`, 16 `todayText` and `todayValue`, 13
-  `caption`. The row above it and the footer below it are the crag screen's, not the tab's
+  `caption`. The row above it and the footer below it are the crag screen's, not the tab's, and a failed load is the shared `InlineError`
 - **`brandInk` text is something to tap.** A reading or a forecast in it reads as a link
   (same date: Why it is N's "Eases" line was drawn in it)
 - **The smallest text is 12 px** (#644): every `typeV2` token, the bottom bar and axis ticks
