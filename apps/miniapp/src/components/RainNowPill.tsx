@@ -36,7 +36,7 @@ export function RainNowPill({
   if (text === null) return null
 
   const style: CSSProperties = {
-    ...(size === 'hero' ? typeV2.lead : typeV2.rowSmall),
+    ...(size === 'hero' ? typeV2.todayText : typeV2.rowSmall),
     display: 'inline-flex',
     alignItems: 'center',
     gap: '6px',

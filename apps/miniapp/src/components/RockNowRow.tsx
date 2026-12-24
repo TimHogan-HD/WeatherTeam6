@@ -65,7 +65,7 @@ export function RockNowRow({
         borderBottom: `1px solid ${colorsV2.line}`,
       }}
     >
-      <span style={{ ...typeV2.lead, fontSize: '15px', color: colorsV2.txtMuted }}>
+      <span style={typeV2.todayText}>
         {create.isError ? 'Couldn’t save. Tap again' : remove.isError ? 'Couldn’t undo' : 'Rock right now?'}
       </span>
       {saved === null ? (
@@ -83,7 +83,7 @@ export function RockNowRow({
           ))}
         </span>
       ) : (
-        <span role="status" style={{ display: 'flex', alignItems: 'center', ...typeV2.lead, fontSize: '15px', color: colorsV2.txt2 }}>
+        <span role="status" style={{ display: 'flex', alignItems: 'center', ...typeV2.todayText }}>
           <b style={{ fontWeight: 600, color: colorsV2.txt1 }}>{OBSERVED_CONDITIONS_LABEL[saved.rock]}</b>
           &nbsp;at {saved.at}
           <button type="button" disabled={remove.isPending} onClick={undo} style={{ ...word, paddingRight: 0 }}>
@@ -98,8 +98,7 @@ export function RockNowRow({
 /** A word that reads as a link and is still a 44 px target. */
 const word: CSSProperties = {
   ...bareButton,
-  ...typeV2.lead,
-  fontSize: '15px',
+  ...typeV2.todayText,
   color: colorsV2.brandInk,
   minHeight: '44px',
   minWidth: '44px',

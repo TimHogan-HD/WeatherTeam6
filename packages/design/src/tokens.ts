@@ -725,6 +725,64 @@ export const typeV2 = {
     letterSpacing: -2,
     lineHeight: 102,
   },
+  /**
+   * **The Today tab at a crag has five sizes** (owner, 2026-12-24: "too many type
+   * sizes"; it had fourteen): the score at 72, these four, and `sect` at 20 for
+   * headings and scores inside a line. A new line there takes one of them.
+   *
+   * This one is the score: Barlow Condensed 72/700.
+   */
+  todayScore: {
+    fontFamily: fonts.display,
+    fontSize: 72,
+    fontWeight: '700' as const,
+    letterSpacing: -2,
+    lineHeight: 65,
+  },
+  /**
+   * What a section answers with — the crag's name, the verdict, Air, a tile's
+   * figure, a day part's score: Barlow Condensed 30/700.
+   */
+  todayFigure: {
+    fontFamily: fonts.display,
+    fontSize: 30,
+    fontWeight: '700' as const,
+    lineHeight: 33,
+    color: colorsV2.txt1,
+  },
+  /** A score read inside a line — the picked hour's, a wall's: `sect`'s 20, at 700. Colour is the score's. */
+  todayInlineScore: {
+    fontFamily: fonts.display,
+    fontSize: 20,
+    fontWeight: '700' as const,
+  },
+  /** A value or a name in a line — "Dry", "2 PM", "Cold": Barlow Condensed 16/600. */
+  todayValue: {
+    fontFamily: fonts.display,
+    fontSize: 16,
+    fontWeight: '600' as const,
+    color: colorsV2.txt1,
+  },
+  /** Running text and a line's labels: Barlow 16/400. */
+  todayText: {
+    fontFamily: fonts.body,
+    fontSize: 16,
+    fontWeight: '400' as const,
+    lineHeight: 22,
+    color: colorsV2.txt2,
+  },
+  /**
+   * A caption or an axis label: Barlow 13/500 in `txt2`. `txtMuted` at 12/400 cleared
+   * the contrast floor (10.99:1 on `bg`) and still read dim (owner, 2026-12-24): the
+   * strokes were thin, so weight and size went up with the colour.
+   */
+  caption: {
+    fontFamily: fonts.body,
+    fontSize: 13,
+    fontWeight: '500' as const,
+    lineHeight: 18,
+    color: colorsV2.txt2,
+  },
   /** A Why it is N row's cause — "Humidity": Barlow Condensed 18/700. */
   whyTitle: {
     fontFamily: fonts.display,
