@@ -88,8 +88,8 @@
     "ws": "^8.23.4"
   },
   "devDependencies": {
-    "@stryker-mutator/core": "^10.1.1",
-    "@stryker-mutator/vitest-runner": "^10.1.1",
+    "@stryker-mutator/core": "^10.2.0",
+    "@stryker-mutator/vitest-runner": "^10.2.0",
     "@types/express": "^5.0.6",
     "@types/node": "^24.19.5",
     "@types/ws": "^8.18.2",
@@ -97,7 +97,7 @@
     "esbuild": "^0.28.2",
     "geotiff": "^3.0.5",
     "laz-perf": "^0.0.7",
-    "playwright": "^1.66.0",
+    "playwright": "^1.66.1",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
