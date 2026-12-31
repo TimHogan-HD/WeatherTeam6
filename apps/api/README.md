@@ -216,6 +216,10 @@ are in `src/scripts/uptimeItems.ts`. A Claude scheduled task runs it twice a day
 it shares a wake-up of Neon's with the jobs. A page cannot fetch, so nothing updates between runs,
 and nothing is sent: it is a board to look at, not an alert.
 
+A second private artifact, "WT6 Uptime widget", shows the same reading on the owner's Android home
+screen; the same task writes its `data.json`. Both leave out what nothing live depends on (the
+thermometer, the weekly mutation run) and the two limits nothing can read (`uptimeItems.ts`).
+
 **A new cron job, outside service or plan limit goes in `uptimeItems.ts` too.** A job's 200 is not
 proof of data: judge a feed by the age of what it stored.
 

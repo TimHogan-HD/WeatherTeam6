@@ -6,8 +6,12 @@
  * - `quiet` is a gap that is expected: no trip coming up, so nothing to record.
  * - **`unknown` is what a failed read of ours is**, never `ok` and never `down`:
  *   the checker being refused says nothing about the service.
- * - `value` is the figure a row leads with, `facts` what it shows when opened, and
- *   `feeds` what stops working without it.
+ * - `value` is the figure a row leads with, `facts` what it shows when opened,
+ *   `feeds` what stops working without it, and `brief` the figure the phone widget shows.
+ * - **Only what the app needs, and only what can be read** (owner, 2026-12-31). The thermometer
+ *   (its log, job and key) and the weekly mutation run are left out: nothing live depends on
+ *   them, and a failed mutation run opens its own issue. Neon's compute hours need an API key and
+ *   Vercel's CPU hours have no API on the free plan, so neither gets a row that says "not read".
  */
 
 import { GLOBAL_DETERMINISTIC_MODELS } from '../lib/weather/openMeteo.js'
@@ -26,6 +30,8 @@ export type UptimeItem = {
   feeds: string
   /** The leading figure. Absent when `last` leads, as an age. */
   value?: string
+  /** A few words for the widget: "13 of 13". */
+  brief?: string
   facts: Fact[]
   /** Oldest first, with what it measures. */
   series?: { label: string; values: number[] }
@@ -82,7 +88,6 @@ export type DataReading = {
   alerts: { oldest: Date | null; crags: number; neverChecked: number; active: number }
   radar: { newest: Date | null; cells: number; hoursLastDay: number }
   trips: { newest: Date | null; due: number; rows: number; nextStart: string | null }
-  sensor: { newest: Date | null; rows: number; tempC: number | null; humidityPct: number | null }
   bytes: number
   tables: readonly { name: string; bytes: number; rows: number }[]
 }
@@ -98,12 +103,11 @@ export type UptimeReading = {
   ciRuns: readonly CiRun[] | null
 }
 
-/** Every job the API has a cron route for. One missing from cron-job.org is a job nobody runs. */
+/** Every job the app depends on (not `collect-sensors`). One missing from cron-job.org is a job nobody runs. */
 export const JOBS = [
   { title: 'check-alerts', feeds: 'The warnings beside every score. Every 30 minutes' },
   { title: 'collect-runs', feeds: 'Every score and forecast. Every 30 minutes' },
   { title: 'collect-radar', feeds: 'The measured rain the drying clock trusts over the models. Hourly' },
-  { title: 'collect-sensors', feeds: 'Your thermometer log. Nothing scores from it. Every 30 minutes' },
   { title: 'prune-runs', feeds: 'Keeps the database under its storage limit. Hourly' },
   { title: 'record-trips', feeds: 'How trip forecasts change over time. Every six hours' },
 ] as const
@@ -247,7 +251,7 @@ export function buildItems({ at, probes, data, jobs, ciRuns }: UptimeReading): U
       facts.push(time(models.length > 1 ? `${model}, ${own.length} places, oldest check` : 'Oldest place checked', first))
     }
     const detail = wanted.size === 0 ? 'No saved places' : behind > 0 ? `${behind} of ${wanted.size} places are behind` : `All ${wanted.size} places are current${models.length > 1 ? ` in ${models.length} models` : ''}`
-    return { ...base, facts, detail, state: wanted.size === 0 ? 'quiet' : behind > 0 ? 'stale' : 'ok', ...(oldest === null ? {} : { last: oldest.toISOString() }) }
+    return { ...base, facts, detail, brief: `${wanted.size - behind} of ${wanted.size}`, state: wanted.size === 0 ? 'quiet' : behind > 0 ? 'stale' : 'ok', ...(oldest === null ? {} : { last: oldest.toISOString() }) }
   }
 
   const aged = (id: string, name: string, feeds: string, maxH: number, last: Date | null, detail: string, facts: Fact[], quiet = false): UptimeItem => ({
@@ -267,10 +271,9 @@ export function buildItems({ at, probes, data, jobs, ciRuns }: UptimeReading): U
       ['alerts', 'Weather warnings', 'The warnings beside every score', 2],
       ['radar', 'Radar rain', 'Measured rain, which the drying clock trusts over the models', 4],
       ['trips', 'Trip records', 'How each trip forecast has changed', 13],
-      ['sensor', 'Govee thermometer', 'Your own log. Nothing scores from it', 24],
     ]
     if (data === null) return names.map(([id, name, feeds, maxH]) => ({ id, group: COLLECTED, name, feeds, maxH, ...noDatabase }))
-    const { alerts, radar, trips, sensor } = data
+    const { alerts, radar, trips } = data
     const lines: Record<string, [Date | null, string, Fact[], boolean?]> = {
       alerts: [
         alerts.oldest,
@@ -288,22 +291,14 @@ export function buildItems({ at, probes, data, jobs, ciRuns }: UptimeReading): U
         [text('Records stored', grouped(trips.rows)), text('Next trip starts', trips.nextStart ?? 'None planned')],
         trips.due === 0,
       ],
-      sensor: [
-        sensor.newest,
-        'Reports only while your phone is near it with the Govee app open',
-        [
-          text('Readings stored', grouped(sensor.rows)),
-          text('Last temperature', sensor.tempC === null ? '—' : `${Math.round(sensor.tempC * 1.8 + 32)}°F`),
-          text('Last humidity', sensor.humidityPct === null ? '—' : `${Math.round(sensor.humidityPct)}%`),
-        ],
-      ],
     }
     return names.flatMap(([id, name, feeds, maxH]) => {
       const line = lines[id]
       if (line === undefined) return []
       const item = aged(id, name, feeds, maxH, line[0], line[1], line[2], line[3])
+      if (id !== 'alerts') return [item]
       // Never checked is older than any age the oldest check can show.
-      return [id === 'alerts' && alerts.neverChecked > 0 ? { ...item, state: 'stale' as const } : item]
+      return [{ ...item, brief: `${alerts.active} active`, ...(alerts.neverChecked > 0 ? { state: 'stale' as const } : {}) }]
     })
   }
 
@@ -394,17 +389,13 @@ export function buildItems({ at, probes, data, jobs, ciRuns }: UptimeReading): U
       : { id: 'neon', group: 'App', name: 'Database', feeds: 'Everything', state: 'ok', value: `${data.tables.length} tables`, detail: `About ${grouped(data.tables.reduce((n, t) => n + t.rows, 0))} rows`, facts: data.tables.slice(0, 6).map((t) => text(t.name, `${(t.bytes / MB).toFixed(1)} MB, about ${grouped(t.rows)} rows`)) },
     ci('ci', 'CI', 'Checks on main', 'Proof that what is live passed its tests'),
     ci('ui', 'UI check', 'Nightly screen check', 'Opens every screen and looks for errors', 48),
-    ci('mut', 'Mutation', 'Weekly mutation run', 'How well the tests catch mistakes. Nothing live depends on it', 9 * 24),
     ...JOBS.map(job),
-    key('k-cron', 'Cron secret', 'check-alerts', 'Lets the scheduler start the six jobs'),
-    key('k-govee', 'Govee key', 'collect-sensors', 'Reads your thermometer'),
+    key('k-cron', 'Cron secret', 'check-alerts', 'Lets the scheduler start the jobs'),
     { id: 'k-db', group: 'Keys', name: 'Database login', feeds: 'Everything', facts: [text('Expiry', 'No date to read; proven by use')], ...(data === null ? { state: 'unknown' as const, detail: 'Unproven: the query failed' } : { state: 'ok' as const, detail: 'Accepted by this check', last: at.toISOString() }) },
     certificate(),
     ...SERVICES.map((s) => probeItem(at, 'Outside services', s.id, s.name, s.feeds, probes[s.id])),
     data === null || mb === null || pct === null
       ? { ...limit, id: 'l-size', name: 'Neon storage', feeds: 'Every write fails when it is full', facts: [], state: 'unknown', detail: 'The database did not answer' }
-      : { ...limit, id: 'l-size', name: 'Neon storage', feeds: 'Every write fails when it is full', facts: [text('Free', `${grouped(Math.round(STORAGE_LIMIT_MB - mb))} MB`), text('Asks for a look at', `${STORAGE_WARN_PCT}%`)], state: pct >= STORAGE_WARN_PCT ? 'stale' : 'ok', value: `${pct}%`, detail: `${Math.round(mb)} MB of ${grouped(STORAGE_LIMIT_MB)} MB`, pct },
-    { ...limit, id: 'l-cu', name: 'Neon compute hours', feeds: 'The database is suspended when they run out', state: 'unknown', value: 'Not read', detail: '100 hours a month. Reading it needs a Neon API key', facts: [text('Estimate, Dec 22', '39 to 41 hours a month for the jobs alone')] },
-    { ...limit, id: 'l-cpu', name: 'Vercel CPU hours', feeds: 'Both sites are paused when they run out', state: 'unknown', value: 'Not read', detail: '4 hours a month. Not connected yet', facts: [text('Last passed', 'Nov 14, 2026, which paused the sites')] },
+      : { ...limit, id: 'l-size', name: 'Neon storage', feeds: 'Every write fails when it is full', facts: [text('Free', `${grouped(Math.round(STORAGE_LIMIT_MB - mb))} MB`), text('Asks for a look at', `${STORAGE_WARN_PCT}%`)], state: pct >= STORAGE_WARN_PCT ? 'stale' : 'ok', value: `${pct}%`, brief: `${pct}% full`, detail: `${Math.round(mb)} MB of ${grouped(STORAGE_LIMIT_MB)} MB`, pct },
   ]
 }

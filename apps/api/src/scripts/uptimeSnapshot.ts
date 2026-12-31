@@ -111,14 +111,14 @@ async function readCi(): Promise<CiRun[]> {
 }
 
 async function readData(at: Date): Promise<DataReading> {
-  const { and, count, countDistinct, desc, eq, gt, gte, lte, max, min, sql } = await import('drizzle-orm')
+  const { and, count, countDistinct, eq, gt, gte, lte, max, min, sql } = await import('drizzle-orm')
   const { db, pool } = await import('../db/index.js')
-  const { locations, radarRainHours, sensorReadings, tripDayRecords, tripLocations, trips, weatherAlerts, weatherRuns } = await import('../db/schema.js')
+  const { locations, radarRainHours, tripDayRecords, tripLocations, trips, weatherAlerts, weatherRuns } = await import('../db/schema.js')
   const { pointKeyForPlace } = await import('../lib/runs/pointKey.js')
   const day = (offset: number): string => new Date(at.getTime() + offset * 86_400_000).toISOString().slice(0, 10)
   const ago = (hours: number): Date => new Date(at.getTime() - hours * 3_600_000)
   try {
-    const [places, runs, active, radar, radarDay, records, due, next, sensorCount, sensor, tables, size] = await Promise.all([
+    const [places, runs, active, radar, radarDay, records, due, next, tables, size] = await Promise.all([
       db.select({ lat: locations.lat, lon: locations.lon, elevation_m: locations.elevation_m, checked: locations.alerts_checked_at, created: locations.created_at }).from(locations),
       db
         .select({ point: weatherRuns.point_key, model: weatherRuns.model, kind: weatherRuns.kind, checked: max(weatherRuns.checked_at), fetched: max(weatherRuns.fetched_at) })
@@ -136,8 +136,6 @@ async function readData(at: Date): Promise<DataReading> {
         .innerJoin(tripLocations, eq(tripLocations.trip_id, trips.id))
         .where(and(gte(trips.end_date, day(0)), lte(trips.start_date, day(7)), lte(trips.created_at, ago(13)))),
       db.select({ start: min(trips.start_date) }).from(trips).where(gte(trips.start_date, day(0))),
-      db.select({ rows: count() }).from(sensorReadings),
-      db.select().from(sensorReadings).orderBy(desc(sensorReadings.recorded_at)).limit(1),
       // Drizzle has no builder for the server's own statistics.
       db.execute<{ name: string; bytes: string; rows: string }>(
         sql`select relname as name, pg_total_relation_size(relid)::text as bytes, n_live_tup::text as rows from pg_stat_user_tables where schemaname = 'public' order by pg_total_relation_size(relid) desc`,
@@ -147,7 +145,6 @@ async function readData(at: Date): Promise<DataReading> {
     const bytes = Number(size.rows[0]?.bytes ?? NaN)
     if (!Number.isFinite(bytes)) throw new Error('no database size')
     const checks = places.map((p) => p.checked).filter((d) => d !== null)
-    const latest = sensor[0]
     return {
       // A place added minutes ago has not met the half-hourly job yet.
       points: [...new Set(places.filter((p) => p.created < ago(1)).map((p) => pointKeyForPlace({ lat: Number(p.lat), lon: Number(p.lon), elevation_m: p.elevation_m === null ? null : Number(p.elevation_m) })))],
@@ -163,7 +160,6 @@ async function readData(at: Date): Promise<DataReading> {
       },
       radar: { newest: radar[0]?.newest ?? null, cells: radarDay[0]?.cells ?? 0, hoursLastDay: radarDay[0]?.hours ?? 0 },
       trips: { newest: records[0]?.newest ?? null, rows: records[0]?.rows ?? 0, due: due[0]?.n ?? 0, nextStart: next[0]?.start ?? null },
-      sensor: { newest: latest?.recorded_at ?? null, rows: sensorCount[0]?.rows ?? 0, tempC: latest?.temp_c ?? null, humidityPct: latest?.humidity_pct ?? null },
       bytes,
       tables: tables.rows.map((t) => ({ name: t.name, bytes: Number(t.bytes), rows: Number(t.rows) })),
     }

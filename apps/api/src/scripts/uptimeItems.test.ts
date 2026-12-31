@@ -33,12 +33,11 @@ const healthy: UptimeReading = {
     alerts: { oldest: hoursAgo(0.5), crags: 2, neverChecked: 0, active: 1 },
     radar: { newest: hoursAgo(2), cells: 2, hoursLastDay: 23 },
     trips: { newest: hoursAgo(5), due: 1, rows: 10, nextStart: '2027-01-04' },
-    sensor: { newest: hoursAgo(1), rows: 10, tempC: 0, humidityPct: null },
     bytes: 200 * 1_048_576,
     tables: [{ name: 'weather_runs', bytes: 1_048_576, rows: 10 }],
   },
   jobs: JOBS.map((j) => goodJob(j.title)),
-  ciRuns: ['CI', 'UI check', 'Mutation'].map((name) => ({ name, status: 'completed', conclusion: 'success', created_at: hoursAgo(20).toISOString(), updated_at: hoursAgo(19.9).toISOString(), head_sha: 'abcdef1234', html_url: 'https://github.com/x' })),
+  ciRuns: ['CI', 'UI check'].map((name) => ({ name, status: 'completed', conclusion: 'success', created_at: hoursAgo(20).toISOString(), updated_at: hoursAgo(19.9).toISOString(), head_sha: 'abcdef1234', html_url: 'https://github.com/x' })),
 }
 
 const read = (over: Partial<UptimeReading>, id: string) => {
@@ -46,14 +45,17 @@ const read = (over: Partial<UptimeReading>, id: string) => {
   if (item === undefined) throw new Error(`no item ${id}`)
   return item
 }
-const withJob = (over: Partial<JobReading>) => ({ jobs: JOBS.map(({ title }) => ({ ...goodJob(title), ...(title === 'collect-sensors' ? over : {}) })) })
+const withJob = (over: Partial<JobReading>) => ({ jobs: JOBS.map(({ title }) => ({ ...goodJob(title), ...(title === 'check-alerts' ? over : {}) })) })
 
 describe('buildItems', () => {
-  it('is all ok when healthy, bar the two limits nothing can read', () => {
-    expect(buildItems(healthy).filter((i) => i.state !== 'ok').map((i) => [i.id, i.state])).toEqual([
-      ['l-cu', 'unknown'],
-      ['l-cpu', 'unknown'],
-    ])
+  it('is all ok when healthy', () => {
+    expect(buildItems(healthy).filter((i) => i.state !== 'ok').map((i) => [i.id, i.state])).toEqual([])
+  })
+
+  it('gives the widget its figures, counting a place that is behind as not current', () => {
+    const runs = healthy.data!.runs.filter((r) => !(r.point === 'a' && r.model === GLOBAL_DETERMINISTIC_MODELS[0]))
+    expect(read({ data: { ...healthy.data!, runs } }, 'runs').brief).toBe('1 of 2')
+    expect(['runs', 'ens', 'alerts', 'l-size'].map((id) => read({}, id).brief)).toEqual(['2 of 2', '2 of 2', '1 active', '20% full'])
   })
 
   it('never calls a part it could not read ok', () => {
@@ -62,10 +64,10 @@ describe('buildItems', () => {
   })
 
   it('goes stale only past the limit, even while the job that fills it succeeds', () => {
-    const data = (h: number) => ({ data: { ...healthy.data!, sensor: { ...healthy.data!.sensor, newest: hoursAgo(h) } } })
-    expect(read(data(24), 'sensor').state).toBe('ok')
-    expect(read(data(24.01), 'sensor').state).toBe('stale')
-    expect(read(data(24.01), 'job-collect-sensors').state).toBe('ok')
+    const data = (h: number) => ({ data: { ...healthy.data!, radar: { ...healthy.data!.radar, newest: hoursAgo(h) } } })
+    expect(read(data(4), 'radar').state).toBe('ok')
+    expect(read(data(4.01), 'radar').state).toBe('stale')
+    expect(read(data(4.01), 'job-collect-radar').state).toBe('ok')
   })
 
   it('reads an empty table as stale, with no time', () => {
@@ -92,15 +94,15 @@ describe('buildItems', () => {
   })
 
   it('asks for a look at a job that is off, failing, late or missing', () => {
-    expect(read(withJob({ enabled: false }), 'job-collect-sensors').state).toBe('down')
-    expect(read(withJob({ lastStatus: 4 }), 'job-collect-sensors').state).toBe('down')
-    expect(read(withJob({ nextExecution: secs(hoursAgo(0.51)) }), 'job-collect-sensors').state).toBe('stale')
-    expect(read(withJob({ nextExecution: secs(hoursAgo(0.49)) }), 'job-collect-sensors').state).toBe('ok')
-    expect(read({ jobs: [] }, 'job-collect-sensors').state).toBe('down')
+    expect(read(withJob({ enabled: false }), 'job-check-alerts').state).toBe('down')
+    expect(read(withJob({ lastStatus: 4 }), 'job-check-alerts').state).toBe('down')
+    expect(read(withJob({ nextExecution: secs(hoursAgo(0.51)) }), 'job-check-alerts').state).toBe('stale')
+    expect(read(withJob({ nextExecution: secs(hoursAgo(0.49)) }), 'job-check-alerts').state).toBe('ok')
+    expect(read({ jobs: [] }, 'job-check-alerts').state).toBe('down')
   })
 
   it('leaves a key unproven when its job failed', () => {
-    expect(read(withJob({ lastStatus: 4 }), 'k-govee').state).toBe('unknown')
+    expect(read(withJob({ lastStatus: 4 }), 'k-cron').state).toBe('unknown')
   })
 
   it('takes the newest finished run, and notices a nightly that stopped', () => {
@@ -139,10 +141,6 @@ describe('buildItems', () => {
     expect(read({ data: { ...healthy.data!, alerts: { ...healthy.data!.alerts, neverChecked: 1 } } }, 'alerts').state).toBe('stale')
   })
 
-  it('shows a missing humidity as a dash and 0 °C as 32 °F', () => {
-    expect(read({}, 'sensor').facts).toEqual([{ k: 'Readings stored', v: '10' }, { k: 'Last temperature', v: '32°F' }, { k: 'Last humidity', v: '—' }])
-  })
-
   it('reads the radar service by its newest frame, not by its answering', () => {
     const iem = (body: unknown) => ({ probes: { ...healthy.probes, iem: { code: 200, ms: 1, body } } })
     expect(read(iem({ meta: { valid: hoursAgo(2).toISOString() } }), 'iem').state).toBe('stale')
@@ -158,7 +156,7 @@ describe('buildItems', () => {
   it('names what went wrong inside a run that succeeded', () => {
     const reply = { runsStored: 33, ensembleFailed: ['pt:1'], failed: [], rateLimited: { thermal: 0, ensemble: 1 }, complete: true }
     expect(readReply(reply).trouble).toEqual(['1 ensemble failed', '1 rate limited'])
-    expect(read(withJob({ reply }), 'job-collect-sensors')).toMatchObject({ state: 'ok', detail: 'Last run took 0.9 s, with 1 ensemble failed, 1 rate limited' })
+    expect(read(withJob({ reply }), 'job-check-alerts')).toMatchObject({ state: 'ok', detail: 'Last run took 0.9 s, with 1 ensemble failed, 1 rate limited' })
     expect(readReply({ complete: false }).trouble).toEqual(['still running when it answered'])
   })
 })
