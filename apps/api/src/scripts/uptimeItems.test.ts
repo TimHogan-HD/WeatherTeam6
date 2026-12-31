@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { GLOBAL_DETERMINISTIC_MODELS } from '../lib/weather/openMeteo.js'
 import { buildItems, JOBS, readReply, SERVICES, type JobReading, type UptimeReading } from './uptimeItems.js'
 
 const at = new Date('2027-01-02T12:00:00Z')
@@ -26,7 +27,7 @@ const healthy: UptimeReading = {
   data: {
     points: ['a', 'b'],
     runs: ['a', 'b'].flatMap((point) => [
-      { point, model: 'gfs_seamless', kind: 'deterministic', current: hoursAgo(0.5) },
+      ...GLOBAL_DETERMINISTIC_MODELS.map((model) => ({ point, model, kind: 'deterministic', current: hoursAgo(0.5) })),
       { point, model: 'ensemble', kind: 'ensemble', current: hoursAgo(0.5) },
     ]),
     alerts: { oldest: hoursAgo(0.5), crags: 2, neverChecked: 0, active: 1 },
@@ -125,6 +126,17 @@ describe('buildItems', () => {
     expect(read({ data: { ...healthy.data!, points: ['a', 'b', 'c'] } }, 'runs')).toMatchObject({ state: 'stale', detail: '1 of 3 places are behind' })
     const gone = { point: 'z', model: 'gfs_seamless', kind: 'deterministic', current: hoursAgo(40) }
     expect(read({ data: { ...healthy.data!, runs: [...healthy.data!.runs, gone] } }, 'runs').state).toBe('ok')
+  })
+
+  it.each(GLOBAL_DETERMINISTIC_MODELS)('stays stale once %s has been pruned away at one place', (model) => {
+    const runs = healthy.data!.runs.filter((r) => !(r.point === 'a' && r.model === model))
+    const item = read({ data: { ...healthy.data!, runs } }, 'runs')
+    expect(item).toMatchObject({ state: 'stale', detail: '1 of 2 places are behind' })
+    expect(item.facts).toContainEqual({ k: `${model} missing`, v: '1 of 2 places' })
+  })
+
+  it('goes stale when a place has never had its warnings checked', () => {
+    expect(read({ data: { ...healthy.data!, alerts: { ...healthy.data!.alerts, neverChecked: 1 } } }, 'alerts').state).toBe('stale')
   })
 
   it('shows a missing humidity as a dash and 0 °C as 32 °F', () => {

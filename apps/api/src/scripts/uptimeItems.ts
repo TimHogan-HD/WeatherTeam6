@@ -10,6 +10,8 @@
  *   `feeds` what stops working without it.
  */
 
+import { GLOBAL_DETERMINISTIC_MODELS } from '../lib/weather/openMeteo.js'
+
 export type UptimeState = 'ok' | 'stale' | 'down' | 'quiet' | 'unknown'
 
 /** One line of an opened row: text, or an ISO time the page writes in the reader's own zone. */
@@ -76,6 +78,7 @@ export type DataReading = {
   /** The point key of every saved place old enough to have been collected. */
   points: readonly string[]
   runs: readonly StoredRun[]
+  /** `neverChecked` leaves out a place saved within the last hour. */
   alerts: { oldest: Date | null; crags: number; neverChecked: number; active: number }
   radar: { newest: Date | null; cells: number; hoursLastDay: number }
   trips: { newest: Date | null; due: number; rows: number; nextStart: string | null }
@@ -225,17 +228,24 @@ export function buildItems({ at, probes, data, jobs, ciRuns }: UptimeReading): U
     if (data === null) return { ...base, ...noDatabase }
     const wanted = new Set(data.points)
     const runs = data.runs.filter((r) => r.kind === kind && wanted.has(r.point))
-    const missing = [...wanted].filter((p) => !runs.some((r) => r.point === p)).length
-    const late = new Set(runs.filter((r) => old(r.current, maxH)).map((r) => r.point)).size
+    // Pruning deletes a lost model's last run after two days, so an absent global model is an
+    // outage, not a gap. HRRR and NBM stop at the US border and may be absent (`missingModels`).
+    const needed: readonly string[] = kind === 'deterministic' ? GLOBAL_DETERMINISTIC_MODELS : ['ensemble']
+    const lacking = (model: string): string[] => [...wanted].filter((p) => !runs.some((r) => r.point === p && r.model === model))
+    const absent = new Set(needed.flatMap(lacking))
+    const behind = new Set([...absent, ...runs.filter((r) => old(r.current, maxH)).map((r) => r.point)]).size
     const oldest = runs.reduce<Date | null>((min, r) => (min === null || r.current < min ? r.current : min), null)
     const models = [...new Set(runs.map((r) => r.model))].sort()
-    const facts: Fact[] = [text('Places collected', `${wanted.size - missing} of ${wanted.size}`)]
+    const facts: Fact[] = [text('Places collected', `${wanted.size - absent.size} of ${wanted.size}`)]
+    for (const model of needed) {
+      const n = lacking(model).length
+      if (n > 0) facts.push(text(`${model} missing`, `${n} of ${wanted.size} places`))
+    }
     for (const model of models) {
       const own = runs.filter((r) => r.model === model)
       const first = own.reduce((min, r) => (r.current < min ? r.current : min), at)
       facts.push(time(models.length > 1 ? `${model}, ${own.length} places, oldest check` : 'Oldest place checked', first))
     }
-    const behind = missing + late
     const detail = wanted.size === 0 ? 'No saved places' : behind > 0 ? `${behind} of ${wanted.size} places are behind` : `All ${wanted.size} places are current${models.length > 1 ? ` in ${models.length} models` : ''}`
     return { ...base, facts, detail, state: wanted.size === 0 ? 'quiet' : behind > 0 ? 'stale' : 'ok', ...(oldest === null ? {} : { last: oldest.toISOString() }) }
   }
@@ -290,7 +300,10 @@ export function buildItems({ at, probes, data, jobs, ciRuns }: UptimeReading): U
     }
     return names.flatMap(([id, name, feeds, maxH]) => {
       const line = lines[id]
-      return line === undefined ? [] : [aged(id, name, feeds, maxH, line[0], line[1], line[2], line[3])]
+      if (line === undefined) return []
+      const item = aged(id, name, feeds, maxH, line[0], line[1], line[2], line[3])
+      // Never checked is older than any age the oldest check can show.
+      return [id === 'alerts' && alerts.neverChecked > 0 ? { ...item, state: 'stale' as const } : item]
     })
   }
 

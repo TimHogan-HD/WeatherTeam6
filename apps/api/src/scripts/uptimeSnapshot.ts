@@ -111,9 +111,9 @@ async function readCi(): Promise<CiRun[]> {
 }
 
 async function readData(at: Date): Promise<DataReading> {
-  const { and, count, countDistinct, desc, gt, gte, lte, max, min, sql } = await import('drizzle-orm')
+  const { and, count, countDistinct, desc, eq, gt, gte, lte, max, min, sql } = await import('drizzle-orm')
   const { db, pool } = await import('../db/index.js')
-  const { locations, radarRainHours, sensorReadings, tripDayRecords, trips, weatherAlerts, weatherRuns } = await import('../db/schema.js')
+  const { locations, radarRainHours, sensorReadings, tripDayRecords, tripLocations, trips, weatherAlerts, weatherRuns } = await import('../db/schema.js')
   const { pointKeyForPlace } = await import('../lib/runs/pointKey.js')
   const day = (offset: number): string => new Date(at.getTime() + offset * 86_400_000).toISOString().slice(0, 10)
   const ago = (hours: number): Date => new Date(at.getTime() - hours * 3_600_000)
@@ -129,7 +129,12 @@ async function readData(at: Date): Promise<DataReading> {
       db.select({ hours: countDistinct(radarRainHours.valid_at), cells: countDistinct(radarRainHours.cell_key) }).from(radarRainHours).where(gt(radarRainHours.valid_at, ago(24))),
       db.select({ newest: max(tripDayRecords.recorded_at), rows: count() }).from(tripDayRecords),
       // Inside the forecast's reach, and saved long enough ago for the six-hourly job to have met it.
-      db.select({ n: count() }).from(trips).where(and(gte(trips.end_date, day(0)), lte(trips.start_date, day(7)), lte(trips.created_at, ago(13)))),
+      db
+        .select({ n: countDistinct(trips.id) })
+        .from(trips)
+        // The job skips a trip whose crags are all deleted.
+        .innerJoin(tripLocations, eq(tripLocations.trip_id, trips.id))
+        .where(and(gte(trips.end_date, day(0)), lte(trips.start_date, day(7)), lte(trips.created_at, ago(13)))),
       db.select({ start: min(trips.start_date) }).from(trips).where(gte(trips.start_date, day(0))),
       db.select({ rows: count() }).from(sensorReadings),
       db.select().from(sensorReadings).orderBy(desc(sensorReadings.recorded_at)).limit(1),
@@ -153,7 +158,7 @@ async function readData(at: Date): Promise<DataReading> {
       alerts: {
         oldest: checks.length === 0 ? null : new Date(Math.min(...checks.map((d) => d.getTime()))),
         crags: places.length,
-        neverChecked: places.length - checks.length,
+        neverChecked: places.filter((p) => p.checked === null && p.created < ago(1)).length,
         active: active[0]?.n ?? 0,
       },
       radar: { newest: radar[0]?.newest ?? null, cells: radarDay[0]?.cells ?? 0, hoursLastDay: radarDay[0]?.hours ?? 0 },
