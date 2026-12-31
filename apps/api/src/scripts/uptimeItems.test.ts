@@ -58,6 +58,15 @@ describe('buildItems', () => {
     expect(['runs', 'ens', 'alerts', 'l-size'].map((id) => read({}, id).brief)).toEqual(['2 of 2', '2 of 2', '1 active', '20% full'])
   })
 
+  it('gives no warnings figure when the warnings check has stopped or missed a place', () => {
+    const alerts = (over: object) => read({ data: { ...healthy.data!, alerts: { ...healthy.data!.alerts, active: 0, ...over } } }, 'alerts')
+    expect(alerts({}).brief).toBe('0 active')
+    for (const over of [{ oldest: null }, { oldest: hoursAgo(50) }, { neverChecked: 1 }]) {
+      expect(alerts(over).state).toBe('stale')
+      expect(alerts(over)).not.toHaveProperty('brief')
+    }
+  })
+
   it('never calls a part it could not read ok', () => {
     const items = buildItems({ at, probes: {}, data: null, jobs: null, ciRuns: null })
     expect(items.filter((i) => i.state !== 'unknown').map((i) => [i.id, i.state])).toEqual([['neon', 'down']])

@@ -298,7 +298,9 @@ export function buildItems({ at, probes, data, jobs, ciRuns }: UptimeReading): U
       const item = aged(id, name, feeds, maxH, line[0], line[1], line[2], line[3])
       if (id !== 'alerts') return [item]
       // Never checked is older than any age the oldest check can show.
-      return [{ ...item, brief: `${alerts.active} active`, ...(alerts.neverChecked > 0 ? { state: 'stale' as const } : {}) }]
+      const state = alerts.neverChecked > 0 ? 'stale' : item.state
+      // A count nobody has checked lately has no figure: "0 active" would read as no warnings.
+      return [{ ...item, state, ...(state === 'ok' ? { brief: `${alerts.active} active` } : {}) }]
     })
   }
 
