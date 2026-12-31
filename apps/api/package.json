@@ -45,6 +45,7 @@
     "check:feedback": "tsx src/scripts/checkFeedback.ts",
     "feedback": "tsx src/scripts/feedback.ts",
     "sensors:import": "tsx src/scripts/importSensors.ts",
+    "uptime:snapshot": "tsx src/scripts/uptimeSnapshot.ts",
     "usage": "tsx src/scripts/usage.ts",
     "users": "tsx src/scripts/users.ts",
     "check:usage": "tsx src/scripts/checkUsage.ts",

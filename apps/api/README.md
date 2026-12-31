@@ -206,6 +206,19 @@ call. Vercel's per-route observability API answers 404 on our plan, so every req
 request `cold` with `initCpuMs`, the start-up cost. Sum per `path` over the non-`overlapped`
 lines to see what each cron job costs.
 
+## Uptime board
+
+A private Claude artifact, "WT6 uptime board", shows whether the stored data, jobs, keys, outside
+services and plan limits are working (owner, 2026-12-31). The page holds no logic about what is
+healthy: `npm run --silent uptime:snapshot` takes a reading (selects and GETs only, so it is safe
+on production) and prints the JSON document the page stores under `snaps/`. The states and limits
+are in `src/scripts/uptimeItems.ts`. A Claude scheduled task runs it twice a day, just after :30 so
+it shares a wake-up of Neon's with the jobs. A page cannot fetch, so nothing updates between runs,
+and nothing is sent: it is a board to look at, not an alert.
+
+**A new cron job, outside service or plan limit goes in `uptimeItems.ts` too.** A job's 200 is not
+proof of data: judge a feed by the age of what it stored.
+
 ## GitHub Actions
 
 **A check stuck "in progress" after its steps finished is GitHub's**; see githubstatus.com. A

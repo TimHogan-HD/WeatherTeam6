@@ -1,0 +1,164 @@
+import { describe, expect, it } from 'vitest'
+import { GLOBAL_DETERMINISTIC_MODELS } from '../lib/weather/openMeteo.js'
+import { buildItems, JOBS, readReply, SERVICES, type JobReading, type UptimeReading } from './uptimeItems.js'
+
+const at = new Date('2027-01-02T12:00:00Z')
+const hoursAgo = (h: number): Date => new Date(at.getTime() - h * 3_600_000)
+const secs = (d: Date): number => d.getTime() / 1000
+
+const goodJob = (title: string): JobReading => ({
+  title,
+  enabled: true,
+  lastStatus: 1,
+  lastDuration: 900,
+  lastExecution: secs(hoursAgo(0.25)),
+  nextExecution: secs(hoursAgo(-0.25)),
+  history: [
+    { status: 1, httpStatus: 200, duration: 900, date: secs(hoursAgo(0.25)) },
+    { status: 1, httpStatus: 200, duration: 1500, date: secs(hoursAgo(0.75)) },
+  ],
+  reply: { checked: 21, failed: [], complete: true },
+  certExpiry: secs(hoursAgo(-24 * 60)),
+})
+
+const healthy: UptimeReading = {
+  at,
+  probes: Object.fromEntries(['web', 'api', ...SERVICES.map((s) => s.id)].map((id) => [id, { code: 200, ms: 300, body: id === 'iem' ? { meta: { valid: hoursAgo(0.1).toISOString(), radar_quorum: '144/147' } } : null }])),
+  data: {
+    points: ['a', 'b'],
+    runs: ['a', 'b'].flatMap((point) => [
+      ...GLOBAL_DETERMINISTIC_MODELS.map((model) => ({ point, model, kind: 'deterministic', current: hoursAgo(0.5) })),
+      { point, model: 'ensemble', kind: 'ensemble', current: hoursAgo(0.5) },
+    ]),
+    alerts: { oldest: hoursAgo(0.5), crags: 2, neverChecked: 0, active: 1 },
+    radar: { newest: hoursAgo(2), cells: 2, hoursLastDay: 23 },
+    trips: { newest: hoursAgo(5), due: 1, rows: 10, nextStart: '2027-01-04' },
+    sensor: { newest: hoursAgo(1), rows: 10, tempC: 0, humidityPct: null },
+    bytes: 200 * 1_048_576,
+    tables: [{ name: 'weather_runs', bytes: 1_048_576, rows: 10 }],
+  },
+  jobs: JOBS.map((j) => goodJob(j.title)),
+  ciRuns: ['CI', 'UI check', 'Mutation'].map((name) => ({ name, status: 'completed', conclusion: 'success', created_at: hoursAgo(20).toISOString(), updated_at: hoursAgo(19.9).toISOString(), head_sha: 'abcdef1234', html_url: 'https://github.com/x' })),
+}
+
+const read = (over: Partial<UptimeReading>, id: string) => {
+  const item = buildItems({ ...healthy, ...over }).find((i) => i.id === id)
+  if (item === undefined) throw new Error(`no item ${id}`)
+  return item
+}
+const withJob = (over: Partial<JobReading>) => ({ jobs: JOBS.map(({ title }) => ({ ...goodJob(title), ...(title === 'collect-sensors' ? over : {}) })) })
+
+describe('buildItems', () => {
+  it('is all ok when healthy, bar the two limits nothing can read', () => {
+    expect(buildItems(healthy).filter((i) => i.state !== 'ok').map((i) => [i.id, i.state])).toEqual([
+      ['l-cu', 'unknown'],
+      ['l-cpu', 'unknown'],
+    ])
+  })
+
+  it('never calls a part it could not read ok', () => {
+    const items = buildItems({ at, probes: {}, data: null, jobs: null, ciRuns: null })
+    expect(items.filter((i) => i.state !== 'unknown').map((i) => [i.id, i.state])).toEqual([['neon', 'down']])
+  })
+
+  it('goes stale only past the limit, even while the job that fills it succeeds', () => {
+    const data = (h: number) => ({ data: { ...healthy.data!, sensor: { ...healthy.data!.sensor, newest: hoursAgo(h) } } })
+    expect(read(data(24), 'sensor').state).toBe('ok')
+    expect(read(data(24.01), 'sensor').state).toBe('stale')
+    expect(read(data(24.01), 'job-collect-sensors').state).toBe('ok')
+  })
+
+  it('reads an empty table as stale, with no time', () => {
+    const item = read({ data: { ...healthy.data!, radar: { newest: null, cells: 0, hoursLastDay: 0 } } }, 'radar')
+    expect(item).toMatchObject({ state: 'stale', detail: 'Nothing stored' })
+    expect(item).not.toHaveProperty('last')
+  })
+
+  it('reads old trip records as quiet with no trip due, stale with one', () => {
+    const data = (tripsDue: number) => ({ data: { ...healthy.data!, trips: { ...healthy.data!.trips, newest: hoursAgo(300), due: tripsDue } } })
+    expect(read(data(0), 'trips').state).toBe('quiet')
+    expect(read(data(1), 'trips').state).toBe('stale')
+  })
+
+  it.each([
+    [200, 'ok'],
+    [403, 'unknown'],
+    [429, 'unknown'],
+    [404, 'down'],
+    [503, 'down'],
+    [null, 'unknown'],
+  ])('reads a probe answering %s as %s', (code, state) => {
+    expect(read({ probes: { ...healthy.probes, nws: { code, ms: 1, body: null } } }, 'nws').state).toBe(state)
+  })
+
+  it('asks for a look at a job that is off, failing, late or missing', () => {
+    expect(read(withJob({ enabled: false }), 'job-collect-sensors').state).toBe('down')
+    expect(read(withJob({ lastStatus: 4 }), 'job-collect-sensors').state).toBe('down')
+    expect(read(withJob({ nextExecution: secs(hoursAgo(0.51)) }), 'job-collect-sensors').state).toBe('stale')
+    expect(read(withJob({ nextExecution: secs(hoursAgo(0.49)) }), 'job-collect-sensors').state).toBe('ok')
+    expect(read({ jobs: [] }, 'job-collect-sensors').state).toBe('down')
+  })
+
+  it('leaves a key unproven when its job failed', () => {
+    expect(read(withJob({ lastStatus: 4 }), 'k-govee').state).toBe('unknown')
+  })
+
+  it('takes the newest finished run, and notices a nightly that stopped', () => {
+    const run = (status: string, conclusion: string | null, h: number) => ({ name: 'UI check', status, conclusion, created_at: hoursAgo(h).toISOString(), updated_at: hoursAgo(h).toISOString(), head_sha: 'abcdef1', html_url: 'https://github.com/x' })
+    expect(read({ ciRuns: [run('in_progress', null, 0), run('completed', 'failure', 24), run('completed', 'success', 48)] }, 'ui').state).toBe('down')
+    expect(read({ ciRuns: [run('completed', 'success', 49)] }, 'ui').state).toBe('stale')
+  })
+
+  it('flags storage at 80 percent', () => {
+    const data = (mb: number) => ({ data: { ...healthy.data!, bytes: mb * 1_048_576 } })
+    expect(read(data(800), 'l-size').state).toBe('ok')
+    expect(read(data(820), 'l-size')).toMatchObject({ state: 'stale', pct: 80 })
+  })
+
+  it('goes stale when one place is behind, however fresh the rest are', () => {
+    const [first, ...rest] = healthy.data!.runs
+    const behind = { data: { ...healthy.data!, runs: [{ ...first!, current: hoursAgo(5) }, ...rest] } }
+    expect(read(behind, 'runs')).toMatchObject({ state: 'stale', detail: '1 of 2 places are behind', last: hoursAgo(5).toISOString() })
+    expect(read(behind, 'ens').state).toBe('ok')
+  })
+
+  it('counts a place with no run as behind, and ignores a place no longer saved', () => {
+    expect(read({ data: { ...healthy.data!, points: ['a', 'b', 'c'] } }, 'runs')).toMatchObject({ state: 'stale', detail: '1 of 3 places are behind' })
+    const gone = { point: 'z', model: 'gfs_seamless', kind: 'deterministic', current: hoursAgo(40) }
+    expect(read({ data: { ...healthy.data!, runs: [...healthy.data!.runs, gone] } }, 'runs').state).toBe('ok')
+  })
+
+  it.each(GLOBAL_DETERMINISTIC_MODELS)('stays stale once %s has been pruned away at one place', (model) => {
+    const runs = healthy.data!.runs.filter((r) => !(r.point === 'a' && r.model === model))
+    const item = read({ data: { ...healthy.data!, runs } }, 'runs')
+    expect(item).toMatchObject({ state: 'stale', detail: '1 of 2 places are behind' })
+    expect(item.facts).toContainEqual({ k: `${model} missing`, v: '1 of 2 places' })
+  })
+
+  it('goes stale when a place has never had its warnings checked', () => {
+    expect(read({ data: { ...healthy.data!, alerts: { ...healthy.data!.alerts, neverChecked: 1 } } }, 'alerts').state).toBe('stale')
+  })
+
+  it('shows a missing humidity as a dash and 0 °C as 32 °F', () => {
+    expect(read({}, 'sensor').facts).toEqual([{ k: 'Readings stored', v: '10' }, { k: 'Last temperature', v: '32°F' }, { k: 'Last humidity', v: '—' }])
+  })
+
+  it('reads the radar service by its newest frame, not by its answering', () => {
+    const iem = (body: unknown) => ({ probes: { ...healthy.probes, iem: { code: 200, ms: 1, body } } })
+    expect(read(iem({ meta: { valid: hoursAgo(2).toISOString() } }), 'iem').state).toBe('stale')
+    expect(read(iem({}), 'iem').state).toBe('unknown')
+  })
+
+  it('asks for a look when the certificate should have renewed', () => {
+    const certExpiry = (days: number) => ({ jobs: JOBS.map((j) => ({ ...goodJob(j.title), certExpiry: secs(hoursAgo(-24 * days)) })) })
+    expect(read(certExpiry(14), 'k-cert').state).toBe('ok')
+    expect(read(certExpiry(13), 'k-cert').state).toBe('stale')
+  })
+
+  it('names what went wrong inside a run that succeeded', () => {
+    const reply = { runsStored: 33, ensembleFailed: ['pt:1'], failed: [], rateLimited: { thermal: 0, ensemble: 1 }, complete: true }
+    expect(readReply(reply).trouble).toEqual(['1 ensemble failed', '1 rate limited'])
+    expect(read(withJob({ reply }), 'job-collect-sensors')).toMatchObject({ state: 'ok', detail: 'Last run took 0.9 s, with 1 ensemble failed, 1 rate limited' })
+    expect(readReply({ complete: false }).trouble).toEqual(['still running when it answered'])
+  })
+})
