@@ -52,10 +52,17 @@ describe('buildItems', () => {
     expect(buildItems(healthy).filter((i) => i.state !== 'ok').map((i) => [i.id, i.state])).toEqual([])
   })
 
-  it('gives the widget its figures, counting a place that is behind as not current', () => {
-    const runs = healthy.data!.runs.filter((r) => !(r.point === 'a' && r.model === GLOBAL_DETERMINISTIC_MODELS[0]))
-    expect(read({ data: { ...healthy.data!, runs } }, 'runs').brief).toBe('1 of 2')
-    expect(['runs', 'ens', 'alerts', 'l-size'].map((id) => read({}, id).brief)).toEqual(['2 of 2', '2 of 2', '1 active', '20% full'])
+  it('counts models for the widget, and one that is missing or old at a single place is behind', () => {
+    const n = GLOBAL_DETERMINISTIC_MODELS.length, [first, second] = GLOBAL_DETERMINISTIC_MODELS
+    const all = healthy.data!.runs
+    const runs = (r: typeof all) => read({ data: { ...healthy.data!, runs: r } }, 'runs')
+    const missing = runs(all.filter((r) => !(r.point === 'a' && r.model === first)))
+    expect(missing).toMatchObject({ state: 'stale', brief: `${n - 1} of ${n} models`, detail: `Behind: ${first}` })
+    expect(runs(all.map((r) => (r.point === 'b' && r.model === second ? { ...r, current: hoursAgo(9) } : r)))).toMatchObject({ state: 'stale', detail: `Behind: ${second}` })
+    // A model with no run anywhere still counts, as behind.
+    expect(runs(all.filter((r) => r.model !== first)).brief).toBe(`${n - 1} of ${n} models`)
+    expect(['runs', 'ens', 'alerts', 'l-size'].map((id) => read({}, id).brief)).toEqual([`${n} of ${n} models`, undefined, '1 active', '20% full'])
+    expect(read({ data: { ...healthy.data!, runs: all.filter((r) => r.kind !== 'ensemble') } }, 'ens').state).toBe('stale')
   })
 
   it('gives no warnings figure when the warnings check has stopped or missed a place', () => {
@@ -129,12 +136,12 @@ describe('buildItems', () => {
   it('goes stale when one place is behind, however fresh the rest are', () => {
     const [first, ...rest] = healthy.data!.runs
     const behind = { data: { ...healthy.data!, runs: [{ ...first!, current: hoursAgo(5) }, ...rest] } }
-    expect(read(behind, 'runs')).toMatchObject({ state: 'stale', detail: '1 of 2 places are behind', last: hoursAgo(5).toISOString() })
+    expect(read(behind, 'runs')).toMatchObject({ state: 'stale', detail: `Behind: ${first!.model}`, last: hoursAgo(5).toISOString() })
     expect(read(behind, 'ens').state).toBe('ok')
   })
 
   it('counts a place with no run as behind, and ignores a place no longer saved', () => {
-    expect(read({ data: { ...healthy.data!, points: ['a', 'b', 'c'] } }, 'runs')).toMatchObject({ state: 'stale', detail: '1 of 3 places are behind' })
+    expect(read({ data: { ...healthy.data!, points: ['a', 'b', 'c'] } }, 'runs')).toMatchObject({ state: 'stale', brief: `0 of ${GLOBAL_DETERMINISTIC_MODELS.length} models` })
     const gone = { point: 'z', model: 'gfs_seamless', kind: 'deterministic', current: hoursAgo(40) }
     expect(read({ data: { ...healthy.data!, runs: [...healthy.data!.runs, gone] } }, 'runs').state).toBe('ok')
   })
@@ -142,7 +149,7 @@ describe('buildItems', () => {
   it.each(GLOBAL_DETERMINISTIC_MODELS)('stays stale once %s has been pruned away at one place', (model) => {
     const runs = healthy.data!.runs.filter((r) => !(r.point === 'a' && r.model === model))
     const item = read({ data: { ...healthy.data!, runs } }, 'runs')
-    expect(item).toMatchObject({ state: 'stale', detail: '1 of 2 places are behind' })
+    expect(item).toMatchObject({ state: 'stale', detail: `Behind: ${model}` })
     expect(item.facts).toContainEqual({ k: `${model} missing`, v: '1 of 2 places' })
   })
 

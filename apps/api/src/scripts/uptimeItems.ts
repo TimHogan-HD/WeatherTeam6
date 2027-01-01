@@ -30,7 +30,7 @@ export type UptimeItem = {
   feeds: string
   /** The leading figure. Absent when `last` leads, as an age. */
   value?: string
-  /** A few words for the widget: "13 of 13". */
+  /** A few words for the widget: "6 of 6 models". */
   brief?: string
   facts: Fact[]
   /** Oldest first, with what it measures. */
@@ -237,7 +237,8 @@ export function buildItems({ at, probes, data, jobs, ciRuns }: UptimeReading): U
     const needed: readonly string[] = kind === 'deterministic' ? GLOBAL_DETERMINISTIC_MODELS : ['ensemble']
     const lacking = (model: string): string[] => [...wanted].filter((p) => !runs.some((r) => r.point === p && r.model === model))
     const absent = new Set(needed.flatMap(lacking))
-    const behind = new Set([...absent, ...runs.filter((r) => old(r.current, maxH)).map((r) => r.point)]).size
+    const seen = [...new Set([...needed, ...runs.map((r) => r.model)])]
+    const behind = seen.filter((m) => (needed.includes(m) && lacking(m).length > 0) || runs.some((r) => r.model === m && old(r.current, maxH)))
     const oldest = runs.reduce<Date | null>((min, r) => (min === null || r.current < min ? r.current : min), null)
     const models = [...new Set(runs.map((r) => r.model))].sort()
     const facts: Fact[] = [text('Places collected', `${wanted.size - absent.size} of ${wanted.size}`)]
@@ -250,8 +251,11 @@ export function buildItems({ at, probes, data, jobs, ciRuns }: UptimeReading): U
       const first = own.reduce((min, r) => (r.current < min ? r.current : min), at)
       facts.push(time(models.length > 1 ? `${model}, ${own.length} places, oldest check` : 'Oldest place checked', first))
     }
-    const detail = wanted.size === 0 ? 'No saved places' : behind > 0 ? `${behind} of ${wanted.size} places are behind` : `All ${wanted.size} places are current${models.length > 1 ? ` in ${models.length} models` : ''}`
-    return { ...base, facts, detail, brief: `${wanted.size - behind} of ${wanted.size}`, state: wanted.size === 0 ? 'quiet' : behind > 0 ? 'stale' : 'ok', ...(oldest === null ? {} : { last: oldest.toISOString() }) }
+    // Said by model, not by place (owner, 2026-12-31): a current model is current everywhere.
+    const count = (n: number): string => `${n} ${n === 1 ? 'model' : 'models'}`
+    const many = kind === 'deterministic'
+    const detail = wanted.size === 0 ? 'No saved places' : behind.length === 0 ? (many ? `All ${count(seen.length)} are current` : 'Current') : many ? `Behind: ${behind.join(', ')}` : 'Behind'
+    return { ...base, facts, detail, ...(many && wanted.size > 0 ? { brief: `${seen.length - behind.length} of ${count(seen.length)}` } : {}), state: wanted.size === 0 ? 'quiet' : behind.length > 0 ? 'stale' : 'ok', ...(oldest === null ? {} : { last: oldest.toISOString() }) }
   }
 
   const aged = (id: string, name: string, feeds: string, maxH: number, last: Date | null, detail: string, facts: Fact[], quiet = false): UptimeItem => ({
@@ -380,8 +384,8 @@ export function buildItems({ at, probes, data, jobs, ciRuns }: UptimeReading): U
   const pct = mb === null ? null : Math.round((mb / STORAGE_LIMIT_MB) * 100)
   const limit = { group: 'Free plan limits' }
   return [
-    stored('runs', 'Forecasts', 'deterministic', 'Every score and hourly chart'),
-    stored('ens', 'Ensemble forecasts', 'ensemble', 'Rain chances and the longer outlook'),
+    stored('runs', 'Weather models', 'deterministic', 'Every score and hourly chart'),
+    stored('ens', 'Ensemble forecast', 'ensemble', 'Rain chances and the longer outlook'),
     ...collected(),
     probeItem(at, 'App', 'web', 'Web app', 'What you and your partners open', probes['web']),
     api,
