@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GLOBAL_DETERMINISTIC_MODELS } from '../lib/weather/openMeteo.js'
+import { DETERMINISTIC_MODELS, GLOBAL_DETERMINISTIC_MODELS } from '../lib/weather/openMeteo.js'
 import { buildItems, JOBS, readReply, SERVICES, type JobReading, type UptimeReading } from './uptimeItems.js'
 
 const at = new Date('2027-01-02T12:00:00Z')
@@ -27,18 +27,17 @@ const healthy: UptimeReading = {
   data: {
     points: ['a', 'b'],
     runs: ['a', 'b'].flatMap((point) => [
-      ...GLOBAL_DETERMINISTIC_MODELS.map((model) => ({ point, model, kind: 'deterministic', current: hoursAgo(0.5) })),
+      ...DETERMINISTIC_MODELS.map((model) => ({ point, model, kind: 'deterministic', current: hoursAgo(0.5) })),
       { point, model: 'ensemble', kind: 'ensemble', current: hoursAgo(0.5) },
     ]),
     alerts: { oldest: hoursAgo(0.5), crags: 2, neverChecked: 0, active: 1 },
     radar: { newest: hoursAgo(2), cells: 2, hoursLastDay: 23 },
     trips: { newest: hoursAgo(5), due: 1, rows: 10, nextStart: '2027-01-04' },
-    sensor: { newest: hoursAgo(1), rows: 10, tempC: 0, humidityPct: null },
     bytes: 200 * 1_048_576,
     tables: [{ name: 'weather_runs', bytes: 1_048_576, rows: 10 }],
   },
   jobs: JOBS.map((j) => goodJob(j.title)),
-  ciRuns: ['CI', 'UI check', 'Mutation'].map((name) => ({ name, status: 'completed', conclusion: 'success', created_at: hoursAgo(20).toISOString(), updated_at: hoursAgo(19.9).toISOString(), head_sha: 'abcdef1234', html_url: 'https://github.com/x' })),
+  ciRuns: ['CI', 'UI check'].map((name) => ({ name, status: 'completed', conclusion: 'success', created_at: hoursAgo(20).toISOString(), updated_at: hoursAgo(19.9).toISOString(), head_sha: 'abcdef1234', html_url: 'https://github.com/x' })),
 }
 
 const read = (over: Partial<UptimeReading>, id: string) => {
@@ -46,14 +45,40 @@ const read = (over: Partial<UptimeReading>, id: string) => {
   if (item === undefined) throw new Error(`no item ${id}`)
   return item
 }
-const withJob = (over: Partial<JobReading>) => ({ jobs: JOBS.map(({ title }) => ({ ...goodJob(title), ...(title === 'collect-sensors' ? over : {}) })) })
+const withJob = (over: Partial<JobReading>) => ({ jobs: JOBS.map(({ title }) => ({ ...goodJob(title), ...(title === 'check-alerts' ? over : {}) })) })
 
 describe('buildItems', () => {
-  it('is all ok when healthy, bar the two limits nothing can read', () => {
-    expect(buildItems(healthy).filter((i) => i.state !== 'ok').map((i) => [i.id, i.state])).toEqual([
-      ['l-cu', 'unknown'],
-      ['l-cpu', 'unknown'],
-    ])
+  it('is all ok when healthy', () => {
+    expect(buildItems(healthy).filter((i) => i.state !== 'ok').map((i) => [i.id, i.state])).toEqual([])
+  })
+
+  it('counts models for the widget, and one that is missing or old at a single place is behind', () => {
+    const n = DETERMINISTIC_MODELS.length, [first, second] = GLOBAL_DETERMINISTIC_MODELS
+    const all = healthy.data!.runs
+    const runs = (r: typeof all) => read({ data: { ...healthy.data!, runs: r } }, 'runs')
+    const missing = runs(all.filter((r) => !(r.point === 'a' && r.model === first)))
+    expect(missing).toMatchObject({ state: 'stale', brief: `${n - 1} of ${n} models`, detail: `Behind: ${first}` })
+    expect(runs(all.map((r) => (r.point === 'b' && r.model === second ? { ...r, current: hoursAgo(9) } : r)))).toMatchObject({ state: 'stale', detail: `Behind: ${second}` })
+    // A model with no run anywhere still counts, as behind.
+    expect(runs(all.filter((r) => r.model !== first)).brief).toBe(`${n - 1} of ${n} models`)
+    // A US-only model may be absent at a place outside the US, never at all of them.
+    const regional = DETERMINISTIC_MODELS.filter((m) => !(GLOBAL_DETERMINISTIC_MODELS as readonly string[]).includes(m))
+    expect(regional).toHaveLength(2)
+    for (const m of regional) {
+      expect(runs(all.filter((r) => !(r.point === 'a' && r.model === m)))).toMatchObject({ state: 'ok', brief: `${n} of ${n} models` })
+      expect(runs(all.filter((r) => r.model !== m))).toMatchObject({ state: 'stale', brief: `${n - 1} of ${n} models`, detail: `Behind: ${m}` })
+    }
+    expect(['runs', 'ens', 'alerts', 'l-size'].map((id) => read({}, id).brief)).toEqual([`${n} of ${n} models`, undefined, '1 active', '20% full'])
+    expect(read({ data: { ...healthy.data!, runs: all.filter((r) => r.kind !== 'ensemble') } }, 'ens').state).toBe('stale')
+  })
+
+  it('gives no warnings figure when the warnings check has stopped or missed a place', () => {
+    const alerts = (over: object) => read({ data: { ...healthy.data!, alerts: { ...healthy.data!.alerts, active: 0, ...over } } }, 'alerts')
+    expect(alerts({}).brief).toBe('0 active')
+    for (const over of [{ oldest: null }, { oldest: hoursAgo(50) }, { neverChecked: 1 }]) {
+      expect(alerts(over).state).toBe('stale')
+      expect(alerts(over)).not.toHaveProperty('brief')
+    }
   })
 
   it('never calls a part it could not read ok', () => {
@@ -62,10 +87,10 @@ describe('buildItems', () => {
   })
 
   it('goes stale only past the limit, even while the job that fills it succeeds', () => {
-    const data = (h: number) => ({ data: { ...healthy.data!, sensor: { ...healthy.data!.sensor, newest: hoursAgo(h) } } })
-    expect(read(data(24), 'sensor').state).toBe('ok')
-    expect(read(data(24.01), 'sensor').state).toBe('stale')
-    expect(read(data(24.01), 'job-collect-sensors').state).toBe('ok')
+    const data = (h: number) => ({ data: { ...healthy.data!, radar: { ...healthy.data!.radar, newest: hoursAgo(h) } } })
+    expect(read(data(4), 'radar').state).toBe('ok')
+    expect(read(data(4.01), 'radar').state).toBe('stale')
+    expect(read(data(4.01), 'job-collect-radar').state).toBe('ok')
   })
 
   it('reads an empty table as stale, with no time', () => {
@@ -92,15 +117,15 @@ describe('buildItems', () => {
   })
 
   it('asks for a look at a job that is off, failing, late or missing', () => {
-    expect(read(withJob({ enabled: false }), 'job-collect-sensors').state).toBe('down')
-    expect(read(withJob({ lastStatus: 4 }), 'job-collect-sensors').state).toBe('down')
-    expect(read(withJob({ nextExecution: secs(hoursAgo(0.51)) }), 'job-collect-sensors').state).toBe('stale')
-    expect(read(withJob({ nextExecution: secs(hoursAgo(0.49)) }), 'job-collect-sensors').state).toBe('ok')
-    expect(read({ jobs: [] }, 'job-collect-sensors').state).toBe('down')
+    expect(read(withJob({ enabled: false }), 'job-check-alerts').state).toBe('down')
+    expect(read(withJob({ lastStatus: 4 }), 'job-check-alerts').state).toBe('down')
+    expect(read(withJob({ nextExecution: secs(hoursAgo(0.51)) }), 'job-check-alerts').state).toBe('stale')
+    expect(read(withJob({ nextExecution: secs(hoursAgo(0.49)) }), 'job-check-alerts').state).toBe('ok')
+    expect(read({ jobs: [] }, 'job-check-alerts').state).toBe('down')
   })
 
   it('leaves a key unproven when its job failed', () => {
-    expect(read(withJob({ lastStatus: 4 }), 'k-govee').state).toBe('unknown')
+    expect(read(withJob({ lastStatus: 4 }), 'k-cron').state).toBe('unknown')
   })
 
   it('takes the newest finished run, and notices a nightly that stopped', () => {
@@ -118,12 +143,12 @@ describe('buildItems', () => {
   it('goes stale when one place is behind, however fresh the rest are', () => {
     const [first, ...rest] = healthy.data!.runs
     const behind = { data: { ...healthy.data!, runs: [{ ...first!, current: hoursAgo(5) }, ...rest] } }
-    expect(read(behind, 'runs')).toMatchObject({ state: 'stale', detail: '1 of 2 places are behind', last: hoursAgo(5).toISOString() })
+    expect(read(behind, 'runs')).toMatchObject({ state: 'stale', detail: `Behind: ${first!.model}`, last: hoursAgo(5).toISOString() })
     expect(read(behind, 'ens').state).toBe('ok')
   })
 
   it('counts a place with no run as behind, and ignores a place no longer saved', () => {
-    expect(read({ data: { ...healthy.data!, points: ['a', 'b', 'c'] } }, 'runs')).toMatchObject({ state: 'stale', detail: '1 of 3 places are behind' })
+    expect(read({ data: { ...healthy.data!, points: ['a', 'b', 'c'] } }, 'runs')).toMatchObject({ state: 'stale', brief: `${DETERMINISTIC_MODELS.length - GLOBAL_DETERMINISTIC_MODELS.length} of ${DETERMINISTIC_MODELS.length} models` })
     const gone = { point: 'z', model: 'gfs_seamless', kind: 'deterministic', current: hoursAgo(40) }
     expect(read({ data: { ...healthy.data!, runs: [...healthy.data!.runs, gone] } }, 'runs').state).toBe('ok')
   })
@@ -131,16 +156,12 @@ describe('buildItems', () => {
   it.each(GLOBAL_DETERMINISTIC_MODELS)('stays stale once %s has been pruned away at one place', (model) => {
     const runs = healthy.data!.runs.filter((r) => !(r.point === 'a' && r.model === model))
     const item = read({ data: { ...healthy.data!, runs } }, 'runs')
-    expect(item).toMatchObject({ state: 'stale', detail: '1 of 2 places are behind' })
+    expect(item).toMatchObject({ state: 'stale', detail: `Behind: ${model}` })
     expect(item.facts).toContainEqual({ k: `${model} missing`, v: '1 of 2 places' })
   })
 
   it('goes stale when a place has never had its warnings checked', () => {
     expect(read({ data: { ...healthy.data!, alerts: { ...healthy.data!.alerts, neverChecked: 1 } } }, 'alerts').state).toBe('stale')
-  })
-
-  it('shows a missing humidity as a dash and 0 °C as 32 °F', () => {
-    expect(read({}, 'sensor').facts).toEqual([{ k: 'Readings stored', v: '10' }, { k: 'Last temperature', v: '32°F' }, { k: 'Last humidity', v: '—' }])
   })
 
   it('reads the radar service by its newest frame, not by its answering', () => {
@@ -158,7 +179,7 @@ describe('buildItems', () => {
   it('names what went wrong inside a run that succeeded', () => {
     const reply = { runsStored: 33, ensembleFailed: ['pt:1'], failed: [], rateLimited: { thermal: 0, ensemble: 1 }, complete: true }
     expect(readReply(reply).trouble).toEqual(['1 ensemble failed', '1 rate limited'])
-    expect(read(withJob({ reply }), 'job-collect-sensors')).toMatchObject({ state: 'ok', detail: 'Last run took 0.9 s, with 1 ensemble failed, 1 rate limited' })
+    expect(read(withJob({ reply }), 'job-check-alerts')).toMatchObject({ state: 'ok', detail: 'Last run took 0.9 s, with 1 ensemble failed, 1 rate limited' })
     expect(readReply({ complete: false }).trouble).toEqual(['still running when it answered'])
   })
 })

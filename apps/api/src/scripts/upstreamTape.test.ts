@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { parseHourlyRain } from '../lib/weather/uscrn.js'
 import { addEntry, daysBetween, recordingFetch, replayingFetch, shiftBody, tapeDay, tapeKey, type Tape } from './upstreamTape.js'
 
 describe('tapeKey', () => {
@@ -80,6 +81,31 @@ describe('tapeKey', () => {
     // A station the tape never held is still a miss.
     const other = daily(2026, 12).replace('WI-PC-38', 'MN-CG-37')
     expect((await play(other)).status).toBe(404)
+    expect([...misses]).toEqual([other])
+  })
+
+  it("rebuilds a station's yearly hourly file across New Year from a tape recorded in December", async () => {
+    const file = (y: number, station = 'MN_Sandstone_6_W') => `https://www.ncei.noaa.gov/pub/data/uscrn/products/hourly02/${y}/CRNH0203-${y}-${station}.txt`
+    const row = (utc: string, local: string, mm: string) => `54932 ${utc} ${local}  2.622  -92.99   46.11    -0.9    -0.9    -0.9    -1.0     ${mm}`
+    const tape: Tape = {
+      recordedOn: '2026-12-16',
+      entries: [{ key: tapeKey(file(2026), '2026-12-16'), status: 206, contentType: 'text/plain', body: ['6.11 cut', row('20261215 2300', '20261215 1700', '1.5'), row('20261216 0100', '20261215 1900', '2.5'), ''].join('\n') }],
+    }
+    const misses = new Set<string>()
+    const read = async (today: string, year: number) => {
+      const res = await replayingFetch(fetch, tape, today, misses)(file(year))
+      // As the app reads a tail: its first line is dropped.
+      return { status: res.status, hours: parseHourlyRain((await res.text()).split('\n').slice(1), '54932').map((h) => [new Date(h.endMs).toISOString(), h.mm]) }
+    }
+    // 16 days on, the two rows fall either side of New Year.
+    expect(await read('2027-01-01', 2026)).toEqual({ status: 206, hours: [['2026-12-31T23:00:00.000Z', 1.5]] })
+    expect(await read('2027-01-01', 2027)).toEqual({ status: 206, hours: [['2027-01-01T01:00:00.000Z', 2.5]] })
+    // Before any row reaches the new year, its file does not exist, and that is not a miss.
+    expect((await read('2026-12-31', 2027)).status).toBe(404)
+    expect((await read('2026-12-16', 2026)).hours).toHaveLength(2)
+    expect(misses.size).toBe(0)
+    const other = file(2027, 'CO_Boulder_14_W')
+    expect((await replayingFetch(fetch, tape, '2027-01-01', misses)(other)).status).toBe(404)
     expect([...misses]).toEqual([other])
   })
 
