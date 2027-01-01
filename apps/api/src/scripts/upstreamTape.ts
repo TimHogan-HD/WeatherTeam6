@@ -224,6 +224,37 @@ function volunteerMonth(url: string, key: string, tape: Tape, days: number): Res
   return new Response(JSON.stringify({ data: rows }), { status: 200, headers: { 'content-type': 'application/json' } })
 }
 
+/** NOAA's hourly station file, one per station and UTC year (`hourlyUrl`, `uscrn.ts`). */
+const STATION_YEAR = /\/uscrn\/products\/hourly02\/(\d{4})\/CRNH0203-\1-(.+)\.txt$/
+
+/**
+ * A station's hourly file for the year asked, rebuilt from every year of that station the
+ * tape holds: its rows moved `days` later (their `YYYYMMDD` dates are not ones `shiftBody`
+ * knows) and kept to that year. The year is in the URL, so a tape recorded in December
+ * failed every run from the first UTC hour of January. A year with no rows yet is NCEI's
+ * own 404 for a file it has not created. Null when the tape holds no file of that station.
+ */
+function stationYear(year: string, station: string, tape: Tape, days: number): Response | null {
+  const recorded = tape.entries.filter((e) => e.status === 206 && STATION_YEAR.exec(e.key)?.[2] === station)
+  if (recorded.length === 0) return null
+  const rows = new Set<string>()
+  for (const e of recorded) {
+    // The first line of a tail is cut mid-row.
+    for (const line of e.body.split('\n').slice(1)) {
+      // Station, UTC date and time, local date and time, then the readings.
+      const moved = line.replace(/^(\s*\d+\s+)(\d{8})(\s+\d{4}\s+)(\d{8})/, (_, a: string, utc: string, b: string, local: string) => `${a}${moveCompact(utc, days)}${b}${moveCompact(local, days)}`)
+      if (moved.trim().split(/\s+/)[1]?.startsWith(year)) rows.add(moved)
+    }
+  }
+  if (rows.size === 0) return new Response('not created yet', { status: 404 })
+  return new Response(['cut row', ...[...rows].sort(), ''].join('\n'), { status: 206, headers: { 'content-type': 'text/plain' } })
+}
+
+/** `YYYYMMDD` moved `days` later. */
+function moveCompact(date: string, days: number): string {
+  return isoDayOf(dayNumber(`${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6)}`) + days).replaceAll('-', '')
+}
+
 /**
  * `key` with every instant's day offset (`@D-14T*`, `@E+1`) moved by `by`. Those
  * instants are UTC and the key's anchor day is Minnesota's, so the same "last 15 days
@@ -258,6 +289,9 @@ export function replayingFetch(realFetch: typeof fetch, tape: Tape, today: strin
       misses.add(url)
       return new Response('not on the tape', { status: 404 })
     }
+    const file = STATION_YEAR.exec(url)
+    const hourly = file === null ? null : stationYear(file[1]!, file[2]!, tape, days)
+    if (hourly !== null) return hourly
     const entry = byKey.get(key) ?? byKey.get(shiftInstants(key, 1)) ?? byKey.get(shiftInstants(key, -1)) ?? nearestPlace(url, tape.entries)
     if (!entry) {
       misses.add(url)
