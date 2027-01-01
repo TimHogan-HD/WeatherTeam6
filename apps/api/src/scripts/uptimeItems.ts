@@ -14,7 +14,7 @@
  *   Vercel's CPU hours have no API on the free plan, so neither gets a row that says "not read".
  */
 
-import { GLOBAL_DETERMINISTIC_MODELS } from '../lib/weather/openMeteo.js'
+import { DETERMINISTIC_MODELS, GLOBAL_DETERMINISTIC_MODELS } from '../lib/weather/openMeteo.js'
 
 export type UptimeState = 'ok' | 'stale' | 'down' | 'quiet' | 'unknown'
 
@@ -233,12 +233,13 @@ export function buildItems({ at, probes, data, jobs, ciRuns }: UptimeReading): U
     const wanted = new Set(data.points)
     const runs = data.runs.filter((r) => r.kind === kind && wanted.has(r.point))
     // Pruning deletes a lost model's last run after two days, so an absent global model is an
-    // outage, not a gap. HRRR and NBM stop at the US border and may be absent (`missingModels`).
+    // outage, not a gap. HRRR and NBM stop at the US border, so they may be absent at some places
+    // (`missingModels`), but absent at every one is an outage too: the saved places are in the US.
     const needed: readonly string[] = kind === 'deterministic' ? GLOBAL_DETERMINISTIC_MODELS : ['ensemble']
     const lacking = (model: string): string[] => [...wanted].filter((p) => !runs.some((r) => r.point === p && r.model === model))
     const absent = new Set(needed.flatMap(lacking))
-    const seen = [...new Set([...needed, ...runs.map((r) => r.model)])]
-    const behind = seen.filter((m) => (needed.includes(m) && lacking(m).length > 0) || runs.some((r) => r.model === m && old(r.current, maxH)))
+    const seen: readonly string[] = kind === 'deterministic' ? DETERMINISTIC_MODELS : needed
+    const behind = seen.filter((m) => lacking(m).length >= (needed.includes(m) ? 1 : wanted.size) || runs.some((r) => r.model === m && old(r.current, maxH)))
     const oldest = runs.reduce<Date | null>((min, r) => (min === null || r.current < min ? r.current : min), null)
     const models = [...new Set(runs.map((r) => r.model))].sort()
     const facts: Fact[] = [text('Places collected', `${wanted.size - absent.size} of ${wanted.size}`)]

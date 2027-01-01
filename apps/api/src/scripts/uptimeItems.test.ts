@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GLOBAL_DETERMINISTIC_MODELS } from '../lib/weather/openMeteo.js'
+import { DETERMINISTIC_MODELS, GLOBAL_DETERMINISTIC_MODELS } from '../lib/weather/openMeteo.js'
 import { buildItems, JOBS, readReply, SERVICES, type JobReading, type UptimeReading } from './uptimeItems.js'
 
 const at = new Date('2027-01-02T12:00:00Z')
@@ -27,7 +27,7 @@ const healthy: UptimeReading = {
   data: {
     points: ['a', 'b'],
     runs: ['a', 'b'].flatMap((point) => [
-      ...GLOBAL_DETERMINISTIC_MODELS.map((model) => ({ point, model, kind: 'deterministic', current: hoursAgo(0.5) })),
+      ...DETERMINISTIC_MODELS.map((model) => ({ point, model, kind: 'deterministic', current: hoursAgo(0.5) })),
       { point, model: 'ensemble', kind: 'ensemble', current: hoursAgo(0.5) },
     ]),
     alerts: { oldest: hoursAgo(0.5), crags: 2, neverChecked: 0, active: 1 },
@@ -53,7 +53,7 @@ describe('buildItems', () => {
   })
 
   it('counts models for the widget, and one that is missing or old at a single place is behind', () => {
-    const n = GLOBAL_DETERMINISTIC_MODELS.length, [first, second] = GLOBAL_DETERMINISTIC_MODELS
+    const n = DETERMINISTIC_MODELS.length, [first, second] = GLOBAL_DETERMINISTIC_MODELS
     const all = healthy.data!.runs
     const runs = (r: typeof all) => read({ data: { ...healthy.data!, runs: r } }, 'runs')
     const missing = runs(all.filter((r) => !(r.point === 'a' && r.model === first)))
@@ -61,6 +61,13 @@ describe('buildItems', () => {
     expect(runs(all.map((r) => (r.point === 'b' && r.model === second ? { ...r, current: hoursAgo(9) } : r)))).toMatchObject({ state: 'stale', detail: `Behind: ${second}` })
     // A model with no run anywhere still counts, as behind.
     expect(runs(all.filter((r) => r.model !== first)).brief).toBe(`${n - 1} of ${n} models`)
+    // A US-only model may be absent at a place outside the US, never at all of them.
+    const regional = DETERMINISTIC_MODELS.filter((m) => !(GLOBAL_DETERMINISTIC_MODELS as readonly string[]).includes(m))
+    expect(regional).toHaveLength(2)
+    for (const m of regional) {
+      expect(runs(all.filter((r) => !(r.point === 'a' && r.model === m)))).toMatchObject({ state: 'ok', brief: `${n} of ${n} models` })
+      expect(runs(all.filter((r) => r.model !== m))).toMatchObject({ state: 'stale', brief: `${n - 1} of ${n} models`, detail: `Behind: ${m}` })
+    }
     expect(['runs', 'ens', 'alerts', 'l-size'].map((id) => read({}, id).brief)).toEqual([`${n} of ${n} models`, undefined, '1 active', '20% full'])
     expect(read({ data: { ...healthy.data!, runs: all.filter((r) => r.kind !== 'ensemble') } }, 'ens').state).toBe('stale')
   })
@@ -141,7 +148,7 @@ describe('buildItems', () => {
   })
 
   it('counts a place with no run as behind, and ignores a place no longer saved', () => {
-    expect(read({ data: { ...healthy.data!, points: ['a', 'b', 'c'] } }, 'runs')).toMatchObject({ state: 'stale', brief: `0 of ${GLOBAL_DETERMINISTIC_MODELS.length} models` })
+    expect(read({ data: { ...healthy.data!, points: ['a', 'b', 'c'] } }, 'runs')).toMatchObject({ state: 'stale', brief: `${DETERMINISTIC_MODELS.length - GLOBAL_DETERMINISTIC_MODELS.length} of ${DETERMINISTIC_MODELS.length} models` })
     const gone = { point: 'z', model: 'gfs_seamless', kind: 'deterministic', current: hoursAgo(40) }
     expect(read({ data: { ...healthy.data!, runs: [...healthy.data!.runs, gone] } }, 'runs').state).toBe('ok')
   })
