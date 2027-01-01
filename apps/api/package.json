@@ -49,6 +49,7 @@
     "usage": "tsx src/scripts/usage.ts",
     "users": "tsx src/scripts/users.ts",
     "check:usage": "tsx src/scripts/checkUsage.ts",
+    "check:uptime": "tsx src/scripts/checkUptime.ts",
     "check:sensors": "tsx src/scripts/checkSensors.ts",
     "check:logbook": "tsx src/scripts/checkLogbook.ts",
     "check:preferences": "tsx src/scripts/checkPreferences.ts",

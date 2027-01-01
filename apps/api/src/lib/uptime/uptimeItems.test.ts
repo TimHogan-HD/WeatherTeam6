@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DETERMINISTIC_MODELS, GLOBAL_DETERMINISTIC_MODELS } from '../lib/weather/openMeteo.js'
+import { DETERMINISTIC_MODELS, GLOBAL_DETERMINISTIC_MODELS } from '../weather/openMeteo.js'
 import { buildItems, JOBS, readReply, SERVICES, type JobReading, type UptimeReading } from './uptimeItems.js'
 
 const at = new Date('2027-01-02T12:00:00Z')
@@ -33,6 +33,8 @@ const healthy: UptimeReading = {
     alerts: { oldest: hoursAgo(0.5), crags: 2, neverChecked: 0, active: 1 },
     radar: { newest: hoursAgo(2), cells: 2, hoursLastDay: 23 },
     trips: { newest: hoursAgo(5), due: 1, rows: 10, nextStart: '2027-01-04' },
+    collected: hoursAgo(0.5),
+    pruneLate: false,
     bytes: 200 * 1_048_576,
     tables: [{ name: 'weather_runs', bytes: 1_048_576, rows: 10 }],
   },
@@ -70,6 +72,27 @@ describe('buildItems', () => {
     }
     expect(['runs', 'ens', 'alerts', 'l-size'].map((id) => read({}, id).brief)).toEqual([`${n} of ${n} models`, undefined, '1 active', '20% full'])
     expect(read({ data: { ...healthy.data!, runs: all.filter((r) => r.kind !== 'ensemble') } }, 'ens').state).toBe('stale')
+  })
+
+  it('judges each job by what it stored where cron-job.org cannot be asked', () => {
+    const by = (data: Partial<UptimeReading['data'] & object>, id: string) => read({ jobs: null, withoutScheduler: { certExpiry: hoursAgo(-24 * 60) }, data: { ...healthy.data!, ...data } }, id)
+    const all = buildItems({ ...healthy, jobs: null, withoutScheduler: { certExpiry: hoursAgo(-24 * 60) } })
+    expect(all.map((i) => i.id)).toEqual(buildItems(healthy).map((i) => i.id))
+    expect(all.filter((i) => i.state !== 'ok').map((i) => i.id)).toEqual([])
+    const d = healthy.data!
+    expect(by({ alerts: { ...d.alerts, oldest: hoursAgo(3) } }, 'job-check-alerts').state).toBe('stale')
+    expect(by({ alerts: { ...d.alerts, neverChecked: 1 } }, 'job-check-alerts').state).toBe('stale')
+    // The secret is unproven, not broken, when the job that uses it has gone quiet.
+    expect(by({ alerts: { ...d.alerts, oldest: hoursAgo(3) } }, 'k-cron').state).toBe('unknown')
+    // Someone opened the app, which stores every place's runs, and the job itself is dead.
+    expect(by({ runs: d.runs.map((r) => ({ ...r, current: hoursAgo(0) })), collected: hoursAgo(3) }, 'job-collect-runs').state).toBe('stale')
+    expect(by({ collected: null }, 'job-collect-runs').state).toBe('stale')
+    expect(by({ radar: { ...d.radar, newest: hoursAgo(5) } }, 'job-collect-radar').state).toBe('stale')
+    expect(by({ pruneLate: true }, 'job-prune-runs').state).toBe('stale')
+    expect(by({ trips: { ...d.trips, newest: hoursAgo(14) } }, 'job-record-trips').state).toBe('stale')
+    expect(by({ trips: { ...d.trips, newest: hoursAgo(14), due: 0 } }, 'job-record-trips').state).toBe('quiet')
+    const noDb = buildItems({ ...healthy, jobs: null, withoutScheduler: { certExpiry: null }, data: null })
+    expect(noDb.filter((i) => i.id.startsWith('job-') || i.id === 'k-cert').map((i) => i.state)).toEqual(Array(6).fill('unknown'))
   })
 
   it('gives no warnings figure when the warnings check has stopped or missed a place', () => {

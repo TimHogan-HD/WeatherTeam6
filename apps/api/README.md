@@ -212,15 +212,20 @@ A private Claude artifact, "WT6 uptime board", shows whether the stored data, jo
 services and plan limits are working (owner, 2026-12-31). The page holds no logic about what is
 healthy: `npm run --silent uptime:snapshot` takes a reading (selects and GETs only, so it is safe
 on production) and prints the JSON document the page stores under `snaps/`. The states and limits
-are in `src/scripts/uptimeItems.ts`. A Claude scheduled task runs it twice a day, just after :30 so
+are in `src/lib/uptime/uptimeItems.ts`. A Claude scheduled task runs it twice a day, just after :30 so
 it shares a wake-up of Neon's with the jobs. A page cannot fetch, so nothing updates between runs,
 and nothing is sent: it is a board to look at, not an alert.
 
 A second private artifact, "WT6 Uptime widget", shows the same reading on the owner's Android home
-screen; the same task writes its `data.json`. Both leave out what nothing live depends on (the
+screen; the same task writes its `data.json`. Its Refresh button asks `GET /health/uptime`, which
+takes the whole reading on the API (`liveReading.ts`). That address is public, because a widget can
+hold no key, so it gives names, states, counts and ages and nothing about a place or an account; a
+reading is reused for a minute. The API has no cron-job.org key, so there each job is judged by what
+it stored. Both leave out what nothing live depends on (the
 thermometer, the weekly mutation run) and the two limits nothing can read (`uptimeItems.ts`).
 
-**A new cron job, outside service or plan limit goes in `uptimeItems.ts` too.** A job's 200 is not
+**A new cron job, outside service or plan limit goes in `uptimeItems.ts` too** (and a service's
+address in `probes.ts`). A job's 200 is not
 proof of data: judge a feed by the age of what it stored.
 
 ## GitHub Actions
