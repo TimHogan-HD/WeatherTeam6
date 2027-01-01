@@ -19,29 +19,14 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { describeError } from '../lib/describeError.js'
-import { buildItems, type CiRun, type DataReading, type JobReading, type JobRun, type Probe } from './uptimeItems.js'
+import { PROBES, READ_BODY } from '../lib/uptime/probes.js'
+import { buildItems, type CiRun, type JobReading, type JobRun, type Probe } from '../lib/uptime/uptimeItems.js'
 
 const exec = promisify(execFile)
 const REPO = 'timhogan-hd/weatherteam6'
 const CRON_API = 'https://api.cron-job.org/jobs'
 /** cron-job.org allows one request a second. */
 const CRON_API_GAP_MS = 1_100
-
-const PROBES: Readonly<Record<string, string>> = {
-  web: 'https://weatherteam6.vercel.app/',
-  api: 'https://weather-team6-api.vercel.app/health',
-  ensemble: 'https://ensemble-api.open-meteo.com/v1/ensemble?latitude=45&longitude=-93&hourly=temperature_2m&models=gfs_seamless&forecast_days=1',
-  geocoding: 'https://geocoding-api.open-meteo.com/v1/search?name=Duluth&count=1',
-  nws: 'https://api.weather.gov/alerts/active/count',
-  iem: 'https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0q_0.json',
-  mrms: 'https://noaa-mrms-pds.s3.amazonaws.com/?list-type=2&max-keys=1',
-  usgs: 'https://api.waterdata.usgs.gov/ogcapi/v0/collections?f=json',
-  wisconet: 'https://api.wisconet.wisc.edu/api/v1/stations/',
-  uscrn: 'https://www.ncei.noaa.gov/pub/data/uscrn/products/hourly02/',
-  nominatim: 'https://nominatim.openstreetmap.org/status?format=json',
-  tiles: 'https://tiles.openfreemap.org/styles/liberty',
-  terrain: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/0/0/0.png',
-}
 
 /** Read a part, or null with the reason on stderr: one part failing must not lose the rest. */
 async function attempt<T>(part: string, read: () => Promise<T>): Promise<T | null> {
@@ -53,8 +38,6 @@ async function attempt<T>(part: string, read: () => Promise<T>): Promise<T | nul
   }
 }
 
-/** The ones whose body says how fresh the service itself is. */
-const READ_BODY = new Set(['api', 'iem', 'nws', 'nominatim'])
 const MARK = '\n@@'
 
 async function probe(id: string, url: string): Promise<Probe> {
@@ -110,64 +93,6 @@ async function readCi(): Promise<CiRun[]> {
   return JSON.parse(stdout) as CiRun[]
 }
 
-async function readData(at: Date): Promise<DataReading> {
-  const { and, count, countDistinct, eq, gt, gte, lte, max, min, sql } = await import('drizzle-orm')
-  const { db, pool } = await import('../db/index.js')
-  const { locations, radarRainHours, tripDayRecords, tripLocations, trips, weatherAlerts, weatherRuns } = await import('../db/schema.js')
-  const { pointKeyForPlace } = await import('../lib/runs/pointKey.js')
-  const day = (offset: number): string => new Date(at.getTime() + offset * 86_400_000).toISOString().slice(0, 10)
-  const ago = (hours: number): Date => new Date(at.getTime() - hours * 3_600_000)
-  try {
-    const [places, runs, active, radar, radarDay, records, due, next, tables, size] = await Promise.all([
-      db.select({ lat: locations.lat, lon: locations.lon, elevation_m: locations.elevation_m, checked: locations.alerts_checked_at, created: locations.created_at }).from(locations),
-      db
-        .select({ point: weatherRuns.point_key, model: weatherRuns.model, kind: weatherRuns.kind, checked: max(weatherRuns.checked_at), fetched: max(weatherRuns.fetched_at) })
-        .from(weatherRuns)
-        .groupBy(weatherRuns.point_key, weatherRuns.model, weatherRuns.kind),
-      db.select({ n: countDistinct(weatherAlerts.nws_alert_id) }).from(weatherAlerts).where(gt(weatherAlerts.expires, at)),
-      db.select({ newest: max(radarRainHours.valid_at) }).from(radarRainHours),
-      db.select({ hours: countDistinct(radarRainHours.valid_at), cells: countDistinct(radarRainHours.cell_key) }).from(radarRainHours).where(gt(radarRainHours.valid_at, ago(24))),
-      db.select({ newest: max(tripDayRecords.recorded_at), rows: count() }).from(tripDayRecords),
-      // Inside the forecast's reach, and saved long enough ago for the six-hourly job to have met it.
-      db
-        .select({ n: countDistinct(trips.id) })
-        .from(trips)
-        // The job skips a trip whose crags are all deleted.
-        .innerJoin(tripLocations, eq(tripLocations.trip_id, trips.id))
-        .where(and(gte(trips.end_date, day(0)), lte(trips.start_date, day(7)), lte(trips.created_at, ago(13)))),
-      db.select({ start: min(trips.start_date) }).from(trips).where(gte(trips.start_date, day(0))),
-      // Drizzle has no builder for the server's own statistics.
-      db.execute<{ name: string; bytes: string; rows: string }>(
-        sql`select relname as name, pg_total_relation_size(relid)::text as bytes, n_live_tup::text as rows from pg_stat_user_tables where schemaname = 'public' order by pg_total_relation_size(relid) desc`,
-      ),
-      db.execute<{ bytes: string }>(sql`select pg_database_size(current_database())::text as bytes`),
-    ])
-    const bytes = Number(size.rows[0]?.bytes ?? NaN)
-    if (!Number.isFinite(bytes)) throw new Error('no database size')
-    const checks = places.map((p) => p.checked).filter((d) => d !== null)
-    return {
-      // A place added minutes ago has not met the half-hourly job yet.
-      points: [...new Set(places.filter((p) => p.created < ago(1)).map((p) => pointKeyForPlace({ lat: Number(p.lat), lon: Number(p.lon), elevation_m: p.elevation_m === null ? null : Number(p.elevation_m) })))],
-      runs: runs.flatMap(({ point, model, kind, checked, fetched }) => {
-        const current = checked !== null && (fetched === null || checked > fetched) ? checked : fetched
-        return current === null ? [] : [{ point, model, kind, current }]
-      }),
-      alerts: {
-        oldest: checks.length === 0 ? null : new Date(Math.min(...checks.map((d) => d.getTime()))),
-        crags: places.length,
-        neverChecked: places.filter((p) => p.checked === null && p.created < ago(1)).length,
-        active: active[0]?.n ?? 0,
-      },
-      radar: { newest: radar[0]?.newest ?? null, cells: radarDay[0]?.cells ?? 0, hoursLastDay: radarDay[0]?.hours ?? 0 },
-      trips: { newest: records[0]?.newest ?? null, rows: records[0]?.rows ?? 0, due: due[0]?.n ?? 0, nextStart: next[0]?.start ?? null },
-      bytes,
-      tables: tables.rows.map((t) => ({ name: t.name, bytes: Number(t.bytes), rows: Number(t.rows) })),
-    }
-  } finally {
-    await pool.end()
-  }
-}
-
 async function run(): Promise<void> {
   if (!process.env['DATABASE_URL']) {
     console.error('\nMissing DATABASE_URL — the Neon pooled connection string.\n')
@@ -176,7 +101,16 @@ async function run(): Promise<void> {
   const at = new Date()
   const [probed, data, jobs, ciRuns] = await Promise.all([
     Promise.all(Object.entries(PROBES).map(async ([id, url]) => [id, (await attempt(id, () => probe(id, url))) ?? { code: null, ms: null, body: null }] as const)),
-    attempt('database', () => readData(at)),
+    attempt('database', async () => {
+      // Here and not at the top: the database module throws when `DATABASE_URL` is unset.
+      const { readData } = await import('../lib/uptime/readData.js')
+      const { pool } = await import('../db/index.js')
+      try {
+        return await readData(at)
+      } finally {
+        await pool.end()
+      }
+    }),
     attempt('cron-job.org', readJobs),
     attempt('GitHub', readCi),
   ])

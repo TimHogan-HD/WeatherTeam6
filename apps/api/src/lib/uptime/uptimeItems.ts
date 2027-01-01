@@ -1,6 +1,7 @@
 /**
  * Turns one reading of the project's parts into the rows the uptime board shows
- * (`uptimeSnapshot.ts` takes the reading). Pure, so the states can be tested.
+ * (`uptime:snapshot` takes the full reading, `liveReading.ts` the one behind
+ * `GET /health/uptime`). Pure, so the states can be tested.
  *
  * - `stale` and `down` are the two states that ask for a look.
  * - `quiet` is a gap that is expected: no trip coming up, so nothing to record.
@@ -14,7 +15,7 @@
  *   Vercel's CPU hours have no API on the free plan, so neither gets a row that says "not read".
  */
 
-import { DETERMINISTIC_MODELS, GLOBAL_DETERMINISTIC_MODELS } from '../lib/weather/openMeteo.js'
+import { DETERMINISTIC_MODELS, GLOBAL_DETERMINISTIC_MODELS } from '../weather/openMeteo.js'
 
 export type UptimeState = 'ok' | 'stale' | 'down' | 'quiet' | 'unknown'
 
@@ -88,6 +89,8 @@ export type DataReading = {
   alerts: { oldest: Date | null; crags: number; neverChecked: number; active: number }
   radar: { newest: Date | null; cells: number; hoursLastDay: number }
   trips: { newest: Date | null; due: number; rows: number; nextStart: string | null }
+  /** A stored forecast has outlived its keep by hours, so `prune-runs` is not deleting. */
+  pruneLate: boolean
   bytes: number
   tables: readonly { name: string; bytes: number; rows: number }[]
 }
@@ -99,6 +102,11 @@ export type UptimeReading = {
   data: DataReading | null
   /** Null when cron-job.org did not answer. */
   jobs: readonly JobReading[] | null
+  /**
+   * Set where cron-job.org cannot be asked (the API holds no key for it): each job is then judged
+   * by what it left in the database, and the certificate by this expiry. Null when unread.
+   */
+  withoutScheduler?: { certExpiry: Date | null }
   /** Runs on `main`, newest first. Null when GitHub did not answer. */
   ciRuns: readonly CiRun[] | null
 }
@@ -219,7 +227,7 @@ function probeItem(at: Date, group: string, id: string, name: string, feeds: str
   return { ...base, facts, state: 'ok', detail: 'Answered normally' }
 }
 
-export function buildItems({ at, probes, data, jobs, ciRuns }: UptimeReading): UptimeItem[] {
+export function buildItems({ at, probes, data, jobs, withoutScheduler, ciRuns }: UptimeReading): UptimeItem[] {
   const now = at.getTime()
   const old = (d: Date, maxH: number): boolean => now - d.getTime() > maxH * HOUR_MS
   const COLLECTED = 'Collected data'
@@ -326,6 +334,25 @@ export function buildItems({ at, probes, data, jobs, ciRuns }: UptimeReading): U
     return { ...common, state: missed ? 'stale' : 'ok', detail: missed ? 'Has not run when due' : `${passed} of the last ${done.length} runs passed` }
   }
 
+  /** What each job leaves behind, and how old that may be. A run that stored nothing is not seen. */
+  const jobByData = ({ title, feeds }: (typeof JOBS)[number]): UptimeItem => {
+    const base = { id: `job-${title}`, group: 'Scheduled jobs', name: title, feeds, facts: [] }
+    if (data === null) return { ...base, ...noDatabase }
+    const { alerts, radar, trips, pruneLate } = data
+    const newestRun = data.runs.reduce<Date | null>((max, r) => (max === null || r.current > max ? r.current : max), null)
+    const left: Record<Exclude<(typeof JOBS)[number]['title'], 'prune-runs'>, { last: Date | null; maxH: number }> = {
+      'check-alerts': { last: alerts.neverChecked > 0 ? null : alerts.oldest, maxH: 2 },
+      'collect-runs': { last: newestRun, maxH: 2 },
+      'collect-radar': { last: radar.newest, maxH: 4 },
+      'record-trips': { last: trips.newest, maxH: 13 },
+    }
+    if (title === 'record-trips' && trips.due === 0) return { ...base, state: 'quiet', detail: 'No trip in the next week, so nothing is due' }
+    if (title === 'prune-runs') return { ...base, state: pruneLate ? 'stale' : 'ok', detail: pruneLate ? 'Old forecasts are not being deleted' : 'No forecast is past its keep' }
+    const { last, maxH } = left[title]
+    if (last === null || old(last, maxH)) return { ...base, state: 'stale', detail: 'Nothing new stored when due' }
+    return { ...base, state: 'ok', detail: 'Judged by what it stored', last: last.toISOString() }
+  }
+
   const job = ({ title, feeds }: (typeof JOBS)[number]): UptimeItem => {
     const base = { id: `job-${title}`, group: 'Scheduled jobs', name: title, feeds, facts: [] }
     if (jobs === null) return { ...base, state: 'unknown', detail: 'cron-job.org did not answer' }
@@ -361,6 +388,11 @@ export function buildItems({ at, probes, data, jobs, ciRuns }: UptimeReading): U
   /** A key is proven by the job that used it; a failed job leaves it unproven, not broken. */
   const key = (id: string, name: string, title: string, feeds: string): UptimeItem => {
     const base = { id, group: 'Keys', name, feeds, facts: [text('Expiry', 'No date to read; proven by use')] }
+    if (withoutScheduler !== undefined) {
+      const proof = JOBS.filter((j) => j.title === title).map(jobByData)[0]
+      if (proof?.state !== 'ok' || proof.last === undefined) return { ...base, state: 'unknown', detail: `Unproven: no good ${title} run to go by` }
+      return { ...base, state: 'ok', detail: `Accepted on the last ${title} run`, last: proof.last }
+    }
     const used = jobs?.find((j) => j.title === title)
     if (used?.lastStatus !== 1 || !used.lastExecution) return { ...base, state: 'unknown', detail: `Unproven: no good ${title} run to go by` }
     return { ...base, state: 'ok', detail: `Accepted on the last ${title} run`, last: new Date(used.lastExecution * 1000).toISOString() }
@@ -368,10 +400,10 @@ export function buildItems({ at, probes, data, jobs, ciRuns }: UptimeReading): U
 
   const certificate = (): UptimeItem => {
     const base = { id: 'k-cert', group: 'Keys', name: 'API certificate', feeds: 'Every call to the API. Vercel renews it by itself', facts: [] }
-    const expiry = Math.max(0, ...(jobs ?? []).map((j) => j.certExpiry ?? 0)) * 1000
+    const expiry = withoutScheduler !== undefined ? (withoutScheduler.certExpiry?.getTime() ?? 0) : Math.max(0, ...(jobs ?? []).map((j) => j.certExpiry ?? 0)) * 1000
     if (expiry === 0) return { ...base, state: 'unknown', detail: 'No expiry date to read' }
     const days = Math.floor((expiry - now) / (24 * HOUR_MS))
-    return { ...base, value: `${days} days left`, facts: [time('Expires', new Date(expiry))], state: days < CERT_WARN_DAYS ? 'stale' : 'ok', detail: days < CERT_WARN_DAYS ? 'Should have renewed by now' : 'Seen by the last scheduled job' }
+    return { ...base, value: `${days} days left`, facts: [time('Expires', new Date(expiry))], state: days < CERT_WARN_DAYS ? 'stale' : 'ok', detail: days < CERT_WARN_DAYS ? 'Should have renewed by now' : withoutScheduler !== undefined ? 'Read by this check' : 'Seen by the last scheduled job' }
   }
 
   const api = probeItem(at, 'App', 'api', 'API', 'Every screen in the app', probes['api'])
@@ -396,7 +428,7 @@ export function buildItems({ at, probes, data, jobs, ciRuns }: UptimeReading): U
       : { id: 'neon', group: 'App', name: 'Database', feeds: 'Everything', state: 'ok', value: `${data.tables.length} tables`, detail: `About ${grouped(data.tables.reduce((n, t) => n + t.rows, 0))} rows`, facts: data.tables.slice(0, 6).map((t) => text(t.name, `${(t.bytes / MB).toFixed(1)} MB, about ${grouped(t.rows)} rows`)) },
     ci('ci', 'CI', 'Checks on main', 'Proof that what is live passed its tests'),
     ci('ui', 'UI check', 'Nightly screen check', 'Opens every screen and looks for errors', 48),
-    ...JOBS.map(job),
+    ...JOBS.map((j) => (withoutScheduler === undefined ? job(j) : jobByData(j))),
     key('k-cron', 'Cron secret', 'check-alerts', 'Lets the scheduler start the jobs'),
     { id: 'k-db', group: 'Keys', name: 'Database login', feeds: 'Everything', facts: [text('Expiry', 'No date to read; proven by use')], ...(data === null ? { state: 'unknown' as const, detail: 'Unproven: the query failed' } : { state: 'ok' as const, detail: 'Accepted by this check', last: at.toISOString() }) },
     certificate(),
