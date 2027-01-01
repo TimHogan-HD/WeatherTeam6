@@ -62,19 +62,23 @@ async function run(): Promise<void> {
     check('its size was read', items.find((i) => i.id === 'l-size')?.value !== undefined)
     check('GitHub’s runs were read', state('ci') === 'ok' && state('ui') === 'ok')
     check('a service that answers an error is down, one that answers is not', state('wisconet') === 'down' && state('nws') === 'ok')
-    check('jobs are judged without cron-job.org', items.filter((i) => i.id.startsWith('job-')).length === 5 && state('job-prune-runs') === 'ok')
+    // Not which verdict: other checks share CI's database and store runs of every age.
+    const jobs = items.filter((i) => i.id.startsWith('job-'))
+    check('jobs are judged without cron-job.org', jobs.length === 5 && jobs.every((i) => i.state !== 'unknown'), jobs.map((i) => `${i.name} ${i.state}`).join(', '))
     const extra = [...new Set(items.flatMap((i) => Object.keys(i)))].filter((k) => !PUBLIC_KEYS.includes(k))
     check('nothing leaves but the public keys', items.length > 0 && extra.length === 0, extra.join(', '))
     const again = (await second.json()) as ApiResponse<LiveReading>
     check('two calls at once share one reading', again.data?.at === data?.at && new Set(asked).size === asked.length, `${asked.length} requests`)
     // What tells the job from a reader: both store a run, only the job confirms one.
+    // Days ahead, so that no run another check stores meanwhile can be the newest.
     const now = new Date()
-    const fetched_at = new Date(now.getTime() - 30 * 60_000)
-    const before = (await readData(now)).collected?.getTime()
+    const fetched_at = new Date(now.getTime() + 30 * 86_400_000)
+    const confirmed = new Date(fetched_at.getTime() + 30 * 60_000)
+    const collected = async (): Promise<number> => (await readData(now)).collected?.getTime() ?? 0
     await db.insert(weatherRuns).values({ point_key: POINT, model: 'gfs_seamless', kind: 'deterministic', fetched_at, checked_at: fetched_at, utc_offset_seconds: 0 })
-    check('a run a reader stored does not count as the job', (await readData(now)).collected?.getTime() === before)
-    await confirmRuns(POINT, [{ model: 'gfs_seamless', fetched_at }], now)
-    check('a run the job confirmed does', (await readData(now)).collected?.getTime() === now.getTime())
+    check('a run a reader stored does not count as the job', (await collected()) < fetched_at.getTime())
+    await confirmRuns(POINT, [{ model: 'gfs_seamless', fetched_at }], confirmed)
+    check('a run the job confirmed does', (await collected()) === confirmed.getTime())
     check('and it never calls itself', !asked.some((u) => u.includes('weather-team6-api')))
   } finally {
     server.close()
