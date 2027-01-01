@@ -5,7 +5,9 @@
  *
  * Why a script: its queries, two of them raw SQL over the server's own statistics, only mean
  * anything against Postgres, and the address is public, so what it gives a stranger is checked here.
- * Every outside request is answered by this script, so it calls nobody. It writes no rows.
+ * Every outside fetch is answered by this script. The certificate is not a fetch: that one TLS
+ * handshake reaches the production API and its row is not asserted, so CI never depends on it.
+ * It writes no rows.
  */
 import type { ApiResponse } from '@weatherteam6/types'
 import { requireCheckDatabase } from './checkDatabase.js'

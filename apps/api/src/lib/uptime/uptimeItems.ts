@@ -339,10 +339,13 @@ export function buildItems({ at, probes, data, jobs, withoutScheduler, ciRuns }:
     const base = { id: `job-${title}`, group: 'Scheduled jobs', name: title, feeds, facts: [] }
     if (data === null) return { ...base, ...noDatabase }
     const { alerts, radar, trips, pruneLate } = data
-    const newestRun = data.runs.reduce<Date | null>((max, r) => (max === null || r.current > max ? r.current : max), null)
+    // The place least recently collected, not the newest run: opening a crag in the app stores that
+    // one place's runs too, and would hide a job that had stopped.
+    const collected = data.points.map((point) => Math.max(0, ...data.runs.filter((r) => r.point === point).map((r) => r.current.getTime())))
+    const leastRecent = Math.min(...collected)
     const left: Record<Exclude<(typeof JOBS)[number]['title'], 'prune-runs'>, { last: Date | null; maxH: number }> = {
       'check-alerts': { last: alerts.neverChecked > 0 ? null : alerts.oldest, maxH: 2 },
-      'collect-runs': { last: newestRun, maxH: 2 },
+      'collect-runs': { last: leastRecent > 0 && Number.isFinite(leastRecent) ? new Date(leastRecent) : null, maxH: 2 },
       'collect-radar': { last: radar.newest, maxH: 4 },
       'record-trips': { last: trips.newest, maxH: 13 },
     }
