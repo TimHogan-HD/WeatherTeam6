@@ -33,6 +33,7 @@ const healthy: UptimeReading = {
     alerts: { oldest: hoursAgo(0.5), crags: 2, neverChecked: 0, active: 1 },
     radar: { newest: hoursAgo(2), cells: 2, hoursLastDay: 23 },
     trips: { newest: hoursAgo(5), due: 1, rows: 10, nextStart: '2027-01-04' },
+    collected: hoursAgo(0.5),
     pruneLate: false,
     bytes: 200 * 1_048_576,
     tables: [{ name: 'weather_runs', bytes: 1_048_576, rows: 10 }],
@@ -83,13 +84,9 @@ describe('buildItems', () => {
     expect(by({ alerts: { ...d.alerts, neverChecked: 1 } }, 'job-check-alerts').state).toBe('stale')
     // The secret is unproven, not broken, when the job that uses it has gone quiet.
     expect(by({ alerts: { ...d.alerts, oldest: hoursAgo(3) } }, 'k-cron').state).toBe('unknown')
-    expect(by({ runs: d.runs.map((r) => ({ ...r, current: hoursAgo(3) })) }, 'job-collect-runs').state).toBe('stale')
-    expect(by({ runs: [] }, 'job-collect-runs').state).toBe('stale')
-    // Someone opened one crag, which stores that place's runs, and the job itself is dead.
-    const visited = d.runs[0]!.point
-    expect(d.points.length).toBeGreaterThan(1)
-    expect(by({ runs: d.runs.map((r) => ({ ...r, current: hoursAgo(r.point === visited ? 0 : 3) })) }, 'job-collect-runs').state).toBe('stale')
-    expect(by({ runs: d.runs.filter((r) => r.point === visited) }, 'job-collect-runs').state).toBe('stale')
+    // Someone opened the app, which stores every place's runs, and the job itself is dead.
+    expect(by({ runs: d.runs.map((r) => ({ ...r, current: hoursAgo(0) })), collected: hoursAgo(3) }, 'job-collect-runs').state).toBe('stale')
+    expect(by({ collected: null }, 'job-collect-runs').state).toBe('stale')
     expect(by({ radar: { ...d.radar, newest: hoursAgo(5) } }, 'job-collect-radar').state).toBe('stale')
     expect(by({ pruneLate: true }, 'job-prune-runs').state).toBe('stale')
     expect(by({ trips: { ...d.trips, newest: hoursAgo(14) } }, 'job-record-trips').state).toBe('stale')

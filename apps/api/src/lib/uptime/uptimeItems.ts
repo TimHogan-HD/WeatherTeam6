@@ -89,6 +89,11 @@ export type DataReading = {
   alerts: { oldest: Date | null; crags: number; neverChecked: number; active: number }
   radar: { newest: Date | null; cells: number; hoursLastDay: number }
   trips: { newest: Date | null; due: number; rows: number; nextStart: string | null }
+  /**
+   * When `collect-runs` last found a stored run still current. Only the job writes that: opening the
+   * app stores fresh runs too, so a run's age alone would hide a job that had stopped.
+   */
+  collected: Date | null
   /** A stored forecast has outlived its keep by hours, so `prune-runs` is not deleting. */
   pruneLate: boolean
   bytes: number
@@ -338,14 +343,10 @@ export function buildItems({ at, probes, data, jobs, withoutScheduler, ciRuns }:
   const jobByData = ({ title, feeds }: (typeof JOBS)[number]): UptimeItem => {
     const base = { id: `job-${title}`, group: 'Scheduled jobs', name: title, feeds, facts: [] }
     if (data === null) return { ...base, ...noDatabase }
-    const { alerts, radar, trips, pruneLate } = data
-    // The place least recently collected, not the newest run: opening a crag in the app stores that
-    // one place's runs too, and would hide a job that had stopped.
-    const collected = data.points.map((point) => Math.max(0, ...data.runs.filter((r) => r.point === point).map((r) => r.current.getTime())))
-    const leastRecent = Math.min(...collected)
+    const { alerts, radar, trips, collected, pruneLate } = data
     const left: Record<Exclude<(typeof JOBS)[number]['title'], 'prune-runs'>, { last: Date | null; maxH: number }> = {
       'check-alerts': { last: alerts.neverChecked > 0 ? null : alerts.oldest, maxH: 2 },
-      'collect-runs': { last: leastRecent > 0 && Number.isFinite(leastRecent) ? new Date(leastRecent) : null, maxH: 2 },
+      'collect-runs': { last: collected, maxH: 2 },
       'collect-radar': { last: radar.newest, maxH: 4 },
       'record-trips': { last: trips.newest, maxH: 13 },
     }

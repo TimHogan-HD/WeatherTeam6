@@ -7,7 +7,7 @@
  * anything against Postgres, and the address is public, so what it gives a stranger is checked here.
  * Every outside fetch is answered by this script. The certificate is not a fetch: that one TLS
  * handshake reaches the production API and its row is not asserted, so CI never depends on it.
- * It writes no rows.
+ * It writes one forecast run under an obvious point key and deletes it in `finally`.
  */
 import type { ApiResponse } from '@weatherteam6/types'
 import { requireCheckDatabase } from './checkDatabase.js'
@@ -15,6 +15,7 @@ import type { LiveReading } from '../lib/uptime/liveReading.js'
 
 const PORT = 3094
 const URL_UNDER_CHECK = `http://127.0.0.1:${PORT}/health/uptime`
+const POINT = `zz-check-uptime-${Date.now()}`
 const PUBLIC_KEYS = ['id', 'name', 'state', 'feeds', 'brief', 'value', 'last']
 
 let passed = 0
@@ -45,7 +46,11 @@ async function run(): Promise<void> {
   }
 
   const { createApp } = await import('../index.js')
-  const { pool } = await import('../db/index.js')
+  const { db, pool } = await import('../db/index.js')
+  const { weatherRuns } = await import('../db/schema.js')
+  const { eq } = await import('drizzle-orm')
+  const { readData } = await import('../lib/uptime/readData.js')
+  const { confirmRuns } = await import('../lib/runs/storeRun.js')
   const server = createApp().listen(PORT)
   try {
     const [first, second] = await Promise.all([fetch(URL_UNDER_CHECK), fetch(URL_UNDER_CHECK)])
@@ -62,9 +67,21 @@ async function run(): Promise<void> {
     check('nothing leaves but the public keys', items.length > 0 && extra.length === 0, extra.join(', '))
     const again = (await second.json()) as ApiResponse<LiveReading>
     check('two calls at once share one reading', again.data?.at === data?.at && new Set(asked).size === asked.length, `${asked.length} requests`)
+    // What tells the job from a reader: both store a run, only the job confirms one.
+    const now = new Date()
+    const fetched_at = new Date(now.getTime() - 30 * 60_000)
+    const before = (await readData(now)).collected?.getTime()
+    await db.insert(weatherRuns).values({ point_key: POINT, model: 'gfs_seamless', kind: 'deterministic', fetched_at, checked_at: fetched_at, utc_offset_seconds: 0 })
+    check('a run a reader stored does not count as the job', (await readData(now)).collected?.getTime() === before)
+    await confirmRuns(POINT, [{ model: 'gfs_seamless', fetched_at }], now)
+    check('a run the job confirmed does', (await readData(now)).collected?.getTime() === now.getTime())
     check('and it never calls itself', !asked.some((u) => u.includes('weather-team6-api')))
   } finally {
     server.close()
+    await db.delete(weatherRuns).where(eq(weatherRuns.point_key, POINT)).catch(() => {
+      failed++
+      console.error(`  cleanup failed: delete weather_runs where point_key = ${POINT}`)
+    })
     await pool.end()
     globalThis.fetch = real
   }
