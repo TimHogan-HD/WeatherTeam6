@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WT6 redesign, revised</title>
+<meta name="claude:search" content="A clickable phone mockup of a climbing conditions app redesign, in light and dark. Tap through a crag list by day and by week, then a crag's Overview, Hourly, Rain and Crag tabs. A notes column beside the phone lists each change made to an earlier design and why.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+/* Tokens: build step 17 of docs/handoffs/design-review-2027-01.md, one name, a light and a dark value. */
+.phone.light{--page:#f5f6f4;--card:#ffffff;--ink:#1b211f;--quiet:#59625f;--line:#dcdfdb;--good:#1e6b45;--marg:#8a5200;--poor:#a8322a;--rain:#2a62a8;--sun:#f2c230;--sunEdge:#7d5a00;--paleSun:#fbeebf;--over:#a8480a;--neutral:#7d8a84;
+  --gFill:#1e6b45;--gMark:#fff;--mFill:#f0d9a4;--mMark:#6b4a00;--pFill:#a8322a;--pMark:#fff;--warnBg:#fde9c8;--warnInk:#5c3900;--press:#1b211f;--onPress:#fff}
+.phone.dark{--page:#141817;--card:#1d2321;--ink:#eef2ef;--quiet:#a9b3ad;--line:#2f3834;--good:#74c999;--marg:#efb65c;--poor:#ff9a8f;--rain:#7fb2f0;--sun:#f0cf5e;--sunEdge:#f0cf5e;--paleSun:#6a5d2c;--over:#f0824a;--neutral:#b7c1bc;
+  --gFill:#2c7d55;--gMark:#fff;--mFill:#57431c;--mMark:#efb65c;--pFill:#b23d34;--pMark:#fff;--warnBg:#3d2f12;--warnInk:#f6d59a;--press:#eef2ef;--onPress:#141817}
+:root{color-scheme:light dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0b0d0c;color:#e8ece9;font:16px/1.5 Barlow,system-ui,sans-serif;padding:24px 16px 48px}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;text-align:inherit}
+button:focus-visible{outline:2px solid var(--rain,#7fb2f0);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:36px;justify-content:center;align-items:flex-start}
+.phone{width:390px;max-width:100%;border-radius:40px;overflow:hidden;box-shadow:0 0 0 8px #000,0 30px 80px #0009;background:var(--page);color:var(--ink);display:flex;flex-direction:column;min-height:780px;position:relative}
+.scr{flex:1;padding:22px 18px 24px;display:flex;flex-direction:column;gap:18px}
+.nav{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:var(--card)}
+.nav button{min-height:56px;text-align:center;color:var(--quiet);font-weight:500}
+.nav button[aria-current=true]{color:var(--ink);font-weight:700}
+h1,h2,h3,p{margin:0}
+.h1{font-size:28px;line-height:1.1;font-weight:700}
+.h2{font-size:20px;line-height:1.2;font-weight:700}
+.q{color:var(--quiet);font-size:14px;line-height:1.4}
+.b16{font-size:16px}
+.seg{display:flex;gap:22px;border-bottom:1px solid var(--line)}
+.seg button{min-height:44px;color:var(--quiet);font-size:16px;border-bottom:2px solid transparent;margin-bottom:-1px}
+.seg button[aria-selected=true]{color:var(--ink);font-weight:700;border-color:var(--ink)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.days button{min-height:52px;border-radius:12px;text-align:center;color:var(--quiet);font-size:14px;line-height:1.2}
+.days button b{display:block;font-size:16px;color:var(--ink);font-weight:600}
+.days button[aria-pressed=true]{background:var(--ink);color:var(--page)}
+.days button[aria-pressed=true] b{color:var(--page)}
+.days button:disabled{opacity:.35;cursor:default}
+.list{display:flex;flex-direction:column}
+.row{display:flex;flex-direction:column;gap:6px;padding:13px 0;border-top:1px solid var(--line);width:100%}
+.row .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.row .nm{font-size:20px;font-weight:600;line-height:1.2}
+.rt{display:flex;flex-direction:column;align-items:flex-end;flex:none}
+.word{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:16px;white-space:nowrap}
+.word.g{color:var(--good)}.word.m{color:var(--marg)}.word.p{color:var(--poor)}
+.word svg{width:14px;height:14px;flex:none}
+.warn{background:var(--warnBg);color:var(--warnInk);border-radius:10px;padding:8px 11px;font-size:14px;line-height:1.35}
+.warn b{font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.grid .lab{grid-column:1/-1;font-size:16px;font-weight:500;margin-top:8px}
+.grid .hd{text-align:center;font-size:14px;color:var(--quiet)}
+.cell{position:relative;height:40px;border-radius:9px;display:grid;place-items:center}
+.cell.g{background:var(--gFill);color:var(--gMark)}.cell.m{background:var(--mFill);color:var(--mMark)}.cell.p{background:var(--pFill);color:var(--pMark)}
+.cell svg{width:16px;height:16px}
+.cell i{position:absolute;top:4px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--rain);box-shadow:0 0 0 2px var(--page)}
+.cell.wnd::after{content:"";position:absolute;left:5px;top:5px;width:9px;height:2px;border-radius:1px;background:currentColor;box-shadow:0 3px 0 currentColor;opacity:.9}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--quiet);align-items:center}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key .sw{width:16px;height:16px;border-radius:4px;display:inline-block}
+.back{color:var(--quiet);text-decoration:underline;font-size:14px;min-height:32px;align-self:flex-start}
+.sunrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 0;border-block:1px solid var(--line)}
+.sunrow b{display:block;font-size:20px;font-weight:600}
+.strip{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:3px}
+.strip button{height:40px;border-radius:6px;font-size:14px;font-weight:600;text-align:center;position:relative;border:1.5px solid transparent}
+.strip .g{background:var(--gFill);color:var(--gMark)}
+.strip .m{background:var(--mFill);color:var(--mMark)}
+.strip .p{background:var(--pFill);color:var(--pMark)}
+.strip .gone{background:var(--line);color:var(--quiet)}
+.strip .dk{opacity:.42}
+.strip button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
+.strip .ss{position:absolute;top:-7px;bottom:-7px;left:-3px;width:2px;background:var(--sunEdge);border-radius:1px}
+.ticks{display:flex;justify-content:space-between;font-size:14px;color:var(--quiet);margin-top:6px}
+.kv{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:16px}
+.kv b{font-weight:700}
+.line{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;border-top:1px solid var(--line);width:100%;font-size:16px}
+.line .q{text-align:right}
+.open{display:flex;flex-direction:column;gap:6px;padding:0 0 12px;font-size:14px;color:var(--quiet)}
+.btn4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.btn4 button{min-height:44px;border:1.5px solid var(--neutral);border-radius:12px;text-align:center;font-weight:500}
+.btn4 button[aria-pressed=true]{background:var(--press);color:var(--onPress);border-color:var(--press)}
+.next .nd{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 10px;padding:11px 0;border-top:1px solid var(--line);width:100%}
+.next .nd .dn{font-size:16px;font-weight:600}
+.next .nd .tmp{font-size:14px;color:var(--quiet);text-align:right}
+.next .nd .sub{grid-column:2/4;font-size:14px;color:var(--quiet)}
+.hourhd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hourhd .l{display:flex;align-items:center;gap:12px}
+.hourhd .t{font-size:28px;font-weight:700}
+.chip{border:1px solid var(--line);border-radius:10px;padding:5px 11px;font-size:14px;color:var(--quiet)}
+.chip b{font-size:20px;color:var(--ink);margin-left:6px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cards button{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;gap:1px;min-height:82px}
+.cards button[aria-pressed=true]{border-color:var(--ink)}
+.cards .n{font-size:14px;color:var(--quiet)}
+.cards .v{font-size:20px;font-weight:700;line-height:1.2}
+.cards .v.over{color:var(--over)}
+.cards .s{font-size:14px;color:var(--quiet);line-height:1.25}
+.chart{display:flex;flex-direction:column;gap:4px}
+.chart .ch{display:flex;justify-content:space-between;font-size:16px;font-weight:600}
+.chart .ch span{font-weight:400;font-size:14px;color:var(--quiet)}
+.chart svg{width:100%;height:auto;display:block;touch-action:none}
+.chart svg text{font:14px Barlow,sans-serif;fill:var(--ink)}
+.chart svg text.q{fill:var(--quiet)}
+.note{font-size:14px;color:var(--quiet);background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:10px 12px}
+.bars13{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:3px;align-items:end;height:118px}
+.bars13 div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%;font-size:14px}
+.bars13 i{display:block;width:100%;border-radius:4px 4px 0 0;background:var(--neutral);opacity:.5;min-height:3px}
+.bars13 .f i{background:var(--rain);opacity:1}
+.bars13 .past i{background:var(--neutral);opacity:.5}
+.bars13 .pk{font-weight:700;color:var(--rain)}
+.dlab{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:3px;text-align:center;font-size:14px;color:var(--quiet)}
+.dlab .now{color:var(--ink);font-weight:700}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.dry{height:12px;border-radius:6px;background:var(--line);position:relative;overflow:hidden}
+.dry i{position:absolute;inset:0 auto 0 0;background:var(--rain);opacity:.6}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats b{display:block;font-size:20px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 3px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{color:var(--quiet);font-weight:500}
+td:first-child,th:first-child{text-align:left}
+.wall{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:3px 10px;padding:11px 0;border-top:1px solid var(--line);align-items:center}
+.wall .cmp{width:24px;height:24px;border:1.5px solid var(--ink);border-radius:50%;display:grid;place-items:center}
+.wall .cmp svg{width:12px;height:12px}
+.wall .wn{font-size:16px;font-weight:600}
+.wall .st{font-size:14px;font-weight:600;text-align:right}
+.wall .st.sh{font-weight:400;color:var(--quiet)}
+.wall .bar{grid-column:2/4;height:12px;border-radius:6px;background:var(--line);position:relative}
+.wall .bar i{position:absolute;top:0;bottom:0;border-radius:6px;border:1.5px solid var(--sunEdge)}
+.wall .bar i.sun{background:var(--sun)}.wall .bar i.diff{background:var(--paleSun)}.wall .bar i.cl{background:transparent}
+.wall .bar u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.wall .meta{grid-column:2/4;display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--quiet)}
+.wall .meta a{color:var(--rain)}
+input[type=range]{width:100%;accent-color:var(--ink);min-height:32px}
+.sunday{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.sunday button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:10px;font-size:14px;color:var(--quiet)}
+.sunday button[aria-pressed=true]{background:var(--card);outline:1px solid var(--line)}
+.sunday .sb{width:26px;border:1.5px solid var(--sunEdge);border-radius:4px 4px 0 0;display:block}
+.sunday b{color:var(--ink);font-weight:600}
+.damp{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:3px}
+.damp i{height:22px;border-radius:4px;background:var(--line)}
+.damp i.d{background:var(--rain)}
+.sand{background:var(--warnBg);color:var(--warnInk);border-radius:12px;padding:12px 14px;font-size:14px}
+.sand b{display:block;font-size:16px}
+.place{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px;font-size:14px}
+.place dt{color:var(--quiet)}.place dd{margin:0}
+.prim{min-height:48px;border-radius:12px;background:var(--press);color:var(--onPress);text-align:center;font-weight:600;width:100%}
+.ghost{min-height:48px;border-radius:12px;border:1.5px solid var(--neutral);text-align:center;font-weight:600;width:100%}
+.setrow{display:flex;justify-content:space-between;align-items:center;min-height:52px;border-top:1px solid var(--line);font-size:16px;gap:10px}
+.pill{display:flex;border:1.5px solid var(--neutral);border-radius:12px;overflow:hidden}
+.pill button{min-height:40px;padding:0 12px;font-size:14px}
+.pill button[aria-pressed=true]{background:var(--press);color:var(--onPress)}
+.map{height:420px;border-radius:14px;background:repeating-linear-gradient(135deg,var(--card) 0 14px,var(--line) 14px 15px);display:grid;place-items:center;color:var(--quiet);text-align:center;padding:20px}
+/* Notes column */
+.notes{flex:1 1 320px;max-width:520px;display:flex;flex-direction:column;gap:14px;color:#c4ccc7}
+.notes h1{font-size:34px;line-height:1.05;color:#f2f5f3;font-weight:700}
+.notes h2{font-size:20px;color:#f2f5f3;margin-top:8px}
+.notes p,.notes li{font-size:16px;line-height:1.5}
+.notes ol,.notes ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.notes b{color:#f2f5f3}
+.notes .go{color:#7fb2f0;text-decoration:underline;font-size:inherit}
+.notes .tog{display:flex;gap:8px;flex-wrap:wrap}
+.notes .tog button{min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid #4a544f;color:#e8ece9}
+.notes .tog button[aria-pressed=true]{background:#eef2ef;color:#141817;border-color:#eef2ef}
+.notes small{font-size:14px;color:#98a29c}
+@media (prefers-reduced-motion:no-preference){.strip button,.cards button,.days button{transition:background .15s,border-color .15s}}
+</style></head><body>
+<div class="wrap">
+  <div class="phone dark" id="ph" aria-label="Phone mockup"><div class="scr" id="scr"></div><nav class="nav" id="nav"></nav></div>
+  <aside class="notes">
+    <h1>WT6 redesign, revised</h1>
+    <p>This is the January 2 design from the outside review (<code>design-review-2027-01.md</code>), with the changes from our sweep. It changes the UI only. Nothing here touches the score, and every rating and window comes from the score as it works today.</p>
+    <div class="tog" role="group" aria-label="Theme"><button data-th="light">Light</button><button data-th="dark">Dark</button></div>
+    <small>Sample data for January 1 to 7, 2027, at 9:30 AM. Tap any crag in the list. Every crag's pages use Interstate's hours, and only Sandstone has walls drawn.</small>
+
+    <h2>What changed from their mockup</h2>
+    <ol>
+      <li><b>The list ranks again.</b> Rows are sorted by the longest good window, and each shows its score beside its hour in small print. The header states a fact (<i>Vicksburg has the longest window</i>), not "Best pick". <button class="go" data-go="day">See the list</button></li>
+      <li><b>No advice in the copy.</b> "Skip Monday" became "No crag has good hours Monday." <button class="go" data-go="week">See the week</button></li>
+      <li><b>Warnings have a place.</b> A sample NWS Wind Advisory for Sunday sits above the week grid, leads its crags' rows on Sunday's list, and sits above a crag's tabs. Their design drew none.</li>
+      <li><b>The good window stops at sunset on screen only.</b> The score and its hours are unchanged. Hours after sunset keep their colors, dimmed past a sunset mark, because you asked on 2026-12-07 that dark hours keep their scores. <button class="go" data-go="overview">See Overview</button></li>
+      <li><b>Rain chance and gusts are shown but not scored.</b> Sunday stays Good (the score's call) with "Rain could start at noon, 36 to 39%" and "Gusts to 49 mph" under it. No 30% cutoff. <button class="go" data-go="hourlysun">See Sunday's hours</button></li>
+      <li><b>Orange only when it costs the hour its rating.</b> Their Hourly turned every air value orange on a Good day. Here a reading turns orange only in an hour that isn't Good, where that reading is the reason. Today's cold shows as "below your 35° limit" in the card. <button class="go" data-go="hourly">See Hourly</button></li>
+      <li><b>Rain's numbers agree with each other.</b> The 48-hour peak is now Sunday noon's 36%, not 12%. <button class="go" data-go="rain">See Rain</button></li>
+      <li><b>Crag keeps their two accuracy fixes:</b> "Sun if clear" when clouds are forecast, and "Shaded rock: could be damp" in place of per-wall damp. <button class="go" data-go="crag">See Crag</button></li>
+      <li><b>Appearance lives in Settings</b> (Match phone, Light, Dark), as build step 17 says. <button class="go" data-go="settings">See Settings</button></li>
+    </ol>
+
+    <h2>Kept from their design</h2>
+    <ul>
+      <li>Three menu items, with Day, Week and Map as a switch on Crags.</li>
+      <li>Four tabs under a crag's name. Sentences where they read better than label and value (this drops that rule).</li>
+      <li>The step 17 palette, and the week grid with its shapes.</li>
+    </ul>
+
+    <h2>Still to decide</h2>
+    <ul>
+      <li>Sorting by window length or by score. This draws window length, then score as the tiebreak.</li>
+      <li>Whether wind should ever affect the rating. There is no wind limit in Settings today, so nothing here turns wind orange.</li>
+      <li>Trips and the Map view aren't redrawn.</li>
+    </ul>
+  </aside>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- Sample data ----------
+const DAYS=[['Today',1],['Sat',2],['Sun',3],['Mon',4],['Tue',5],['Wed',6],['Thu',7]];
+const LONG=['Today','Saturday','Sunday','Monday','Tuesday','Wednesday','Thursday'];
+const SUNSET=['4:38 PM','4:39 PM','4:40 PM','4:41 PM','4:42 PM','4:43 PM','4:44 PM'];
+const SUNSET_MIN=[278,279,280,281,282,283,284]; // minutes after noon
+const NOW=9.5; // 9:30 AM today
+const HOURS=[7,8,9,10,11,12,13,14,15,16,17,18,19];
+const hl=h=>h===12?'noon':h<12?h+' AM':(h-12)+' PM';
+const hs=h=>h===12?'12':String(h>12?h-12:h);
+// One rating, window and score per crag per day, reused by every screen (build step 2).
+// [rating, window start hour or null, score, score's hour, high, low]
+const CR=[
+ {id:'vb',name:'Vicksburg',d:[['g',9,92,13,37,29],['g',8,96,12,36,28],['m',null,58,10,39,33],['p',null,31,14,43,36],['g',8,98,13,42,32],['g',8,100,13,42,32],['g',8,99,13,41,32]]},
+ {id:'wr',name:'Willow River',d:[['g',10,88,13,34,27],['g',8,94,12,35,27],['g',8,90,11,38,32],['m',null,52,15,42,35],['g',8,97,13,41,31],['g',8,100,13,41,31],['g',8,100,13,40,31]]},
+ {id:'is',name:'Interstate SP',d:[['g',11,87,11,34,27],['g',8,93,12,35,27],['g',8,90,12,38,32],['m',null,48,15,42,35],['g',8,100,13,41,31],['g',8,100,13,41,31],['g',8,98,13,40,31]]},
+ {id:'bb',name:'Barn Bluff',d:[['g',11,81,13,34,27],['g',8,91,12,35,28],['g',9,86,11,38,33],['m',null,46,15,42,36],['g',8,95,13,41,31],['g',8,99,13,41,31],['g',8,97,13,40,31]]},
+ {id:'ss',name:'Sandstone',d:[['g',12,74,13,33,25],['g',9,88,12,34,25],['g',9,84,11,37,31],['p',null,28,14,41,34],['m',null,55,14,39,29],['g',8,93,13,40,30],['g',8,95,13,39,30]]},
+ {id:'sc',name:'Sawmill Creek Dome',d:[['m',null,52,14,29,22],['m',null,57,13,31,23],['g',10,80,11,36,29],['p',null,22,14,40,33],['g',9,90,13,39,29],['g',8,96,13,40,30],['g',8,97,13,39,30]]}
+];
+const REASON=['Rock dry','Rock dry, no sun','Rain could start at noon, 36 to 39%','Rain likely until 6 PM, rock drying','Rock dry, 8 h of sun','Rock dry, 0 to 7 h of sun','Rock dry, 7 h of sun'];
+const REASON_OVR={'is-0':'Snow at the base until 1 PM','ss-0':'Snow at the base','sc-0':'Rock still drying','sc-1':'Rock still drying','ss-4':'Rock still drying'};
+const RAIN_DAYS=[2,3]; // 30%+ chance before sunset, from the ensemble (display only)
+const WARN={name:'Wind Advisory',when:'Sun 10 AM to 6 PM',src:'NWS',crags:['is','wr'],day:2};
+const reason=(c,i)=>REASON_OVR[c.id+'-'+i]||REASON[i];
+const winText=(s,i)=>s==null?'No good hours':hl(s).replace('noon','Noon')+' to sunset';
+const winMin=(s,i)=>s==null?0:(12-s)*60+SUNSET_MIN[i];
+const dur=m=>Math.floor(m/60)+' h '+(m%60)+' min';
+const ICON={g:'<svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="6" fill="currentColor"/></svg>',m:'<svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 1.4a5.6 5.6 0 0 1 0 11.2z" fill="currentColor"/></svg>',p:'<svg viewBox="0 0 14 14"><path d="M2.5 2.5l9 9M11.5 2.5l-9 9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'};
+const CELL={g:'<svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',m:'<svg viewBox="0 0 16 16"><path d="M4 8h8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',p:'<svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'};
+const WORD={g:'Good',m:'Marginal',p:'Poor'};
+const word=r=>`<span class="word ${r}">${ICON[r]}${WORD[r]}</span>`;
+const warnFor=(c,i)=>WARN.crags.includes(c.id)&&(i==null||i===WARN.day);
+const warnHtml=(withName)=>`<div class="warn" role="note"><b>${WARN.name}</b>${withName?' for '+WARN.crags.map(id=>CR.find(c=>c.id===id).name).join(' and '):''} · ${WARN.when} · ${WARN.src}</div>`;
+
+// Hourly readings (Interstate's, shared by every crag in this mockup). Index = HOURS.
+const H={
+ 0:{air:[27,28,29,31,33,34,35,34,34,33,32,31,30],lo:[24,25,26,28,30,31,32,31,31,30,29,28,27],hi:[29,30,31,33,34,35,36,35,35,34,33,32,31],wind:[4,4,5,5,6,7,8,8,7,6,5,5,4],gust:[8,8,9,10,11,12,15,15,13,11,9,8,8],dir:'E',rain:[0,0,0,0,0,0,0,0,0,0,3,3,3],amt:[0,0,0,0,0,0,0,0,0,0,0,0,0],sun:[0,2,3,4,5,6,8,5,0,0,0,0,0],wm2:[0,40,90,150,203,240,250,210,140,60,0,0,0],hum:[92,91,90,88,85,82,78,78,80,83,86,88,89],dew:[25,26,27,28,29,29,29,28,28,28,28,27,27],rock:['snow','snow','snow','snow','snow','snow','dry','dry','dry','dry','dry','dry','dry'],score:[44,49,53,57,87,89,90,91,90,88,84,80,76]},
+ 2:{air:[32,33,34,35,36,37,38,38,37,36,35,34,34],lo:[30,31,32,33,34,35,35,35,34,33,32,32,31],hi:[34,35,36,37,38,39,40,40,39,38,37,36,36],wind:[12,14,16,18,20,22,24,25,24,22,20,18,16],gust:[25,28,32,36,40,44,47,49,48,44,38,34,30],dir:'S',rain:[3,3,12,12,12,36,36,36,39,39,39,31,31],amt:[0,0,0,0,0,.01,.01,.01,.01,.01,.01,0,0],sun:[0,0,0,1,0,0,0,0,0,0,0,0,0],wm2:[0,20,50,80,90,85,80,60,40,20,0,0,0],hum:[84,83,82,80,79,80,82,84,86,87,88,89,90],dew:[28,28,29,29,30,31,32,33,33,33,32,31,31],rock:['dry','dry','dry','dry','dry','dry','dry','dry','dry','dry','dry','dry','dry'],score:[86,88,89,91,92,90,90,89,88,86,82,78,75]}
+};
+const AIR_LIMIT=35;
+const WALLS=[
+ {n:'Drill Wall',f:'south-southwest',deg:202,a:8.42,b:15.42},
+ {n:'Diagonals Wall',f:'south',deg:180,a:8.33,b:15.25},
+ {n:'Sigma Wall',f:'south-southeast',deg:158,a:8.33,b:14.17},
+ {n:'Sax Wall',f:'west',deg:270,a:11.5,b:15.42},
+ {n:'Relationship Wall',f:'NE',deg:45,a:8.5,b:8.92,damp:true},
+ {n:'Main Flow Area',f:'ENE',deg:67,a:8.33,b:8.42,damp:true}
+];
+const SUNDAYS=[['Today','0 to 6','diff',46],['Sat','None','none',0],['Sun','0 to 6','diff',46],['Mon','Under 1','cl',6],['Tue','8','sun',64],['Wed','0 to 7','diff',54]];
+
+// ---------- State ----------
+const S={tab:'crags',view:'day',day:0,crag:null,ctab:'overview',hday:0,hour:11,metric:null,theme:'auto',open:{},rock:null,wallT:13};
+try{Object.assign(S,JSON.parse(localStorage.getItem('wt6-redesign')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('wt6-redesign',JSON.stringify(S))}catch(e){}};
+
+function themeApply(){
+  const dark=S.theme==='auto'?matchMedia('(prefers-color-scheme: dark)').matches:S.theme==='dark';
+  const ph=$('#ph');ph.classList.toggle('dark',dark);ph.classList.toggle('light',!dark);
+  document.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.th===(dark?'dark':'light'))));
+}
+
+// ---------- Screens ----------
+function dayPicker(sel,attr,enabled){
+  return `<div class="days" role="group" aria-label="Day">${DAYS.map((d,i)=>`<button ${attr}="${i}" aria-pressed="${i===sel}" ${enabled&&!enabled.includes(i)?'disabled':''}>${d[0]}<b>${d[1]}</b></button>`).join('')}</div>`;
+}
+function viewSeg(){
+  return `<div class="seg" role="tablist">${['day','week','map'].map(v=>`<button role="tab" data-view="${v}" aria-selected="${S.view===v}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</div>`;
+}
+function dayList(){
+  const i=S.day;
+  const rows=CR.map(c=>({c,d:c.d[i]})).sort((a,b)=>winMin(b.d[1],i)-winMin(a.d[1],i)||b.d[2]-a.d[2]);
+  const good=rows.filter(r=>r.d[0]==='g').length;
+  const top=rows[0];
+  const head=good===0?`No crag has good hours ${i===0?'today':LONG[i]}`:good===CR.length?`All ${CR.length} crags are good ${i===0?'today':LONG[i]}`:`${good} of ${CR.length} crags are good ${i===0?'today':LONG[i]}`;
+  const sub=top.d[1]==null?'':`${esc(top.c.name)} has the longest window, ${winText(top.d[1],i).replace(/^./,ch=>ch.toLowerCase())}.`;
+  return `<div><h1 class="h1">${head}</h1><p class="q b16" style="margin-top:6px">${sub}</p></div>
+  ${viewSeg()}${dayPicker(i,'data-day')}
+  <div><p class="q" style="margin-bottom:4px">Longest good window first</p><div class="list">${rows.map(({c,d})=>`
+    <button class="row" data-crag="${c.id}">
+      ${warnFor(c,i)?warnHtml(false):''}
+      <div class="top"><span class="nm">${esc(c.name)}</span><span class="rt">${word(d[0])}<span class="q">${d[2]} at ${hl(d[3])}</span></span></div>
+      <span class="q b16">${winText(d[1],i)} · ${d[4]}°, ${reason(c,i).replace(/^./,ch=>ch.toLowerCase())}</span>
+    </button>`).join('')}</div></div>`;
+}
+function week(){
+  return `<div><h1 class="h1">Wednesday and Thursday are good at every crag</h1><p class="q b16" style="margin-top:6px">Rain could start Sunday at noon. No crag has good hours Monday.</p></div>
+  ${viewSeg()}
+  ${warnHtml(true)}
+  <div class="grid">${DAYS.map(d=>`<span class="hd">${d[0]}</span>`).join('')}
+  ${CR.map(c=>`<span class="lab">${esc(c.name)}</span>${c.d.map((d,i)=>`<button class="cell ${d[0]}" data-crag="${c.id}" data-open-day="${i}" aria-label="${esc(c.name)}, ${LONG[i]}: ${WORD[d[0]]}${RAIN_DAYS.includes(i)?', rain could start':''}">${CELL[d[0]]}${RAIN_DAYS.includes(i)?'<i></i>':''}</button>`).join('')}`).join('')}</div>
+  <div class="key"><span><i class="sw" style="background:var(--gFill)"></i>Good</span><span><i class="sw" style="background:var(--mFill)"></i>Marginal</span><span><i class="sw" style="background:var(--pFill)"></i>Poor</span><span><i class="sw" style="background:var(--rain);border-radius:50%;width:10px;height:10px"></i>Rain could start</span></div>
+  <p class="q">Tap a square to open that crag on that day.</p>`;
+}
+function mapView(){
+  return `<div><h1 class="h1">Map</h1></div>${viewSeg()}<div class="map">The map view is not redrawn in this mockup.<br>If the map fails to load, the Day list shows here instead and the menu stays (build step 16).</div>`;
+}
+function cragHead(c){
+  return `<button class="back" data-back>Back to crags</button>
+  <h1 class="h1">${esc(c.name)}</h1>
+  ${warnFor(c)?warnHtml(false):''}
+  <div class="seg" role="tablist" style="margin-top:-6px">${[['overview','Overview'],['hourly','Hourly'],['rain','Rain'],['crag','Crag']].map(([k,l])=>`<button role="tab" data-ctab="${k}" aria-selected="${S.ctab===k}">${l}</button>`).join('')}</div>`;
+}
+function stripHtml(c,di,sel){
+  const h=H[di]||H[0], d=c.d[di];
+  const sunsetHour=16+SUNSET_MIN[di]%60/60; // 4:38 PM -> 16.63
+  return `<div class="strip" role="group" aria-label="Hours, 7 AM to 7 PM">${HOURS.map((hr,k)=>{
+    const gone=di===0&&hr+1<=NOW;
+    const dark=hr>=17||hr<8;
+    const sc=scoreAt(c,di,k);
+    const cls=gone?'gone':sc>=60?'g':sc>=40?'m':'p';
+    const mark=hr===17?'<span class="ss" aria-hidden="true"></span>':'';
+    return `<button data-hour="${hr}" aria-pressed="${hr===sel}" class="${cls}${dark&&!gone?' dk':''}" aria-label="${hl(hr)}${gone?', gone by':''}${dark?', dark':''}">${hs(hr)}${mark}</button>`;}).join('')}</div>
+  <div class="ticks"><span>7 AM</span><span>Sunset ${SUNSET[di]}</span><span>7 PM</span></div>`;
+}
+function scoreAt(c,di,k){
+  const d=c.d[di],h=H[di]||H[0],hr=HOURS[k];
+  if(d[0]!=='g')return Math.round(h.score[k]*d[2]/90);
+  if(d[1]!=null&&hr<d[1])return Math.min(h.score[k],57);
+  return h.score[k];
+}
+function overview(c){
+  const d=c.d[0],h=H[0],k=HOURS.indexOf(S.hour);
+  const costs=c.id==='is'||c.id==='ss'?'Cold, snow':d[0]==='g'?'Cold':'Rock drying';
+  return `${cragHead(c)}
+  <div><p class="h2" style="display:flex;gap:8px;align-items:center">${word(d[0])}<span style="color:var(--${d[0]==='g'?'good':d[0]==='m'?'marg':'poor'})">${d[1]==null?'':winText(d[1],0).replace(/^(\w)/,ch=>ch)}</span></p>
+  <p class="b16" style="margin-top:4px">${d[1]==null?'':dur(winMin(d[1],0))+' of good light. '}Cold at ${d[4]}°, ${reason(c,0).replace(/^./,ch=>ch.toLowerCase())}.</p>
+  <p class="q" style="margin-top:2px">Score ${d[2]} of 100 at ${hl(d[3])}</p></div>
+  <div class="sunrow"><div><b>7:51 AM</b><span class="q">Sunrise</span></div><div><b>${SUNSET[0]}</b><span class="q">Sunset</span></div><div><b>8 h 47 min</b><span class="q">Daylight</span></div></div>
+  <div>${stripHtml(c,0,S.hour)}</div>
+  <div class="kv"><b>${hl(S.hour)}</b><span>Air ${h.air[k]+d[4]-34}°</span><span>Wind ${h.wind[k]} mph</span><span>${h.rain[k]?h.rain[k]+'% rain':'No rain'}</span></div>
+  <p class="b16">All day: air ${d[5]+4} to ${d[4]+1}°, gusts to 15 mph, 33 min of sun.</p>
+  <div>
+    <button class="line" data-go-tab="hourly"><span>Every hour</span><span class="q">Opens Hourly ›</span></button>
+    <button class="line" data-toggle="costs" aria-expanded="${!!S.open.costs}"><span>What costs points</span><span class="q">${costs} ${S.open.costs?'−':'+'}</span></button>
+    ${S.open.costs?`<div class="open"><span>Cold: ${d[4]}° at best, below your ${AIR_LIMIT}° limit.</span>${costs.includes('snow')?'<span>Snow at the base until 1 PM.</span>':''}<span>The score is not yet checked against real days. How the score works is in Settings.</span></div>`:''}
+  </div>
+  <div><p class="b16" style="margin-bottom:8px">How is the rock right now?</p><div class="btn4">${['Dry','Damp','Wet','Icy'].map(x=>`<button data-rock="${x}" aria-pressed="${S.rock===x}">${x}</button>`).join('')}</div>${S.rock?`<p class="q" style="margin-top:6px">Sent: ${S.rock}. Thanks.</p>`:''}</div>
+  <div class="next"><p class="h2" style="margin-bottom:6px">Next days</p>${c.d.slice(1).map((x,j)=>{const i=j+1;const extra=i===2?' Gusts to 49 mph.':'';return `<button class="nd" data-nday="${i}"><span class="dn">${DAYS[i][0]}</span><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${word(x[0])}<span class="q b16">${winText(x[1],i)}</span></span><span class="tmp">${x[4]} / ${x[5]}°</span><span class="sub">${reason(c,i)}.${extra}${warnFor(c,i)?' '+WARN.name+'.':''}</span></button>`}).join('')}</div>
+  <div><button class="line" data-toggle="src" aria-expanded="${!!S.open.src}"><span>Sources</span><span class="q">Updated 28 min ago ${S.open.src?'−':'+'}</span></button>
+  ${S.open.src?'<div class="open"><span>Forecast: Open-Meteo, GFS, ECMWF, ICON and GEM.</span><span>Warnings: NWS.</span><span>In the app these names come from the response.</span></div>':''}</div>`;
+}
+const METRICS=['air','wind','rain','sun','hum','rock'];
+function limiting(di){const h=H[di];return Math.max(...h.rain)>=30?'rain':'air';}
+function hourly(c){
+  const di=S.hday,h=H[di],d=c.d[di],k=HOURS.indexOf(S.hour),off=d[4]-(di===0?34:38);
+  const m=S.metric||limiting(di);
+  const sc=scoreAt(c,di,k);
+  const hr=sc>=60?'g':sc>=40?'m':'p';
+  const air=h.air[k]+off;
+  const gone=di===0&&S.hour+1<=NOW;
+  const over=(key)=>hr!=='g'&&((key==='air'&&air<AIR_LIMIT)||(key==='rock'&&h.rock[k]!=='dry'));
+  const rockW={dry:'Dry',snow:'Dry'}[h.rock[k]];
+  const cards=[
+    ['air','Air',air+'°',air<AIR_LIMIT?`below your ${AIR_LIMIT}° limit`:`likely ${h.lo[k]+off} to ${h.hi[k]+off}`],
+    ['wind','Wind',h.wind[k]+' mph',h.dir+', gusts '+h.gust[k]],
+    ['rain','Rain',h.rain[k]+'%',h.amt[k]?'about '+h.amt[k]+' in':'no rain'],
+    ['sun','Sun',h.sun[k]+' min',h.wm2[k]+' W/m²'],
+    ['hum','Humidity',h.hum[k]+'%','dew point '+h.dew[k]+'°'],
+    ['rock','Rock',rockW,h.rock[k]==='snow'?'snow at the base':'no snow']
+  ];
+  const sub=di===0?`${d[5]+4} to ${d[4]+1}°, with snow at the base until 1 PM.`:'Rain could start at noon, 36 to 39%. Gusts to 49 mph.';
+  return `${cragHead(c)}
+  ${dayPicker(di,'data-hday',[0,2])}
+  <p class="q" style="margin-top:-10px">Only today and Sunday are drawn.</p>
+  <div><p class="h2" style="display:flex;gap:8px;align-items:center">${word(d[0])}<span style="color:var(--${d[0]==='g'?'good':'marg'})">${winText(d[1],di)}</span></p><p class="b16" style="margin-top:4px">${sub}</p></div>
+  <div>${stripHtml(c,di,S.hour)}<div class="key" style="margin-top:10px"><span><i class="sw" style="background:var(--gFill)"></i>Good</span><span><i class="sw" style="background:var(--mFill)"></i>Marginal</span><span><i class="sw" style="background:var(--line)"></i>Gone by</span><span><i class="sw" style="background:var(--gFill);opacity:.42"></i>After sunset</span></div></div>
+  <div class="hourhd"><div class="l"><span class="t">${hl(S.hour)}</span>${gone?'<span class="q">gone by</span>':word(hr)}</div><span class="chip">Score<b>${sc}</b></span></div>
+  <div class="cards">${cards.map(([key,n,v,s])=>`<button data-metric="${key}" aria-pressed="${m===key}"><span class="n">${n}</span><span class="v${over(key)?' over':''}">${v}</span><span class="s">${s}</span></button>`).join('')}</div>
+  <div class="chart" id="chart">${chartSvg(c,di,m,off)}</div>
+  <div><button class="line" data-toggle="nums" aria-expanded="${!!S.open.nums}"><span>All the numbers</span><span class="q">Every hour ${S.open.nums?'−':'+'}</span></button>
+  ${S.open.nums?`<div style="overflow-x:auto"><table><thead><tr><th>Hour</th><th>Score</th><th>Air</th><th>Wind</th><th>Gust</th><th>Rain</th><th>Hum</th></tr></thead><tbody>${HOURS.map((x,j)=>`<tr><td>${hl(x)}</td><td>${scoreAt(c,di,j)}</td><td>${h.air[j]+off}°</td><td>${h.wind[j]}</td><td>${h.gust[j]}</td><td>${h.rain[j]}%</td><td>${h.hum[j]}%</td></tr>`).join('')}</tbody></table></div>`:''}</div>`;
+}
+function chartSvg(c,di,m,off){
+  const h=H[di],W=354,T=34,B=150,X=j=>16+j*(W-32)/12;
+  let vals,lo,hi,lim=null,title,limTxt='',second=null,band=null,rockLine=false;
+  if(m==='air'){vals=h.air.map(v=>v+off);lo=Math.min(...h.lo)+off-5;hi=lo+25;lim=AIR_LIMIT;title='Air, °F';limTxt=`Your limit, ${AIR_LIMIT}°`;band=[h.lo.map(v=>v+off),h.hi.map(v=>v+off)];}
+  if(m==='wind'){vals=h.gust;second=h.wind;lo=0;hi=50;title='Gusts, mph';limTxt='No wind limit set';}
+  if(m==='rain'){vals=h.rain;lo=0;hi=100;title='Rain chance, %';limTxt='Not scored';}
+  if(m==='sun'){vals=h.sun;lo=0;hi=60;title='Sun, minutes';}
+  if(m==='hum'){vals=h.hum;lo=0;hi=100;title='Humidity, %';}
+  if(m==='rock'){vals=h.rock.map(()=>50);lo=0;hi=100;title='Rock';rockLine=true;}
+  const Y=v=>B-(v-lo)/(hi-lo)*(B-T-10);
+  const col=m==='rain'?'var(--rain)':m==='sun'?'var(--sunEdge)':'var(--neutral)';
+  const pts=a=>a.map((v,j)=>`${X(j).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  const k=HOURS.indexOf(S.hour);
+  const numRow=rockLine?h.rock.map(r=>r==='snow'?'Dry*':'Dry'):vals;
+  let s=`<div class="ch">${title}<span>${limTxt}</span></div><svg viewBox="0 0 ${W} 190" role="img" aria-label="${title} from 7 AM to 7 PM">`;
+  s+=`<rect x="${X(k)-12}" y="${T-14}" width="24" height="${B-T+30}" rx="4" fill="var(--line)" opacity=".7"/>`;
+  s+=`<rect x="${X(10)-12}" y="${T+2}" width="${X(12)-X(10)+24}" height="${B-T-2}" fill="var(--page)" opacity=".5"/>`;
+  numRow.forEach((v,j)=>{s+=`<text x="${X(j)}" y="${T-2}" text-anchor="middle"${j===k?' font-weight="700"':' class="q"'}>${rockLine?'':v}</text>`;});
+  if(band)s+=`<polygon points="${pts(band[1])} ${band[0].map((v,j)=>`${X(j).toFixed(1)},${Y(v).toFixed(1)}`).reverse().join(' ')}" fill="var(--neutral)" opacity=".18"/>`;
+  if(lim!=null)s+=`<line x1="10" x2="${W-10}" y1="${Y(lim)}" y2="${Y(lim)}" stroke="var(--quiet)" stroke-dasharray="6 5" stroke-width="1.5"/>`;
+  if(second)s+=`<polyline points="${pts(second)}" fill="none" stroke="${col}" stroke-width="1.5" opacity=".7"/>`;
+  if(rockLine){
+    s+=`<polyline points="${pts(vals)}" fill="none" stroke="var(--good)" stroke-width="3"/>`;
+    const snowEnd=h.rock.lastIndexOf('snow');
+    if(snowEnd>=0)s+=`<line x1="${X(0)}" x2="${X(snowEnd)}" y1="${Y(30)}" y2="${Y(30)}" stroke="var(--neutral)" stroke-width="3" stroke-dasharray="1 6" stroke-linecap="round"/><text x="${X(0)}" y="${Y(30)+20}" class="q">Snow at the base</text>`;
+    s+=`<text x="${X(6)}" y="${Y(50)-10}" text-anchor="middle">Dry</text>`;
+  }else s+=`<polyline points="${pts(vals)}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round"/>`;
+  s+=`<circle cx="${X(k)}" cy="${Y(vals[k])}" r="5" fill="var(--ink)" stroke="var(--page)" stroke-width="2"/>`;
+  s+=`<line x1="10" x2="${W-10}" y1="${B+2}" y2="${B+2}" stroke="var(--line)"/>`;
+  HOURS.forEach((hr,j)=>{s+=`<text x="${X(j)}" y="${B+24}" text-anchor="middle" class="q"${j===k?' font-weight="700"':''}>${hs(hr)}</text>`;});
+  s+=`<text x="${X(11)}" y="${B-6}" text-anchor="middle" class="q" font-size="12">dark</text>`;
+  s+='</svg>';
+  return s;
+}
+function rain(c){
+  const past=[0,0,0,0,0,0],next=[0,0,39,68,17,4,10],lab=['S','S','M','T','W','T','F','S','S','M','T','W','T'];
+  const all=[...past.map(v=>({v,past:true})),...next.map((v,i)=>({v,f:v>=30,i}))];
+  const sun=H[2];
+  return `${cragHead(c)}
+  <div><p class="h2" style="display:flex;gap:8px;align-items:center"><span class="word g">${ICON.g}</span><span style="color:var(--good)">Rock dry</span></p><p class="b16" style="margin-top:4px">No measurable rain in the past 6 days. Rain could start Sunday at noon.</p></div>
+  <div><div class="bars13">${all.map(x=>`<div class="${x.past?'past':x.f?'f':''}"><span class="${x.f?'pk':'q'}">${x.v}</span><i style="height:${x.past?3:Math.max(3,x.v)}%"></i></div>`).join('')}</div>
+  <div class="dlab">${lab.map((l,i)=>`<span class="${i===6?'now':''}">${l}</span>`).join('')}</div>
+  <div class="ticks"><span>Past 6 days, inches</span><span>Today on, highest daytime chance, %</span></div></div>
+  <div class="box"><p class="b16"><b>Sun, Jan 3</b></p><p class="q b16">Rain could start at noon, about 0.01 in an hour.</p>
+  <div class="bars13" style="height:86px">${sun.rain.map(v=>`<div class="${v>=30?'f':''}"><span class="${v>=30?'pk':'q'}">${v}</span><i style="height:${Math.max(4,v)}%"></i></div>`).join('')}</div>
+  <div class="ticks"><span>7 AM</span><span>1 PM</span><span>7 PM</span></div></div>
+  <div><p class="h2">Drying after Monday's rain</p><div class="dry" style="margin-top:10px"><i style="width:25%"></i></div>
+  <div class="ticks"><span>Rain ends 6 PM Mon</span><span>Dry 8 PM Mon to 2 AM Tue</span></div>
+  <p class="q" style="margin-top:4px">Dense basalt takes 2 to 8 hours once the rain stops.</p></div>
+  <div><p class="h2" style="margin-bottom:8px">Next 48 hours</p><div class="stats"><div><b>36%</b><span class="q">Peak, Sun noon</span></div><div><b>0.01 in</b><span class="q">Total</span></div><div><b>Under 0.01</b><span class="q">Wettest hour</span></div></div></div>
+  <div><p class="h2">Did the gauges agree?</p><p class="b16" style="margin:4px 0 8px">Close. The airport caught 0.03 in, the models none.</p>
+  <table><thead><tr><th></th><th>Sat</th><th>Sun</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Total</th></tr></thead><tbody>
+  <tr><td>Models</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td><b>0</b></td></tr>
+  <tr><td>Airport</td><td style="color:var(--rain)">0.03</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td><b>0.03</b></td></tr>
+  <tr><td>Volunteer</td><td>0</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td><b>—</b></td></tr></tbody></table>
+  <p class="q" style="margin-top:6px">Dec 26 to 31. Airport gauge 7 miles away, volunteer 4 miles. A dash is a day with no report.</p></div>`;
+}
+function cragTab(c){
+  if(c.id!=='ss')return `${cragHead(c)}
+  <div><p class="h2">No wall here has a direction yet</p><p class="b16" style="margin-top:4px">Set the way a wall faces to see its hours of sun.</p></div>
+  <button class="ghost">Set a wall's direction</button>
+  <p class="q">In this mockup only Sandstone has walls. Open Sandstone from the list to see them.</p>
+  <dl class="place"><dt>Daylight</dt><dd>7:51 AM to ${SUNSET[0]}</dd><dt>Elevation</dt><dd>—</dd></dl>`;
+  const t=S.wallT, tl=h=>{const H=Math.floor(h),M=Math.round((h-H)*60);return (H>12?H-12:H)+':'+String(M).padStart(2,'0')+(H>=12?' PM':' AM')};
+  const pct=h=>((h-8)/(16.6-8)*100);
+  const ws=WALLS.map(w=>({...w,len:w.b-w.a})).sort((a,b)=>b.len-a.len);
+  const lit=ws.filter(w=>t>=w.a&&t<=w.b).length;
+  const sel=SUNDAYS[0];
+  return `${cragHead(c)}
+  <div><p class="h2">Sun if the clouds break</p><p class="b16" style="margin-top:4px">Today's forecasts run from no sun to 6 hours. Drill Wall is in line for the most.</p></div>
+  <div><p class="b16" style="font-weight:600;margin-bottom:8px">Hours of sun each day</p><div class="sunday">${SUNDAYS.map((s,i)=>`<button aria-pressed="${i===0}"><span class="sb" style="height:${Math.max(2,s[3])}px;background:${s[2]==='sun'?'var(--sun)':s[2]==='diff'?'var(--paleSun)':'transparent'};${s[2]==='none'?'border-width:0 0 1.5px':''}"></span><b>${s[1]}</b>${s[0]}</button>`).join('')}</div></div>
+  <div><p class="b16" style="font-weight:600">Which walls get it, and when</p><p class="h2" style="margin-top:6px">${tl(t)}</p><p class="q b16">Clear sky would put sun on ${lit} of ${WALLS.length} walls</p>
+  <input type="range" id="wallT" min="8" max="16.5" step="0.25" value="${t}" aria-label="Time of day"><div class="ticks" style="margin-top:0"><span>8 AM</span><span>Noon</span><span>4:30 PM</span></div></div>
+  <div>${ws.map(w=>{const on=t>=w.a&&t<=w.b;return `<div class="wall"><span class="cmp" aria-hidden="true"><svg viewBox="0 0 12 12" style="transform:rotate(${w.deg}deg)"><path d="M6 1l3 7H3z" fill="currentColor"/></svg></span><span class="wn">${w.n}</span><span class="st${on?'':' sh'}">${on?'Sun if clear':'Shade'}</span>
+  <span class="bar"><i class="diff" style="left:${pct(w.a)}%;width:${Math.max(1.5,pct(w.b)-pct(w.a))}%"></i><u style="left:${pct(t)}%"></u></span>
+  <span class="meta"><span>Faces ${w.f}${w.damp?', <a>shaded, could be damp</a>':''}</span><span>${w.len<1?Math.round(w.len*60)+' min, from '+tl(w.a):tl(w.a)+' to '+tl(w.b)}</span></span></div>`}).join('')}</div>
+  <div class="key"><span><i class="sw" style="background:var(--sun);border:1.5px solid var(--sunEdge)"></i>Sun</span><span><i class="sw" style="background:var(--paleSun);border:1.5px solid var(--sunEdge)"></i>Forecasts differ</span><span><i class="sw" style="border:1.5px solid var(--sunEdge)"></i>Clouds</span></div>
+  <p class="q">Counts hills and ridges, not trees or overhangs.</p>
+  <div><p class="b16" style="font-weight:600;margin-bottom:8px">Shaded rock: could be damp at 8 AM and 3 PM</p><div class="damp">${[1,0,0,0,0,0,0,1,0,0,0].map(x=>`<i class="${x?'d':''}"></i>`).join('')}</div><div class="ticks"><span>8 AM</span><span>1 PM</span><span>6 PM</span></div></div>
+  <div class="sand"><b>Dig into the sand at the base first</b>Damp sand means damp rock. Holds here break when damp and never grow back.</div>
+  <div><button class="line" data-toggle="rockf" aria-expanded="${!!S.open.rockf}"><span>The rock</span><span class="q">Hard quartz sandstone ${S.open.rockf?'−':'+'}</span></button>${S.open.rockf?'<div class="open"><span>Dries in 24 to 48 hours after a soaking rain.</span><span>Soft when wet: wait, even if the surface looks dry.</span></div>':''}</div>
+  <dl class="place"><dt>Area</dt><dd>Robinson Park, Minnesota</dd><dt>Daylight</dt><dd>7:54 AM to 4:36 PM</dd><dt>Ground</dt><dd>Snow at the base</dd></dl>
+  <button class="prim">Directions</button>`;
+}
+function settings(){
+  return `<h1 class="h1">Settings</h1>
+  <div><div class="setrow"><span>Appearance</span><span class="pill" role="group" aria-label="Appearance">${[['auto','Match phone'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button data-theme-set="${k}" aria-pressed="${S.theme===k}">${l}</button>`).join('')}</span></div>
+  <div class="setrow"><span>Units</span><span class="q">°F, mph, in</span></div>
+  <div class="setrow"><span>Climbing hours</span><span class="q">8 AM to 6 PM</span></div>
+  <div class="setrow"><span>Too cold below</span><span class="q">${AIR_LIMIT}°</span></div>
+  <div class="setrow"><span>How the score works</span><span class="q">›</span></div>
+  <div class="setrow"><span>Invite a partner</span><span class="q">›</span></div>
+  <div class="setrow"><span>Thermometer</span><span class="q">›</span></div></div>
+  <p class="q">Only settings live here. The score explanation, invites and thermometer open their own pages (build step 15).</p>`;
+}
+function trips(){return `<h1 class="h1">Trips</h1><div class="note">Trips is not redrawn in this mockup. Build step 15 keeps one create button and names a trip from its dates.</div><button class="prim">New trip</button>`;}
+
+function render(){
+  let html='';
+  if(S.tab==='crags'){
+    const c=S.crag&&CR.find(x=>x.id===S.crag);
+    if(c)html=S.ctab==='hourly'?hourly(c):S.ctab==='rain'?rain(c):S.ctab==='crag'?cragTab(c):overview(c);
+    else html=S.view==='week'?week():S.view==='map'?mapView():dayList();
+  }else html=S.tab==='trips'?trips():settings();
+  $('#scr').innerHTML=html;
+  $('#nav').innerHTML=[['crags','Crags'],['trips','Trips'],['settings','Settings']].map(([k,l])=>`<button data-tab="${k}" aria-current="${S.tab===k}">${l}</button>`).join('');
+  themeApply();save();
+}
+function top(){$('#ph').scrollIntoView({block:'start',behavior:'auto'});}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const ds=b.dataset;
+  if(ds.th){S.theme=ds.th;render();return;}
+  if(ds.go){
+    const g=ds.go;S.tab='crags';S.open={};
+    if(g==='day'){S.crag=null;S.view='day';S.day=0;}
+    if(g==='week'){S.crag=null;S.view='week';}
+    if(g==='overview'){S.crag='is';S.ctab='overview';S.hour=11;}
+    if(g==='hourly'){S.crag='is';S.ctab='hourly';S.hday=0;S.hour=11;S.metric=null;}
+    if(g==='hourlysun'){S.crag='is';S.ctab='hourly';S.hday=2;S.hour=12;S.metric=null;}
+    if(g==='rain'){S.crag='is';S.ctab='rain';}
+    if(g==='crag'){S.crag='ss';S.ctab='crag';}
+    if(g==='settings'){S.tab='settings';}
+    render();top();return;
+  }
+  if(ds.tab){S.tab=ds.tab;if(ds.tab==='crags'&&S.tab==='crags'&&b.getAttribute('aria-current')==='true')S.crag=null;render();return;}
+  if(ds.view){S.view=ds.view;render();return;}
+  if(ds.day!=null){S.day=+ds.day;render();return;}
+  if(ds.crag){
+    // A week square opens that crag on that day: Sunday has its hours drawn, the other days open Overview.
+    const od=ds.openDay==null?null:+ds.openDay;
+    S.crag=ds.crag;S.ctab=od===2?'hourly':'overview';S.hday=od===2?2:0;S.hour=od===2?12:11;S.metric=null;S.open={};render();top();return;}
+  if('back' in ds){S.crag=null;render();return;}
+  if(ds.ctab){S.ctab=ds.ctab;render();return;}
+  if(ds.goTab){S.ctab=ds.goTab;S.hday=0;render();return;}
+  if(ds.toggle){S.open[ds.toggle]=!S.open[ds.toggle];render();return;}
+  if(ds.rock){S.rock=S.rock===ds.rock?null:ds.rock;render();return;}
+  if(ds.hour){S.hour=+ds.hour;render();return;}
+  if(ds.hday!=null){S.hday=+ds.hday;S.hour=S.hday===2?12:11;S.metric=null;render();return;}
+  if(ds.metric){S.metric=ds.metric;render();return;}
+  if(ds.themeSet){S.theme=ds.themeSet;render();return;}
+  if(ds.nday){const i=+ds.nday;if(i===2){S.ctab='hourly';S.hday=2;S.hour=12;S.metric=null;render();}return;}
+});
+document.addEventListener('input',e=>{if(e.target.id==='wallT'){S.wallT=+e.target.value;render();const r=$('#wallT');r&&r.focus();}});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(S.theme==='auto')themeApply();});
+render();
+}
+</script>
+</body></html>
