@@ -65,7 +65,10 @@ h1,h2,h3,p{margin:0}
 .strip .m{background:var(--mFill);color:var(--mMark)}
 .strip .p{background:var(--pFill);color:var(--pMark)}
 .strip .gone{background:var(--line);color:var(--quiet)}
-.strip .dk{opacity:.42}
+/* After sunset: the fill dims, the number keeps full ink (contrast floor). */
+.strip .dk.g{background:color-mix(in srgb,var(--gFill) 35%,var(--page));color:var(--ink)}
+.strip .dk.m{background:color-mix(in srgb,var(--mFill) 45%,var(--page));color:var(--ink)}
+.strip .dk.p{background:color-mix(in srgb,var(--pFill) 35%,var(--page));color:var(--ink)}
 .strip button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
 .strip .ss{position:absolute;top:-7px;bottom:-7px;left:-3px;width:2px;background:var(--sunEdge);border-radius:1px}
 .ticks{display:flex;justify-content:space-between;font-size:14px;color:var(--quiet);margin-top:6px}
@@ -294,7 +297,7 @@ function week(){
   <div class="grid">${DAYS.map(d=>`<span class="hd">${d[0]}</span>`).join('')}
   ${CR.map(c=>`<span class="lab">${esc(c.name)}</span>${c.d.map((d,i)=>`<button class="cell ${d[0]}" data-crag="${c.id}" data-open-day="${i}" aria-label="${esc(c.name)}, ${LONG[i]}: ${WORD[d[0]]}${RAIN_DAYS.includes(i)?', rain could start':''}">${CELL[d[0]]}${RAIN_DAYS.includes(i)?'<i></i>':''}</button>`).join('')}`).join('')}</div>
   <div class="key"><span><i class="sw" style="background:var(--gFill)"></i>Good</span><span><i class="sw" style="background:var(--mFill)"></i>Marginal</span><span><i class="sw" style="background:var(--pFill)"></i>Poor</span><span><i class="sw" style="background:var(--rain);border-radius:50%;width:10px;height:10px"></i>Rain could start</span></div>
-  <p class="q">Tap a square to open that crag on that day.</p>`;
+  <p class="q">Tap a square to open that crag. In this mockup only today and Sunday are drawn, so other days open today's Overview.</p>`;
 }
 function mapView(){
   return `<div><h1 class="h1">Map</h1></div>${viewSeg()}<div class="map">The map view is not redrawn in this mockup.<br>If the map fails to load, the Day list shows here instead and the menu stays (build step 16).</div>`;
@@ -342,7 +345,7 @@ function overview(c){
     ${S.open.costs?`<div class="open">${cold?`<span>Cold: ${d[4]}° at best, below your ${AIR_LIMIT}° limit.</span>`:''}${snow?`<span>${why}.</span>`:''}${drying?'<span>The rock is still drying from the last rain.</span>':''}${costs==='Nothing'?'<span>No reading costs points today.</span>':''}<span>The score is not yet checked against real days. How the score works is in Settings.</span></div>`:''}
   </div>
   <div><p class="b16" style="margin-bottom:8px">How is the rock right now?</p><div class="btn4">${['Dry','Damp','Wet','Icy'].map(x=>`<button data-rock="${x}" aria-pressed="${S.rock===x}">${x}</button>`).join('')}</div>${S.rock?`<p class="q" style="margin-top:6px">Sent: ${S.rock}. Thanks.</p>`:''}</div>
-  <div class="next"><p class="h2" style="margin-bottom:6px">Next days</p>${c.d.slice(1).map((x,j)=>{const i=j+1;const extra=i===2?' Gusts to 49 mph.':'';return `<button class="nd" data-nday="${i}"><span class="dn">${DAYS[i][0]}</span><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${word(x[0])}<span class="q b16">${winText(x[1],i)}</span></span><span class="tmp">${x[4]} / ${x[5]}°</span><span class="sub">${reason(c,i)}.${extra}${warnFor(c,i)?' '+WARN.name+'.':''}</span></button>`}).join('')}</div>
+  <div class="next"><p class="h2" style="margin-bottom:6px">Next days</p>${c.d.slice(1).map((x,j)=>{const i=j+1;const extra=i===2?' Gusts to 49 mph.':'';const tag=i===2?'button':'div';return `<${tag} class="nd"${i===2?' data-nday="2"':''}><span class="dn">${DAYS[i][0]}</span><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${word(x[0])}<span class="q b16">${winText(x[1],i)}</span></span><span class="tmp">${x[4]} / ${x[5]}°</span><span class="sub">${reason(c,i)}.${extra}${warnFor(c,i)?' '+WARN.name+'.':''}</span></${tag}>`}).join('')}<p class="q" style="margin-top:6px">Sunday opens its hours. The other days are not drawn.</p></div>
   <div><button class="line" data-toggle="src" aria-expanded="${!!S.open.src}"><span>Sources</span><span class="q">Updated 28 min ago ${S.open.src?'−':'+'}</span></button>
   ${S.open.src?'<div class="open"><span>Forecast: Open-Meteo, GFS, ECMWF, ICON and GEM.</span><span>Warnings: NWS.</span><span>In the app these names come from the response.</span></div>':''}</div>`;
 }
@@ -360,7 +363,7 @@ function hourly(c){
   const cards=[
     ['air','Air',air+'°',air<AIR_LIMIT?`below your ${AIR_LIMIT}° limit`:`likely ${h.lo[k]+off} to ${h.hi[k]+off}`],
     ['wind','Wind',h.wind[k]+' mph',h.dir+', gusts '+h.gust[k]],
-    ['rain','Rain',h.rain[k]+'%',h.amt[k]?'about '+h.amt[k]+' in':'no rain'],
+    ['rain','Rain',h.rain[k]+'%',h.amt[k]?'about '+h.amt[k]+' in the hour':'0 in in the hour'],
     ['sun','Sun',h.sun[k]+' min',h.wm2[k]+' W/m²'],
     ['hum','Humidity',h.hum[k]+'%','dew point '+h.dew[k]+'°'],
     ['rock','Rock',rockW,h.rock[k]==='snow'?'snow at the base':'no snow']
@@ -370,7 +373,7 @@ function hourly(c){
   ${dayPicker(di,'data-hday',[0,2])}
   <p class="q" style="margin-top:-10px">Only today and Sunday are drawn.</p>
   <div><p class="h2" style="display:flex;gap:8px;align-items:center">${word(d[0])}<span style="color:var(--${d[0]==='g'?'good':'marg'})">${winText(d[1],di)}</span></p><p class="b16" style="margin-top:4px">${sub}</p></div>
-  <div>${stripHtml(c,di,S.hour)}<div class="key" style="margin-top:10px"><span><i class="sw" style="background:var(--gFill)"></i>Good</span><span><i class="sw" style="background:var(--mFill)"></i>Marginal</span><span><i class="sw" style="background:var(--line)"></i>Gone by</span><span><i class="sw" style="background:var(--gFill);opacity:.42"></i>After sunset</span></div></div>
+  <div>${stripHtml(c,di,S.hour)}<div class="key" style="margin-top:10px"><span><i class="sw" style="background:var(--gFill)"></i>Good</span><span><i class="sw" style="background:var(--mFill)"></i>Marginal</span><span><i class="sw" style="background:var(--line)"></i>Gone by</span><span><i class="sw" style="background:color-mix(in srgb,var(--gFill) 35%,var(--page))"></i>After sunset</span></div></div>
   <div class="hourhd"><div class="l"><span class="t">${hl(S.hour)}</span>${gone?'<span class="q">gone by</span>':word(hr)}</div><span class="chip">Score<b>${sc}</b></span></div>
   <div class="cards">${cards.map(([key,n,v,s])=>`<button data-metric="${key}" aria-pressed="${m===key}"><span class="n">${n}</span><span class="v${over(key)?' over':''}">${v}</span><span class="s">${s}</span></button>`).join('')}</div>
   <div class="chart" id="chart">${chartSvg(c,di,m,off)}</div>
@@ -448,9 +451,9 @@ function cragTab(c){
   return `${cragHead(c)}
   <div><p class="h2">Sun if the clouds break</p><p class="b16" style="margin-top:4px">Today's forecasts run from no sun to 6 hours. Drill Wall is in line for the most.</p></div>
   <div><p class="b16" style="font-weight:600;margin-bottom:8px">Hours of sun each day</p><div class="sunday">${SUNDAYS.map((s,i)=>`<button aria-pressed="${i===0}"><span class="sb" style="height:${Math.max(2,s[3])}px;background:${s[2]==='sun'?'var(--sun)':s[2]==='diff'?'var(--paleSun)':'transparent'};${s[2]==='none'?'border-width:0 0 1.5px':''}"></span><b>${s[1]}</b>${s[0]}</button>`).join('')}</div></div>
-  <div><p class="b16" style="font-weight:600">Which walls get it, and when</p><p class="h2" style="margin-top:6px">${tl(t)}</p><p class="q b16">Clear sky would put sun on ${lit} of ${WALLS.length} walls</p>
+  <div><p class="b16" style="font-weight:600">Which walls get it, and when</p><div id="wallRead"><p class="h2" style="margin-top:6px">${tl(t)}</p><p class="q b16">Clear sky would put sun on ${lit} of ${WALLS.length} walls</p></div>
   <input type="range" id="wallT" min="8" max="16.5" step="0.25" value="${t}" aria-label="Time of day"><div class="ticks" style="margin-top:0"><span>8 AM</span><span>Noon</span><span>4:30 PM</span></div></div>
-  <div>${ws.map(w=>{const on=t>=w.a&&t<=w.b;return `<div class="wall"><span class="cmp" aria-hidden="true"><svg viewBox="0 0 12 12" style="transform:rotate(${w.deg}deg)"><path d="M6 1l3 7H3z" fill="currentColor"/></svg></span><span class="wn">${w.n}</span><span class="st${on?'':' sh'}">${on?'Sun if clear':'Shade'}</span>
+  <div id="wallList">${ws.map(w=>{const on=t>=w.a&&t<=w.b;return `<div class="wall"><span class="cmp" aria-hidden="true"><svg viewBox="0 0 12 12" style="transform:rotate(${w.deg}deg)"><path d="M6 1l3 7H3z" fill="currentColor"/></svg></span><span class="wn">${w.n}</span><span class="st${on?'':' sh'}">${on?'Sun if clear':'Shade'}</span>
   <span class="bar"><i class="diff" style="left:${pct(w.a)}%;width:${Math.max(1.5,pct(w.b)-pct(w.a))}%"></i><u style="left:${pct(t)}%"></u></span>
   <span class="meta"><span>Faces ${w.f}${w.damp?', <a>shaded, could be damp</a>':''}</span><span>${w.len<1?Math.round(w.len*60)+' min, from '+tl(w.a):tl(w.a)+' to '+tl(w.b)}</span></span></div>`}).join('')}</div>
   <div class="key"><span><i class="sw" style="background:var(--sun);border:1.5px solid var(--sunEdge)"></i>Sun</span><span><i class="sw" style="background:var(--paleSun);border:1.5px solid var(--sunEdge)"></i>Forecasts differ</span><span><i class="sw" style="border:1.5px solid var(--sunEdge)"></i>Clouds</span></div>
@@ -521,7 +524,8 @@ document.addEventListener('click',e=>{
   if(ds.themeSet){S.theme=ds.themeSet;render();return;}
   if(ds.nday){const i=+ds.nday;if(i===2){S.ctab='hourly';S.hday=2;S.hour=12;S.metric=null;render();}return;}
 });
-document.addEventListener('input',e=>{if(e.target.id==='wallT'){S.wallT=+e.target.value;render();const r=$('#wallT');r&&r.focus();}});
+// The slider is never re-rendered while it is held: only its readout and the wall rows are replaced.
+document.addEventListener('input',e=>{if(e.target.id!=='wallT')return;S.wallT=+e.target.value;const c=CR.find(x=>x.id===S.crag);if(!c)return;const tmp=document.createElement('div');tmp.innerHTML=cragTab(c);for(const id of ['wallRead','wallList']){const a=$('#'+id),b=tmp.querySelector('#'+id);if(a&&b)a.innerHTML=b.innerHTML;}save();});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(S.theme==='auto')themeApply();});
 render();
 }
