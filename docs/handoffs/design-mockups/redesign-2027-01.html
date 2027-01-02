@@ -179,7 +179,6 @@ input[type=range]{width:100%;accent-color:var(--ink);min-height:32px}
       <li><b>The good window stops at sunset on screen only.</b> The score and its hours are unchanged. Hours after sunset keep their colors, dimmed past a sunset mark, because you asked on 2026-12-07 that dark hours keep their scores. <button class="go" data-go="overview">See Overview</button></li>
       <li><b>Rain chance and gusts are shown but not scored.</b> Sunday stays Good (the score's call) with "Rain could start at noon, 36 to 39%" and "Gusts to 49 mph" under it. No 30% cutoff. <button class="go" data-go="hourlysun">See Sunday's hours</button></li>
       <li><b>Orange only when it costs the hour its rating.</b> Their Hourly turned every air value orange on a Good day. Here a reading turns orange only in an hour that isn't Good, where that reading is the reason. Today's cold shows as "below your 35° limit" in the card. <button class="go" data-go="hourly">See Hourly</button></li>
-      <li><b>Rain's numbers agree with each other.</b> The 48-hour peak is now Sunday noon's 36%, not 12%. <button class="go" data-go="rain">See Rain</button></li>
       <li><b>Crag keeps their two accuracy fixes:</b> "Sun if clear" when clouds are forecast, and "Shaded rock: could be damp" in place of per-wall damp. <button class="go" data-go="crag">See Crag</button></li>
       <li><b>Appearance lives in Settings</b> (Match phone, Light, Dark), as build step 17 says. <button class="go" data-go="settings">See Settings</button></li>
     </ol>
@@ -216,7 +215,7 @@ const hs=h=>h===12?'12':String(h>12?h-12:h);
 // One rating, window and score per crag per day, reused by every screen (build step 2).
 // [rating, window start hour or null, score, score's hour, high, low]
 const CR=[
- {id:'vb',name:'Vicksburg',d:[['g',9,92,13,37,29],['g',8,96,12,36,28],['m',null,58,10,39,33],['p',null,31,14,43,36],['g',8,98,13,42,32],['g',8,100,13,42,32],['g',8,99,13,41,32]]},
+ {id:'vb',name:'Vicksburg',d:[['g',9,100,13,37,29],['g',8,96,12,36,28],['m',null,58,10,39,33],['p',null,31,14,43,36],['g',8,98,13,42,32],['g',8,100,13,42,32],['g',8,99,13,41,32]]},
  {id:'wr',name:'Willow River',d:[['g',10,88,13,34,27],['g',8,94,12,35,27],['g',8,90,11,38,32],['m',null,52,15,42,35],['g',8,97,13,41,31],['g',8,100,13,41,31],['g',8,100,13,40,31]]},
  {id:'is',name:'Interstate SP',d:[['g',11,87,11,34,27],['g',8,93,12,35,27],['g',8,90,12,38,32],['m',null,48,15,42,35],['g',8,100,13,41,31],['g',8,100,13,41,31],['g',8,98,13,40,31]]},
  {id:'bb',name:'Barn Bluff',d:[['g',11,81,13,34,27],['g',8,91,12,35,28],['g',9,86,11,38,33],['m',null,46,15,42,36],['g',8,95,13,41,31],['g',8,99,13,41,31],['g',8,97,13,40,31]]},
@@ -326,10 +325,12 @@ function scoreAt(c,di,k){
 }
 function overview(c){
   const d=c.d[0],h=H[0],k=HOURS.indexOf(S.hour);
-  const costs=c.id==='is'||c.id==='ss'?'Cold, snow':d[0]==='g'?'Cold':'Rock drying';
+  // What costs points comes from the readings: cold only below the limit, snow and drying only where the day's reason says so.
+  const why=reason(c,0),cold=d[4]<AIR_LIMIT,snow=/snow/i.test(why),drying=/drying/i.test(why);
+  const costs=[cold&&'Cold',snow&&'snow',drying&&'rock drying'].filter(Boolean).join(', ').replace(/^./,ch=>ch.toUpperCase())||'Nothing';
   return `${cragHead(c)}
   <div><p class="h2" style="display:flex;gap:8px;align-items:center">${word(d[0])}<span style="color:var(--${d[0]==='g'?'good':d[0]==='m'?'marg':'poor'})">${d[1]==null?'':winText(d[1],0).replace(/^(\w)/,ch=>ch)}</span></p>
-  <p class="b16" style="margin-top:4px">${d[1]==null?'':dur(winMin(d[1],0))+' of good light. '}Cold at ${d[4]}°, ${reason(c,0).replace(/^./,ch=>ch.toLowerCase())}.</p>
+  <p class="b16" style="margin-top:4px">${d[1]==null?'':dur(winMin(d[1],0))+' of good light. '}${cold?'Cold at ':'High of '}${d[4]}°, ${why.replace(/^./,ch=>ch.toLowerCase())}.</p>
   <p class="q" style="margin-top:2px">Score ${d[2]} of 100 at ${hl(d[3])}</p></div>
   <div class="sunrow"><div><b>7:51 AM</b><span class="q">Sunrise</span></div><div><b>${SUNSET[0]}</b><span class="q">Sunset</span></div><div><b>8 h 47 min</b><span class="q">Daylight</span></div></div>
   <div>${stripHtml(c,0,S.hour)}</div>
@@ -338,7 +339,7 @@ function overview(c){
   <div>
     <button class="line" data-go-tab="hourly"><span>Every hour</span><span class="q">Opens Hourly ›</span></button>
     <button class="line" data-toggle="costs" aria-expanded="${!!S.open.costs}"><span>What costs points</span><span class="q">${costs} ${S.open.costs?'−':'+'}</span></button>
-    ${S.open.costs?`<div class="open"><span>Cold: ${d[4]}° at best, below your ${AIR_LIMIT}° limit.</span>${costs.includes('snow')?'<span>Snow at the base until 1 PM.</span>':''}<span>The score is not yet checked against real days. How the score works is in Settings.</span></div>`:''}
+    ${S.open.costs?`<div class="open">${cold?`<span>Cold: ${d[4]}° at best, below your ${AIR_LIMIT}° limit.</span>`:''}${snow?`<span>${why}.</span>`:''}${drying?'<span>The rock is still drying from the last rain.</span>':''}${costs==='Nothing'?'<span>No reading costs points today.</span>':''}<span>The score is not yet checked against real days. How the score works is in Settings.</span></div>`:''}
   </div>
   <div><p class="b16" style="margin-bottom:8px">How is the rock right now?</p><div class="btn4">${['Dry','Damp','Wet','Icy'].map(x=>`<button data-rock="${x}" aria-pressed="${S.rock===x}">${x}</button>`).join('')}</div>${S.rock?`<p class="q" style="margin-top:6px">Sent: ${S.rock}. Thanks.</p>`:''}</div>
   <div class="next"><p class="h2" style="margin-bottom:6px">Next days</p>${c.d.slice(1).map((x,j)=>{const i=j+1;const extra=i===2?' Gusts to 49 mph.':'';return `<button class="nd" data-nday="${i}"><span class="dn">${DAYS[i][0]}</span><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${word(x[0])}<span class="q b16">${winText(x[1],i)}</span></span><span class="tmp">${x[4]} / ${x[5]}°</span><span class="sub">${reason(c,i)}.${extra}${warnFor(c,i)?' '+WARN.name+'.':''}</span></button>`}).join('')}</div>
@@ -364,7 +365,7 @@ function hourly(c){
     ['hum','Humidity',h.hum[k]+'%','dew point '+h.dew[k]+'°'],
     ['rock','Rock',rockW,h.rock[k]==='snow'?'snow at the base':'no snow']
   ];
-  const sub=di===0?`${d[5]+4} to ${d[4]+1}°, with snow at the base until 1 PM.`:'Rain could start at noon, 36 to 39%. Gusts to 49 mph.';
+  const sub=di===0?`${d[5]+4} to ${d[4]+1}°, ${reason(c,0).replace(/^./,ch=>ch.toLowerCase())}.`:'Rain could start at noon, 36 to 39%. Gusts to 49 mph.';
   return `${cragHead(c)}
   ${dayPicker(di,'data-hday',[0,2])}
   <p class="q" style="margin-top:-10px">Only today and Sunday are drawn.</p>
@@ -425,7 +426,7 @@ function rain(c){
   <div><p class="h2">Drying after Monday's rain</p><div class="dry" style="margin-top:10px"><i style="width:25%"></i></div>
   <div class="ticks"><span>Rain ends 6 PM Mon</span><span>Dry 8 PM Mon to 2 AM Tue</span></div>
   <p class="q" style="margin-top:4px">Dense basalt takes 2 to 8 hours once the rain stops.</p></div>
-  <div><p class="h2" style="margin-bottom:8px">Next 48 hours</p><div class="stats"><div><b>36%</b><span class="q">Peak, Sun noon</span></div><div><b>0.01 in</b><span class="q">Total</span></div><div><b>Under 0.01</b><span class="q">Wettest hour</span></div></div></div>
+  <div><p class="h2" style="margin-bottom:8px">Next 48 hours</p><div class="stats"><div><b>12%</b><span class="q">Peak, Sun 9 AM</span></div><div><b>0 in</b><span class="q">Total</span></div><div><b>None</b><span class="q">Wettest hour</span></div></div></div>
   <div><p class="h2">Did the gauges agree?</p><p class="b16" style="margin:4px 0 8px">Close. The airport caught 0.03 in, the models none.</p>
   <table><thead><tr><th></th><th>Sat</th><th>Sun</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Total</th></tr></thead><tbody>
   <tr><td>Models</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td><b>0</b></td></tr>
