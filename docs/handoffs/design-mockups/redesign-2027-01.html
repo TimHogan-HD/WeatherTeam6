@@ -350,23 +350,26 @@ function overview(c){
   ${S.open.src?'<div class="open"><span>Forecast: Open-Meteo, GFS, ECMWF, ICON and GEM.</span><span>Warnings: NWS.</span><span>In the app these names come from the response.</span></div>':''}</div>`;
 }
 const METRICS=['air','wind','rain','sun','hum','rock'];
+// Snow at the base only where the crag's own day says so; every other crag's rock is dry all day.
+const rockOf=(c,di)=>{const h=H[di];return /snow/i.test(reason(c,di))?h.rock:h.rock.map(()=>'dry');};
 function limiting(di){const h=H[di];return Math.max(...h.rain)>=30?'rain':'air';}
 function hourly(c){
+  const rk=rockOf(c,S.hday);
   const di=S.hday,h=H[di],d=c.d[di],k=HOURS.indexOf(S.hour),off=d[4]-(di===0?34:38);
   const m=S.metric||limiting(di);
   const sc=scoreAt(c,di,k);
   const hr=sc>=60?'g':sc>=40?'m':'p';
   const air=h.air[k]+off;
   const gone=di===0&&S.hour+1<=NOW;
-  const over=(key)=>hr!=='g'&&((key==='air'&&air<AIR_LIMIT)||(key==='rock'&&h.rock[k]!=='dry'));
-  const rockW={dry:'Dry',snow:'Dry'}[h.rock[k]];
+  const over=(key)=>hr!=='g'&&((key==='air'&&air<AIR_LIMIT)||(key==='rock'&&rk[k]!=='dry'));
+  const rockW={dry:'Dry',snow:'Dry'}[rk[k]];
   const cards=[
     ['air','Air',air+'°',air<AIR_LIMIT?`below your ${AIR_LIMIT}° limit`:`likely ${h.lo[k]+off} to ${h.hi[k]+off}`],
     ['wind','Wind',h.wind[k]+' mph',h.dir+', gusts '+h.gust[k]],
     ['rain','Rain',h.rain[k]+'%',h.amt[k]?'about '+h.amt[k]+' in the hour':'0 in in the hour'],
     ['sun','Sun',h.sun[k]+' min',h.wm2[k]+' W/m²'],
     ['hum','Humidity',h.hum[k]+'%','dew point '+h.dew[k]+'°'],
-    ['rock','Rock',rockW,h.rock[k]==='snow'?'snow at the base':'no snow']
+    ['rock','Rock',rockW,rk[k]==='snow'?'snow at the base':'no snow']
   ];
   const sub=di===0?`${d[5]+4} to ${d[4]+1}°, ${reason(c,0).replace(/^./,ch=>ch.toLowerCase())}.`:'Rain could start at noon, 36 to 39%. Gusts to 49 mph.';
   return `${cragHead(c)}
@@ -381,6 +384,7 @@ function hourly(c){
   ${S.open.nums?`<div style="overflow-x:auto"><table><thead><tr><th>Hour</th><th>Score</th><th>Air</th><th>Wind</th><th>Gust</th><th>Rain</th><th>Hum</th></tr></thead><tbody>${HOURS.map((x,j)=>`<tr><td>${hl(x)}</td><td>${scoreAt(c,di,j)}</td><td>${h.air[j]+off}°</td><td>${h.wind[j]}</td><td>${h.gust[j]}</td><td>${h.rain[j]}%</td><td>${h.hum[j]}%</td></tr>`).join('')}</tbody></table></div>`:''}</div>`;
 }
 function chartSvg(c,di,m,off){
+  const rk=rockOf(c,di);
   const h=H[di],W=354,T=34,B=150,X=j=>16+j*(W-32)/12;
   let vals,lo,hi,lim=null,title,limTxt='',second=null,band=null,rockLine=false;
   if(m==='air'){vals=h.air.map(v=>v+off);lo=Math.min(...h.lo)+off-5;hi=lo+25;lim=AIR_LIMIT;title='Air, °F';limTxt=`Your limit, ${AIR_LIMIT}°`;band=[h.lo.map(v=>v+off),h.hi.map(v=>v+off)];}
@@ -388,12 +392,12 @@ function chartSvg(c,di,m,off){
   if(m==='rain'){vals=h.rain;lo=0;hi=100;title='Rain chance, %';limTxt='Not scored';}
   if(m==='sun'){vals=h.sun;lo=0;hi=60;title='Sun, minutes';}
   if(m==='hum'){vals=h.hum;lo=0;hi=100;title='Humidity, %';}
-  if(m==='rock'){vals=h.rock.map(()=>50);lo=0;hi=100;title='Rock';rockLine=true;}
+  if(m==='rock'){vals=rk.map(()=>50);lo=0;hi=100;title='Rock';rockLine=true;}
   const Y=v=>B-(v-lo)/(hi-lo)*(B-T-10);
   const col=m==='rain'?'var(--rain)':m==='sun'?'var(--sunEdge)':'var(--neutral)';
   const pts=a=>a.map((v,j)=>`${X(j).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
   const k=HOURS.indexOf(S.hour);
-  const numRow=rockLine?h.rock.map(r=>r==='snow'?'Dry*':'Dry'):vals;
+  const numRow=rockLine?rk.map(r=>r==='snow'?'Dry*':'Dry'):vals;
   let s=`<div class="ch">${title}<span>${limTxt}</span></div><svg viewBox="0 0 ${W} 190" role="img" aria-label="${title} from 7 AM to 7 PM">`;
   s+=`<rect x="${X(k)-12}" y="${T-14}" width="24" height="${B-T+30}" rx="4" fill="var(--line)" opacity=".7"/>`;
   s+=`<rect x="${X(10)-12}" y="${T+2}" width="${X(12)-X(10)+24}" height="${B-T-2}" fill="var(--page)" opacity=".5"/>`;
@@ -403,7 +407,7 @@ function chartSvg(c,di,m,off){
   if(second)s+=`<polyline points="${pts(second)}" fill="none" stroke="${col}" stroke-width="1.5" opacity=".7"/>`;
   if(rockLine){
     s+=`<polyline points="${pts(vals)}" fill="none" stroke="var(--good)" stroke-width="3"/>`;
-    const snowEnd=h.rock.lastIndexOf('snow');
+    const snowEnd=rk.lastIndexOf('snow');
     if(snowEnd>=0)s+=`<line x1="${X(0)}" x2="${X(snowEnd)}" y1="${Y(30)}" y2="${Y(30)}" stroke="var(--neutral)" stroke-width="3" stroke-dasharray="1 6" stroke-linecap="round"/><text x="${X(0)}" y="${Y(30)+20}" class="q">Snow at the base</text>`;
     s+=`<text x="${X(6)}" y="${Y(50)-10}" text-anchor="middle">Dry</text>`;
   }else s+=`<polyline points="${pts(vals)}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round"/>`;
