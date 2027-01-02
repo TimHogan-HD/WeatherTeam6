@@ -107,7 +107,7 @@ None of this has been on a real phone.
 
 Most of these need the owner's decision before anyone builds.
 
-1. **Weather warnings.** No picture shows one, and the design must not lose them. `docs/handoffs/miniapp-design-v1.md` puts an active warning above everything else on every screen that shows its crag. That still holds, and steps 3 and 5 say where it goes. Its look in this design is not drawn.
+1. **Weather warnings.** No picture shows one, and the design must not lose them. `docs/handoffs/miniapp-design-v1.md` puts an active warning above everything else on every screen that shows its crag. That still holds: on the day list it leads the crag's row (step 3), on the week view it sits above the grid (step 4), and on a crag it sits above the tabs (step 5). The same rule covers any other screen that shows a crag, such as the map, a trip's days and the wall pages. Its look in this design is not drawn.
 2. **Copy rules.** `docs/handoffs/design-system-v1.md` says a reading is a label and a value, never a sentence, and bars climbing opinions. The design uses sentences ("The rock is dry") and advice ("Best pick", "Skip Monday"). The repo's rules win until the owner changes them.
 3. **The score.** Step 1 makes the word the headline and the score small print. The score also shows beside its hour on Overview and Hourly, as the copy rules ask.
 4. **The 30% rain cutoff.** Step 8 stops counting an hour as good at a 30% chance of rain. The number was the reviewer's suggestion, and it changes which hours the app calls good.
@@ -144,7 +144,7 @@ These are the current 17 steps, in priority order. Keep the data sources and sav
 **4. Replace the week strips with one cell per day**
 
 - Where: "Your crags this week"
-- Change: Show a grid of 6 crags by 7 days, one cell each, marked Good, Marginal or Poor by color and shape, with a small blue dot when rain could start, by the rule in step 8. Put it behind a "Week" switch at the top of the list. Tapping a cell opens that crag on that day.
+- Change: Show a grid of 6 crags by 7 days, one cell each, marked Good, Marginal or Poor by color and shape, with a small blue dot when rain could start, by the rule in step 8. Put it behind a "Week" switch at the top of the list. Active weather warnings sit above the grid, each with its crag's name. Tapping a cell opens that crag on that day.
 - Why: It draws 546 bars, each about 3px wide, and rain hides the score. Vicksburg on Sunday was solid rain at 11 AM while its score said 100. By 12:40 PM the score was 59.
 
 **5. Turn the five crag tabs into four**
