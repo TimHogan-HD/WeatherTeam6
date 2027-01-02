@@ -95,6 +95,7 @@ A crag whose walls have no direction set yet:
 
 ### Not drawn
 
+- Weather warnings. See [Settle these first](#settle-these-first).
 - Map, Trips, Settings, and the two-column layout for a wide window.
 - Saturday to Thursday on the home list.
 - Hourly for any day but today and Sunday.
@@ -104,14 +105,15 @@ None of this has been on a real phone.
 
 ## Settle these first
 
-These need the owner's decision before anyone builds.
+Most of these need the owner's decision before anyone builds.
 
-1. **Copy rules.** `docs/handoffs/design-system-v1.md` says a reading is a label and a value, never a sentence, and bars climbing opinions. The design uses sentences ("The rock is dry") and advice ("Best pick", "Skip Monday"). The repo's rules win until the owner changes them.
-2. **The score.** Step 1 makes the word the headline and the score small print. The score also shows beside its hour on Overview and Hourly, as the copy rules ask.
-3. **The 30% rain cutoff.** Step 8 stops counting an hour as good at a 30% chance of rain. The number was the reviewer's suggestion, and it changes which hours the app calls good.
-4. **Sources.** The copy rules ask for data sources by name. The design moves them into a closed Sources row, and step 13 cuts most captions. Check that every source is still named.
-5. **One color clash.** The open tables mark a number outside your limits in amber, the same amber as Marginal. The cards and charts use orange. The review suggests orange in both places.
-6. **A light theme.** The repo has none today. The text colors in step 17 measure at least 5.4:1 on their page and card colors, in light and dark, above the repo's 4.5:1 floor. Other pairings, such as text on colored squares, were not measured.
+1. **Weather warnings.** No picture shows one, and the design must not lose them. `docs/handoffs/miniapp-design-v1.md` puts an active warning above everything else on every screen that shows its crag. That still holds, and steps 3 and 5 say where it goes. Its look in this design is not drawn.
+2. **Copy rules.** `docs/handoffs/design-system-v1.md` says a reading is a label and a value, never a sentence, and bars climbing opinions. The design uses sentences ("The rock is dry") and advice ("Best pick", "Skip Monday"). The repo's rules win until the owner changes them.
+3. **The score.** Step 1 makes the word the headline and the score small print. The score also shows beside its hour on Overview and Hourly, as the copy rules ask.
+4. **The 30% rain cutoff.** Step 8 stops counting an hour as good at a 30% chance of rain. The number was the reviewer's suggestion, and it changes which hours the app calls good.
+5. **Sources.** The copy rules ask for data sources by name. The design moves them into a closed Sources row, and step 13 cuts most captions. Check that every source is still named.
+6. **One color clash.** The open tables mark a number outside your limits in amber, the same amber as Marginal. The cards and charts use orange. The review suggests orange in both places.
+7. **A light theme.** The repo has none today. The text colors in step 17 measure at least 5.4:1 on their page and card colors, in light and dark, above the repo's 4.5:1 floor. Other pairings, such as text on colored squares, were not measured.
 
 `CLAUDE.md` asks for a standalone HTML mockup before a screen is built. These pictures are the reference for one, not a replacement.
 
@@ -136,7 +138,7 @@ These are the current 17 steps, in priority order. Keep the data sources and sav
 **3. Cut each crag row to four things**
 
 - Where: Conditions list
-- Change: Keep name, rating, window and one reason. Remove the hour bars, hour labels, weather icon, rock type, chevron, legend and the "high/low" and "now" captions. Aim for rows about 72px tall. Put one summary sentence above the list.
+- Change: Keep name, rating, window and one reason. Remove the hour bars, hour labels, weather icon, rock type, chevron, legend and the "high/low" and "now" captions. Aim for rows about 72px tall. Put one summary sentence above the list. An active weather warning still leads its crag's row, above everything else, and is never dropped to save space.
 - Why: Rows are about 165 to 175px tall, so fewer than four crags fit on a screen. All six should.
 
 **4. Replace the week strips with one cell per day**
@@ -148,7 +150,7 @@ These are the current 17 steps, in priority order. Keep the data sources and sav
 **5. Turn the five crag tabs into four**
 
 - Where: Today, Daily, Hourly, Precip, Crag
-- Change: Use Overview, Hourly, Rain and Crag, as tabs under the crag's name, and keep the main menu at the bottom. Merge Today and Daily into Overview. Rebuild Hourly, Rain and Crag as steps 6, 9 and 10 say. Overview order: rating and hours, sunrise and sunset, hour strip, the picked hour, one line for the whole day, what costs points, rock buttons, next 7 days, sources. Keep the wall pages.
+- Change: Use Overview, Hourly, Rain and Crag, as tabs under the crag's name, and keep the main menu at the bottom. Cut that menu to three items: Crags (now Conditions), Trips and Settings (now Profile). Map becomes a switch beside Day and Week on the crag list. An active weather warning sits above the tabs, so it shows on all four. Merge Today and Daily into Overview. Rebuild Hourly, Rain and Crag as steps 6, 9 and 10 say. Overview order: rating and hours, sunrise and sunset, hour strip, the picked hour, one line for the whole day, what costs points, rock buttons, next 7 days, sources. Keep the wall pages.
 - Why: Daily repeats today's hours, and Today repeats Hourly's. Hourly, Precip and Crag hold data found nowhere else, so each keeps a tab. The crag tabs also replace the main menu in the same spot, so the bottom bar changes meaning.
 
 **6. Show the day as shapes, and put numbers on one chart at a time**
@@ -218,7 +220,7 @@ These are the current 17 steps, in priority order. Keep the data sources and sav
 **16. Keep the app alive when the map fails**
 
 - Where: Map
-- Change: Catch a map error, show the crag list in its place and keep the menu on screen. Consider making Map a switch on the crag list.
+- Change: Catch a map error, show the crag list in its place and keep the menu on screen. Map is a switch on that list, as step 5 says.
 - Why: Map went blank both times the reviewer opened it, and the menu went with it. Inference: the test browser lacked the graphics support the map needs, so check it on a phone first.
 
 **17. Add a real dark mode**
